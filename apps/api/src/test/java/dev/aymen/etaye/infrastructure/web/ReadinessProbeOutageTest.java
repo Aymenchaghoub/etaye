@@ -76,6 +76,7 @@ public class ReadinessProbeOutageTest {
                 END
                 $$;
 
+                CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
                 GRANT CONNECT ON DATABASE etaye_outage_test TO %s, %s, %s;
                 ALTER SCHEMA public OWNER TO %s;
                 GRANT ALL ON SCHEMA public TO %s;

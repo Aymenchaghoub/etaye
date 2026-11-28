@@ -60,6 +60,7 @@ public abstract class AbstractPostgresTest {
                 END
                 $$;
 
+                CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
                 GRANT CONNECT ON DATABASE etaye_test TO %s, %s, %s;
                 ALTER SCHEMA public OWNER TO %s;
                 GRANT ALL ON SCHEMA public TO %s;

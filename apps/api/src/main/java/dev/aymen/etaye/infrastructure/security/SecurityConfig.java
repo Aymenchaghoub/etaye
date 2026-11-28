@@ -166,7 +166,9 @@ public class SecurityConfig {
                     if (!demoPatientInputEnabled) {
                         auth.requestMatchers(HttpMethod.POST, "/api/v1/practices/{practiceId}/patients").denyAll();
                         auth.requestMatchers(HttpMethod.PATCH, "/api/v1/practices/{practiceId}/patients/{patientId}").denyAll();
-                        auth.requestMatchers(HttpMethod.POST, "/api/v1/practices/{practiceId}/scheduling/patients").denyAll();
+                        auth.requestMatchers(HttpMethod.POST, "/api/v1/practices/{practiceId}/scheduling/patients",
+                                "/api/v1/practices/{practiceId}/appointments",
+                                "/api/v1/portal/practices/{practiceId}/records/{recordId}/appointments").denyAll();
                     }
                 }
                 auth.anyRequest().authenticated();

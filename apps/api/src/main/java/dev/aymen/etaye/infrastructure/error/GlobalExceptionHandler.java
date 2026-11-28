@@ -157,6 +157,11 @@ public class GlobalExceptionHandler {
         return buildProblem(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY", "Invalid idempotency key", ex, request);
     }
 
+    @ExceptionHandler(SchedulingRefusalException.class)
+    public ResponseEntity<ApiProblem> handleSchedulingRefusal(SchedulingRefusalException ex, HttpServletRequest request) {
+        return buildProblem(ex.reason().status(), ex.reason().name(), ex.reason().detail(), ex, request);
+    }
+
     @ExceptionHandler(IdempotencyConflictException.class)
     public ResponseEntity<ApiProblem> handleIdempotencyConflict(IdempotencyConflictException ex, HttpServletRequest request) {
         return buildProblem(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Idempotency conflict", ex, request);

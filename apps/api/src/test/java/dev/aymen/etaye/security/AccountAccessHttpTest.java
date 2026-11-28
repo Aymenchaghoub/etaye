@@ -111,7 +111,7 @@ class AccountAccessHttpTest extends AbstractPostgresTest {
         assertThat(active.getBody()).containsEntry("contexts", List.of(
                 context("MEMBERSHIP", membership, practice, "Cabinet fictif", "CLINICAL"),
                 context("PORTAL", portal, practice, "Cabinet fictif", "PATIENT")).stream()
-                .sorted(java.util.Comparator.comparing(entry -> entry.get("grantId")))
+                .sorted(java.util.Comparator.comparing(entry -> (String) entry.get("grantId")))
                 .toList());
 
         String recordPath = "/practices/" + practice + "/records/" + record;
@@ -154,7 +154,7 @@ class AccountAccessHttpTest extends AbstractPostgresTest {
                 .containsEntry("contexts", List.of(
                         context("MEMBERSHIP", admin, adminPractice, "Administration fictive", "ADMINISTRATION"),
                         context("MEMBERSHIP", scheduler, schedulingPractice, "Agenda fictif", "SCHEDULING")).stream()
-                        .sorted(java.util.Comparator.comparing(entry -> entry.get("grantId")))
+                        .sorted(java.util.Comparator.comparing(entry -> (String) entry.get("grantId")))
                         .toList());
 
         executeAsOwner("UPDATE practice SET state = 'SUSPENDED' WHERE id = '" + adminPractice + "'");
@@ -168,11 +168,14 @@ class AccountAccessHttpTest extends AbstractPostgresTest {
      * The exact context projection: a membership also carries the IANA time zone of its practice (D-64, the default
      * practice zone of the test schema), a portal link carries none.
      */
-    private static Map<String, String> context(String kind, UUID grant, UUID practice, String name, String role) {
-        var context = new java.util.HashMap<>(Map.of("kind", kind, "grantId", grant.toString(), "practiceId", practice.toString(),
+    private static Map<String, Object> context(String kind, UUID grant, UUID practice, String name, String role) {
+        var context = new java.util.HashMap<String, Object>(Map.of("kind", kind, "grantId", grant.toString(), "practiceId", practice.toString(),
                 "practiceName", name, "displayRole", role));
         if ("MEMBERSHIP".equals(kind)) {
             context.put("timezone", "Europe/Paris");
+        }
+        if ("SCHEDULING".equals(role)) {
+            context.put("scheduling", Map.of("canRegisterPatient", false));
         }
         return context;
     }
