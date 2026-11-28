@@ -81,7 +81,7 @@ test('the agenda keeps its visits when offers fail and the calendar restores key
   const selectedDay = grid.getByRole('gridcell', { selected: true }).getByRole('button');
   await expect(selectedDay).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(grid.getByRole('button', { name: /1 décembre 2026/ })).toBeFocused();
+  await expect(grid.getByRole('button', { name: 'mardi 1 décembre 2026', exact: true })).toBeFocused();
   await accessible(page);
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
