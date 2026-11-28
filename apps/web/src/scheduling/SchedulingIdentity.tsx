@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ComboBox, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'react-aria-components';
 import { accountApi } from '../api/browser';
-import type { PatientRegistration, SchedulingPatient, SchedulingPatientPage } from '../api/generated/types.gen';
+import type { SchedulingPatient, SchedulingPatientPage } from '../api/generated/types.gen';
 import { FocusedHeading } from '../auth/AuthComponents';
 import { AttemptKey } from '../patients/attempt-key';
 import { formatDate, parseBirthDate } from '../patients/date';
