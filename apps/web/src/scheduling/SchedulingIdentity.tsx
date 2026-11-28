@@ -7,6 +7,7 @@ import { AttemptKey } from '../patients/attempt-key';
 import { formatDate, parseBirthDate } from '../patients/date';
 import { hasContactEmailShape } from '../patients/contact-email';
 import { patientName } from '../patients/patient-ui';
+import type { RegistrationDraft, RegistrationFields } from './scheduling';
 
 const emptyResults: SchedulingPatientPage = { items: [], nextCursor: null };
 
@@ -160,26 +161,40 @@ export function SchedulingDirectory({ practiceId, expire, choose, register, back
   </div>;
 }
 
-type Identity = { firstName: string; lastName: string; day: string; month: string; year: string; email: string; phone: string };
-const empty: Identity = { firstName: '', lastName: '', day: '', month: '', year: '', email: '', phone: '' };
+const empty: RegistrationFields = { firstName: '', lastName: '', day: '', month: '', year: '', email: '', phone: '' };
 
-export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, markDirty }: LookupProps & {
-  allowed: boolean; back: () => void; retained?: string; markDirty: (value: boolean) => void;
+export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, restored, remember }: LookupProps & {
+  allowed: boolean; back: () => void; retained?: string; restored?: RegistrationDraft;
+  remember: (value: RegistrationDraft | undefined) => void;
 }) {
-  const [values, setValues] = useState(empty);
+  const [values, setValues] = useState(restored?.values ?? empty);
   const [failure, setFailure] = useState('');
-  const [candidates, setCandidates] = useState<SchedulingPatient[]>();
+  const [candidates, setCandidates] = useState(restored?.candidates);
   const [pending, setPending] = useState(false);
-  const [uncertain, setUncertain] = useState<PatientRegistration>();
-  const [restricted, setRestricted] = useState(!allowed);
+  const [uncertain, setUncertain] = useState(restored?.uncertain);
+  const [refused, setRefused] = useState(false);
+  const restricted = !allowed || refused;
   const [exit, setExit] = useState(false);
-  const idempotency = useRef(new AttemptKey());
+  const idempotency = useRef(new AttemptKey(undefined, restored?.attempt));
   const active = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => {
+    if (restricted) {
+      active.current?.abort();
+      active.current = undefined;
+      idempotency.current.reset();
+      setValues(empty);
+      setCandidates(undefined);
+      setUncertain(undefined);
+      setPending(false);
+      remember(undefined);
+    }
+  }, [remember, restricted]);
 
-  function update(key: keyof Identity, next: string) {
-    markDirty(true);
-    setValues((previous) => ({ ...previous, [key]: next }));
+  function update(key: keyof RegistrationFields, next: string) {
+    const updated = { ...values, [key]: next };
+    setValues(updated);
+    remember({ values: updated });
     setCandidates(undefined);
     setFailure('');
   }
@@ -202,28 +217,34 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
     active.current = request;
     setPending(true);
     setFailure('');
-    const response = await accountApi.registerSchedulingPatient(practiceId, body, idempotency.current.keyFor(body), request.signal);
+    const key = idempotency.current.keyFor(body);
+    const attempt = idempotency.current.snapshot();
+    remember({ values, candidates, uncertain: body, attempt });
+    const response = await accountApi.registerSchedulingPatient(practiceId, body, key, request.signal);
     if (request.signal.aborted) return;
     active.current = undefined;
     setPending(false);
-    if (response.ok) { markDirty(false); choose(response.data); }
-    else if (response.status === 401) { setUncertain(body); expire(); }
+    if (response.ok) { remember(undefined); choose(response.data); }
+    else if (response.status === 401) expire();
     else if (response.status === 403 || response.status === 404) {
-      setRestricted(true); setValues(empty); setCandidates(undefined); setUncertain(undefined); markDirty(false);
+      setRefused(true);
     } else if (response.code === 'DUPLICATE_PATIENT') {
+      const matches = response.problem?.candidates ?? [];
       setUncertain(undefined);
-      setCandidates(response.problem?.candidates ?? []);
+      setCandidates(matches);
+      remember({ values, candidates: matches, attempt });
     } else if (response.status === 0 || response.status >= 500) {
       setUncertain(body);
       setFailure('L’inscription a peut-être abouti. Vérifiez le résultat avant de recommencer.');
     } else {
       setUncertain(undefined);
+      remember({ values, candidates, attempt });
       setFailure(response.status === 429 ? 'Trop de demandes. Réessayez dans un instant.' : 'Impossible d’inscrire ce patient. Vérifiez la saisie.');
     }
   }
 
   const locked = pending || uncertain !== undefined;
-  const field = (key: keyof Identity, text: string, options: { max?: number; numeric?: boolean; required?: boolean } = {}) =>
+  const field = (key: keyof RegistrationFields, text: string, options: { max?: number; numeric?: boolean; required?: boolean } = {}) =>
     <label className="etaye-champ" key={key}>{text}
       <input className="etaye-champ__saisie" value={values[key]} maxLength={options.max}
         inputMode={options.numeric ? 'numeric' : undefined} required={options.required}
@@ -239,7 +260,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
     </div> : exit ? <div className="schedule-notice">
       <h2>Quitter l’inscription ?</h2><p>Le créneau est conservé. Les modifications de la fiche seront perdues.</p>
       <button type="button" className="etaye-bouton etaye-bouton--principal" onClick={() => setExit(false)}>Rester sur la fiche</button>
-      <button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={() => { markDirty(false); back(); }}>Quitter la fiche</button>
+      <button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={() => { remember(undefined); back(); }}>Quitter la fiche</button>
     </div> : <form className="schedule-box" aria-label="Identité du patient"
       onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       {failure && <p role="alert" className="schedule-notice">{failure}</p>}
@@ -263,7 +284,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
           <div><strong>{patientName(candidate)}</strong><p>{formatDate(candidate.dateOfBirth)}</p>
             {(candidate.contactEmail || candidate.phone) && <p>{[candidate.contactEmail, candidate.phone].filter(Boolean).join(' · ')}</p>}</div>
           <button type="button" className="etaye-bouton etaye-bouton--secondaire" disabled={locked}
-            onClick={() => { markDirty(false); choose(candidate); }}>Sélectionner</button>
+            onClick={() => { remember(undefined); choose(candidate); }}>Sélectionner</button>
         </li>)}</ul>
         {candidates.length > 0 && <button type="button" disabled={locked}
           className="etaye-bouton etaye-bouton--secondaire" onClick={() => void submit(true)}>Créer quand même</button>}

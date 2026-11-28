@@ -13,7 +13,7 @@ const appointment = (input: AppointmentCreate): Appointment => ({
   createdAt: offer.startAt, updatedAt: offer.startAt, practitionerDisplayName: offer.practitionerDisplayName,
 });
 
-async function agenda(page: Page, canRegister = true) {
+async function scheduleFixture(page: Page, canRegister = true) {
   await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
   const session = { ...snapshot([{ ...staff, scheduling: { canRegisterPatient: canRegister } }]),
     expiresAt: '2026-11-30T10:00:00Z' };
@@ -21,6 +21,10 @@ async function agenda(page: Page, canRegister = true) {
   await page.route(`**${path}/slots?*`, (route) => route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
   await page.route(`**${path}/practitioners`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+}
+
+async function agenda(page: Page, canRegister = true) {
+  await scheduleFixture(page, canRegister);
   await page.goto(`${base}/agenda`);
   await expect(page.getByRole('heading', { name: 'Agenda du cabinet' })).toBeVisible();
   await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
@@ -54,6 +58,120 @@ test('the restricted directory returns the selected identity and date to the boo
   await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
   await noOverflow(page);
   await accessible(page);
+});
+
+test('the agenda keeps its visits when offers fail and the calendar restores keyboard focus', async ({ page }) => {
+  await scheduleFixture(page);
+  const row = appointment({ ...offer, recordId: claire.recordId });
+  await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [row], nextCursor: null } }));
+  let failOffers = true;
+  await page.route(`**${path}/slots?*`, (route) => failOffers
+    ? route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') })
+    : route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
+  await page.goto(`${base}/agenda`);
+  await expect(page.getByText('Impossible de charger les créneaux')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Voir le rendez-vous' })).toBeVisible();
+  await accessible(page);
+  failOffers = false;
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  const trigger = page.getByRole('button', { name: 'Calendrier' });
+  await trigger.press('Enter');
+  const grid = page.getByRole('grid');
+  await expect(grid).toBeVisible();
+  const selectedDay = grid.getByRole('gridcell', { selected: true }).getByRole('button');
+  await expect(selectedDay).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(grid.getByRole('button', { name: /1 décembre 2026/ })).toBeFocused();
+  await accessible(page);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(grid).toHaveCount(0);
+});
+
+test('the linked portal shows neutral access loss and keeps its appointment list when offers fail', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
+  const grantId = ids(61);
+  const portal = { kind: 'PORTAL', grantId, practiceId: tilleuls.practiceId,
+    practiceName: tilleuls.practiceName, displayRole: 'PATIENT' } as const;
+  const session = { ...snapshot([portal]), membershipIds: [], portalLinkIds: [grantId], expiresAt: '2026-11-30T10:00:00Z' };
+  await stubApi(page, { session: () => session });
+  const target = `/compte/patient/${grantId}/rendez-vous`;
+  let linked = true;
+  await page.route('**/api/v1/account/portal-links', (route) => route.fulfill({ json: {
+    items: linked ? [{ id: grantId, practiceId: tilleuls.practiceId, recordId: claire.recordId, state: 'ACTIVE', verifiedAt: offer.startAt }] : [],
+    nextCursor: null,
+  } }));
+  await page.route(`**${path}/slots?*`, (route) => route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') }));
+  const own = appointment({ ...offer, recordId: claire.recordId, schedulingReason: 'Motif personnel fictif' });
+  const reads: string[] = [];
+  await page.route('**/api/v1/portal/practices/**/appointments', (route) => {
+    reads.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { items: [own], nextCursor: null } });
+  });
+  await page.goto(target);
+  await expect(page.getByRole('heading', { name: 'Mes rendez-vous' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Voir le rendez-vous' })).toBeVisible();
+  await expect(page.getByText('Motif personnel fictif')).toHaveCount(0);
+  await accessible(page);
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  await expect(page.getByText('Impossible de charger les créneaux')).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Retour à mes rendez-vous' }).click();
+  await page.getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByText('Motif personnel fictif')).toBeVisible();
+  await accessible(page);
+  expect(reads).toContain(`/api/v1/portal/practices/${tilleuls.practiceId}/records/${claire.recordId}/appointments`);
+  linked = false;
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Accès à l’espace patient indisponible' })).toBeFocused();
+  await expect(page.getByText('Motif personnel fictif')).toHaveCount(0);
+  await accessible(page);
+});
+
+test('staff detail distinguishes loading, failure, hidden data and each read-only status', async ({ page }) => {
+  await scheduleFixture(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const person = 'Apolline-Marie Dupré de La Roche Saint-André';
+  const row = { ...appointment({ ...offer, recordId: claire.recordId, schedulingReason: 'Suivi fictif' }), patientDisplayName: person };
+  await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [row], nextCursor: null } }));
+  let detailStatus = 503;
+  let state: Appointment['state'] = 'BOOKED';
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(`**${path}/appointments/${row.id}`, async (route) => {
+    await gate;
+    return route.fulfill({ status: detailStatus, json: detailStatus === 200 ? { ...row, state } : problem(detailStatus, 'NOT_FOUND') });
+  });
+  await page.goto(`${base}/agenda`);
+  const open = page.getByRole('button', { name: 'Voir le rendez-vous' });
+  await open.click();
+  await expect(page.getByText('Chargement du rendez-vous…')).toBeVisible();
+  await accessible(page);
+  release();
+  await expect(page.getByText('Impossible de charger le rendez-vous')).toBeVisible();
+  await accessible(page);
+  detailStatus = 404;
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(page.getByText('Rendez-vous introuvable')).toBeVisible();
+  await expect(page.getByText(person)).toHaveCount(0);
+  await accessible(page);
+  await page.getByRole('button', { name: 'Retour à l’agenda' }).click();
+  detailStatus = 200;
+  const states: [Appointment['state'], string][] = [
+    ['BOOKED', 'Réservé'], ['CHECKED_IN', 'Arrivée enregistrée'], ['COMPLETED', 'Terminé'],
+    ['CANCELLED', 'Annulé'], ['NO_SHOW', 'Non honoré'],
+  ];
+  for (const [code, label] of states) {
+    state = code;
+    await open.click();
+    await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+    await expect(page.getByText(person, { exact: true })).toBeVisible();
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByText(/30 novembre 2026.*09 h 30.*Europe\/Paris/)).toBeVisible();
+    await noOverflow(page);
+    await accessible(page);
+    await page.getByRole('button', { name: 'Retour aux rendez-vous' }).click();
+  }
 });
 
 test('a failed search recovers and a lost confirmation retries the identical request', async ({ page }) => {
@@ -96,4 +214,36 @@ test('a failed search recovers and a lost confirmation retries the identical req
   expect(requests[0].body).toMatchObject({ recordId: claire.recordId, schedulingReason: 'Demande fictive' });
   expect(requests[1]).toEqual(requests[0]);
   await accessible(page);
+});
+
+test('same-account reconnection restores the registration and its original request', async ({ page }) => {
+  const dialog = await agenda(page);
+  const requests: { key: string | undefined; body: unknown }[] = [];
+  const newPerson = { ...claire, firstName: 'Camille', lastName: 'Exemple' };
+  await page.route(`**${path}/scheduling/patients`, (route) => {
+    const request = route.request();
+    requests.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() });
+    if (requests.length === 1) return route.fulfill({ status: 401, json: problem(401, 'UNAUTHENTICATED') });
+    return route.fulfill({ status: 201, json: newPerson });
+  });
+  await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
+  const form = page.getByRole('form', { name: 'Identité du patient' });
+  for (const [label, value] of [['Prénom', 'Camille'], ['Nom', 'Exemple'], ['Jour', '03'], ['Mois', '04'], ['Année', '1981']]) {
+    await form.getByLabel(label, { exact: true }).fill(value);
+  }
+  await form.getByRole('button', { name: 'Inscrire le patient' }).click();
+  await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeFocused();
+  await expect(form).toHaveCount(0);
+  await page.getByRole('button', { name: 'Se reconnecter' }).click();
+  await page.getByLabel('Adresse e-mail').fill('nora.lefebvre@example.test');
+  await page.locator('input[name="password"]').fill('Etaye-Jeu-Fictif-91!');
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(form.getByLabel('Nom', { exact: true })).toHaveValue('Exemple');
+  await expect(page.getByText(/Créneau conservé.*Europe\/Paris/)).toBeVisible();
+  await form.getByRole('button', { name: 'Vérifier l’inscription' }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('EXEMPLE Camille');
+  await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(requests).toHaveLength(2);
+  expect(requests[0].key).toMatch(/^[a-f0-9-]{36}$/);
+  expect(requests[1]).toEqual(requests[0]);
 });

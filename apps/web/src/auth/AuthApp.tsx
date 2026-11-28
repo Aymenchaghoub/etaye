@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { accountApi } from '../api/browser';
 import type { AccessContext, Session } from '../api/generated/types.gen';
@@ -10,7 +10,6 @@ import { isIsolationArea, isIsolationPath, journeyContext, stepOf } from '../iso
 import { interceptLeave } from '../patients/leave-guard';
 import { clearPatientMemory, retainScope, scopeKey } from '../patients/memory';
 import { PatientsArea } from '../patients/PatientsArea';
-import { SchedulingArea } from '../scheduling/SchedulingArea';
 import { schedulingRoute } from '../scheduling/routes';
 import { keepSchedulingScope } from '../scheduling/scheduling';
 import { patientRoute } from '../patients/routes';
@@ -21,6 +20,8 @@ import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseW
 import { applyDemoTheme, clearDemoEntry, demoEntry, type FixtureMarker, fixtureChanged,
   fixtureMarker, LOCAL_DEMO, rememberDemo, SHOWCASE } from '../demo/demo-entry';
 import './auth.css';
+
+const SchedulingArea = lazy(() => import('../scheduling/SchedulingArea'));
 
 type Notice = 'expired' | 'grant-changed' | 'account-changed' | 'demo-reset';
 type Resume = ReturnType<typeof pauseWork<undefined>>;
@@ -478,13 +479,15 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
         onHalt('expired', target, previous);
       }} />
   );
-  if (scheduleOwner) return <SchedulingArea key={scheduleOwner.grantId} session={session} context={scheduleOwner}
-    contexts={contexts} select={select} signOut={signOut} expire={() => {
-      const previous = verifiedAccount.current;
-      verifiedAccount.current = undefined;
-      setView(undefined);
-      onHalt('expired', target, previous);
-    }} />;
+  if (scheduleOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de vos rendez-vous…</p></AuthShell>}>
+    <SchedulingArea key={scheduleOwner.grantId} session={session} context={scheduleOwner}
+      contexts={contexts} select={select} signOut={signOut} expire={() => {
+        const previous = verifiedAccount.current;
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('expired', target, previous);
+      }} />
+  </Suspense>;
   // Any staff grant may open the route: the server answers 403 where the capability is missing and the page says so.
   if (patients && patientOwner?.kind === 'MEMBERSHIP') return (
     <PatientsArea session={session} context={patientOwner} contexts={contexts} route={patients} select={select}

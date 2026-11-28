@@ -10,7 +10,7 @@ import { newIdempotencyKey } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
 import { SchedulingCombobox, SchedulingDirectory, SchedulingRegistration } from './SchedulingIdentity';
 import { appointmentBody, bookingStatus, collectPages, dayLabel, localDay, range, readBooking, saveBooking,
-  slotKey, timeRange, type BookingAttempt, type Draft } from './scheduling';
+  slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
 import './scheduling.css';
 
 type AreaProps = { session: Session; context: AccessContext; contexts: AccessContext[];
@@ -61,7 +61,7 @@ function StaffSchedule(props: AreaProps) {
   return <ScheduleWorkspace {...props} guard={markDirty} />;
 }
 
-export function SchedulingArea(props: AreaProps) {
+export default function SchedulingArea(props: AreaProps) {
   if (props.context.kind === 'PORTAL') return <ScheduleWorkspace {...props} />;
   return <PractitionerShell {...props} area="schedule"><StaffSchedule {...props} /></PractitionerShell>;
 }
@@ -226,9 +226,9 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const [restored] = useState(() => readBooking(scope));
   const [draft, setDraft] = useState<Draft>(restored?.draft ?? blankDraft);
   const [uncertain, setUncertain] = useState<BookingAttempt | undefined>(restored?.attempt);
-  const [view, setView] = useState<View>(restored ? 'booking' : 'list');
+  const [view, setView] = useState<View>(restored?.registration ? 'registration' : restored ? 'booking' : 'list');
   const [pending, setPending] = useState(false);
-  const [dirtyRegistration, setDirtyRegistration] = useState(false);
+  const [registration, setRegistration] = useState(restored?.registration);
   const [exit, setExit] = useState<(() => void) | undefined>();
   const [detailId, setDetailId] = useState<string>();
   const [ownDetail, setOwnDetail] = useState<Appointment>();
@@ -280,14 +280,14 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     || Boolean(patient && restored?.ownRecord && ownRecord && restored.ownRecord !== ownRecord);
 
   const dirty = view === 'booking' || view === 'directory' || view === 'registration';
-  const hasDraft = dirty && Boolean(draft.slot || draft.unavailable || draft.patient || draft.reason || uncertain || dirtyRegistration);
+  const hasDraft = dirty && Boolean(draft.slot || draft.unavailable || draft.patient || draft.reason || uncertain || registration);
   const discard = useCallback(() => {
     saveBooking(scope, undefined);
     setDraft(blankDraft);
     setUncertain(undefined);
     setFailure('');
     setStatus('');
-    setDirtyRegistration(false);
+    setRegistration(undefined);
   }, [scope]);
   useEffect(() => {
     guard?.(hasDraft, discard);
@@ -297,9 +297,18 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   useEffect(() => {
     if (invalidAccess) discard();
     else if (allowed && dirty && hasDraft) {
-      saveBooking(scope, { draft, attempt: uncertain, ownRecord });
+      saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration });
     }
-  }, [allowed, dirty, discard, draft, hasDraft, invalidAccess, ownRecord, scope, uncertain]);
+  }, [allowed, dirty, discard, draft, hasDraft, invalidAccess, ownRecord, registration, scope, uncertain]);
+
+  const rememberRegistration = useCallback((latest: RegistrationDraft | undefined) => {
+    setRegistration(latest);
+    if (latest) saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration: latest });
+    else {
+      const saved = readBooking(scope);
+      if (saved?.registration) saveBooking(scope, { ...saved, registration: undefined });
+    }
+  }, [draft, ownRecord, scope, uncertain]);
 
   const offerDays = useMemo(() => new Set((slots.data?.items ?? []).map((slot) => localDay(slot.startAt, slot.timezone))), [slots.data]);
   const offers = (slots.data?.items ?? []).filter((slot) => (!profile || slot.practitionerId === profile) &&
@@ -322,6 +331,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   }
 
   function backToBooking() {
+    setRegistration(undefined);
     setView('booking');
     slots.refresh();
   }
@@ -329,7 +339,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   function choose(person: SchedulingPatient, registered = false) {
     setDraft((previous) => ({ ...previous, patient: person }));
     setView('booking');
-    setDirtyRegistration(false);
+    setRegistration(undefined);
     setStatus(registered ? `${patientName(person)} a été inscrit. Vérifiez le créneau avant de confirmer.` : '');
     if (registered || view === 'directory') slots.refresh();
   }
@@ -425,7 +435,8 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       register={() => setView('registration')} back={backToBooking} retained={retained} />;
   } else if (view === 'registration') {
     content = <SchedulingRegistration practiceId={practice} expire={expire} allowed={context.scheduling?.canRegisterPatient === true}
-      choose={(person) => choose(person, true)} back={backToBooking} retained={retained} markDirty={setDirtyRegistration} />;
+      choose={(person) => choose(person, true)} back={backToBooking} retained={retained} restored={registration}
+      remember={rememberRegistration} />;
   } else {
     const showOffers = !patient || view === 'offers';
     const showGrid = !patient && !slots.pending && !appointments.pending && !slots.issue && !appointments.issue;
@@ -512,6 +523,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       </>}
       <section className="etaye-pile" aria-label="Praticien et horaire">
         <h2>Praticien et horaire</h2>
+        {!retained && <p>Choisissez un horaire proposé pour continuer.</p>}
         {retained && <p className="schedule-retained">{draft.unavailable ? 'Horaire précédent' : 'Créneau choisi'} · {retained}
           {selection?.practitionerDisplayName && ` · ${selection.practitionerDisplayName}`}</p>}
         {!locked && <>

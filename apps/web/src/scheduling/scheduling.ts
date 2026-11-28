@@ -1,6 +1,7 @@
 import { type CalendarDate, parseDate } from '@internationalized/date';
-import type { AppointmentCreate, SchedulingPatient, Slot } from '../api/generated/types.gen';
+import type { AppointmentCreate, PatientRegistration, SchedulingPatient, Slot } from '../api/generated/types.gen';
 import type { AccountResult } from '../api/browser';
+import type { AttemptSnapshot } from '../patients/attempt-key';
 
 export const bookingStatus: Readonly<Record<string, string>> = {
   BOOKED: 'Réservé', CHECKED_IN: 'Arrivée enregistrée', COMPLETED: 'Terminé', CANCELLED: 'Annulé', NO_SHOW: 'Non honoré',
@@ -8,7 +9,10 @@ export const bookingStatus: Readonly<Record<string, string>> = {
 
 export type Draft = { slot?: Slot; unavailable?: Slot; patient?: SchedulingPatient; reason: string };
 export type BookingAttempt = { body: AppointmentCreate; key: string };
-export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?: string };
+export type RegistrationFields = { firstName: string; lastName: string; day: string; month: string; year: string; email: string; phone: string };
+export type RegistrationDraft = { values: RegistrationFields; candidates?: SchedulingPatient[];
+  uncertain?: PatientRegistration; attempt?: AttemptSnapshot };
+export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?: string; registration?: RegistrationDraft };
 
 let activeScope: string | undefined;
 let booking: SavedBooking | undefined;
