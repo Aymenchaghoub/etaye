@@ -766,7 +766,7 @@ export const editAvailability = <ThrowOnError extends boolean = false>(options: 
 /**
  * listOfferedSlots
  *
- * Requires SCHEDULE_MANAGE_OR_SELF_APPOINTMENTS. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE_OR_SELF_APPOINTMENTS. Returns anonymous future exact seeded offers with display names and practice time zone. No appointment or record data.
  */
 export const listOfferedSlots = <ThrowOnError extends boolean = false>(options: Options<ListOfferedSlotsData, ThrowOnError>): RequestResult<ListOfferedSlotsResponses, ListOfferedSlotsErrors, ThrowOnError> => (options.client ?? client).get<ListOfferedSlotsResponses, ListOfferedSlotsErrors, ThrowOnError>({
     security: [{
@@ -781,7 +781,7 @@ export const listOfferedSlots = <ThrowOnError extends boolean = false>(options: 
 /**
  * listAppointments
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE. Staff agenda projection with minimal patient and practitioner display labels. Bounded UTC date interval with an inclusive from and exclusive to.
  */
 export const listAppointments = <ThrowOnError extends boolean = false>(options: Options<ListAppointmentsData, ThrowOnError>): RequestResult<ListAppointmentsResponses, ListAppointmentsErrors, ThrowOnError> => (options.client ?? client).get<ListAppointmentsResponses, ListAppointmentsErrors, ThrowOnError>({
     security: [{
@@ -796,7 +796,7 @@ export const listAppointments = <ThrowOnError extends boolean = false>(options: 
 /**
  * bookAppointment
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE. Books the exact future offered interval. Conflicting practitioner or patient-record appointments return a typed 409. Verify an ambiguous response by repeating the exact body and key.
  */
 export const bookAppointment = <ThrowOnError extends boolean = false>(options: Options<BookAppointmentData, ThrowOnError>): RequestResult<BookAppointmentResponses, BookAppointmentErrors, ThrowOnError> => (options.client ?? client).post<BookAppointmentResponses, BookAppointmentErrors, ThrowOnError>({
     security: [{
@@ -815,7 +815,7 @@ export const bookAppointment = <ThrowOnError extends boolean = false>(options: O
 /**
  * getAppointment
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE. Returns the authorized appointment with scheduling metadata and an ETag. Unknown or foreign appointment IDs are hidden.
  */
 export const getAppointment = <ThrowOnError extends boolean = false>(options: Options<GetAppointmentData, ThrowOnError>): RequestResult<GetAppointmentResponses, GetAppointmentErrors, ThrowOnError> => (options.client ?? client).get<GetAppointmentResponses, GetAppointmentErrors, ThrowOnError>({
     security: [{
@@ -1398,7 +1398,7 @@ export const requestDocumentChanges = <ThrowOnError extends boolean = false>(opt
 /**
  * listOwnAppointments
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires VERIFIED_OWN_PORTAL_LINK for the exact path practice and record. Own list and detail carrier. The projection omits other patients and staff membership data.
  */
 export const listOwnAppointments = <ThrowOnError extends boolean = false>(options: Options<ListOwnAppointmentsData, ThrowOnError>): RequestResult<ListOwnAppointmentsResponses, ListOwnAppointmentsErrors, ThrowOnError> => (options.client ?? client).get<ListOwnAppointmentsResponses, ListOwnAppointmentsErrors, ThrowOnError>({
     security: [{
@@ -1413,7 +1413,7 @@ export const listOwnAppointments = <ThrowOnError extends boolean = false>(option
 /**
  * bookOwnAppointment
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires VERIFIED_OWN_PORTAL_LINK for the exact path practice and record. Body recordId must match the path or the server returns generic 404. Same booking and replay semantics as staff.
  */
 export const bookOwnAppointment = <ThrowOnError extends boolean = false>(options: Options<BookOwnAppointmentData, ThrowOnError>): RequestResult<BookOwnAppointmentResponses, BookOwnAppointmentErrors, ThrowOnError> => (options.client ?? client).post<BookOwnAppointmentResponses, BookOwnAppointmentErrors, ThrowOnError>({
     security: [{
@@ -1658,7 +1658,7 @@ export const resetSyntheticDemo = <ThrowOnError extends boolean = false>(options
 /**
  * listOwnPortalLinks
  *
- * Requires AUTHENTICATED. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires AUTHENTICATED. Lists only current active verified links held by the caller, including the record selector for each. Does not grant clinical access.
  */
 export const listOwnPortalLinks = <ThrowOnError extends boolean = false>(options?: Options<ListOwnPortalLinksData, ThrowOnError>): RequestResult<ListOwnPortalLinksResponses, ListOwnPortalLinksErrors, ThrowOnError> => (options?.client ?? client).get<ListOwnPortalLinksResponses, ListOwnPortalLinksErrors, ThrowOnError>({
     security: [{
@@ -1673,7 +1673,7 @@ export const listOwnPortalLinks = <ThrowOnError extends boolean = false>(options
 /**
  * listPractitioners
  *
- * Requires SCHEDULE_MANAGE_OR_PORTAL_SLOTS: a practice scheduler or a verified own portal link, limited to the practitioner display fields needed to choose a slot. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE_OR_PORTAL_SLOTS. Returns active schedulable practitioner IDs and display names only. The practice identifier is a scope selector.
  */
 export const listPractitioners = <ThrowOnError extends boolean = false>(options: Options<ListPractitionersData, ThrowOnError>): RequestResult<ListPractitionersResponses, ListPractitionersErrors, ThrowOnError> => (options.client ?? client).get<ListPractitionersResponses, ListPractitionersErrors, ThrowOnError>({
     security: [{

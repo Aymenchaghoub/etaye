@@ -3533,7 +3533,7 @@
       "get": {
         "operationId": "listOfferedSlots",
         "summary": "listOfferedSlots",
-        "description": "Requires SCHEDULE_MANAGE_OR_SELF_APPOINTMENTS. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires SCHEDULE_MANAGE_OR_SELF_APPOINTMENTS. Returns anonymous future exact seeded offers with display names and practice time zone. No appointment or record data.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE_OR_SELF_APPOINTMENTS"
         ],
@@ -3614,7 +3614,7 @@
       "get": {
         "operationId": "listAppointments",
         "summary": "listAppointments",
-        "description": "Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires SCHEDULE_MANAGE. Staff agenda projection with minimal patient and practitioner display labels. Bounded UTC date interval with an inclusive from and exclusive to.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE"
         ],
@@ -3707,7 +3707,7 @@
       "post": {
         "operationId": "bookAppointment",
         "summary": "bookAppointment",
-        "description": "Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires SCHEDULE_MANAGE. Books the exact future offered interval. Conflicting practitioner or patient-record appointments return a typed 409. Verify an ambiguous response by repeating the exact body and key.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE"
         ],
@@ -3788,7 +3788,7 @@
       "get": {
         "operationId": "getAppointment",
         "summary": "getAppointment",
-        "description": "Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires SCHEDULE_MANAGE. Returns the authorized appointment with scheduling metadata and an ETag. Unknown or foreign appointment IDs are hidden.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE"
         ],
@@ -6656,7 +6656,7 @@
       "get": {
         "operationId": "listOwnAppointments",
         "summary": "listOwnAppointments",
-        "description": "Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires VERIFIED_OWN_PORTAL_LINK for the exact path practice and record. Own list and detail carrier. The projection omits other patients and staff membership data.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -6736,7 +6736,7 @@
       "post": {
         "operationId": "bookOwnAppointment",
         "summary": "bookOwnAppointment",
-        "description": "Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires VERIFIED_OWN_PORTAL_LINK for the exact path practice and record. Body recordId must match the path or the server returns generic 404. Same booking and replay semantics as staff.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -7975,7 +7975,7 @@
       "get": {
         "operationId": "listOwnPortalLinks",
         "summary": "listOwnPortalLinks",
-        "description": "Requires AUTHENTICATED. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires AUTHENTICATED. Lists only current active verified links held by the caller, including the record selector for each. Does not grant clinical access.",
         "x-required-permissions": [
           "AUTHENTICATED"
         ],
@@ -8020,7 +8020,7 @@
       "get": {
         "operationId": "listPractitioners",
         "summary": "listPractitioners",
-        "description": "Requires SCHEDULE_MANAGE_OR_PORTAL_SLOTS: a practice scheduler or a verified own portal link, limited to the practitioner display fields needed to choose a slot. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires SCHEDULE_MANAGE_OR_PORTAL_SLOTS. Returns active schedulable practitioner IDs and display names only. The practice identifier is a scope selector.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE_OR_PORTAL_SLOTS"
         ],
@@ -8741,6 +8741,19 @@
             "minLength": 1,
             "maxLength": 80,
             "description": "IANA time zone of the practice. Present for MEMBERSHIP contexts."
+          },
+          "scheduling": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Present in a current staff context with SCHEDULE_MANAGE. Presentation only.",
+            "properties": {
+              "canRegisterPatient": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "canRegisterPatient"
+            ]
           }
         },
         "required": [
@@ -10236,6 +10249,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80
+          },
+          "practitionerDisplayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           }
         },
         "required": [
@@ -10373,6 +10391,17 @@
               "CANCELLED",
               "NO_SHOW"
             ]
+          },
+          "practitionerDisplayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "patientDisplayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 201,
+            "description": "Staff agenda and detail only. The own-patient projection omits this field."
           }
         },
         "required": [
@@ -11908,6 +11937,12 @@
               "null"
             ],
             "maxLength": 1024
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Current practice IANA zone, including when no slots are returned."
           }
         },
         "required": [
@@ -12239,7 +12274,23 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Practitioner"
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "displayName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "id",
+                "displayName"
+              ]
             },
             "maxItems": 100
           },

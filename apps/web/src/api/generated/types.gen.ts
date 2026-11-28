@@ -125,6 +125,12 @@ export type AccessContext = {
      * IANA time zone of the practice. Present for MEMBERSHIP contexts.
      */
     timezone?: string;
+    /**
+     * Present in a current staff context with SCHEDULE_MANAGE. Presentation only.
+     */
+    scheduling?: {
+        canRegisterPatient: boolean;
+    };
 };
 
 export type Csrf = {
@@ -484,6 +490,7 @@ export type Slot = {
     startAt: string;
     endAt: string;
     timezone: string;
+    practitionerDisplayName?: string;
 };
 
 export type AppointmentCreate = {
@@ -515,6 +522,11 @@ export type Appointment = {
     timezone: string;
     schedulingReason?: string;
     state: 'BOOKED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+    practitionerDisplayName?: string;
+    /**
+     * Staff agenda and detail only. The own-patient projection omits this field.
+     */
+    patientDisplayName?: string;
 };
 
 export type PreparationInput = {
@@ -868,6 +880,10 @@ export type AvailabilityPage = {
 export type SlotPage = {
     items: Array<Slot>;
     nextCursor: string | null;
+    /**
+     * Current practice IANA zone, including when no slots are returned.
+     */
+    timezone?: string;
 };
 
 export type AppointmentPage = {
@@ -940,7 +956,10 @@ export type PortalLink = {
 };
 
 export type PractitionerPage = {
-    items: Array<Practitioner>;
+    items: Array<{
+        id: string;
+        displayName: string;
+    }>;
     nextCursor: string | null;
 };
 
