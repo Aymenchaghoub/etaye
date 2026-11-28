@@ -4,6 +4,7 @@ import '../../../../design/received/2026-11-03/icons.css';
 import { AuthLogo, AuthShell, Banner, FocusedHeading } from './AuthComponents';
 import { contextPath, practiceLabel, roleLabel } from './access-contexts';
 import { patientsPath } from '../patients/routes';
+import { schedulingPath } from '../scheduling/routes';
 import { ACCOUNT_PATH } from './session-work';
 import './practice-context.css';
 
@@ -119,6 +120,8 @@ export function PracticeDestination({ session, context, contexts, select, signOu
         <a className="etaye-bouton etaye-bouton--principal" href={patientsPath(contextPath(context))}
           onClick={(event) => { event.preventDefault(); select(patientsPath(contextPath(context))); }}>Patients</a>
       )}
+      {(patient || context.scheduling) && <a className="etaye-bouton etaye-bouton--principal" href={schedulingPath(contextPath(context))}
+        onClick={(event) => { event.preventDefault(); select(schedulingPath(contextPath(context))); }}>{patient ? 'Mes rendez-vous' : 'Agenda'}</a>}
       <button type="button" className="etaye-bouton etaye-bouton--discret" onClick={signOut}>Se déconnecter</button>
     </ContextFrame>
   );

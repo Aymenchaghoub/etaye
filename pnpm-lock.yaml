@@ -185,6 +185,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
       react:
         specifier: 19.3.1
         version: 19.3.1

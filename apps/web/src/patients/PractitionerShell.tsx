@@ -6,6 +6,7 @@ import { AuthLogo } from '../auth/AuthComponents';
 import { ACCOUNT_PATH } from '../auth/session-work';
 import { setLeaveGuard } from './leave-guard';
 import { patientsPath } from './routes';
+import { schedulingPath } from '../scheduling/routes';
 import '../auth/practice-context.css';
 import './patients.css';
 
@@ -35,13 +36,14 @@ export function useShell(): ShellApi {
   return api;
 }
 
-export function PractitionerShell({ session, context, contexts, select, signOut, children }: {
+export function PractitionerShell({ session, context, contexts, select, signOut, children, area = 'patients' }: {
   session: Session;
   context: AccessContext;
   contexts: AccessContext[];
   select: (path: string) => void;
   signOut: () => void;
   children: ReactNode;
+  area?: 'patients' | 'schedule';
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -148,6 +150,9 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     </span>
   </>;
   const patients = patientsPath(base);
+  const agenda = schedulingPath(base);
+  const showPatients = area === 'patients' || context.displayRole === 'CLINICAL';
+  const home = showPatients ? patients : agenda;
 
   return (
     <ShellContext.Provider value={api}>
@@ -158,7 +163,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
             aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setMenuOpen((open) => !open)}>
             <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--menu" />
           </button>
-          <a className="etaye-top__logo" href={patients} onClick={go(patients)}><AuthLogo /></a>
+          <a className="etaye-top__logo" href={home} onClick={go(home)}><AuthLogo /></a>
           {contexts.length > 1 ? (
             <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)}
               aria-label={`${practice} ${role} · ${session.account.displayName} — Changer de contexte`}>
@@ -176,11 +181,16 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
         <nav ref={nav} id="navigation-principale" aria-label="Navigation principale" className="etaye-nav"
           data-open={menuOpen ? 'true' : undefined}>
           <ul className="etaye-nav__liste">
-            <li>
-              <a aria-current="page" className="etaye-nav__rangee" href={patients} onClick={go(patients)}>
+            {context.scheduling && <li>
+              <a aria-current={area === 'schedule' ? 'page' : undefined} className="etaye-nav__rangee" href={agenda} onClick={go(agenda)}>
+                <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--agenda" />Agenda
+              </a>
+            </li>}
+            {showPatients && <li>
+              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--patients" />Patients
               </a>
-            </li>
+            </li>}
           </ul>
         </nav>
         {/* While the menu covers the page, nothing behind it can take focus (focus not obscured). */}
@@ -192,8 +202,8 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
                 <div className="etaye-entete">
                   <div>
                     <div className="etaye-entete__fil">
-                      <a href={patients} onKeyDown={dismissGuardOnEscape}
-                        onClick={(event) => { event.preventDefault(); hold(null); }}>Patients</a> › {dirty.current.crumb}
+                      <a href={area === 'schedule' ? agenda : patients} onKeyDown={dismissGuardOnEscape}
+                        onClick={(event) => { event.preventDefault(); hold(null); }}>{area === 'schedule' ? 'Agenda' : 'Patients'}</a> › {dirty.current.crumb}
                     </div>
                     <h1>Modifications non enregistrées</h1>
                     <div className="etaye-entete__meta">{dirty.current.label} · {practice}</div>

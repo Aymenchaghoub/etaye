@@ -1,0 +1,106 @@
+.schedule-workspace, .schedule-title, .schedule-box, .schedule-list > li { min-inline-size: 0; overflow-wrap: anywhere; }
+.schedule-workspace :is(a, button, select, input, textarea):focus-visible {
+  outline: var(--trait-focus) solid var(--accent);
+  outline-offset: var(--trait-focus);
+}
+.schedule-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--espace-4); }
+.schedule-title h1 { font: 500 22px/28px var(--font-texte); }
+.schedule-title p { color: var(--encre-2); }
+.schedule-box, .schedule-facts { display: grid; gap: var(--espace-3); padding: var(--espace-4); border: var(--trait-filet) solid var(--filet); background: var(--surface); }
+.schedule-facts dt { color: var(--encre-2); }
+.schedule-facts dd { margin-inline-start: 0; }
+.schedule-notice { display: grid; gap: var(--espace-2); padding: var(--espace-3) var(--espace-4); border-inline-start: var(--trait-focus) solid var(--accent); background: var(--accent-fond); }
+.schedule-notice strong { font-weight: 600; }
+.schedule-warning { border-color: var(--attention); background: var(--attention-fond); }
+.schedule-retained { padding: var(--espace-3); border: var(--trait-filet) solid var(--filet); }
+.schedule-empty { padding: var(--espace-4); border: var(--trait-filet) dashed var(--filet-controle); color: var(--encre-2); }
+.schedule-days, .schedule-slots, .schedule-filters { display: flex; flex-wrap: wrap; gap: var(--espace-2); min-width: 0; align-items: end; }
+.schedule-filters .etaye-champ { min-width: 0; }
+.schedule-day, .schedule-slot, .schedule-calendar-day {
+  color: var(--encre); background: var(--surface); border: var(--trait-filet) solid var(--filet-controle);
+  border-radius: var(--rayon-2); padding: var(--espace-2) var(--espace-3); min-height: var(--espace-12);
+  text-align: start; cursor: pointer; white-space: normal;
+}
+.schedule-slot { display: grid; gap: var(--espace-1); }
+.schedule-slot span { font-family: var(--font-donnee); }
+.schedule-slot small { color: inherit; }
+.schedule-day[aria-pressed='true'], .schedule-slot[aria-pressed='true'], .schedule-calendar-day[data-selected] {
+  background: var(--encre); color: var(--encre-inverse); border-color: var(--encre);
+}
+.schedule-taken { color: var(--encre-2); }
+.schedule-calendar { margin-top: var(--espace-2); max-width: 440px; }
+.schedule-calendar table { width: 100%; table-layout: fixed; }
+.schedule-calendar th { text-align: center; }
+.schedule-calendar-day { display: grid; place-content: center; padding: 0; min-height: var(--espace-8); border-radius: var(--rayon-1); }
+.schedule-calendar-day[data-unavailable] { text-decoration: line-through; color: var(--encre-2); background: var(--surface-2); cursor: default; }
+.schedule-calendar-day[data-focused] { outline: var(--trait-focus) solid var(--accent); }
+.schedule-list { list-style: none; padding: 0; margin: 0; border-top: var(--trait-filet) solid var(--filet); }
+.schedule-list li { display: flex; flex-wrap: wrap; gap: var(--espace-3); align-items: center; justify-content: space-between;
+  padding: var(--espace-3) 0; border-bottom: var(--trait-filet) solid var(--filet); }
+.schedule-list li > div { min-width: 0; flex: 1 1 12rem; }
+.schedule-status { border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-1) var(--espace-2); }
+
+.schedule-overlay { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start;
+  z-index: 20; padding: 96px var(--espace-6) var(--espace-12); background: var(--voile); }
+.schedule-modal { width: min(560px, 100%); max-height: 100%; display: grid; background: var(--surface); color: var(--encre);
+  border-radius: var(--rayon-2); box-shadow: var(--ombre-flottant); }
+.schedule-dialog { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0;
+  max-height: calc(100dvh - 144px); overflow: hidden; overflow-wrap: anywhere; }
+.schedule-dialog > header, .schedule-dialog > footer { padding: var(--espace-4) var(--espace-6); }
+.schedule-dialog > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espace-3); align-items: flex-start; }
+.schedule-dialog h1, .schedule-dialog h2 { font: 500 20px/28px var(--font-texte); }
+.schedule-dialog > footer { border-top: var(--trait-filet) solid var(--filet); }
+.schedule-dialog-body { display: grid; gap: var(--espace-4); align-content: start; min-height: 0; overflow: auto;
+  scroll-padding: var(--espace-2); padding: var(--espace-2) var(--espace-6) var(--espace-4); }
+.schedule-suggestions { z-index: 25; width: var(--trigger-width); max-width: calc(100vw - var(--espace-8)); max-height: 250px;
+  overflow: auto; background: var(--surface); color: var(--encre); border: var(--trait-filet) solid var(--filet-controle);
+  border-radius: var(--rayon-1); box-shadow: var(--ombre-flottant); }
+.schedule-suggestion { display: grid; gap: var(--espace-1); padding: var(--espace-2) var(--espace-3);
+  overflow-wrap: anywhere; cursor: pointer; }
+.schedule-suggestion + .schedule-suggestion { border-top: var(--trait-filet) solid var(--filet); }
+.schedule-suggestion[data-focused], .schedule-suggestion[data-selected] { background: var(--accent-fond); box-shadow: inset var(--trait-focus) 0 var(--accent); }
+.schedule-identity-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
+.schedule-registration-fields, .schedule-birth { display: grid; gap: var(--espace-3); min-width: 0; padding: 0; border: 0; }
+.schedule-registration-fields legend, .schedule-birth legend { padding-bottom: var(--espace-2); }
+.schedule-birth-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espace-2); max-width: 280px; }
+.schedule-workspace textarea, .schedule-dialog textarea { resize: vertical; padding-block: var(--espace-2); }
+.etaye-papp { min-height: 100dvh; display: flex; flex-direction: column; background: var(--papier); color: var(--encre); font: 400 18px/28px var(--font-texte); overflow-wrap: anywhere; }
+.etaye-ptop, .etaye-ptabs, .etaye-ppied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-3); padding: var(--espace-3) var(--espace-5); }
+.etaye-ptop, .etaye-ptabs { border-bottom: var(--trait-filet) solid var(--filet); }
+.etaye-ptop img { height: 24px; }
+.etaye-ptop__cabinet { margin-inline-start: auto; font: 400 14px/20px var(--font-texte); color: var(--encre-2); }
+.etaye-ptabs [aria-current='page'] { border-bottom: var(--trait-focus) solid var(--encre); }
+.etaye-pmain { flex: 1; width: 100%; max-width: 720px; margin-inline: auto; padding: var(--espace-6) var(--espace-5) var(--espace-10); }
+.etaye-pmain :is(.schedule-title h1, .auth-heading) { font: 500 28px/36px var(--font-texte); }
+.etaye-papp .etaye-bouton { min-height: var(--espace-12); }
+.etaye-ppied { border-top: var(--trait-filet) solid var(--filet); font: 400 14px/20px var(--font-texte); }
+
+@media (max-width: 760px) {
+  .schedule-overlay { padding: 0; background: var(--fond); }
+  .schedule-modal { width: 100%; border-radius: 0; box-shadow: none; }
+  .schedule-dialog { height: 100dvh; max-height: 100dvh; }
+  .schedule-dialog > header { background: var(--fond); border-bottom: var(--trait-filet) solid var(--filet); }
+  .schedule-dialog > header, .schedule-dialog > footer, .schedule-dialog-body { padding-inline: var(--espace-4); }
+}
+@media (max-width: 359px) {
+  .schedule-identity-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+.schedule-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); }
+.schedule-grid caption { padding-block: var(--espace-2); text-align: start; font-weight: 500; }
+.schedule-grid th, .schedule-grid td {
+  border: var(--trait-filet) solid var(--filet); padding: var(--espace-2); vertical-align: top; text-align: start;
+}
+.schedule-grid thead th:first-child { width: 120px; }
+.schedule-grid tbody th { font-family: var(--font-donnee); }
+.schedule-grid-booked {
+  display: grid; gap: var(--espace-1); width: 100%; padding: var(--espace-2); text-align: start;
+  border: 0; border-inline-start: var(--trait-focus) solid var(--accent); background: var(--accent-fond);
+  color: var(--encre); cursor: pointer; font: inherit; overflow-wrap: anywhere;
+}
+.schedule-grid .etaye-bouton { white-space: normal; max-width: 100%; }
+.schedule-narrow { display: none; }
+@media (max-width: 900px) {
+  .schedule-grid { display: none; }
+  .schedule-narrow { display: block; }
+}
