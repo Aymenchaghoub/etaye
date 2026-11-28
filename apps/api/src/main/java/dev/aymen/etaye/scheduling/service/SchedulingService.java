@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.INVALID_OFFER;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.PATIENT_OVERLAP;
@@ -69,6 +70,7 @@ public class SchedulingService {
             """;
     private static final String APPOINTMENT_BOOKED = "APPOINTMENT_BOOKED";
     private static final Instant MAXIMUM_BOOKING_INSTANT = Instant.parse("9999-12-31T23:59:59.999999Z");
+    private static final Pattern UNSUPPORTED_REASON_CHARACTER = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]");
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
@@ -274,8 +276,7 @@ public class SchedulingService {
 
     private static void requireEligibleShape(String actualZone, AppointmentInput input) {
         String reason = input.schedulingReason();
-        if (reason != null && (reason.isBlank() || reason.codePoints().anyMatch(code ->
-                Character.isISOControl(code) && code != '\n' && code != '\r' && code != '\t'))) {
+        if (reason != null && (reason.isBlank() || UNSUPPORTED_REASON_CHARACTER.matcher(reason).find())) {
             throw new InvalidParameterException("Scheduling reason must contain readable text");
         }
         if (!actualZone.equals(input.timezone()) || !input.startAt().isBefore(input.endAt())

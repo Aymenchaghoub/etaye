@@ -187,9 +187,15 @@ class BookingHttpTest extends AbstractPostgresTest {
         var invalidReason = new HashMap<>(booking(claire, nora, start));
         invalidReason.put("schedulingReason", " ");
         assertThat(code(post(scheduler, path("/appointments"), key(), invalidReason))).isEqualTo(400);
+        invalidReason.put("schedulingReason", "Synthetic\u0000note");
+        assertThat(code(post(scheduler, path("/appointments"), key(), invalidReason))).isEqualTo(400);
+        assertThat(code(post(scheduler, path("/appointments"), key(), booking(claire, nora, start.plusNanos(1))))).isEqualTo(422);
+        assertThat(code(post(scheduler, path("/appointments"), key(), booking(claire, nora, start.minus(4, ChronoUnit.DAYS))))).isEqualTo(422);
         assertThat(code(post(scheduler, path("/appointments"), "short", wrongZone))).isEqualTo(400);
         assertThat(code(get(scheduler, path("/slots?limit=0")))).isEqualTo(400);
         assertThat(code(get(scheduler, path("/slots?from=2030-01-31T00:00:00Z&to=2030-01-01T00:00:00Z")))).isEqualTo(400);
+        assertThat(items(get(scheduler, path("/slots?from=" + start + "&practitionerId=" + nora)))).hasSize(2);
+        assertThat(items(get(scheduler, path("/slots?to=" + start)))).isEmpty();
         assertThat(code(get(scheduler, path("/appointments?state=UNKNOWN")))).isEqualTo(400);
         assertThat(code(get(scheduler, path("/appointments/" + UUID.randomUUID())))).isEqualTo(404);
         String cursor = (String) body(get(scheduler, path("/slots?limit=1"))).get("nextCursor");
