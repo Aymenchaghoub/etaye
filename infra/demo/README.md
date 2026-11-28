@@ -6,6 +6,8 @@ Explore the merged Web feature set through fictional accounts in two isolated pr
 
 From the repository root, run `./infra/demo/start.sh`, then open http://localhost:4179. Docker with Compose v2 and OpenSSL are required. The first run downloads and builds the images. The static entry page waits for the real database readiness signal. The French guide is available at `/demo-guide.txt` and through the existing scenario details.
 
+The start script provisions `btree_gist` in the marked local demo database before Flyway, including when reusing a volume from before V16.
+
 The script creates a private `infra/demo/.env` with four randomly generated database credentials and starts the Compose stack. Subsequent runs can use `docker compose -f infra/demo/compose.yml up -d`. Only the web port is published on loopback. Keep the single API replica shipped in the Compose configuration. Stop the stack with `docker compose -f infra/demo/compose.yml down`.
 
 ## Fictional sign-in

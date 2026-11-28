@@ -14,8 +14,25 @@ if [[ ! -f .env ]]; then
     ln -- "$temp" .env 2>/dev/null || [[ -f .env ]]
 fi
 
+build=--build
 case "${1:-}" in
-    --build-only) shift; docker compose --progress plain build "$@" ;;
-    --no-build) shift; docker compose up --no-build -d "$@" ;;
-    *) docker compose up --build -d "$@" ;;
+    --build-only) shift; docker compose --progress plain build "$@"; exit ;;
+    --no-build) shift; build=--no-build ;;
 esac
+
+if [[ "$#" -eq 0 || " $* " == *" migrate "* || " $* " == *" api "* ]]; then
+    # Existing local volumes skip initdb. Provision the extension before the non-superuser migration starts.
+    docker compose up "$build" -d --wait postgres
+    docker compose exec -T --user postgres postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d etaye_demo <<'SQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = 'etaye_demo_bootstrap' AND nspowner = 'postgres'::regrole) THEN
+        RAISE EXCEPTION 'A marked local synthetic database is required';
+    END IF;
+END
+$$;
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
+SQL
+fi
+
+docker compose up "$build" -d "$@"
