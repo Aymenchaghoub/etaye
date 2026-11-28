@@ -2,6 +2,14 @@
 
 Updated: 2026-11-28. Owner: Aymen Chaghoub.
 
+## Story 4.2 phase 0 — 2026-11-28
+
+**Phase and artifacts.** Aymen approved the eight [archived reference captures](design/reviews/2026-11-28-story-4-2-reference-contact.png) and recommended options A1–H1 on the [scope arbitration page](design/reviews/2026-11-28-story-4-2-phase0-arbitration.html). [UD-86](planning-artifacts/decisions-assumptions.md#story-42-scope-and-archived-reference-approval--2026-11-28) records both. The [context packet](implementation-artifacts/story-4-2-context-packet.md) pins source baseline `19ac1e46e7374c5f4ad9dd449d24f0b3fe10cbeb` and AT-015-A–E. [Adapted design specimens v1](design/reviews/2026-11-28-story-4-2-specimens/index.html) cover 70 states of S-14, S-16, S-26, I-10 and the S-07/S-08 scheduler handoff.
+
+**Verified and open.** The 3.1 merge `6933357650bde7baaf81c00b31804120ca8fe7ad` is integrated. It serves scheduling identity lookup and registration. Booking and appointment reads are planned contract operations. This phase uses the dated offline exception. See the [design review record](design/reviews/2026-11-28-story-4-2-design-review.md) for 700 static Chromium renders, 140 axe-core state scans with zero violations, opened pairs and remaining evidence. The measured M2 budget, live Figma reconciliation and product verification remain open.
+
+**Decision and next action.** Aymen approved the v1 specimens (UD-87) and explicitly authorized development for 4.2 (UD-88). The story is allowlisted with the global flag false. Start the contract-first delivery on `feat/4.2-book-real-appointment`. End-of-story review uses Zcode with GLM-5.4 under UD-89. Runtime approval and merge are separate decisions.
+
 ## Private cloud access closeout (D7) — 2026-11-28
 
 **Live release.** Aymen approved `ghcr-release` and `demo`. [Publication 46166845682](https://github.com/Aymenchaghoub/etaye/actions/runs/46166845682) published `5a71c40ec434cf36b0ab08cabac7471b1bb9ed4f`. The signed manifest, three exact OCI digests and build and SBOM attestations verified independently. [Protected staging 46173341663](https://github.com/Aymenchaghoub/etaye/actions/runs/46173341663) staged the signed images with `704d04f` pinned at 100%. D7 changed the cloud proxy and required no Neon migration. Azure now serves `ca-etaye-demo--review-ip-restricted-180152` at 100% in Single mode, with the existing operator IP rule and only one active revision. The compatible `704d04f` rollback remains inactive. [Cutover and rollback](operations/cloud-demo-runbook.md#private-cutover-and-rollback)

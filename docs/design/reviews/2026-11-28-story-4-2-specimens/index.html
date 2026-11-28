@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réservation · Revue design · Étaye</title>
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/tokens/tokens.css">
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/css/etaye.css">
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/css/review-corrections.css">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="states.js"></script>
+  <script defer src="index.js"></script>
+</head>
+<body class="etaye-root gallery">
+  <header class="gallery-header">
+    <div class="gallery-wrap">
+      <img class="etaye-logo-c" alt="Étaye" src="../../../../design/offline-reference/site/logos/etaye-logo.svg">
+      <img class="etaye-logo-s" alt="Étaye" src="../../../../design/offline-reference/site/logos/etaye-logo-sombre.svg">
+      <span>Story 4.2 · Revue design</span>
+    </div>
+  </header>
+  <main class="gallery-wrap">
+    <h1>Prendre rendez-vous</h1>
+    <p>Maquettes adaptées après l’arbitrage UD‑86. Les noms et rendez-vous sont fictifs. Le format fixe la largeur de la maquette dans l’aperçu.</p>
+    <p class="gallery-links">
+      <a href="../2026-11-28-story-4-2-design-review.md">États, décisions et vérifications</a>
+      <a href="../2026-11-28-story-4-2-reference-contact.png">Captures de référence validées</a>
+    </p>
+    <details>
+      <summary>Comparer la référence et la maquette v1</summary>
+      <p class="gallery-links">
+        <a href="evidence/comparaisons-bureau-clair.png">Bureau clair</a>
+        <a href="evidence/comparaisons-bureau-sombre.png">Bureau sombre</a>
+        <a href="evidence/comparaisons-mobile-clair.png">Mobile clair</a>
+        <a href="evidence/comparaisons-mobile-sombre.png">Mobile sombre</a>
+        <a href="evidence/i10-etats-cibles.png">États ciblés de la réservation</a>
+      </p>
+    </details>
+    <form id="gallery-controls" aria-label="Choisir un état de la maquette">
+      <label class="etaye-champ"><span class="etaye-champ__libelle">État</span><select class="etaye-champ__saisie" id="state"></select></label>
+      <label class="etaye-champ"><span class="etaye-champ__libelle">Format</span>
+        <select class="etaye-champ__saisie" id="size">
+          <option value="1440,1024">Bureau · 1440 × 1024</option>
+          <option value="1024,768">Tablette · 1024 × 768</option>
+          <option value="768,1024">Tablette · 768 × 1024</option>
+          <option value="390,844">Mobile · 390 × 844</option>
+          <option value="320,844">Mobile · 320 × 844</option>
+        </select>
+      </label>
+      <label class="etaye-champ"><span class="etaye-champ__libelle">Thème</span>
+        <select class="etaye-champ__saisie" id="theme"><option value="clair">Clair</option><option value="sombre">Sombre</option></select>
+      </label>
+      <a class="etaye-bouton etaye-bouton--secondaire" id="open" href="specimen.html">Ouvrir à part</a>
+    </form>
+    <div id="preview"><iframe id="frame" title="Maquette Étaye du rendez-vous"></iframe></div>
+    <section class="gallery-approval" aria-labelledby="approval">
+      <h2 id="approval">Approbation design</h2>
+      <p>Après revue, indique « J’approuve les maquettes de la story 4.2, version 1 » ou précise les états à modifier et les changements souhaités.</p>
+      <p>L’autorisation de développement fera l’objet d’une décision écrite séparée.</p>
+    </section>
+  </main>
+</body>
+</html>

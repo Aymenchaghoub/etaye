@@ -1,0 +1,138 @@
+/* Local review layouts extend the archived Étaye components with the same tokens. */
+[hidden] { display: none !important; }
+:root { color-scheme: light; }
+:root[data-theme="sombre"] { color-scheme: dark; }
+body { margin: 0; background: var(--fond); }
+:focus-visible { outline: var(--trait-focus) solid var(--accent); outline-offset: var(--trait-focus); }
+.etaye-root h1[tabindex="-1"]:focus, .etaye-root h2[tabindex="-1"]:focus { outline: none; }
+
+.gallery { font: 400 15px/22px var(--font-texte); }
+.gallery-wrap { width: min(100%, 1490px); margin-inline: auto; padding: var(--espace-6); }
+.gallery-header { border-bottom: var(--trait-filet) solid var(--filet); }
+.gallery-header .gallery-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-4); min-height: 56px; padding-block: var(--espace-2); }
+.gallery-header img { height: 22px; }
+.gallery h1 { font: 500 26px/32px var(--font-document); margin-bottom: var(--espace-2); }
+.gallery h2 { font: 500 22px/28px var(--font-texte); margin-bottom: var(--espace-2); }
+.gallery p { margin-bottom: var(--espace-3); }
+.gallery a { color: var(--accent); }
+.gallery-links { display: flex; gap: var(--espace-2) var(--espace-4); flex-wrap: wrap; }
+#gallery-controls { display: flex; align-items: end; gap: var(--espace-3); flex-wrap: wrap; margin-block: var(--espace-5) var(--espace-4); }
+#gallery-controls label, #gallery-controls select { min-width: 0; max-width: 100%; }
+#preview { overflow: hidden; border: var(--trait-filet) solid var(--filet); }
+#frame { display: block; border: 0; transform-origin: top left; }
+.gallery-approval { margin-top: var(--espace-6); padding: var(--espace-4); border: var(--trait-filet) solid var(--filet); background: var(--surface); }
+
+.etaye-main, .etaye-pmain, .etaye-contexte, .box, .booking-page { min-width: 0; overflow-wrap: anywhere; }
+.spec-top-logo img { height: 22px; }
+.etaye-ptop .etaye-ptop__cabinet { min-width: 0; overflow-wrap: anywhere; }
+.spec-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2); }
+.etaye-bouton[aria-disabled="true"] { background: var(--surface-2); color: var(--encre-2); border-color: var(--filet); cursor: not-allowed; }
+.spec-actions .etaye-bouton, .etaye-bouton.wrap { max-width: 100%; white-space: normal; text-align: start; }
+.spec-title { display: grid; gap: var(--espace-1); }
+.spec-title h1 { font: 500 22px/28px var(--font-texte); }
+.etaye-pmain .spec-title h1 { font: 500 28px/36px var(--font-texte); }
+.spec-meta { color: var(--encre-2); font: 400 14px/20px var(--font-texte); }
+.spec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.spec-time { font-family: var(--font-donnee); font-variant-numeric: tabular-nums; }
+.spec-link { color: var(--accent); text-underline-offset: var(--espace-1); }
+.spec-nav a, .spec-nav button { width: 100%; }
+.box { display: grid; gap: var(--espace-3); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); background: var(--surface); }
+.box h2 { font: 500 16px/24px var(--font-texte); }
+.etaye-pmain .box h2 { font: 500 20px/28px var(--font-texte); }
+.box dt { color: var(--encre-2); }
+.box dl { display: grid; gap: var(--espace-2); }
+.box dd { margin: 0; }
+.spec-notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+.spec-notice strong { display: block; }
+.spec-notice--warning { background: var(--attention-fond); border-color: var(--attention); }
+.spec-notice .spec-actions { margin-top: var(--espace-2); }
+.spec-status { font-weight: 500; }
+.booking-view { display: grid; gap: var(--espace-4); }
+.booking-view h2 { font: 500 16px/24px var(--font-texte); }
+.booking-view a { overflow-wrap: anywhere; }
+.spec-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espace-3); }
+.spec-filters label { min-width: 0; }
+.spec-select { min-width: 0; max-width: 100%; }
+.days { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+.days a { text-decoration: none; min-width: var(--espace-16); }
+.days a[aria-current="date"] { background: var(--encre); color: var(--encre-inverse); border-color: var(--encre); }
+.days a:hover:not([aria-current="date"]) { background: var(--surface-2); }
+
+.schedule { width: 100%; table-layout: fixed; border-collapse: collapse; border: var(--trait-filet) solid var(--filet); background: var(--surface); }
+.schedule caption { padding-block: var(--espace-2); text-align: start; font-weight: 500; }
+.schedule th, .schedule td { padding: var(--espace-2); border: var(--trait-filet) solid var(--filet); text-align: start; vertical-align: top; }
+.schedule thead th:first-child { width: 115px; }
+.schedule td { height: var(--espace-12); }
+.slot-info { display: grid; align-content: start; gap: var(--espace-1); padding: var(--espace-1) var(--espace-2); min-height: var(--espace-10); overflow-wrap: anywhere; }
+.slot-info--booked { color: var(--encre); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+.schedule-list { display: none; }
+.schedule-list ul { list-style: none; padding: 0; }
+.schedule-list li { padding: var(--espace-3) 0; border-bottom: var(--trait-filet) solid var(--filet); }
+
+.month { max-width: 440px; }
+.month table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: var(--espace-1); }
+.month td, .month th { text-align: center; padding: 0; }
+.month td button { width: 100%; min-height: var(--espace-8); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); color: var(--encre); font: inherit; cursor: pointer; }
+.month td button[aria-current="date"] { border: var(--trait-focus) solid var(--accent); }
+.month td button[aria-pressed="true"] { background: var(--encre); color: var(--encre-inverse); border-color: var(--encre); }
+.month td button[aria-disabled="true"] { color: var(--encre-2); background: var(--surface-2); text-decoration: line-through; border-color: var(--filet); }
+.month td button:hover:not([aria-pressed="true"],[aria-disabled="true"]) { background: var(--surface-2); }
+
+.spec-appointment-list > li { flex-wrap: wrap; }
+.spec-appointment-list .etaye-pliste__txt { flex-basis: 13rem; }
+.slot-buttons { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+.slot-buttons button, .slot-buttons a { padding-inline: var(--espace-3); text-decoration: none; }
+.slot-buttons button[aria-pressed="true"], .slot-buttons a[aria-current="true"] { background: var(--encre); color: var(--encre-inverse); border-color: var(--encre); }
+.slot-buttons button:disabled { text-decoration: none; padding-block: var(--espace-1); }
+.field-pair, .birth-fields { display: grid; gap: var(--espace-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.birth-fields { max-inline-size: 280px; grid-template-columns: 1fr 1fr 1.3fr; }
+.field-pair input, .birth-fields input, .booking-view input, .booking-view textarea, dialog input, dialog textarea { min-width: 0; width: 100%; }
+fieldset.birth-date { min-inline-size: 0; border: 0; padding: 0; }
+fieldset.birth-date legend { margin-bottom: var(--espace-2); }
+textarea.etaye-champ__saisie { min-height: var(--espace-16); padding-block: var(--espace-2); resize: vertical; }
+.field-invalid { border-width: var(--trait-erreur); border-color: var(--encre); }
+.field-error { display: block; font-weight: 500; }
+.search-results, .combobox-list { margin: 0; padding: 0; list-style: none; }
+.search-results > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-2); padding-block: var(--espace-2); border-top: var(--trait-filet) solid var(--filet); }
+.search-results li > div { min-width: 0; }
+.combobox-list { border: var(--trait-filet) solid var(--filet-controle); margin-top: var(--espace-1); background: var(--surface); border-radius: var(--rayon-1); }
+.combobox-list li { padding: var(--espace-2) var(--espace-3); cursor: pointer; }
+.combobox-list li + li { border-top: var(--trait-filet) solid var(--filet); }
+.combobox-list li[aria-selected="true"] { background: var(--accent-fond); box-shadow: inset var(--trait-focus) 0 var(--accent); }
+
+dialog.booking-dialog {
+  position: fixed; inset: 96px 0 auto; margin-inline: auto; padding: 0;
+  width: min(560px, calc(100% - 48px)); max-height: calc(100% - 144px);
+  overflow: auto; border: 0; border-radius: var(--rayon-2); background: var(--surface);
+  color: var(--encre); box-shadow: var(--ombre-flottant);
+}
+dialog.booking-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.booking-dialog .etaye-dialogue__corps { overflow: auto; min-height: 0; align-content: start; scroll-padding: var(--espace-2); }
+dialog.booking-dialog::backdrop { background: rgba(15, 16, 18, 0.48); }
+.booking-dialog .etaye-dialogue__tete h1 { font: 500 20px/28px var(--font-texte); }
+.booking-dialog .etaye-dialogue__pied { justify-content: flex-start; }
+.booking-dialog .etaye-dialogue__pied button { max-width: 100%; }
+.booking-dialog .etaye-dialogue__tete, .booking-dialog .etaye-dialogue__corps { overflow-wrap: anywhere; }
+.privacy-page .etaye-auth__carte { gap: var(--espace-3); }
+.privacy-page .etaye-auth__carte img { width: 100%; max-width: 130px; }
+
+@media (max-width: 900px) {
+  .schedule { display: none; }
+  .schedule-list { display: grid; gap: var(--espace-3); }
+}
+@media (max-width: 760px) {
+  .gallery-wrap { padding: var(--espace-4); }
+  .spec-nav[data-open="true"] { display: block; }
+  .spec-top-logo img { max-width: 106px; }
+  .spec-top-demo { display: none; }
+  .etaye-ptop { flex-wrap: wrap; gap: var(--espace-2); }
+  .month td button { min-height: var(--espace-8); }
+  dialog.booking-dialog { inset: 0; width: 100%; height: 100dvh; max-width: 100%; max-height: 100%; border-radius: 0; }
+  dialog.booking-dialog::backdrop { background: var(--fond); }
+  .booking-dialog .etaye-dialogue__tete { background: var(--fond); border-bottom: var(--trait-filet) solid var(--filet); }
+  .booking-dialog .etaye-dialogue__tete, .booking-dialog .etaye-dialogue__corps, .booking-dialog .etaye-dialogue__pied { padding-inline: var(--espace-4); }
+}
+@media (max-width: 359px) {
+  .field-pair { grid-template-columns: 1fr; }
+  .month table { border-spacing: 2px; }
+}

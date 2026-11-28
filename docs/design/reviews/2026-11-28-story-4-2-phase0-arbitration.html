@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Arbitrage de la story 4.2</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-width: 72rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; height: 22px; width: auto; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: 0 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    p:last-child { margin-bottom: 0; }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--accent); outline-offset: var(--trait-focus); }
+    button, textarea { font: inherit; color: var(--encre); background: var(--surface); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-height: var(--espace-12); cursor: pointer; }
+    textarea { display: block; width: 100%; min-height: 8em; margin-block: var(--espace-2); resize: vertical; }
+    .primary { color: var(--encre-inverse); background: var(--encre); }
+    .intro { max-width: 74ch; }
+    .meta { color: var(--encre-2); }
+    section { margin-block: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    legend { padding-inline: var(--espace-1); }
+    .panel li + li { margin-top: var(--espace-2); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-left: var(--trait-focus) solid var(--accent); }
+    .comparison { margin-bottom: var(--espace-3); }
+    .comparison > div { min-inline-size: 0; padding: var(--espace-3); background: var(--surface-2); }
+    .comparison strong { display: block; margin-bottom: var(--espace-1); }
+    label.option { display: flex; align-items: flex-start; gap: var(--espace-3); min-height: var(--espace-12); padding-block: var(--espace-2); }
+    label.option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    details { margin-top: var(--espace-3); }
+    summary { color: var(--accent); cursor: pointer; padding-block: var(--espace-2); }
+    .reference { display: block; max-width: 100%; height: auto; margin-block: var(--espace-3); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) {
+      .wrap, .panel, fieldset { padding-inline: var(--espace-3); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </span>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="meta">Story 4.2 · M2 Dossier et agenda · 28 novembre 2026</p>
+    <h1>Prendre rendez-vous</h1>
+    <p class="intro">Arbitrage de phase 0. La réservation doit créer un seul rendez-vous sur un créneau proposé. Si deux personnes confirment le même créneau, l’autre conserve sa saisie et peut choisir un nouvel horaire.</p>
+    <p class="notice">La 3.1 est fusionnée. Les quatre familles de réservation attendent leur revue design. L’autorisation écrite de développer la 4.2 est une décision ultérieure.</p>
+    <p><a href="../../implementation-artifacts/story-4-2-context-packet.md">Dossier de préparation et de vérification</a></p>
+
+    <section aria-labelledby="references">
+      <h2 id="references">Références et adaptations à revoir</h2>
+      <div class="columns">
+        <div class="panel">
+          <h3>Références actuelles</h3>
+          <ul>
+            <li>S-14, S-16, S-26 et I-10 disposent de versions archivées. Leur revue visuelle et leur approbation sont en attente.</li>
+            <li>La revue de la 3.1 a validé les maquettes S-07 et S-08 de planification. Elle a laissé le retour vers la réservation et la navigation de ce rôle à la 4.2.</li>
+            <li>Les écrans archivés montrent encore les actions de déplacement, de préparation ou de présence, et l’ancienne mention de la proposition PD-001.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>États proposés pour la revue</h3>
+          <ul>
+            <li><strong>S-14 et S-16.</strong> Agenda et détail adaptés aux droits de planification, dates et horaires complets, reprise après erreur et rendez-vous confirmé.</li>
+            <li><strong>S-26.</strong> Créneaux et rendez-vous du patient dans son espace. Le créneau pris et le chevauchement pour ce patient donnent deux reprises distinctes.</li>
+            <li><strong>I-10 et S-07/S-08.</strong> Recherche patient au clavier, saisie et refus, retour au créneau après sélection ou création et confirmation explicite.</li>
+          </ul>
+        </div>
+      </div>
+      <details>
+        <summary>Consulter les références visuelles archivées</summary>
+        <img class="reference" src="2026-11-28-story-4-2-reference-contact.png" width="1200" height="970" alt="Huit captures archivées de l’agenda, du détail, de l’espace patient et de la réservation aux largeurs bureau, tablette et mobile.">
+        <p><a href="../../../design/offline-reference/site/ecrans/S-14/planificateur.html?theme=sombre">S-14 · Agenda planificateur</a> · <a href="../../../design/offline-reference/site/ecrans/S-16/claire.html">S-16 · Détail</a> · <a href="../../../design/offline-reference/site/ecrans/S-26/conflit.html?theme=sombre">S-26 · Conflit</a> · <a href="../../../design/offline-reference/site/ecrans/I-10/recherche.html">I-10 · Recherche</a> · <a href="2026-11-23-story-3-1-specimens/index.html">S-07 et S-08 · Revue de la 3.1</a></p>
+      </details>
+    </section>
+
+    <section aria-labelledby="choices">
+      <h2 id="choices">Choix de préparation</h2>
+      <p class="intro">Les options recommandées sont présélectionnées. Le récapitulatif est un texte à renvoyer dans la conversation. Chaque choix porte sur la préparation de la revue.</p>
+      <form id="arbitration">
+        <fieldset>
+          <legend>A · Périmètre</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>Recherche et inscription livrées par la 3.1. Les routes de réservation sont décrites dans le contrat.</div>
+            <div><strong>Proposition</strong>Réservation réelle par le praticien, le planificateur ou le patient lié, avec lecture du résultat. Les suites d’un rendez-vous restent organisées par l’epic 4. Le journal clinique conserve son périmètre actuel.</div>
+          </div>
+          <label class="option"><input type="radio" name="a" value="A1" checked><span><strong>A1 · Confirmer cette tranche.</strong> Préparer les trois parcours et les critères AT-015-A à E.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2 · Demander un autre découpage.</strong> Préciser les parcours à revoir et l’effet attendu sur le jalon M2.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>B · Dates et créneaux</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>Grille fixe décidée. Bandeau de jours archivé et calendrier mensuel prévu par ADR-013, avec une interaction restant à spécifier.</div>
+            <div><strong>Proposition</strong>Calendrier mensuel côté agenda, liste de jours et créneaux côté patient. Les dates de test sont maîtrisées dans un environnement isolé.</div>
+          </div>
+          <label class="option"><input type="radio" name="b" value="B1" checked><span><strong>B1 · Préparer le calendrier.</strong> Spécifier le clavier, le jour choisi, les jours fermés et le fuseau du cabinet.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2 · Revoir d’abord le bandeau de jours.</strong> Préciser quand reprendre le calendrier mensuel.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>C · Informations et accès au détail</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>Le contrat ne fournit pas les libellés nécessaires à l’agenda. La sélection de l’espace patient identifie un lien, et le contrat n’a pas de lecture directe d’un rendez-vous propre.</div>
+            <div><strong>Proposition</strong>Libellés minimaux par audience, rendez-vous du patient ouvert depuis sa liste ou sa confirmation, et vérification du lien exact à chaque lecture et réservation propre.</div>
+          </div>
+          <label class="option"><input type="radio" name="c" value="C1" checked><span><strong>C1 · Utiliser la liste et la confirmation.</strong> Préciser les données et les actions disponibles dans l’agenda selon les droits de planification.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2 · Prévoir un accès direct.</strong> Ajouter au projet de contrat une lecture du détail et une liste de créneaux rattachées au dossier propre.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>D · Motif et refus</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>Le motif est facultatif. Les maquettes divergent sur les personnes qui peuvent le lire.</div>
+            <div><strong>Proposition</strong>Motif bref et facultatif, lisible dans les détails autorisés pour l’organisation du rendez-vous. Une cellule d’agenda n’affiche pas le motif.</div>
+          </div>
+          <label class="option"><input type="radio" name="d" value="D1" checked><span><strong>D1 · Réserver le motif au détail.</strong> Préciser les lecteurs autorisés et les messages de conflit dans la revue.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2 · Restreindre davantage l’accès.</strong> Indiquer qui peut voir le motif dans le détail.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>E · Confirmation sans réponse</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>Le contrat exige une clé de requête stable. Il prévoit de récupérer le résultat après une panne, sans route dédiée à cette lecture.</div>
+            <div><strong>Proposition</strong>« Vérifier la réservation » reprend exactement la demande et sa clé. Le serveur vérifie de nouveau les droits et renvoie le résultat de la même opération.</div>
+          </div>
+          <label class="option"><input type="radio" name="e" value="E1" checked><span><strong>E1 · Vérifier avec la même clé.</strong> Faire revoir le libellé et le comportement après coupure.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2 · Préparer une lecture dédiée.</strong> Définir son identifiant, sa portée et son comportement en l’absence de résultat.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>F · Retour après inscription</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>La maquette de la 3.1 prévoit un retour à la liste après création. Le parcours de réservation exige de retrouver le créneau.</div>
+            <div><strong>Proposition</strong>Depuis la réservation, la fiche créée revient à la confirmation avec le patient sélectionné et le créneau conservé. La disponibilité est revérifiée.</div>
+          </div>
+          <label class="option"><input type="radio" name="f" value="F1" checked><span><strong>F1 · Revenir à la réservation.</strong> Garder l’action de confirmation explicite et la position du focus dans la maquette.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2 · Passer par la liste.</strong> Confirmer la ligne du patient avant de revenir au créneau.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>G · Preuves visuelles</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>AT-015-C prescrit des assertions fonctionnelles et axe-core pour chaque état, puis 8 à 10 écrans ouverts à deux largeurs. I-10 demande aussi une revue sur tablette.</div>
+            <div><strong>Proposition</strong>Dix vues ciblées en clair et sombre, revue des états critiques de I-10 sur tablette, contrôle du clavier et du lecteur d’écran pour la recherche patient.</div>
+          </div>
+          <label class="option"><input type="radio" name="g" value="G1" checked><span><strong>G1 · Valider le plan de revue.</strong> Préparer les maquettes versionnées des quatre familles et des adaptations de planification.</span></label>
+          <label class="option"><input type="radio" name="g" value="G2"><span><strong>G2 · Renforcer une comparaison.</strong> Nommer la famille ou les états à ajouter à la revue.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>H · Budget du jalon M2</legend>
+          <div class="columns comparison">
+            <div><strong>État actuel</strong>L’ADR-011 prévoit de recalculer le budget M2 à partir de l’effort M1. Le dépôt consulté ne consigne pas cette mesure.</div>
+            <div><strong>Proposition</strong>Conserver le périmètre pendant la préparation des maquettes et confirmer la mesure avant d’appliquer la règle de réduction du jalon.</div>
+          </div>
+          <label class="option"><input type="radio" name="h" value="H1" checked><span><strong>H1 · Garder le périmètre pour la revue.</strong> Renseigner la mesure lorsqu’elle est disponible.</span></label>
+          <label class="option"><input type="radio" name="h" value="H2"><span><strong>H2 · Suspendre l’arbitrage.</strong> Consigner d’abord le budget M2.</span></label>
+        </fieldset>
+
+        <p><button type="submit" class="primary">Préparer le récapitulatif</button></p>
+        <label for="recap">Texte à renvoyer</label>
+        <textarea id="recap" readonly></textarea>
+        <p id="status" class="meta" role="status"></p>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="approvals">
+      <h2 id="approvals">Décisions après l’arbitrage</h2>
+      <ol>
+        <li>Après ouverture des maquettes versionnées, choisir « J’approuve les états présentés » ou « Je demande les modifications suivantes ». Préciser les familles et variantes couvertes.</li>
+        <li>Après l’approbation design, choisir séparément « J’autorise le développement de la story 4.2 dans le périmètre approuvé » ou « Je diffère l’autorisation ». La décision datée est à consigner dans le registre. L’autorisation positive ajoute <code>"4.2"</code> à <code>authorized_stories</code> avec <code>development_authorized = false</code>.</li>
+      </ol>
+      <p class="meta">La revue de l’interface en fonctionnement et l’autorisation de fusion suivent leurs propres décisions.</p>
+    </section>
+  </main>
+  <script>
+    const themeToggle = document.querySelector('#theme');
+    themeToggle.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'sombre';
+      document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+    });
+
+    const form = document.querySelector('#arbitration');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const choices = Array.from(new FormData(form).values()).join(', ');
+      const recap = document.querySelector('#recap');
+      recap.value = 'Arbitrage de phase 0, story 4.2 — ' + choices + '. '
+        + 'Je confirme ces choix pour la préparation. Je déciderai séparément du design après revue des maquettes, puis de l’autorisation de développement.';
+      document.querySelector('#status').textContent = 'Récapitulatif prêt à copier.';
+      recap.focus();
+      recap.select();
+    });
+  </script>
+</body>
+</html>
