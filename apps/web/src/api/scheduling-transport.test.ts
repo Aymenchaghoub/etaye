@@ -81,4 +81,15 @@ describe('scheduling transport', () => {
       .toMatchObject({ ok: false, status: 403, code: 'CSRF_REJECTED' });
     expect(refused.requests).toHaveLength(1);
   });
+
+  it('treats a lost or malformed successful response body as an unknown outcome', async () => {
+    const { api } = browser((req) => {
+      if (new URL(req.url).pathname === '/api/v1/csrf') return Response.json({ token: 'synthetic-token' });
+      return new Response('{', { status: req.method === 'POST' ? 201 : 200,
+        headers: { 'Content-Type': 'application/json' } });
+    });
+    const uncertain = { ok: false, status: 0, retryAfter: 0 };
+    expect(await api.ownAppointments(practice, record, {})).toEqual(uncertain);
+    expect(await api.book(practice, record, body, 'synthetic-booking-key')).toEqual(uncertain);
+  });
 });

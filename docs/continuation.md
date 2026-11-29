@@ -8,7 +8,9 @@ Aymen authorized opening [PR #111](https://github.com/Aymenchaghoub/etaye/pull/1
 
 The initial [API quality gate](https://sonarcloud.io/dashboard?id=aymenchaghoub_etaye-api&pullRequest=111) reported four dynamically assembled SQL statements. The follow-up uses fixed parameterized statements and maps invalid cursor conversion to the documented refusal. Three transport tests exercise booking and registration HTTP behavior and restore the standalone Web coverage gate. The documentation validator retains the diagnostic expected by its authorization-sequence tests. The initial API and package jobs also encountered Maven Central rate limiting and Ubuntu mirror connection timeouts.
 
-The combined Web report covers 96.15% of lines and 85.76% of branches locally. All 234 browser smoke tests and 333 Python tooling tests passed. Review the follow-up checks and record the disposition of CodeRabbit and SonarQube findings before requesting a merge decision.
+The [follow-up API and Tooling SonarQube gates](https://github.com/Aymenchaghoub/etaye/actions/runs/46244504010) passed for `30c00e2`. CodeQL marked the cursor finding fixed. The local API run passed 313 tests, the Web verify and build passed with 183 tests, and 333 Python tooling tests passed. Two compiler warnings were then cleared with serial IDs and the compiler debt check passed. The Flyway image built from Ubuntu's signed cloud mirror after two CI failures reaching the default mirrors.
+
+The first combined Web report covered 96.15% of lines and 85.76% of branches locally, with all 234 smoke tests passing. Additional browser cases cover lookup page recovery and retaining the reason after a patient overlap. The transport now handles a body read or decoding failure after a successful status as an unknown outcome. Review the final checks and record the disposition of CodeRabbit and SonarQube findings before requesting a merge decision.
 
 ## Story 4.2 running UI approved — 2026-11-29
 

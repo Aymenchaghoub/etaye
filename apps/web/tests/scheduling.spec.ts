@@ -60,6 +60,36 @@ test('the restricted directory returns the selected identity and date to the boo
   await accessible(page);
 });
 
+test('the directory keeps the first page and retained slot when the next page fails', async ({ page }) => {
+  const dialog = await agenda(page);
+  const nextPatient = { ...claire, firstName: 'Camille', recordId: ids(702) };
+  const cursors: (string | null)[] = [];
+  await page.route(`**${path}/scheduling/patients?*`, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get('q')).toBe('Martin');
+    cursors.push(params.get('cursor'));
+    if (cursors.length === 2) return route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') });
+    return route.fulfill({ json: cursors.length === 1
+      ? { items: [claire], nextCursor: 'next-page' }
+      : { items: [claire, nextPatient], nextCursor: null } });
+  });
+  await dialog.getByRole('button', { name: 'Ouvrir le répertoire' }).click();
+  await page.getByRole('searchbox').fill('Martin');
+  await page.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await page.getByRole('button', { name: 'Afficher plus' }).click();
+  await expect(page.getByRole('status')).toHaveText(/La page suivante est indisponible/);
+  const firstPatient = page.getByRole('button', { name: 'Sélectionner MARTIN Claire' });
+  await expect(firstPatient).toBeVisible();
+  await expect(page.getByText(/Créneau conservé.*Europe\/Paris/)).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Afficher plus' }).click();
+  await expect(firstPatient).toHaveCount(1);
+  await page.getByRole('button', { name: 'Sélectionner MARTIN Camille' }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('MARTIN Camille');
+  await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(cursors).toEqual([null, 'next-page', 'next-page']);
+});
+
 test('the agenda keeps its visits when offers fail and the calendar restores keyboard focus', async ({ page }) => {
   await scheduleFixture(page);
   const row = appointment({ ...offer, recordId: claire.recordId });
@@ -162,6 +192,43 @@ test('pending portal booking explains the wait and access loss announces the dra
   await expect(page.getByText('La saisie de la réservation a été effacée.')).toBeVisible();
   await expect(page.getByText('Motif à effacer')).toHaveCount(0);
   await accessible(page);
+});
+
+test('a linked patient can choose another offer after an overlap without retyping the reason', async ({ page }) => {
+  const target = await portalFixture(page);
+  const replacement = { ...offer, startAt: '2026-11-30T09:30:00Z', endAt: '2026-11-30T10:00:00Z' };
+  const requests: { body: AppointmentCreate; key: string | undefined }[] = [];
+  await page.route(`**${path}/slots?*`, (route) => route.fulfill({
+    json: { items: requests.length ? [replacement] : [offer], nextCursor: null, timezone: offer.timezone },
+  }));
+  await page.route('**/api/v1/portal/practices/**/appointments', (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({ json: { items: [], nextCursor: null } });
+    const body = request.postDataJSON() as AppointmentCreate;
+    requests.push({ body, key: request.headers()['idempotency-key'] });
+    return requests.length === 1
+      ? route.fulfill({ status: 409, json: problem(409, 'PATIENT_OVERLAP') })
+      : route.fulfill({ status: 201, json: appointment(body) });
+  });
+  await page.goto(target);
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  await page.getByRole('button', { name: /09 h 30.*Dr Nora/ }).click();
+  const reason = 'Demande fictive conservée';
+  await page.getByLabel(/Motif du rendez-vous/).fill(reason);
+  await page.getByRole('button', { name: 'Vérifier le rendez-vous' }).click();
+  await page.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(page.getByText('Cet horaire chevauche l’un de vos rendez-vous.')).toBeVisible();
+  await expect(page.getByLabel(/Motif du rendez-vous/)).toHaveValue(reason);
+  await expect(page.getByRole('button', { name: 'Vérifier le rendez-vous' })).toBeDisabled();
+  await accessible(page);
+  await page.getByRole('button', { name: /10 h 30.*Dr Nora/ }).click();
+  await page.getByRole('button', { name: 'Vérifier le rendez-vous' }).click();
+  await page.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
+  expect(requests.map(({ body }) => [body.recordId, body.startAt, body.schedulingReason])).toEqual([
+    [claire.recordId, offer.startAt, reason], [claire.recordId, replacement.startAt, reason],
+  ]);
+  expect(requests[1].key).not.toBe(requests[0].key);
 });
 
 test('staff detail distinguishes loading, failure, hidden data and each read-only status', async ({ page }) => {

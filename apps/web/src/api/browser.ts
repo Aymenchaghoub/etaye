@@ -13,7 +13,11 @@ export type AccountResult<T> =
 type AccountResponse<T> = { data?: T; error?: unknown; response?: Response };
 
 function accountResult<T>(result: AccountResponse<T>): AccountResult<T> {
-  if (result.response?.ok) return { ok: true, data: result.data as T, etag: result.response.headers.get('ETag') ?? undefined };
+  if (result.response?.ok) {
+    // The SDK can retain the successful HTTP status after reading or decoding the body fails.
+    if (result.error !== undefined) return { ok: false, status: 0, retryAfter: 0 };
+    return { ok: true, data: result.data as T, etag: result.response.headers.get('ETag') ?? undefined };
+  }
   const header = Number(result.response?.headers.get('Retry-After'));
   const retryAfter = Number.isFinite(header) && header > 0 ? Math.ceil(header) : 0;
   const problem = result.error && typeof result.error === 'object' ? result.error as Problem : undefined;
