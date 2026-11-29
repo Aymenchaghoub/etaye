@@ -50,7 +50,7 @@ Use a reset fixture before repeating an activation, a password change or a regis
 
 As Nora, open **Patients**, search for `Mar Claire`, and select **Créer un dossier patient**. Use **Jeanne Dupont**, born **02/06/1985**. Try **Juliette Dupont** with the same fictional date to see **Un dossier semblable existe dans ce cabinet**. The warning creates nothing. Use **Créer quand même** only for this distinct fictional identity. Open **Modifier l’identité** for Jeanne in two tabs before saving either. Save **Jeanne Anne** in the second tab, then submit **Jeanne Louise** from the first. The stale edit gets HTTP 412 and the form retains the submitted value. Review the newer version and save again.
 
-The scheduling picker is outside the merged Web screens. The scheduling part of the Playwright route uses Mila's actual session to exercise the two existing scheduling endpoints, registers a second fictional identity, **Camille Fabre**, born **13/06/1988**, and confirms that the new clinical record is still refused. [Scheduling contract](../../docs/contracts/README.md#scheduling-patient-projection)
+Open **Agenda** as Mila to choose an offer and find or register a patient through the restricted identity picker. A linked patient can book their own offer from **Mes rendez-vous**. The separate Playwright isolation route uses Mila's actual session to exercise the scheduling identity endpoints directly, registers **Camille Fabre**, born **13/06/1988**, and confirms that the new clinical record is still refused. [Scheduling contract](../../docs/contracts/README.md#scheduling-patient-projection)
 
 ## Read a record
 

@@ -12,6 +12,8 @@ The [follow-up API and Tooling SonarQube gates](https://github.com/Aymenchaghoub
 
 The first combined Web report covered 96.15% of lines and 85.76% of branches locally, with all 234 smoke tests passing. Additional browser cases cover lookup page recovery and retaining the reason after a patient overlap. The transport now handles a body read or decoding failure after a successful status as an unknown outcome. Review the final checks and record the disposition of CodeRabbit and SonarQube findings before requesting a merge decision.
 
+[CodeRabbit's full review](https://github.com/Aymenchaghoub/etaye/pull/111#pullrequestreview-6102171648) returned nine inline findings and three outside the diff. The follow-up covers portal browser history, record-scoped overlap, appointment detail identity, staff calendar and narrow week, registration replay after 429, choosing an existing duplicate, booking with the newly created record, and option-only demo startup. It also clears the pending shell prompt when work is cleared and updates the demo guide. D-34 records that merging this story triggers the separate receipt-policy decision. CodeRabbit reported that the included review allowance was used.
+
 ## Story 4.2 running UI approved — 2026-11-29
 
 The local branch `feat/4.2-book-real-appointment` implements staff and linked-patient booking. One guarded Zcode GLM-5.4 review covered revision `92243bb`; its original session was resumed to complete the report. The primary agent triaged every finding and fixed the silently blocked portal actions and the missing notice when access loss clears a private draft. The final application code is `bfc3777` and the final test revision is `bc42ec6`. [BMAD spec and triage](implementation-artifacts/spec-4-2-book-real-appointment.md)
