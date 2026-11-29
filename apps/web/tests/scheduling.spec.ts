@@ -283,3 +283,31 @@ test('same-account reconnection restores the registration and its original reque
   expect(requests[0].key).toMatch(/^[a-f0-9-]{36}$/);
   expect(requests[1]).toEqual(requests[0]);
 });
+
+test('explicit duplicate disambiguation returns the created identity to the retained slot', async ({ page }) => {
+  const dialog = await agenda(page);
+  const calls: { key: string | undefined; body: Record<string, unknown> }[] = [];
+  await page.route(`**${path}/scheduling/patients`, (route) => {
+    const request = route.request();
+    calls.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() as Record<string, unknown> });
+    return calls.length === 1
+      ? route.fulfill({ status: 409, json: problem(409, 'DUPLICATE_PATIENT', { candidates: [claire] }) })
+      : route.fulfill({ status: 201, json: { ...claire, id: ids(700), recordId: ids(701) } });
+  });
+  await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
+  const form = page.getByRole('form', { name: 'Identité du patient' });
+  for (const [label, value] of [['Prénom', 'Claire'], ['Nom', 'Martin'], ['Jour', '18'], ['Mois', '04'], ['Année', '1978']]) {
+    await form.getByLabel(label, { exact: true }).fill(value);
+  }
+  await form.getByRole('button', { name: 'Inscrire le patient' }).click();
+  await expect(form.getByRole('heading', { name: 'Doublon possible' })).toBeVisible();
+  await expect(form.getByText('18/04/1978')).toBeVisible();
+  await accessible(page);
+  await form.getByRole('button', { name: 'Créer quand même' }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('MARTIN Claire');
+  await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(calls).toHaveLength(2);
+  expect(calls[0].body.confirmedDistinctRecordIds).toBeUndefined();
+  expect(calls[1].body.confirmedDistinctRecordIds).toEqual([claire.recordId]);
+  expect(calls[1].key).not.toBe(calls[0].key);
+});
