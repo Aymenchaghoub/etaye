@@ -2,7 +2,7 @@
 title: 'Book a real appointment'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '056b9835024f514cc145a3788bce99bec6ac8103'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -44,9 +44,9 @@ Ship increment-1 booking for staff and linked patients. Select a seeded future o
 
 ## Tasks & Acceptance
 
-- [ ] `docs/contracts/openapi.yaml` — establish minimal appointment and offer projections, overlap/error rules, bounded lists and own-link resolution. Regenerate SDK and sync indexes before implementation.
-- [ ] `apps/api/src/main/resources/db` and `apps/api/src/main/java/dev/aymen/etaye/scheduling` — implement slots, practice-safe appointment commands and reads, synthetic fixture and reset. Prove authorization, replay, rollback and concurrency with Testcontainers.
-- [ ] `apps/web/src/scheduling` and `apps/web/src/auth/AuthApp.tsx` — implement staff and patient journeys and the S-07/S-08 handoff using approved shells. Verify both audiences, keyboard and failures.
+- [x] `docs/contracts/openapi.yaml` — establish minimal appointment and offer projections, overlap/error rules, bounded lists and own-link resolution. Regenerate SDK and sync indexes before implementation.
+- [x] `apps/api/src/main/resources/db` and `apps/api/src/main/java/dev/aymen/etaye/scheduling` — implement slots, practice-safe appointment commands and reads, synthetic fixture and reset. Prove authorization, replay, rollback and concurrency with Testcontainers.
+- [x] `apps/web/src/scheduling` and `apps/web/src/auth/AuthApp.tsx` — implement staff and patient journeys and the S-07/S-08 handoff using approved shells. Verify both audiences, keyboard and failures.
 - [ ] `apps/web/e2e` and `docs/implementation-artifacts` — exercise independent real sessions, capture matched visuals and record results. Obtain one Zcode GLM-5.4 three-lens review without Codex subagents and triage its findings.
 
 Given current capability or own verified link and an eligible offer, when confirmation commits, then the authorized appointment detail shows the booked interval and no consultation exists.

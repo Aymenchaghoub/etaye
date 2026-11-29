@@ -1,6 +1,12 @@
 # Session continuation
 
-Updated: 2026-11-28. Owner: Aymen Chaghoub.
+Updated: 2026-11-29. Owner: Aymen Chaghoub.
+
+## Story 4.2 implementation review — 2026-11-29
+
+The branch `feat/4.2-book-real-appointment` implements the contract and the staff and linked-patient booking journeys. Java 25 verify passed 312 tests and the changed-line gate at 252/270. Node 26 verify passed 179 tests and the Web logic gate at 43/43. The isolated Compose package on port 4194 passed both real booking cases, including the staff/portal race and separate confirmation after registration. The real database outage spec passed with the standard Web entry against the same isolated API and PostgreSQL. The browser smoke suite's last two cases passed an isolated rerun. [BMAD spec](implementation-artifacts/spec-4-2-book-real-appointment.md)
+
+The approved patient picker and confirmation summary are separate in application revision `71dd7d1`. The local capture directory contains 41 matched comparisons against the approved v1 HTML specimens. The next gate is one guarded Zcode GLM-5.4 review under UD-89, followed by triage. Running-UI approval and merge are separate decisions. [Implementation record](implementation-artifacts/story-4-2-implementation-record.md)
 
 ## Story 4.2 phase 0 — 2026-11-28
 
