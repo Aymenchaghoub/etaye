@@ -2,7 +2,15 @@
 
 Updated: 2026-11-29. Owner: Aymen Chaghoub.
 
-## Story 4.2 pull request open — 2026-11-29
+## Story 4.2 merged — 2026-11-29
+
+Aymen approved the final application and authorized [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) to merge under UD-91. Before merging, the exact head was `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f`, all nine required checks and three SonarQube gates passed, and all 17 review threads were resolved. The squash commit `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` matches the approved tree. Local `main` was fast-forwarded to `origin/main`. GitHub deleted the merged feature branch and its verified local copy was removed. The separate Story 3.4 worktree contains local edits and was preserved. [BMAD status](implementation-artifacts/spec-4-2-book-real-appointment.md#github-delivery) · [Final evidence](implementation-artifacts/story-4-2-implementation-record.md#final-approval-and-merge)
+
+D-34's receipt-policy review trigger has fired and awaits a decision. D-49 retains the manual screen-reader release check and the outstanding drawer work. The approved specimen archive and its documented limits remain the reference. The merge started normal CI only. No deployment was requested.
+
+Recommend phase 0 for **Story 4.3**, the next item in M2. Its dependency on 4.2 is satisfied. Prepare the read-only packet for cancellation in increment 1 and review I-12 with the applicable S-16/S-26 states. Rescheduling remains in increment 2 under D-22. Implementation requires the design gate and a separate written authorization. [Delivery order](planning-artifacts/story-delivery-order.md#m2--record-and-schedule) · [Story 4.3](planning-artifacts/epics/epic-4.md#story-43-reschedule-or-cancel-an-appointment)
+
+## Story 4.2 pull request review — 2026-11-29
 
 Aymen authorized opening [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) and requesting the full CodeRabbit review. [CodeRabbit acknowledged the request](https://github.com/Aymenchaghoub/etaye/pull/111#issuecomment-7253301942). Merge remains a separate user decision.
 

@@ -210,6 +210,12 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-90 | After receiving the local application and 41 matched comparisons, Aymen replied “Oui je valide” to the request to approve the running interface. | Approval covers the Story 4.2 booking interface as presented, including the disclosed differences from the specimens, application revision `bfc377778f30fdce366e338ce6bf938b098f12d9` and presented branch head `2d8c092efa573a1a0cee09add89dbb5e30282d88`. The screen-reader release check remains tracked under D-49. Merge authorization is a separate decision. [Implementation and approval record](../implementation-artifacts/story-4-2-implementation-record.md#running-ui-approval) |
 
+## Story 4.2 final approval and merge — 2026-11-29
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-91 | Aymen explicitly approved the final Story 4.2 revision `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f` and authorized merging PR #111 after verifying the head, required checks and review threads. | PR #111 was squash-merged into `main` as `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` after all nine required checks passed and all 17 threads were confirmed resolved. D-34 and D-49 remain open. Further story implementation and deployment each require separate authorization. [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) · [Final evidence](../implementation-artifacts/story-4-2-implementation-record.md#final-approval-and-merge) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

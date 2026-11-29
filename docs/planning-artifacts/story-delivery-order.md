@@ -30,7 +30,7 @@ The agreed increment sequence is **1 → 3 → 2**. Increment 1 delivers a compl
 | [3.2 · Explore chronology and explicit assertions](epics/epic-3.md#story-32-explore-chronology-and-explicit-assertions) | 3.1 |
 | [3.3 · Enter and correct measurements](epics/epic-3.md#story-33-enter-and-correct-measurements) | 3.2 |
 | [3.4 · Enter and correct laboratory results](epics/epic-3.md#story-34-enter-and-correct-laboratory-results) | 3.2 |
-| [4.2 · Book a real appointment](epics/epic-4.md#story-42-book-a-real-appointment) | 3.1 |
+| [4.2 · Book a real appointment](epics/epic-4.md#story-42-book-a-real-appointment) · [Merged in PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) | 3.1 |
 | [4.3 · Reschedule or cancel an appointment](epics/epic-4.md#story-43-reschedule-or-cancel-an-appointment) | 4.2 |
 | [4.4 · Record arrival, completion or no-show](epics/epic-4.md#story-44-record-arrival-completion-or-no-show) | 4.2 |
 
