@@ -2,7 +2,12 @@ package dev.aymen.etaye.infrastructure.error;
 
 import org.springframework.http.HttpStatus;
 
+import java.io.Serial;
+
 public final class SchedulingRefusalException extends RuntimeException {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     public enum Reason {
         SLOT_CONFLICT(HttpStatus.CONFLICT, "The practitioner already has an overlapping appointment"),
