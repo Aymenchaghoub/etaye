@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Annuler un rendez-vous · Story 4.3</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <script>
+    document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair';
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    .top { border-bottom: var(--trait-filet) solid var(--filet); }
+    .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    .top img { display: block; height: 22px; width: auto; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: 0 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    p:last-child, ul:last-child, ol:last-child { margin-bottom: 0; }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--accent); outline-offset: var(--trait-focus); }
+    button, textarea {
+      max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit;
+      border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3);
+    }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .primary { background: var(--encre); color: var(--encre-inverse); }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 74ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    legend { padding-inline: var(--espace-1); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .reference-list { margin-top: var(--espace-3); padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    .example { background: var(--papier); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-2); padding: var(--espace-3); margin-block: var(--espace-3); }
+    .example h3 { margin-block-end: var(--espace-1); }
+    #recap label { display: block; font-weight: 500; margin-block-start: var(--espace-4); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) {
+      .wrap, .panel, fieldset { padding-inline: var(--espace-3); }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Story 4.3 · M2 Dossier et agenda · 29 novembre 2026</p>
+    <h1>Annuler un rendez-vous</h1>
+    <p class="intro">Le cabinet et le patient lié doivent pouvoir annuler un rendez-vous éligible. Le rendez-vous garde sa référence, son horaire et son historique. Le déplacement relève de l’incrément 2 (D‑22).</p>
+    <p class="notice">La réservation est livrée avec la 4.2. Aujourd’hui, choisis les règles de l’annulation et les états à maqueter. Les maquettes de la 4.3 feront l’objet d’une revue dédiée.</p>
+    <p><a href="../../implementation-artifacts/story-4-3-context-packet.md">Dossier de préparation, contrat et preuves attendues</a></p>
+
+    <section aria-labelledby="references">
+      <h2 id="references">Parcours actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Cabinet · S-16</h3>
+          <p><strong>Actuel.</strong> Le détail affiche le patient, le praticien, l’horaire, le fuseau et le statut. Les statuts terminaux se consultent en lecture seule.</p>
+          <p><strong>Proposition.</strong> L’action ouvre I-12 sur un rendez-vous éligible. Le résultat conserve l’horaire d’origine et indique « Annulé ». Le motif apparaît dans le détail autorisé si tu choisis C1.</p>
+          <ul class="reference-list">
+            <li><a href="2026-11-28-story-4-2-specimens/specimen.html?state=detail-planification">Détail planificateur approuvé pour la 4.2</a></li>
+            <li><a href="../../../design/offline-reference/site/ecrans/S-16/annule.html">Détail annulé dans l’archive</a></li>
+            <li><a href="../../../design/offline-reference/site/ecrans/I-12/ouvert.html">Dialogue archivé</a> et <a href="../../../design/offline-reference/site/ecrans/I-12/erreur.html">erreur de saisie archivée</a></li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Espace patient · S-26</h3>
+          <p><strong>Actuel.</strong> Le portail montre les rendez-vous du dossier lié et les classe selon leur horaire. Le détail provient de cette liste.</p>
+          <p><strong>Proposition.</strong> Le patient saisit un motif destiné au cabinet. Après confirmation du serveur, le portail garde la date et le statut. Avec E1, l’élément passe dans l’historique.</p>
+          <div class="example">
+            <h3>Exemple de texte proposé</h3>
+            <p><strong>Rendez-vous annulé</strong><br>Jeudi 3 décembre 2026 · 10 h 30 – 11 h 00 · Europe/Paris<br>Dr Nora Lefebvre</p>
+          </div>
+          <ul class="reference-list">
+            <li><a href="2026-11-28-story-4-2-specimens/specimen.html?state=patient-detail">Détail patient approuvé pour la 4.2</a></li>
+            <li><a href="../../../design/offline-reference/site/ecrans/S-26/annuler.html">Formulaire archivé</a> et <a href="../../../design/offline-reference/site/ecrans/S-26/annule.html">confirmation archivée</a></li>
+          </ul>
+        </article>
+      </div>
+      <p class="reference-list">Le dialogue I-12 attend sa revue. Sa version proposée gardera les repères de chaque espace, indiquera précisément le rendez-vous et permettra de conserver la saisie si l’envoi échoue. <a href="../../../design/offline-reference/site/ecrans/I-11/conflit.html">Archive du déplacement I-11, à reprendre en incrément 2</a>.</p>
+    </section>
+
+    <section aria-labelledby="choices">
+      <h2 id="choices">Choix à confirmer</h2>
+      <p>Sélectionne une option par question pour obtenir une réponse à coller dans notre échange. Tu peux aussi répondre avec les codes et tes remarques.</p>
+      <form id="arbitration">
+        <fieldset>
+          <legend>A · Jusqu’à quand annuler un rendez-vous réservé</legend>
+          <p>D‑21 reporte les fenêtres configurables. Le scénario AT‑016‑B demande de vérifier une limite.</p>
+          <label class="option"><input type="radio" name="a" value="A1" required><span><strong>A1 · Recommandé.</strong> Autoriser avant l’heure exacte du début, pour le cabinet et le patient. Refuser à l’heure de début et après.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Attendre la définition d’une autre borne et préciser son effet sur D‑21.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Annulation après l’arrivée au cabinet</legend>
+          <p>BR‑006 permet cette annulation au personnel si la consultation n’est pas terminée. Le socle actuel ne sait pas vérifier cet état.</p>
+          <label class="option"><input type="radio" name="b" value="B1" required><span><strong>B1 · Recommandé.</strong> Approuver une exception limitée à la 4.3. Annuler uniquement les rendez-vous réservés, puis reprendre le cas « Arrivée enregistrée » avec la 4.4 et la 6.1 quand la vérification sera possible.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Garder cette transition dans le périmètre et attendre que sa vérification soit définie avec les stories concernées avant d’autoriser la 4.3.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Qui peut relire le motif d’annulation</legend>
+          <p>Le motif est obligatoire. Le contrat actuel permet de l’envoyer. Le rendez-vous renvoyé contient déjà le motif de réservation et doit conserver cette distinction.</p>
+          <label class="option"><input type="radio" name="c" value="C1" required><span><strong>C1 · Recommandé.</strong> Réserver la relecture du motif d’annulation au détail et à la confirmation du cabinet autorisé. Afficher la date et le statut dans l’espace patient.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Conserver le motif dans l’historique protégé et afficher uniquement la date et le statut dans les deux espaces.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Reprise après une réponse perdue</legend>
+          <p>La 4.2 rejoue la demande d’origine pour retrouver son résultat. La durée de conservation et la purge des reçus attendent une décision (D‑34).</p>
+          <label class="option"><input type="radio" name="d" value="D1" required><span><strong>D1 · Recommandé.</strong> Étendre le mécanisme provisoire à cette annulation. « Vérifier l’annulation » reprend la demande exacte et recontrôle l’accès. Garder la purge et la durée dans D‑34.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Trancher D‑34 et sa règle de rejeu avant d’autoriser la 4.3.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Place du rendez-vous annulé dans le portail</legend>
+          <p>Le portail classe aujourd’hui les rendez-vous selon l’heure de début. Dans les deux options, le cabinet garde sa trace et le créneau est reproposé s’il reste éligible. La 4.3 enregistre l’événement. La story 8.3 gère l’envoi d’e-mail.</p>
+          <label class="option"><input type="radio" name="e" value="E1" required><span><strong>E1 · Recommandé.</strong> Déplacer le rendez-vous annulé dans l’historique dès la confirmation, même lorsque son horaire d’origine est encore à venir.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Garder le groupe de date actuel et rendre le statut « Annulé » explicite.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Références et revue design</legend>
+          <p>Les captures de la 4.2 fixent les cadres approuvés. Le connecteur Figma demande une réauthentification. La référence hors ligne du 18 novembre est disponible.</p>
+          <label class="option"><input type="radio" name="f" value="F1" required><span><strong>F1 · Recommandé.</strong> Valider les références de départ et préparer les maquettes d’annulation S-16, S-26 et I-12. Revoir neuf états à risque sur bureau et mobile, dans les deux thèmes, et les variantes I-12 sur tablette.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Indiquer les références à corriger ou les états à ajouter avant la revue.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>G · Budget du jalon M2</legend>
+          <p>L’ADR‑011 indique une estimation de 11 sessions et prévoit une décision à 150 % du budget mesuré. La base recalibrée n’a pas été retrouvée dans les sources consultées.</p>
+          <label class="option"><input type="radio" name="g" value="G1" required><span><strong>G1 · Recommandé.</strong> Garder le périmètre cabinet et patient pour la revue design et confirmer la base mesurée avant toute réduction de périmètre.</span></label>
+          <label class="option"><input type="radio" name="g" value="G2"><span><strong>G2.</strong> Confirmer la base mesurée avant de valider le périmètre.</span></label>
+        </fieldset>
+        <button type="submit" class="primary">Préparer ma réponse</button>
+        <div id="recap" hidden>
+          <label for="response">Réponse à copier dans notre échange</label>
+          <textarea id="response" rows="4" readonly></textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="approval">
+      <h2 id="approval">Décisions après cet arbitrage</h2>
+      <ol>
+        <li>Après présentation des maquettes versionnées S-16, S-26 et I-12, approuve les états présentés, demande des modifications ou reporte l’approbation. I-11 sera revu en incrément 2.</li>
+        <li>Après l’approbation du design, donne séparément ton autorisation écrite pour la story 4.3, annulation Web de l’incrément 1, ou indique qu’elle reste en attente.</li>
+        <li>Sur autorisation écrite, la décision sera inscrite au registre et la story 4.3 sera ajoutée à la liste des stories autorisées. L’autorisation globale restera désactivée.</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+    const themeButton = document.querySelector('#theme');
+    function updateThemeButton() {
+      themeButton.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'sombre'));
+    }
+    updateThemeButton();
+    themeButton.addEventListener('click', () => {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'sombre' ? 'clair' : 'sombre';
+      updateThemeButton();
+    });
+
+    const arbitration = document.querySelector('#arbitration');
+    const recap = document.querySelector('#recap');
+    const response = document.querySelector('#response');
+    arbitration.addEventListener('change', () => { recap.hidden = true; });
+    arbitration.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const choices = Array.from(new FormData(arbitration).values()).join(', ');
+      response.value = 'Arbitrage de phase 0 · Story 4.3 — ' + choices +
+        '. Je confirme ces choix pour préparer les maquettes. Je donnerai séparément mon accord sur les maquettes et ma décision sur le développement.';
+      recap.hidden = false;
+      response.focus();
+      response.select();
+    });
+  </script>
+</body>
+</html>

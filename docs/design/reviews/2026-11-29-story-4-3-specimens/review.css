@@ -1,0 +1,76 @@
+/* The 4.2 review stylesheet supplies the approved shells and shared components. */
+#shell.etaye-app, #shell .etaye-main { background: var(--fond); }
+#shell.etaye-papp { background: var(--papier); }
+#shell { min-height: 100dvh; }
+#shell .etaye-pmain { max-width: 720px; }
+.cancel-time { overflow-wrap: anywhere; }
+.cancel-detail .etaye-vide { margin: 0; }
+.cancel-list { margin: 0; }
+.cancel-list li small { overflow-wrap: anywhere; }
+.cancel-target { min-height: var(--espace-12); }
+.cancel-destructive { border-color: var(--encre); color: var(--encre); }
+.cancel-destructive[aria-disabled="true"] { background: var(--surface-2); border-color: var(--filet-controle); }
+
+:is(#shell, .cancel-dialog) :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: var(--encre);
+}
+:is(#shell, .cancel-dialog) :is(a, button, input, textarea, select, [tabindex]):focus-visible:where(:hover) {
+  outline-color: var(--accent);
+}
+.etaye-root .cancel-detail h1[tabindex="-1"]:focus-visible,
+.etaye-root .cancel-detail h2[tabindex="-1"]:focus-visible {
+  outline: var(--trait-focus) solid var(--encre);
+  outline-offset: var(--trait-focus);
+}
+.cancel-dialog :is(#cancel-title, #reason-summary):focus { outline: none; }
+#specimen[data-keyboard-navigation] .cancel-dialog :is(#cancel-title, #reason-summary):focus-visible {
+  outline: var(--trait-focus) solid var(--encre);
+  outline-offset: var(--trait-focus);
+}
+dialog.cancel-dialog {
+  max-height: calc(100dvh - 144px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog.cancel-dialog[open] { display: block; overflow-y: auto; }
+.cancel-dialog::backdrop { background: var(--voile-dialogue, rgba(15, 16, 18, 0.48)); }
+.cancel-dialog .etaye-dialogue__tete { display: grid; gap: var(--espace-2); justify-content: stretch; }
+.cancel-dialog .etaye-dialogue__tete h2 { font: 500 20px/28px var(--font-texte); }
+.cancel-dialog .etaye-dialogue__corps { display: grid; gap: var(--espace-3); overflow: visible; }
+.cancel-dialog .etaye-dialogue__pied { flex-wrap: wrap; justify-content: flex-start; }
+.cancel-dialog .cancel-summary { padding: var(--espace-3); background: var(--surface-2); border-radius: var(--rayon-1); }
+.cancel-dialog .cancel-summary p { margin: 0; }
+.cancel-dialog textarea { color: var(--encre); }
+.cancel-dialog textarea[readonly] { background: var(--surface-2); }
+.cancel-error { background: var(--surface-2); border-radius: var(--rayon-1); padding: var(--espace-3); }
+.cancel-error a { display: block; }
+.cancel-dialog .mobile-context { display: none; }
+.cancel-dialog .etaye-dialogue__pied .etaye-bouton { width: auto; }
+
+.review-sample { display: flex; flex-wrap: wrap; gap: var(--espace-2) var(--espace-4); padding-inline-start: var(--espace-6); }
+.review-sample li { flex: 1 1 18rem; }
+.review-decision { margin-top: var(--espace-4); }
+#gallery-controls select { width: min(100%, 48ch); }
+.gallery-approval label { display: block; margin-block: var(--espace-2); }
+.gallery-approval textarea { width: 100%; min-height: var(--espace-16); }
+.review-links { margin-block: var(--espace-3); }
+
+@media (max-height: 500px) and (min-width: 761px) {
+  dialog.cancel-dialog { inset-block-start: var(--espace-4); max-height: calc(100dvh - var(--espace-8)); }
+}
+@media (max-width: 760px) {
+  dialog.cancel-dialog { height: 100dvh; max-height: 100dvh; min-width: 0; }
+  .cancel-dialog .mobile-context {
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between;
+    gap: var(--espace-2); padding: var(--espace-3) var(--espace-4);
+    border-bottom: var(--trait-filet) solid var(--filet);
+    background: var(--fond);
+  }
+  .cancel-dialog .mobile-context img { height: 22px; max-width: 11rem; }
+  .cancel-dialog .mobile-context span { overflow-wrap: anywhere; }
+  dialog.cancel-dialog[data-audience="portal"], .cancel-dialog[data-audience="portal"]::backdrop,
+  .cancel-dialog[data-audience="portal"] .mobile-context, .cancel-dialog[data-audience="portal"] .etaye-dialogue__tete {
+    background: var(--papier);
+  }
+  .cancel-dialog .etaye-dialogue__pied .etaye-bouton { min-height: var(--cible-patient); }
+}
