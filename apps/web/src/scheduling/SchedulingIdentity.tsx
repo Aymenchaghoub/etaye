@@ -142,7 +142,7 @@ export function SchedulingDirectory({ practiceId, expire, choose, register, back
           onChange={(event) => setText(event.target.value)} />
       </label>
       <div className="etaye-ligne">
-        <button className="etaye-bouton etaye-bouton--principal">Rechercher</button>
+        <button type="submit" className="etaye-bouton etaye-bouton--principal">Rechercher</button>
         <button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={register}>Inscrire un patient</button>
         <button type="button" className="etaye-bouton etaye-bouton--discret" onClick={back}>Retour au créneau</button>
       </div>
@@ -291,7 +291,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
           className="etaye-bouton etaye-bouton--secondaire" onClick={() => void submit(true)}>Créer quand même</button>}
       </section>}
       <div className="etaye-ligne">
-        {!candidates && !uncertain && <button className="etaye-bouton etaye-bouton--principal" disabled={pending}>
+        {!candidates && !uncertain && <button type="submit" className="etaye-bouton etaye-bouton--principal" disabled={pending}>
           {pending ? 'Inscription en cours…' : 'Inscrire le patient'}</button>}
         {uncertain && <button type="button" className="etaye-bouton etaye-bouton--principal" disabled={pending}
           onClick={() => void submit()}>Vérifier l’inscription</button>}

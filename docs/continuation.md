@@ -14,6 +14,8 @@ The first combined Web report covered 96.15% of lines and 85.76% of branches loc
 
 [CodeRabbit's full review](https://github.com/Aymenchaghoub/etaye/pull/111#pullrequestreview-6102171648) returned nine inline findings and three outside the diff. The follow-up covers portal browser history, record-scoped overlap, appointment detail identity, staff calendar and narrow week, registration replay after 429, choosing an existing duplicate, booking with the newly created record, and option-only demo startup. It also clears the pending shell prompt when work is cleared and updates the demo guide. D-34 records that merging this story triggers the separate receipt-policy decision. CodeRabbit reported that the included review allowance was used.
 
+The [first completed Web scan](https://sonarcloud.io/dashboard?id=aymenchaghoub_etaye-web&pullRequest=111) reported 83.6% new-code coverage and two implicit submit-button types. Both forms now declare their submit action explicitly. The same signed Ubuntu cloud mirror also resolves the package API builder's failed download of the Ubuntu updates index.
+
 ## Story 4.2 running UI approved — 2026-11-29
 
 The local branch `feat/4.2-book-real-appointment` implements staff and linked-patient booking. One guarded Zcode GLM-5.4 review covered revision `92243bb`; its original session was resumed to complete the report. The primary agent triaged every finding and fixed the silently blocked portal actions and the missing notice when access loss clears a private draft. The final application code is `bfc3777` and the final test revision is `bc42ec6`. [BMAD spec and triage](implementation-artifacts/spec-4-2-book-real-appointment.md)
