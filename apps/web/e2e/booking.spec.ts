@@ -107,9 +107,11 @@ test('scheduler registration returns a new record to the same offer and waits fo
   const dialog = page.getByRole('dialog', { name: 'Prendre rendez-vous' });
   const retained = (await dialog.getByText(/Créneau choisi ·/).innerText()).split(' · ').slice(1, 4).join(' · ');
   await dialog.getByLabel(/Motif du rendez-vous/).fill('Visite fictive après inscription');
-  const bookingRequests: string[] = [];
+  const bookingRequests: { key: string | undefined; body: string | null }[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith('/appointments')) bookingRequests.push(request.url());
+    if (request.method() === 'POST' && request.url().endsWith('/appointments')) {
+      bookingRequests.push({ key: request.headers()['idempotency-key'], body: request.postData() });
+    }
   });
   await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
   const form = page.getByRole('form', { name: 'Identité du patient' });
@@ -130,12 +132,29 @@ test('scheduler registration returns a new record to the same offer and waits fo
   await expect(dialog.getByText(`Créneau choisi · ${retained}`, { exact: false })).toBeVisible();
   await expect(dialog.getByLabel(/Motif du rendez-vous/)).toHaveValue('Visite fictive après inscription');
   expect(bookingRequests).toEqual([]);
+  let committedId: string | undefined;
+  await page.route('**/api/v1/practices/*/appointments', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    if (committedId) return route.fulfill({ response });
+    expect(response.status()).toBe(201);
+    const committed = await response.json() as { id: string; recordId: string };
+    expect(committed.recordId).toBe(person.recordId);
+    committedId = committed.id;
+    return route.abort('failed');
+  });
+  await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(dialog.getByText(/La confirmation n’a pas été reçue/)).toBeVisible();
+  expect(committedId).toBeTruthy();
   const [confirmed] = await Promise.all([
     page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/appointments')),
-    dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click(),
+    dialog.getByRole('button', { name: 'Vérifier la réservation' }).click(),
   ]);
   expect(confirmed.status()).toBe(201);
-  expect(await confirmed.json()).toMatchObject({ recordId: person.recordId, state: 'BOOKED' });
+  expect(await confirmed.json()).toMatchObject({ id: committedId, recordId: person.recordId, state: 'BOOKED' });
+  expect(bookingRequests).toHaveLength(2);
+  expect(bookingRequests[0].key).toBeTruthy();
+  expect(bookingRequests[1]).toEqual(bookingRequests[0]);
   await expect(heading(page, 'Rendez-vous confirmé')).toBeVisible();
   await accessible(page);
 });

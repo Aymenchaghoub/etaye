@@ -4,6 +4,8 @@ import dev.aymen.etaye.AbstractPostgresTest;
 import dev.aymen.etaye.TestSessionHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -85,7 +87,7 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertThat(result.getHeaders().getETag()).isEqualTo("\"0\"");
         assertThat(body(result)).containsEntry("state", "BOOKED").containsEntry("patientDisplayName", "Claire Test");
         String appointment = (String) body(result).get("id");
-        assertThat(body(get(scheduler, path("/appointments/" + appointment)))).containsEntry("schedulingReason", "Synthetic follow-up");
+        assertThat(body(get(scheduler, path("/appointments/" + appointment)))).isEqualTo(body(result));
         assertThat(items(get(scheduler, path("/appointments?state=BOOKED")))).singleElement()
                 .satisfies(row -> assertThat(row).doesNotContainKey("schedulingReason"));
         assertThat(items(get(portal, own(claire)))).singleElement()
@@ -99,24 +101,25 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertThat(count("appointment")).isEqualTo(2);
     }
 
-    @Test
-    void concurrentStaffAndPortalRequestsHaveOneWinner() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void concurrentStaffAndPortalRequestsHaveOneWinner(boolean sameRecord) throws Exception {
         String staffCsrf = csrf(scheduler);
         String portalCsrf = csrf(portal);
         var synchronize = new CyclicBarrier(2);
         try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
             var staff = workers.submit(() -> {
                 synchronize.await(5, TimeUnit.SECONDS);
-                return post(scheduler, path("/appointments"), key(), booking(louis, nora, start), staffCsrf);
+                return post(scheduler, path("/appointments"), key(), booking(sameRecord ? claire : louis, nora, start), staffCsrf);
             });
             var patient = workers.submit(() -> {
                 synchronize.await(5, TimeUnit.SECONDS);
-                return post(portal, own(claire), key(), booking(claire, nora, start), portalCsrf);
+                return post(portal, own(claire), key(), booking(claire, sameRecord ? sami : nora, start), portalCsrf);
             });
             var results = List.of(staff.get(15, TimeUnit.SECONDS), patient.get(15, TimeUnit.SECONDS));
             assertThat(results).extracting(BookingHttpTest::code).containsExactlyInAnyOrder(201, 409);
             assertThat(body(results.stream().filter(row -> code(row) == 409).findFirst().orElseThrow()))
-                    .containsEntry("code", "SLOT_CONFLICT");
+                    .containsEntry("code", sameRecord ? "PATIENT_OVERLAP" : "SLOT_CONFLICT");
         }
         assertThat(count("appointment")).isEqualTo(1);
         assertThat(count("audit_event", " AND event_type='APPOINTMENT_BOOKED'")).isEqualTo(1);
@@ -130,26 +133,30 @@ class BookingHttpTest extends AbstractPostgresTest {
         var original = booking(claire, nora, start);
         var first = post(portal, own(claire), key, original);
         assertThat(code(first)).isEqualTo(201);
+        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() - interval '1 hour' WHERE practice_id='" + practice + "'");
         assertThat(body(post(portal, own(claire), key, original))).containsEntry("id", body(first).get("id"));
         assertThat(body(post(portal, own(claire), key, booking(claire, sami, start)))).containsEntry("code", "IDEMPOTENCY_CONFLICT");
         assertThat(body(post(scheduler, path("/appointments"), key(), booking(claire, sami, start)))).containsEntry("code", "PATIENT_OVERLAP");
+        assertThat(body(post(scheduler, path("/appointments"), key(), original))).containsEntry("code", "SLOT_CONFLICT");
         assertThat(count("appointment")).isEqualTo(1);
     }
 
     @Test
-    void failedOutboxRollsBackTheAppointmentAuditAndReceipt() throws Exception {
+    void failedSideEffectsRollBackTheAppointmentAuditOutboxAndReceipt() throws Exception {
         String key = key();
         var input = booking(claire, nora, start);
-        executeAsOwner("ALTER TABLE outbox_event ADD CONSTRAINT test_booking_outbox_failure "
-                + "CHECK (practice_id <> '" + practice + "' OR event_type <> 'APPOINTMENT_BOOKED') NOT VALID");
-        try {
-            assertThat(code(post(scheduler, path("/appointments"), key, input))).isEqualTo(500);
-            assertThat(count("appointment")).isZero();
-            assertThat(count("audit_event", " AND event_type='APPOINTMENT_BOOKED'")).isZero();
-            assertThat(count("outbox_event", " AND event_type='APPOINTMENT_BOOKED'")).isZero();
-            assertThat(count("idempotency_receipt")).isZero();
-        } finally {
-            executeAsOwner("ALTER TABLE outbox_event DROP CONSTRAINT test_booking_outbox_failure");
+        for (String table : List.of("audit_event", "outbox_event", "idempotency_receipt")) {
+            executeAsOwner("ALTER TABLE " + table + " ADD CONSTRAINT test_booking_side_effect_failure "
+                    + "CHECK (practice_id <> '" + practice + "') NOT VALID");
+            try {
+                assertThat(code(post(scheduler, path("/appointments"), key, input))).isEqualTo(500);
+                assertThat(count("appointment")).isZero();
+                assertThat(count("audit_event", " AND event_type='APPOINTMENT_BOOKED'")).isZero();
+                assertThat(count("outbox_event", " AND event_type='APPOINTMENT_BOOKED'")).isZero();
+                assertThat(count("idempotency_receipt")).isZero();
+            } finally {
+                executeAsOwner("ALTER TABLE " + table + " DROP CONSTRAINT test_booking_side_effect_failure");
+            }
         }
         assertThat(code(post(scheduler, path("/appointments"), key, input))).isEqualTo(201);
         assertThat(count("appointment")).isEqualTo(1);
@@ -175,6 +182,10 @@ class BookingHttpTest extends AbstractPostgresTest {
 
     @Test
     void invalidOffersAndCrossScopeCursorsHaveNoBusinessEffect() throws Exception {
+        var noCsrf = client().post().uri(path("/appointments")).header(HttpHeaders.COOKIE, scheduler)
+                .header("Idempotency-Key", key()).contentType(MediaType.APPLICATION_JSON).body(booking(claire, nora, start))
+                .retrieve().onStatus(status -> true, (_, _) -> {}).toEntity(Map.class);
+        assertThat(code(noCsrf)).isEqualTo(403);
         assertThat(body(post(scheduler, path("/appointments"), key(), booking(claire, nora, start.plusSeconds(60)))))
                 .containsEntry("code", "INVALID_OFFER");
         var wrongZone = new HashMap<>(booking(claire, nora, start));

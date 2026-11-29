@@ -74,8 +74,8 @@ export default function SchedulingArea(props: AreaProps) {
   return <PractitionerShell {...props} area="schedule"><StaffSchedule {...props} /></PractitionerShell>;
 }
 
-function PortalShell({ context, session, select, signOut, guard, children }: AreaProps & {
-  guard: (continuation: () => void) => void; children: ReactNode;
+function PortalShell({ context, session, select, signOut, guard, pending, children }: AreaProps & {
+  guard: (continuation: () => void) => void; pending: boolean; children: ReactNode;
 }) {
   return <div className="etaye-root etaye-papp etaye-patient">
     <header className="etaye-ptop"><AuthLogo patient />
@@ -83,13 +83,14 @@ function PortalShell({ context, session, select, signOut, guard, children }: Are
     </header>
     <nav className="etaye-ptabs" aria-label="Espace patient">
       <span aria-current="page">Rendez-vous</span>
-      <button type="button" className="etaye-bouton etaye-bouton--discret"
+      <button type="button" className="etaye-bouton etaye-bouton--discret" disabled={pending}
         onClick={() => guard(() => select(ACCOUNT_PATH))}>Changer de contexte</button>
     </nav>
     <main className="etaye-pmain">{children}</main>
     <footer className="etaye-ppied">
       <span>Démonstration — personnes et données fictives</span>
-      <button type="button" className="etaye-bouton etaye-bouton--discret" onClick={() => guard(signOut)}>Se déconnecter</button>
+      <button type="button" className="etaye-bouton etaye-bouton--discret" disabled={pending}
+        onClick={() => guard(signOut)}>Se déconnecter</button>
     </footer>
   </div>;
 }
@@ -249,6 +250,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const [failure, setFailure] = useState('');
   const [status, setStatus] = useState('');
   const [denied, setDenied] = useState(false);
+  const [inputCleared, setInputCleared] = useState(false);
   const [chosenDay, setChosenDay] = useState(() => {
     const lastSlot = restored?.draft.slot ?? restored?.draft.unavailable;
     return lastSlot && localDay(lastSlot.startAt, lastSlot.timezone);
@@ -308,7 +310,10 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   }, [guard, hasDraft, discard]);
 
   useEffect(() => {
-    if (invalidAccess) discard();
+    if (invalidAccess) {
+      if (hasDraft) setInputCleared(true);
+      discard();
+    }
     else if (allowed && dirty && hasDraft) {
       saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration, choosingOffer: view === 'offers' });
     }
@@ -346,7 +351,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   function changeReason(reason: string) { setDraft((previous) => ({ ...previous, reason })); }
 
   function attemptExit(continuation: () => void) {
-    if (pending || uncertain) return;
+    if (pending) return;
     if (hasDraft) setExit(() => continuation);
     else continuation();
   }
@@ -407,7 +412,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       return;
     }
     if (result.status === 401) { expire(); return; }
-    if (result.status === 403 || result.status === 404) { discard(); setDenied(true); return; }
+    if (result.status === 403 || result.status === 404) { setDenied(true); return; }
     if (result.status === 0 || result.status >= 500 || (uncertain && result.status === 429)) {
       setUncertain(attempt);
       setFailure('La confirmation n’a pas été reçue. Vérifiez le résultat de la même demande.');
@@ -430,14 +435,17 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   if (invalidAccess && patient) return <div className="etaye-root etaye-auth">
     <main className="etaye-auth__corps"><div className="etaye-auth__carte">
       <FocusedHeading>Accès à l’espace patient indisponible</FocusedHeading>
-      <p>Votre accès à cet espace a changé.</p><Secondary onClick={() => { discard(); select(ACCOUNT_PATH); }}>Revenir au choix d’accès</Secondary>
+      <p>Votre accès à cet espace a changé.</p>
+      {inputCleared && <p role="status">La saisie de la réservation a été effacée.</p>}
+      <Secondary onClick={() => { discard(); select(ACCOUNT_PATH); }}>Revenir au choix d’accès</Secondary>
     </div></main>
   </div>;
   let content: ReactNode;
 
   if (invalidAccess || !patient && !staffAllowed) {
     content = <><FocusedHeading>Accès à l’agenda refusé</FocusedHeading>
-      <p>Votre accès actuel ne permet pas d’ouvrir cet agenda.</p></>;
+      <p>Votre accès actuel ne permet pas d’ouvrir cet agenda.</p>
+      {inputCleared && <p role="status">La saisie de la réservation a été effacée.</p>}</>;
   } else if (patient && !ownRecord) {
     content = links.issue === 'failed'
       ? <Notice title="Impossible de vérifier votre accès" action={<Secondary onClick={links.refresh}>Réessayer</Secondary>} />
@@ -445,7 +453,9 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   } else if (exit) {
     content = <div className="schedule-box">
       <FocusedHeading>Quitter la réservation ?</FocusedHeading>
-      <p>Votre choix et votre motif seront effacés si vous quittez.</p>
+      <p>{uncertain
+        ? 'Le rendez-vous peut avoir été enregistré. Si vous quittez, cet écran ne pourra plus vérifier cette demande.'
+        : 'Votre choix et votre motif seront effacés si vous quittez.'}</p>
       <Secondary onClick={() => setExit(undefined)}>Rester sur la réservation</Secondary>
       <Secondary onClick={() => { discard(); setExit(undefined); exit(); }}>Quitter sans enregistrer</Secondary>
     </div>;
@@ -626,5 +636,5 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   }
 
   const page = <I18nProvider locale="fr-FR"><div className="etaye-pile etaye-pile--6 schedule-workspace">{content}</div></I18nProvider>;
-  return patient ? <PortalShell {...props} guard={attemptExit}>{page}</PortalShell> : page;
+  return patient ? <PortalShell {...props} guard={attemptExit} pending={pending}>{page}</PortalShell> : page;
 }

@@ -88,19 +88,23 @@ test('the agenda keeps its visits when offers fail and the calendar restores key
   await expect(grid).toHaveCount(0);
 });
 
-test('the linked portal shows neutral access loss and keeps its appointment list when offers fail', async ({ page }) => {
+async function portalFixture(page: Page, hasLink = () => true) {
   await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
   const grantId = ids(61);
   const portal = { kind: 'PORTAL', grantId, practiceId: tilleuls.practiceId,
     practiceName: tilleuls.practiceName, displayRole: 'PATIENT' } as const;
   const session = { ...snapshot([portal]), membershipIds: [], portalLinkIds: [grantId], expiresAt: '2026-11-30T10:00:00Z' };
   await stubApi(page, { session: () => session });
-  const target = `/compte/patient/${grantId}/rendez-vous`;
-  let linked = true;
   await page.route('**/api/v1/account/portal-links', (route) => route.fulfill({ json: {
-    items: linked ? [{ id: grantId, practiceId: tilleuls.practiceId, recordId: claire.recordId, state: 'ACTIVE', verifiedAt: offer.startAt }] : [],
+    items: hasLink() ? [{ id: grantId, practiceId: tilleuls.practiceId, recordId: claire.recordId, state: 'ACTIVE', verifiedAt: offer.startAt }] : [],
     nextCursor: null,
   } }));
+  return `/compte/patient/${grantId}/rendez-vous`;
+}
+
+test('the linked portal shows neutral access loss and keeps its appointment list when offers fail', async ({ page }) => {
+  let linked = true;
+  const target = await portalFixture(page, () => linked);
   await page.route(`**${path}/slots?*`, (route) => route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') }));
   const own = appointment({ ...offer, recordId: claire.recordId, schedulingReason: 'Motif personnel fictif' });
   const reads: string[] = [];
@@ -125,6 +129,38 @@ test('the linked portal shows neutral access loss and keeps its appointment list
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Accès à l’espace patient indisponible' })).toBeFocused();
   await expect(page.getByText('Motif personnel fictif')).toHaveCount(0);
+  await accessible(page);
+});
+
+test('pending portal booking explains the wait and access loss announces the draft removal', async ({ page }) => {
+  const target = await portalFixture(page);
+  await page.route(`**${path}/slots?*`, (route) => route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  let attempts = 0;
+  await page.route('**/api/v1/portal/practices/**/appointments', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { items: [], nextCursor: null } });
+    if (++attempts > 1) return route.fulfill({ status: 403, json: problem(403, 'FORBIDDEN') });
+    await pending;
+    return route.abort('failed');
+  });
+  await page.goto(target);
+  const signOut = page.getByRole('button', { name: 'Se déconnecter' });
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  await page.getByRole('button', { name: /09 h 30.*Dr Nora/ }).click();
+  await page.getByLabel(/Motif du rendez-vous/).fill('Motif à effacer');
+  await page.getByRole('button', { name: 'Vérifier le rendez-vous' }).click();
+  await page.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(page.getByRole('button', { name: 'Confirmation en cours…' })).toBeDisabled();
+  await expect(signOut).toBeDisabled();
+  release();
+  await expect(signOut).toBeEnabled();
+  await signOut.click();
+  await expect(page.getByText(/Le rendez-vous peut avoir été enregistré/)).toBeVisible();
+  await page.getByRole('button', { name: 'Rester sur la réservation' }).click();
+  await page.getByRole('button', { name: 'Vérifier la réservation' }).click();
+  await expect(page.getByText('La saisie de la réservation a été effacée.')).toBeVisible();
+  await expect(page.getByText('Motif à effacer')).toHaveCount(0);
   await accessible(page);
 });
 
