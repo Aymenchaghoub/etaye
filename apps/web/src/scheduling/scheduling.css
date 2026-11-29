@@ -89,7 +89,7 @@
 }
 @media (max-height: 460px) {
   .schedule-overlay { padding-block: 0; }
-  .schedule-dialog { display: block; height: auto; max-height: 100dvh; overflow: auto; }
+  .schedule-dialog { display: block; height: auto; max-height: 100dvh; overflow: auto; scroll-padding-block: var(--espace-3); }
   .schedule-dialog-body { overflow: visible; }
 }
 

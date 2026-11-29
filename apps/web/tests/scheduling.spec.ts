@@ -421,6 +421,8 @@ test('booking controls stay reachable in a short viewport', async ({ page }) => 
   const confirm = dialog.getByRole('button', { name: 'Confirmer le rendez-vous' });
   await confirm.focus();
   await expect(confirm).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => confirm.evaluate((button) => window.innerHeight - button.getBoundingClientRect().bottom))
+    .toBeGreaterThanOrEqual(4);
   await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeEnabled();
   await noOverflow(page);
   await accessible(page);
