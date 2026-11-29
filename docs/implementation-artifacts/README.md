@@ -10,4 +10,6 @@ Story 1.3 is implemented on the scoped feature branch under UD-52–54. Local ve
 
 Story 9.1 implements the local synthetic showcase, fixture restoration and recorded journeys under UD-56. Aymen approved the running UI under UD-57. [Implementation record](story-9-1-implementation-record.md)
 
+Story 4.2 is done and merged under UD-91. [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) · [BMAD spec](spec-4-2-book-real-appointment.md#github-delivery) · [Implementation record](story-4-2-implementation-record.md#final-approval-and-merge)
+
 The remaining unauthorized stories remain in the backlog under UD-28. Design progress lives in [coverage.csv](../design/coverage.csv). Generate sprint status through the installed BMAD sprint-planning workflow once its readiness gate passes. Verify implementation progress against story, Git history and test evidence.

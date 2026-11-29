@@ -1,6 +1,6 @@
 # Story 4.2 — Book a real appointment
 
-Local implementation and three-lens review are complete. Aymen approved the running interface under UD-90. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
+Story 4.2 is done and merged. Aymen approved the initial running interface under UD-90 and the final revision and merge under UD-91. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
 
 ## Implementation
 
@@ -58,3 +58,16 @@ The fixes visibly hold portal navigation during the request and allow informed e
 ## Running UI approval
 
 On 2026-11-29 Aymen replied “Oui je valide” to the running-UI approval request. UD-90 covers the interface shown in the 41 matched comparisons, application revision `bfc377778f30fdce366e338ce6bf938b098f12d9` and presented branch head `2d8c092efa573a1a0cee09add89dbb5e30282d88`. The local review page is `../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html`. Its SHA-256 at approval was `35d45b54cc5f7665601c993f5642f13c20ceaa60cc337f4d3fb31532b6b7aa76`. The D-49 screen-reader check and merge approval remain separate. [Decision UD-90](../planning-artifacts/decisions-assumptions.md#story-42-running-interface-approval--2026-11-29)
+
+## Final approval and merge
+
+Aymen approved the final revision `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f` under UD-91. All nine required checks and three SonarQube gates passed. All 17 review threads were resolved, including 16 CodeRabbit threads and one CodeQL thread. The squash commit `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` has the exact approved tree. [Decision UD-91](../planning-artifacts/decisions-assumptions.md#story-42-final-approval-and-merge--2026-11-29) · [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111)
+
+| Check | Executed on the approved PR head |
+|---|---|
+| API | 313 Java 25 tests, compiler checks, isolation matrix and coverage gates passed. [API verify](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775802/job/141323973062) |
+| Web | 184 Vitest and 248 Chromium tests passed. Combined coverage was 97.06% lines and 86.84% branches. Changed executable Web logic lines were covered at 43/43. [Web verify](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775806/job/141323998298) |
+| Real stack | 16 browser journeys, both reverse-proxy modes and the four-image scan step passed. The two booking journeys cover one winner and retained input, the registration handoff and replay. The separate database-outage test was verified locally. [Package verify](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775827/job/141323980254) |
+| SonarQube | The API, Web and Tooling gates passed with zero open PR findings. [SonarQube Cloud](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775800) |
+
+The two archived specimen interaction limitations remain documented. D-34 stays open with the receipt-policy review now triggered and awaiting Aymen's decision. D-49 stays open for the screen-reader release pass and the remaining drawer checks. The merge did not request a deployment. [Design review](../design/reviews/2026-11-28-story-4-2-design-review.md) · [Deferred work](../planning-artifacts/deferred-work.md)

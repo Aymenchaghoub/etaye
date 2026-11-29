@@ -89,3 +89,7 @@ Zcode GLM-5.4 reviewed `92243bbc8ecae7c46679572a899c3bb29886b4fe` under UD-89. T
 - Java 25 `verify` passed 313 tests and 252/270 API changed lines on `bfc3777`.
 - Node 26 verify and build passed 179 Vitest tests and 43/43 Web logic changed lines on `bc42ec6`. The eight scheduling Chromium scenarios passed on the same revision.
 - The isolated real loopback package passed both booking journeys, including replay after a real commit, and the separate readiness outage run. The 41 matched visual comparisons and six keyboard checks are recorded separately from the behavioral tests. [Implementation record](story-4-2-implementation-record.md)
+
+## GitHub delivery
+
+BMAD status is `done`. Aymen approved final head `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f` and authorized its squash merge under UD-91. The merged tree at `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` matches that head exactly. [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) · [Final verification](story-4-2-implementation-record.md#final-approval-and-merge)
