@@ -23,9 +23,10 @@ async function scheduleFixture(page: Page, canRegister = true) {
   await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 }
 
-async function agenda(page: Page, canRegister = true) {
+async function agenda(page: Page, canRegister = true, useHistory = false) {
   await scheduleFixture(page, canRegister);
-  await page.goto(`${base}/agenda`);
+  await page.goto(useHistory ? base : `${base}/agenda`);
+  if (useHistory) await page.getByRole('link', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Agenda du cabinet' })).toBeVisible();
   await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
   const dialog = page.getByRole('dialog', { name: 'Prendre rendez-vous' });
@@ -127,9 +128,14 @@ test('the narrow agenda shows later offers this week and opens dates with only c
   await page.route(`**${path}/slots?*`, (route) => route.fulfill({
     json: { items: [tuesday], nextCursor: null, timezone: offer.timezone },
   }));
-  await page.route(`**${path}/appointments?*`, (route) => {
+  let release = () => {};
+  const nextDayGate = new Promise<void>((resolve) => { release = resolve; });
+  const monday = { ...appointment({ ...offer, recordId: claire.recordId }), patientDisplayName: 'Nora Fictive' };
+  await page.route(`**${path}/appointments?*`, async (route) => {
     const from = new URL(route.request().url()).searchParams.get('from');
-    return route.fulfill({ json: { items: from?.startsWith('2026-12-01') ? [wednesday] : [], nextCursor: null } });
+    const afterMonday = from?.startsWith('2026-12-01');
+    if (afterMonday) await nextDayGate;
+    return route.fulfill({ json: { items: afterMonday ? [wednesday] : [monday], nextCursor: null } });
   });
   await page.goto(`${base}/agenda`);
   await expect(page.getByText(/Aucun créneau proposé ce jour/)).toBeVisible();
@@ -144,7 +150,11 @@ test('the narrow agenda shows later offers this week and opens dates with only c
   await page.getByRole('button', { name: 'Mois suivant' }).click();
   await page.getByRole('grid').getByRole('button', { name: /mercredi 2 décembre 2026/ }).click();
   await expect(calendar).toBeFocused();
-  await expect(page.getByRole('region', { name: 'Rendez-vous confirmés' }).getByText('Claire Fictive')).toBeVisible();
+  const appointments = page.getByRole('region', { name: 'Rendez-vous confirmés' });
+  await expect(appointments.getByText('Chargement des rendez-vous…')).toBeVisible();
+  await expect(appointments.getByText('Nora Fictive')).toHaveCount(0);
+  release();
+  await expect(appointments.getByText('Claire Fictive')).toBeVisible();
   await expect(page.getByText(/Aucun créneau proposé ce jour/)).toBeVisible();
   await accessible(page);
 });
@@ -191,6 +201,35 @@ test('the linked portal shows neutral access loss and keeps its appointment list
   await expect(page.getByRole('heading', { name: 'Accès à l’espace patient indisponible' })).toBeFocused();
   await expect(page.getByText('Motif personnel fictif')).toHaveCount(0);
   await accessible(page);
+});
+
+test('reconnecting does not restore an erased reason without a selected slot', async ({ page }) => {
+  await page.clock.install();
+  const target = await portalFixture(page);
+  let expired = false;
+  await page.route('**/api/v1/session', (route) => expired && route.request().method() === 'GET'
+    ? route.fulfill({ status: 401, json: problem(401, 'UNAUTHENTICATED') })
+    : route.fallback());
+  await page.route(`**${path}/slots?*`, (route) => route.fulfill({
+    json: { items: [offer], nextCursor: null, timezone: offer.timezone },
+  }));
+  await page.route('**/api/v1/portal/practices/**/appointments', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.goto(target);
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  const reason = page.getByLabel(/Motif du rendez-vous/);
+  await reason.fill('Saisie fictive à retirer');
+  await reason.clear();
+  expired = true;
+  await page.clock.fastForward(21_000);
+  await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeVisible();
+  expired = false;
+  await page.getByRole('button', { name: 'Se reconnecter' }).click();
+  await page.getByLabel('Adresse e-mail').fill('nora.lefebvre@example.test');
+  await page.locator('input[name="password"]').fill('Etaye-Jeu-Fictif-91!');
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('heading', { name: 'Mes rendez-vous' })).toBeVisible();
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  await expect(reason).toBeEmpty();
 });
 
 test('pending portal booking explains the wait and access loss announces the draft removal', async ({ page }) => {
@@ -328,7 +367,7 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
 });
 
 test('a failed search recovers and a lost confirmation retries the identical request', async ({ page }) => {
-  const dialog = await agenda(page);
+  const dialog = await agenda(page, true, true);
   let searches = 0;
   await page.route(`**${path}/scheduling/patients?*`, (route) => {
     if (++searches === 1) return route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') });
@@ -360,12 +399,30 @@ test('a failed search recovers and a lost confirmation retries the identical req
   await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
   await expect(dialog.getByText(/La confirmation n’a pas été reçue/)).toBeVisible();
   await accessible(page);
+  await page.goBack();
+  await expect(page.getByText(/Le rendez-vous peut avoir été enregistré/)).toBeVisible();
+  const stay = page.getByRole('button', { name: 'Rester sur le formulaire' });
+  await expect(stay).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await stay.click();
   await dialog.getByRole('button', { name: 'Vérifier la réservation' }).click();
   await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0].key).toMatch(/^[a-f0-9-]{36}$/);
   expect(requests[0].body).toMatchObject({ recordId: claire.recordId, schedulingReason: 'Demande fictive' });
   expect(requests[1]).toEqual(requests[0]);
+  await accessible(page);
+});
+
+test('booking controls stay reachable in a short viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 840, height: 220 });
+  const dialog = await agenda(page);
+  await dialog.getByLabel(/Motif du rendez-vous/).fill('Demande fictive');
+  const confirm = dialog.getByRole('button', { name: 'Confirmer le rendez-vous' });
+  await confirm.focus();
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeEnabled();
+  await noOverflow(page);
   await accessible(page);
 });
 

@@ -21,6 +21,7 @@ type QueryState<T> = { data?: T; issue?: 'failed' | 'restricted'; pending: boole
 type View = 'list' | 'offers' | 'booking' | 'directory' | 'registration' | 'detail';
 
 const blankDraft: Draft = { reason: '' };
+const uncertainExitWarning = 'Le rendez-vous peut avoir été enregistré. Si vous quittez, cet écran ne pourra plus vérifier cette demande.';
 
 function useRead<T>(load: (signal: AbortSignal) => Promise<AccountResult<T>>, enabled: boolean, expire: () => void,
   key?: string) {
@@ -64,11 +65,12 @@ function ReasonField({ value, change, readOnly }: { value: string; change: (valu
 }
 
 function StaffSchedule(props: AreaProps) {
-  const shell = useShell();
-  const markDirty = useCallback((dirty: boolean, discard: () => void) => {
-    shell.setDirty(dirty ? { label: 'Prendre rendez-vous', crumb: 'Réservation', onDiscard: discard } : null);
-  }, [shell]);
-  return <ScheduleWorkspace {...props} guard={markDirty} />;
+  const { setDirty, leavePromptOpen } = useShell();
+  const markDirty = useCallback((dirty: boolean, discard: () => void, uncertain: boolean) => {
+    setDirty(dirty ? { label: 'Prendre rendez-vous', crumb: 'Réservation', onDiscard: discard,
+      exitWarning: uncertain ? uncertainExitWarning : undefined } : null);
+  }, [setDirty]);
+  return <ScheduleWorkspace {...props} guard={markDirty} leavePromptOpen={leavePromptOpen} />;
 }
 
 export default function SchedulingArea(props: AreaProps) {
@@ -238,8 +240,11 @@ function StaffAgendaGrid({ appointments, slots, week, zone, onDetail, onOffer }:
   </table>;
 }
 
-function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard: () => void) => void }) {
-  const { session, context, expire, guard, select } = props;
+function ScheduleWorkspace(props: AreaProps & {
+  guard?: (dirty: boolean, discard: () => void, uncertain: boolean) => void;
+  leavePromptOpen?: boolean;
+}) {
+  const { session, context, expire, guard, leavePromptOpen, select } = props;
   const practice = context.practiceId;
   const patient = context.kind === 'PORTAL';
   const scope = `${session.account.id}/${context.grantId}`;
@@ -293,12 +298,16 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const day = chosenDay ?? currentDay.toString();
   const first = week ? parseDate(day).subtract({ days: getDayOfWeek(parseDate(day), 'fr-FR') }) : parseDate(day);
   const periodFrom = first.toString();
+  const interval = patient ? undefined : range(periodFrom, week ? 7 : 1, zone);
+  const from = interval?.from;
+  const to = interval?.to;
+  const practitionerId = patient ? undefined : profile || undefined;
+  const appointmentKey = patient ? `${practice}/${ownRecord}` : `${practice}/${from}/${to}/${zone}/${practitionerId}`;
   const appointments = useRead(useCallback((signal) => {
-    const interval = range(periodFrom, week ? 7 : 1, zone);
     return collectPages((cursor) => patient && ownRecord
       ? accountApi.ownAppointments(practice, ownRecord, { cursor }, signal)
-      : accountApi.appointments(practice, { ...interval, practitionerId: profile || undefined, cursor }, signal), signal);
-  }, [ownRecord, patient, periodFrom, practice, profile, week, zone]), allowed, expire);
+      : accountApi.appointments(practice, { from, to, practitionerId, cursor }, signal), signal);
+  }, [from, ownRecord, patient, practice, practitionerId, to]), allowed, expire, appointmentKey);
   const staffDetail = useRead(useCallback((signal) => accountApi.appointment(practice, detailId!, signal),
     [detailId, practice]), allowed && !patient && view === 'detail' && !confirmed && Boolean(detailId), expire, detailId);
   const invalidAccess = denied || links.issue === 'restricted' || slots.issue === 'restricted' || appointments.issue === 'restricted'
@@ -314,18 +323,20 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     setStatus('');
     setRegistration(undefined);
   }, [scope]);
+  const hasUnconfirmedRequest = pending || uncertain !== undefined;
   useEffect(() => {
-    guard?.(hasDraft, discard);
-  }, [guard, hasDraft, discard]);
-  useEffect(() => () => guard?.(false, discard), [guard, discard]);
+    guard?.(hasDraft, discard, hasUnconfirmedRequest);
+  }, [guard, hasDraft, discard, hasUnconfirmedRequest]);
+  useEffect(() => () => guard?.(false, discard, false), [guard, discard]);
 
   useEffect(() => {
     if (invalidAccess) {
       if (hasDraft) setInputCleared(true);
       discard();
     }
-    else if (allowed && dirty && hasDraft) {
-      saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration, choosingOffer: view === 'offers' });
+    else if (allowed && dirty) {
+      const attempt = request.current ? readBooking(scope)?.attempt : uncertain;
+      saveBooking(scope, hasDraft ? { draft, attempt, ownRecord, registration, choosingOffer: view === 'offers' } : undefined);
     }
   }, [allowed, dirty, discard, draft, hasDraft, invalidAccess, ownRecord, registration, scope, uncertain, view]);
 
@@ -341,12 +352,13 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const offerDays = useMemo(() => new Set((slots.data?.items ?? []).map((slot) => localDay(slot.startAt, slot.timezone))), [slots.data]);
   const offers = (slots.data?.items ?? []).filter((slot) => (!profile || slot.practitionerId === profile) &&
     localDay(slot.startAt, slot.timezone) === day);
-  const upcoming = (appointments.data?.items ?? []).filter((item) => Date.parse(item.startAt) >= Date.now());
-  const past = (appointments.data?.items ?? []).filter((item) => Date.parse(item.startAt) < Date.now()).reverse();
+  const now = Date.now();
+  const upcoming = (appointments.data?.items ?? []).filter((item) => Date.parse(item.startAt) >= now);
+  const past = (appointments.data?.items ?? []).filter((item) => Date.parse(item.startAt) < now).reverse();
   const slotStale = Boolean(draft.slot && slots.data && !slots.data.items.some((slot) => slotKey(slot) === slotKey(draft.slot!)));
   const selection = draft.slot ?? draft.unavailable;
   const retained = selection && `${dayLabel(parseDate(localDay(selection.startAt, selection.timezone)))} · ${timeRange(selection)} · ${selection.timezone}`;
-  const locked = pending || uncertain !== undefined;
+  const locked = hasUnconfirmedRequest;
   const offerUnavailable = !draft.slot || slots.pending || Boolean(slots.issue) || slotStale;
   const overlapForAnotherPatient = draft.unavailableForRecord !== undefined && draft.unavailableForRecord !== draft.patient?.recordId;
   const failureNotice = failure && !overlapForAnotherPatient ? <Notice title={failure}>
@@ -483,7 +495,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     content = <div className="schedule-box">
       <FocusedHeading>Quitter la réservation ?</FocusedHeading>
       <p>{uncertain
-        ? 'Le rendez-vous peut avoir été enregistré. Si vous quittez, cet écran ne pourra plus vérifier cette demande.'
+        ? uncertainExitWarning
         : 'Votre choix et votre motif seront effacés si vous quittez.'}</p>
       <Secondary onClick={() => setExit(undefined)}>Rester sur la réservation</Secondary>
       <Secondary onClick={() => { discard(); setExit(undefined); exit(); }}>Quitter sans enregistrer</Secondary>
@@ -664,7 +676,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       {!locked && <Secondary onClick={closeBooking}>Annuler</Secondary>}
     </div>;
     if (view === 'booking') content = <>{list}
-      <ModalOverlay className="etaye-root schedule-overlay" isOpen isKeyboardDismissDisabled={locked}
+      <ModalOverlay className="etaye-root schedule-overlay" isOpen={!leavePromptOpen} isKeyboardDismissDisabled={locked}
         onOpenChange={(open) => { if (!open) closeBooking(); }}>
         <Modal className="schedule-modal">
           <Dialog className="schedule-dialog" ref={setDialogElement}>

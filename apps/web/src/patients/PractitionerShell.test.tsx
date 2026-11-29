@@ -118,24 +118,29 @@ describe('PractitionerShell', () => {
     const user = userEvent.setup();
     const select = vi.fn();
     let api!: ReturnType<typeof useShell>;
-    render(
+    const shell = (choose: typeof select) => (
       <PractitionerShell session={session} context={clinicalContext} contexts={[clinicalContext]}
-        select={select} signOut={vi.fn()}>
+        select={choose} signOut={vi.fn()}>
         <ProbeChild onDiscard={vi.fn()} onApi={(value) => { api = value; }} />
-      </PractitionerShell>,
+      </PractitionerShell>
     );
+    const { rerender } = render(shell(select));
 
     await user.click(screen.getByRole('button', { name: 'Mark dirty' }));
     await user.click(screen.getByRole('button', { name: 'Go target' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rester sur le formulaire' }));
     // Re-open guard, simulate save completion clearing dirty and unblocking pending navigation
     await user.click(screen.getByRole('button', { name: 'Go target' }));
+    const updatedSelect = vi.fn();
+    rerender(shell(updatedSelect));
+    expect(screen.getByRole('heading', { name: 'Modifications non enregistrées' })).toBeDefined();
     act(() => { api.finishWork(); });
     expect(api.completeSave('/fallback')).toBe(false);
-    expect(select).toHaveBeenLastCalledWith('/target');
+    expect(select).not.toHaveBeenCalled();
+    expect(updatedSelect).toHaveBeenLastCalledWith('/target');
 
     await user.click(screen.getByRole('button', { name: 'Complete save' }));
-    expect(select).toHaveBeenLastCalledWith('/fallback');
+    expect(updatedSelect).toHaveBeenLastCalledWith('/fallback');
   });
 
   it('reveals the workspace and drops pending navigation when the active draft is cleared', async () => {

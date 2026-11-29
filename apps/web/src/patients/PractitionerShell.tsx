@@ -10,12 +10,13 @@ import { schedulingPath } from '../scheduling/routes';
 import '../auth/practice-context.css';
 import './patients.css';
 
-export type DirtyWork = { label: string; crumb: string; onDiscard: () => void };
+export type DirtyWork = { label: string; crumb: string; onDiscard: () => void; exitWarning?: string };
 
 type ShellApi = {
   /** Navigation that goes through the unsaved-changes guard (I-20) when a form holds unsaved input. */
   navigate: (path: string) => void;
   setDirty: (work: DirtyWork | null) => void;
+  leavePromptOpen: boolean;
   /**
    * The form's work was saved. A navigation that was requested while the save was running is kept, so it is
    * completed after the confirmation instead of being dropped (the guard no longer applies to saved work).
@@ -50,6 +51,9 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
   const pendingRef = useRef<(() => void) | null>(null);
   const requested = useRef<(() => void) | null>(null);
   const dirty = useRef<DirtyWork | null>(null);
+  const [work, setWork] = useState<DirtyWork | null>(null);
+  const selectRef = useRef(select);
+  selectRef.current = select;
   const [bannerSlot, setBannerSlot] = useState<HTMLElement | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -66,28 +70,27 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     if (dirty.current) hold(action);
     else action();
   }, [hold]);
-  const navigate = useCallback((path: string) => request(() => select(path)), [request, select]);
+  const navigate = useCallback((path: string) => request(() => selectRef.current(path)), [request]);
   const setDirty = useCallback((work: DirtyWork | null) => {
     dirty.current = work;
+    setWork(work);
     if (!work && pendingRef.current) hold(null);
   }, [hold]);
   const finishWork = useCallback(() => {
-    dirty.current = null;
-    if (pendingRef.current) {
-      requested.current = pendingRef.current;
-      hold(null);
-    }
-  }, [hold]);
+    if (pendingRef.current) requested.current = pendingRef.current;
+    setDirty(null);
+  }, [setDirty]);
   const completeSave = useCallback((fallback: string) => {
     const action = requested.current;
     requested.current = null;
     if (action) { action(); return false; }
-    select(fallback);
+    selectRef.current(fallback);
     return true;
-  }, [select]);
+  }, []);
+  const leavePromptOpen = pending !== null;
   const api = useMemo<ShellApi>(
-    () => ({ navigate, setDirty, finishWork, completeSave, practiceName: practice, bannerSlot }),
-    [navigate, setDirty, finishWork, completeSave, practice, bannerSlot],
+    () => ({ navigate, setDirty, leavePromptOpen, finishWork, completeSave, practiceName: practice, bannerSlot }),
+    [navigate, setDirty, leavePromptOpen, finishWork, completeSave, practice, bannerSlot],
   );
 
   const closeMenu = useCallback((returnFocus: boolean) => {
@@ -131,11 +134,11 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     // Back and Forward with unsaved input ask first, like every other way of leaving the form (BR-015).
     setLeaveGuard((target) => {
       if (!dirty.current) return false;
-      hold(() => select(target));
+      hold(() => selectRef.current(target));
       return true;
     });
     return () => setLeaveGuard(undefined);
-  }, [hold, select]);
+  }, [hold]);
 
   const go = (path: string) => (event: { preventDefault: () => void }) => {
     event.preventDefault();
@@ -200,30 +203,28 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
         <main className="etaye-main" id="contenu" inert={menuOpen}>
           <div ref={setBannerSlot} />
           <div className="etaye-page">
-            {pending && dirty.current && (
+            {pending && work && (
               <div>
                 <div className="etaye-entete">
                   <div>
                     <div className="etaye-entete__fil">
                       <a href={area === 'schedule' ? agenda : patients} onKeyDown={dismissGuardOnEscape}
-                        onClick={(event) => { event.preventDefault(); hold(null); }}>{area === 'schedule' ? 'Agenda' : 'Patients'}</a> › {dirty.current.crumb}
+                        onClick={(event) => { event.preventDefault(); hold(null); }}>{area === 'schedule' ? 'Agenda' : 'Patients'}</a> › {work.crumb}
                     </div>
                     <h1>Modifications non enregistrées</h1>
-                    <div className="etaye-entete__meta">{dirty.current.label} · {practice}</div>
+                    <div className="etaye-entete__meta">{work.label} · {practice}</div>
                   </div>
                 </div>
                 <div className="etaye-panneau" style={{ maxWidth: 720, marginTop: 'var(--espace-6)' }}>
                   <div className="etaye-panneau__corps">
-                    <p>Vous avez saisi des informations qui ne sont pas enregistrées. Si vous quittez ce formulaire, elles seront perdues.</p>
+                    <p>{work.exitWarning ?? 'Vous avez saisi des informations qui ne sont pas enregistrées. Si vous quittez ce formulaire, elles seront perdues.'}</p>
                     <div className="etaye-ligne">
                       <button ref={stay} type="button" className="etaye-bouton etaye-bouton--principal"
                         onKeyDown={dismissGuardOnEscape} onClick={() => hold(null)}>Rester sur le formulaire</button>
                       <button type="button" className="etaye-bouton etaye-bouton--secondaire" onKeyDown={dismissGuardOnEscape} onClick={() => {
                         const action = pending;
-                        const work = dirty.current;
-                        dirty.current = null;
-                        work?.onDiscard();
-                        hold(null);
+                        setDirty(null);
+                        work.onDiscard();
                         action();
                       }}>Abandonner les modifications</button>
                     </div>

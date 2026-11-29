@@ -186,6 +186,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   const crumb = mode === 'new' ? 'Nouveau dossier patient' : 'Modifier l’identité';
   const practice = shell.practiceName;
   const busy = phase === 'saving' || phase === 'verifying' || phase === 'confirmed';
+  const { setDirty } = shell;
 
   useEffect(() => {
     if (dirty) {
@@ -196,11 +197,11 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   }, [dirty, formId, patient, scope, values, version]);
 
   useEffect(() => {
-    shell.setDirty(dirty ? {
+    setDirty(dirty ? {
       label: crumb, crumb, onDiscard: () => clearDraft(scope, formId),
     } : null);
-    return () => shell.setDirty(null);
-  }, [crumb, dirty, formId, scope, shell]);
+  }, [crumb, dirty, formId, scope, setDirty]);
+  useEffect(() => () => setDirty(null), [setDirty]);
 
   useEffect(() => () => {
     request.current?.abort();

@@ -87,6 +87,11 @@
 @media (max-width: 359px) {
   .schedule-identity-pair { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-height: 460px) {
+  .schedule-overlay { padding-block: 0; }
+  .schedule-dialog { display: block; height: auto; max-height: 100dvh; overflow: auto; }
+  .schedule-dialog-body { overflow: visible; }
+}
 
 .schedule-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); }
 .schedule-grid caption { padding-block: var(--espace-2); text-align: start; font-weight: 500; }
