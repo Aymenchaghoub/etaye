@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Owner: Aymen Chaghoub.
 
+## Story 4.3 design approved · Development on hold — 2026-11-29
+
+Aymen confirmed A1–G1 under [UD-92](planning-artifacts/decisions-assumptions.md#story-43-scope-arbitration--2026-11-29) to prepare the cancellation design. The local documentation branch `docs/story-4-3-phase-0` starts at `be0948fd3fcdd510dd50ec2e2cb108f130f93572` with 4.2 integrated by PR #111. Cancellation in Increment 1 applies to eligible BOOKED appointments strictly before the start instant. D-71 carries staff cancellation after check-in to review with 4.4 and 6.1. D-22 continues to own moves and D-34 still owns the receipt retention decision. [Context packet](implementation-artifacts/story-4-3-context-packet.md)
+
+[Version 2 gallery](design/reviews/2026-11-29-story-4-3-specimens/index.html) presents S-16, S-26 and I-12 in the approved staff and portal shells. It includes the restricted scheduler path, protected staff reason, portal history, keyboard and error states and explicit verification of an ambiguous result. The dated offline exception applies after the Figma connector returned `UNAUTHORIZED` and required reauthentication. Live nodes, captures and comments remain to reconcile when access returns or Aymen asks. [Design scope and evidence](design/reviews/2026-11-29-story-4-3-design-review.md)
+
+Aymen reported unwanted outlines in I-12. Version 2 keeps focus on the dialog title or error summary and draws the outline for keyboard interaction. The error summary uses the neutral surface and the field retains its validation treatment. Aymen approved the exact v2 specimens for S-16, S-26 and I-12 on 2026-11-29. The decision pins the verified manifest. [UD-93](planning-artifacts/decisions-assumptions.md#story-43-design-approval-and-development-hold--2026-11-29)
+
+**Verification.** Opened 36 matched desktop/mobile pairs and 16 I-12 tablet captures. Chromium rendered 600 state/viewport/theme combinations. All 240 standalone axe-core scans completed with zero violations or incomplete results. Keyboard recovery, native 200% zoom and the review recap were exercised. Documentary validation, token verification and the v2 manifest passed. Application tests belong to the authorized implementation phase. [Design evidence](design/reviews/2026-11-29-story-4-3-design-review.md#opened-visual-evidence-and-browser-verification)
+
+**Next action.** Await an explicit development authorization after the hold in UD-94. The owner authorized only the documentation PR and its merge, with the local cockpit showing design approved and development on hold. The measured M2 budget and D-49 screen-reader release pass remain open. The 4.3 allowlist entry and installed BMAD readiness gate await a later development decision. [UD-94](planning-artifacts/decisions-assumptions.md#story-43-design-approval-and-development-hold--2026-11-29)
+
 ## Story 4.2 merged — 2026-11-29
 
 Aymen approved the final application and authorized [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) to merge under UD-91. Before merging, the exact head was `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f`, all nine required checks and three SonarQube gates passed, and all 17 review threads were resolved. The squash commit `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` matches the approved tree. Local `main` was fast-forwarded to `origin/main`. GitHub deleted the merged feature branch and its verified local copy was removed. The separate Story 3.4 worktree contains local edits and was preserved. [BMAD status](implementation-artifacts/spec-4-2-book-real-appointment.md#github-delivery) · [Final evidence](implementation-artifacts/story-4-2-implementation-record.md#final-approval-and-merge)

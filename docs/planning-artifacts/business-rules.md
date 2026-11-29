@@ -70,6 +70,8 @@ Changing availability must not silently invalidate an existing booking: show imp
 | BOOKED | mark no-show → NO_SHOW | SCHEDULE_MANAGE | Appointment start passed; no linked completed encounter; reason/context recorded | Keep reserved history; no invented consultation. |
 | BOOKED/CHECKED_IN | complete → COMPLETED | SCHEDULE_MANAGE or practitioner | Encounter finished or attendance explicitly confirmed; current version | Record attendance; report validation/publication unchanged. |
 
+**Story 4.3 increment-1 slice (UD-92).** Staff with current scheduling access and patients with their exact verified record link may cancel a BOOKED appointment strictly before its start instant. Check the instant on the server. The CHECKED_IN cancellation row stays planned under D-71. Configurable cancellation windows remain D-21 and rescheduling remains D-22. Preserve the original times and keep the cancellation reason in the authorized staff detail projection and protected scheduling history. [Decision](decisions-assumptions.md#story-43-scope-arbitration--2026-11-29) · [Deferred work](deferred-work.md)
+
 CANCELLED, COMPLETED and NO_SHOW are terminal scheduling states. Administrative correction of a mistaken terminal state creates a reviewed correction event rather than silently rewriting history; design a targeted correction flow before implementation if required. Patient-facing cancellation/reschedule errors preserve the user's intended slot and offer refreshed availability.
 
 ## BR-007 — Consultations and reports

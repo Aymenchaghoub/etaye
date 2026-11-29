@@ -216,6 +216,19 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-91 | Aymen explicitly approved the final Story 4.2 revision `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f` and authorized merging PR #111 after verifying the head, required checks and review threads. | PR #111 was squash-merged into `main` as `832bd7b3879d39edff45c0cd7359d9acb7a01b3f` after all nine required checks passed and all 17 threads were confirmed resolved. D-34 and D-49 remain open. Further story implementation and deployment each require separate authorization. [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) · [Final evidence](../implementation-artifacts/story-4-2-implementation-record.md#final-approval-and-merge) |
 
+## Story 4.3 scope arbitration — 2026-11-29
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-92 | Aymen wrote “Arbitrage de phase 0 · Story 4.3 — A1, B1, C1, D1, E1, F1, G1. Je confirme ces choix pour préparer les maquettes. Je donnerai séparément mon accord sur les maquettes et ma décision sur le développement.” | Prepare and review versioned cancellation specimens for S-16, S-26 and I-12. Apply the agreed eligibility, reason audience, retry, history and visual scope in the [context packet](../implementation-artifacts/story-4-3-context-packet.md#arbitration-outcome-ud-92). D-71 records the explicit CHECKED_IN deferral. Design approval and development authorization remain separate pending decisions. [Arbitration page](../design/reviews/2026-11-29-story-4-3-phase0-arbitration.html) |
+
+## Story 4.3 design approval and development hold — 2026-11-29
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-93 | Aymen wrote “Revue design · Story 4.3 · Version 2 · S-16, S-26 et I-12. J’approuve les maquettes présentées.” | Approves the exact offline cancellation specimens presented, including the I-12 outline correction. The v2 manifest digest is `c6d5b95b7d42dd278438ffc7296fe5745f029ed580298fddf07f2f55374c96d9`. The dated offline exception applies. [Review record](../design/reviews/2026-11-29-story-4-3-design-review.md#design-approval) · [Specimen manifest](../design/reviews/2026-11-29-story-4-3-specimens/manifest.sha256) |
+| UD-94 | Aymen wrote “ne demarre pas juste mis a jour le cockpit et les fichiers locaux et fait une PR docs sans revues coderabbit et merge la”. | Hold development. Update and merge the documentary record and regenerate the local cockpit. Skip CodeRabbit on this documentation PR. Story 4.3 stays outside `[etaye] authorized_stories` with the global flag false. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
