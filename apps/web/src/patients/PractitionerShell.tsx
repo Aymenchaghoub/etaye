@@ -67,7 +67,10 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     else action();
   }, [hold]);
   const navigate = useCallback((path: string) => request(() => select(path)), [request, select]);
-  const setDirty = useCallback((work: DirtyWork | null) => { dirty.current = work; }, []);
+  const setDirty = useCallback((work: DirtyWork | null) => {
+    dirty.current = work;
+    if (!work && pendingRef.current) hold(null);
+  }, [hold]);
   const finishWork = useCallback(() => {
     dirty.current = null;
     if (pendingRef.current) {

@@ -163,7 +163,8 @@ export function SchedulingDirectory({ practiceId, expire, choose, register, back
 
 const empty: RegistrationFields = { firstName: '', lastName: '', day: '', month: '', year: '', email: '', phone: '' };
 
-export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, restored, remember }: LookupProps & {
+export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, restored, remember }: Omit<LookupProps, 'choose'> & {
+  choose: (patient: SchedulingPatient, registered: boolean) => void;
   allowed: boolean; back: () => void; retained?: string; restored?: RegistrationDraft;
   remember: (value: RegistrationDraft | undefined) => void;
 }) {
@@ -224,7 +225,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
     if (request.signal.aborted) return;
     active.current = undefined;
     setPending(false);
-    if (response.ok) { remember(undefined); choose(response.data); }
+    if (response.ok) { remember(undefined); choose(response.data, true); }
     else if (response.status === 401) expire();
     else if (response.status === 403 || response.status === 404) {
       setRefused(true);
@@ -233,7 +234,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
       setUncertain(undefined);
       setCandidates(matches);
       remember({ values, candidates: matches, attempt });
-    } else if (response.status === 0 || response.status >= 500) {
+    } else if (response.status === 0 || response.status >= 500 || (uncertain && response.status === 429)) {
       setUncertain(body);
       setFailure('L’inscription a peut-être abouti. Vérifiez le résultat avant de recommencer.');
     } else {
@@ -284,7 +285,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
           <div><strong>{patientName(candidate)}</strong><p>{formatDate(candidate.dateOfBirth)}</p>
             {(candidate.contactEmail || candidate.phone) && <p>{[candidate.contactEmail, candidate.phone].filter(Boolean).join(' · ')}</p>}</div>
           <button type="button" className="etaye-bouton etaye-bouton--secondaire" disabled={locked}
-            onClick={() => { remember(undefined); choose(candidate); }}>Sélectionner</button>
+            onClick={() => { remember(undefined); choose(candidate, false); }}>Sélectionner</button>
         </li>)}</ul>
         {candidates.length > 0 && <button type="button" disabled={locked}
           className="etaye-bouton etaye-bouton--secondaire" onClick={() => void submit(true)}>Créer quand même</button>}

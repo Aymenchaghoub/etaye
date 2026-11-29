@@ -7,7 +7,7 @@ export const bookingStatus: Readonly<Record<string, string>> = {
   BOOKED: 'Réservé', CHECKED_IN: 'Arrivée enregistrée', COMPLETED: 'Terminé', CANCELLED: 'Annulé', NO_SHOW: 'Non honoré',
 };
 
-export type Draft = { slot?: Slot; unavailable?: Slot; patient?: SchedulingPatient; reason: string };
+export type Draft = { slot?: Slot; unavailable?: Slot; unavailableForRecord?: string; patient?: SchedulingPatient; reason: string };
 export type BookingAttempt = { body: AppointmentCreate; key: string };
 export type RegistrationFields = { firstName: string; lastName: string; day: string; month: string; year: string; email: string; phone: string };
 export type RegistrationDraft = { values: RegistrationFields; candidates?: SchedulingPatient[];

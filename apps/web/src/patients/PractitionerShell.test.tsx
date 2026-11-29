@@ -138,6 +138,26 @@ describe('PractitionerShell', () => {
     expect(select).toHaveBeenLastCalledWith('/fallback');
   });
 
+  it('reveals the workspace and drops pending navigation when the active draft is cleared', async () => {
+    let api!: ReturnType<typeof useShell>;
+    const select = vi.fn();
+    const discard = vi.fn();
+    render(
+      <PractitionerShell session={session} context={clinicalContext} contexts={[clinicalContext]}
+        select={select} signOut={vi.fn()}>
+        <ProbeChild onDiscard={discard} onApi={(value) => { api = value; }} />
+      </PractitionerShell>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Mark dirty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go target' }));
+    expect(screen.queryByRole('button', { name: 'Mark dirty' })).toBeNull();
+    act(() => api.setDirty(null));
+    expect(screen.getByRole('button', { name: 'Mark dirty' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Modifications non enregistrées' })).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+    expect(discard).not.toHaveBeenCalled();
+  });
+
   it('handles mobile menu Escape, viewport resize, and beforeunload while dirty', async () => {
     const user = userEvent.setup();
     const select = vi.fn();

@@ -5,6 +5,7 @@ import { accountApi, type AccountResult } from '../api/browser';
 import type { AccessContext, Appointment, SchedulingPatient, Session, Slot } from '../api/generated/types.gen';
 import { ACCOUNT_PATH } from '../auth/session-work';
 import { AuthLogo, FocusedHeading } from '../auth/AuthComponents';
+import { setLeaveGuard } from '../patients/leave-guard';
 import { PractitionerShell, useShell } from '../patients/PractitionerShell';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
@@ -16,30 +17,31 @@ import './scheduling.css';
 type AreaProps = { session: Session; context: AccessContext; contexts: AccessContext[];
   select: (path: string) => void; signOut: () => void; expire: () => void };
 
-type QueryState<T> = { data?: T; issue?: 'failed' | 'restricted'; pending: boolean };
+type QueryState<T> = { data?: T; issue?: 'failed' | 'restricted'; pending: boolean; key?: string };
 type View = 'list' | 'offers' | 'booking' | 'directory' | 'registration' | 'detail';
 
 const blankDraft: Draft = { reason: '' };
 
-function useRead<T>(load: (signal: AbortSignal) => Promise<AccountResult<T>>, enabled: boolean, expire: () => void) {
-  const [value, setValue] = useState<QueryState<T>>({ pending: enabled });
+function useRead<T>(load: (signal: AbortSignal) => Promise<AccountResult<T>>, enabled: boolean, expire: () => void,
+  key?: string) {
+  const [value, setValue] = useState<QueryState<T>>({ pending: enabled, key });
   const [retry, setRetry] = useState(0);
   const expireRef = useRef(expire);
   expireRef.current = expire;
   useEffect(() => {
     if (!enabled) return;
     const request = new AbortController();
-    setValue({ pending: true });
+    setValue({ pending: true, key });
     void load(request.signal).then((result) => {
       if (request.signal.aborted) return;
-      if (result.ok) setValue({ pending: false, data: result.data });
+      if (result.ok) setValue({ pending: false, data: result.data, key });
       else if (result.status === 401) expireRef.current();
-      else if (result.status === 403 || result.status === 404) setValue({ pending: false, issue: 'restricted' });
-      else setValue({ pending: false, issue: 'failed' });
+      else if (result.status === 403 || result.status === 404) setValue({ pending: false, issue: 'restricted', key });
+      else setValue({ pending: false, issue: 'failed', key });
     });
     return () => request.abort();
-  }, [enabled, load, retry]);
-  return { ...value, refresh: useCallback(() => setRetry((n) => n + 1), []) };
+  }, [enabled, key, load, retry]);
+  return { ...(value.key === key ? value : { pending: enabled }), refresh: useCallback(() => setRetry((n) => n + 1), []) };
 }
 
 function Notice({ title, children, action, warning = true }: { title: string; children?: ReactNode;
@@ -147,22 +149,30 @@ function CalendarPicker({ day, changed, closed }: { day: string; changed: (value
     <button ref={trigger} type="button" className="etaye-bouton etaye-bouton--secondaire" aria-expanded={open}
       onClick={() => setOpen(!open)}>Calendrier</button>
     {open && <div className="schedule-calendar-row"><Calendar aria-label="Date de l’agenda" value={parseDate(day)} defaultFocusedValue={parseDate(day)}
-      isDateUnavailable={(value) => closed(parseDate(value.toString()))} onChange={(value) => { changed(value.toString()); close(); }}
+      onChange={(value) => { changed(value.toString()); close(); }}
       className="schedule-box schedule-calendar">
       <header className="etaye-ligne">
         <Button slot="previous" className="etaye-bouton etaye-bouton--secondaire" aria-label="Mois précédent">‹</Button>
         <Heading />
         <Button slot="next" className="etaye-bouton etaye-bouton--secondaire" aria-label="Mois suivant">›</Button>
       </header>
-      <CalendarGrid>{(date) => <CalendarCell className="schedule-calendar-day" date={date} />}</CalendarGrid>
+      <CalendarGrid>{(date) => {
+        const noOffers = closed(parseDate(date.toString()));
+        return <CalendarCell className="schedule-calendar-day" date={date}
+          data-no-offers={noOffers || undefined}>
+          {({ formattedDate }) => <span title={noOffers ? 'Aucun créneau proposé' : undefined}>{formattedDate}</span>}
+        </CalendarCell>;
+      }}</CalendarGrid>
     </Calendar></div>}
   </div>;
 }
 
 function SlotList({ slots, select, draft, disabled }: { slots: Slot[]; select: (slot: Slot) => void; draft?: Draft; disabled?: boolean }) {
+  const unavailable = !draft?.unavailableForRecord || draft.unavailableForRecord === draft.patient?.recordId
+    ? draft?.unavailable : undefined;
   return <div className="schedule-slots" role="group" aria-label="Horaires proposés">
-    {draft?.unavailable && <p className="schedule-taken">{timeRange(draft.unavailable)} · horaire précédent</p>}
-    {slots.filter((slot) => !draft?.unavailable || slotKey(slot) !== slotKey(draft.unavailable)).map((slot) =>
+    {unavailable && <p className="schedule-taken">{timeRange(unavailable)} · horaire précédent</p>}
+    {slots.filter((slot) => !unavailable || slotKey(slot) !== slotKey(unavailable)).map((slot) =>
       <button key={slotKey(slot)} type="button" className="schedule-slot"
       aria-pressed={draft?.slot && slotKey(draft.slot) === slotKey(slot) || false} disabled={disabled}
       onClick={() => select(slot)}>
@@ -290,7 +300,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       : accountApi.appointments(practice, { ...interval, practitionerId: profile || undefined, cursor }, signal), signal);
   }, [ownRecord, patient, periodFrom, practice, profile, week, zone]), allowed, expire);
   const staffDetail = useRead(useCallback((signal) => accountApi.appointment(practice, detailId!, signal),
-    [detailId, practice]), allowed && !patient && view === 'detail' && !confirmed && Boolean(detailId), expire);
+    [detailId, practice]), allowed && !patient && view === 'detail' && !confirmed && Boolean(detailId), expire, detailId);
   const invalidAccess = denied || links.issue === 'restricted' || slots.issue === 'restricted' || appointments.issue === 'restricted'
     || Boolean(patient && restored?.ownRecord && ownRecord && restored.ownRecord !== ownRecord);
 
@@ -306,8 +316,8 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   }, [scope]);
   useEffect(() => {
     guard?.(hasDraft, discard);
-    return () => guard?.(false, discard);
   }, [guard, hasDraft, discard]);
+  useEffect(() => () => guard?.(false, discard), [guard, discard]);
 
   useEffect(() => {
     if (invalidAccess) {
@@ -338,23 +348,41 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const retained = selection && `${dayLabel(parseDate(localDay(selection.startAt, selection.timezone)))} · ${timeRange(selection)} · ${selection.timezone}`;
   const locked = pending || uncertain !== undefined;
   const offerUnavailable = !draft.slot || slots.pending || Boolean(slots.issue) || slotStale;
-  const failureNotice = failure ? <Notice title={failure}>
+  const overlapForAnotherPatient = draft.unavailableForRecord !== undefined && draft.unavailableForRecord !== draft.patient?.recordId;
+  const failureNotice = failure && !overlapForAnotherPatient ? <Notice title={failure}>
     {uncertain ? 'Le résultat sera vérifié avec la demande d’origine.' :
       draft.unavailable ? 'Votre saisie est conservée. Choisissez un autre horaire.' : undefined}
   </Notice> : null;
 
   function selectSlot(slot: Slot) {
-    setDraft((previous) => ({ ...previous, slot, unavailable: undefined }));
+    setDraft((previous) => ({ ...previous, slot, unavailable: undefined, unavailableForRecord: undefined }));
     setFailure('');
   }
 
   function changeReason(reason: string) { setDraft((previous) => ({ ...previous, reason })); }
 
-  function attemptExit(continuation: () => void) {
+  const attemptExit = useCallback((continuation: () => void) => {
     if (pending) return;
     if (hasDraft) setExit(() => continuation);
     else continuation();
-  }
+  }, [hasDraft, pending]);
+
+  useEffect(() => {
+    if (!patient || invalidAccess || (!hasDraft && !pending)) return;
+    setLeaveGuard((target) => {
+      attemptExit(() => select(target));
+      return true;
+    });
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      setLeaveGuard(undefined);
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [attemptExit, hasDraft, invalidAccess, patient, pending, select]);
 
   function backToList() {
     setView('list');
@@ -424,7 +452,8 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       setFailure(result.code === 'PATIENT_OVERLAP' ? (patient ? 'Cet horaire chevauche l’un de vos rendez-vous.'
         : 'Ce patient a déjà un rendez-vous qui chevauche cet horaire.')
         : result.code === 'SLOT_CONFLICT' ? 'Ce créneau vient d’être réservé.' : 'Ce créneau n’est plus proposé.');
-      setDraft((previous) => ({ ...previous, unavailable: previous.slot, slot: undefined }));
+      setDraft((previous) => ({ ...previous, unavailable: previous.slot, slot: undefined,
+        unavailableForRecord: !patient && result.code === 'PATIENT_OVERLAP' ? body.recordId : undefined }));
       if (patient) setView('offers');
       slots.refresh();
     } else {
@@ -475,7 +504,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       register={() => setView('registration')} back={backToBooking} retained={retained} />;
   } else if (view === 'registration') {
     content = <SchedulingRegistration practiceId={practice} expire={expire} allowed={context.scheduling?.canRegisterPatient === true}
-      choose={(person) => choose(person, true)} back={backToBooking} retained={retained} restored={registration}
+      choose={choose} back={backToBooking} retained={retained} restored={registration}
       remember={rememberRegistration} />;
   } else if (patient && view === 'offers') {
     content = <>
@@ -526,6 +555,14 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       const date = localDay(slot.startAt, zone);
       return date >= periodFrom && date < last && (!profile || slot.practitionerId === profile);
     });
+    const displayedOffers = week ? gridOffers : offers;
+    const offersByDay = new Map<string, Slot[]>();
+    for (const slot of displayedOffers) {
+      const date = localDay(slot.startAt, zone);
+      const group = offersByDay.get(date) ?? [];
+      group.push(slot);
+      offersByDay.set(date, group);
+    }
     function openOffer(slot: Slot) {
       setChosenDay(localDay(slot.startAt, slot.timezone));
       setDraft({ ...blankDraft, slot });
@@ -554,15 +591,22 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
               {practitioners.data?.items.map((item) => <option value={item.id} key={item.id}>{item.displayName}</option>)}
             </select>
           </label>
-          <CalendarPicker day={day} changed={setChosenDay} closed={(value) => value.compare(currentDay) >= 0 && !offerDays.has(value.toString())} />
+          <CalendarPicker day={day} changed={setChosenDay}
+            closed={(value) => Boolean(slots.data) && value.compare(currentDay) >= 0 && !offerDays.has(value.toString())} />
         </div>
         {practitioners.issue === 'failed' && <Notice title="Impossible de charger les praticiens"
           action={<Secondary onClick={practitioners.refresh}>Réessayer</Secondary>} />}
         {slots.issue === 'failed' && <Notice title="Impossible de charger les créneaux"
           action={<Secondary onClick={slots.refresh}>Réessayer</Secondary>}>Les rendez-vous déjà chargés restent affichés.</Notice>}
         {slots.pending ? <Skeleton label="Chargement des créneaux…" /> : !slots.issue && <>
-          {offers.length === 0 ? <p className="schedule-empty">Aucun créneau proposé ce jour. Choisissez un autre jour.</p> :
-            <div className={showGrid ? 'schedule-narrow' : undefined}><SlotList slots={offers} select={openOffer} /></div>}
+          {displayedOffers.length === 0 ? <p className="schedule-empty">{week
+            ? 'Aucun créneau proposé cette semaine.' : 'Aucun créneau proposé ce jour. Choisissez un autre jour.'}</p> :
+            <div className={showGrid ? 'etaye-pile schedule-narrow' : 'etaye-pile'}>
+              {[...offersByDay].map(([date, datedSlots]) => <div key={date}>
+                {week && <h2>{dayLabel(parseDate(date))}</h2>}
+                <SlotList slots={datedSlots} select={openOffer} />
+              </div>)}
+            </div>}
         </>}
       </section>}
       {showGrid && <StaffAgendaGrid appointments={appointments.data?.items ?? []} slots={gridOffers}

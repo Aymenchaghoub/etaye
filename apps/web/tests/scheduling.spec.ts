@@ -118,6 +118,37 @@ test('the agenda keeps its visits when offers fail and the calendar restores key
   await expect(grid).toHaveCount(0);
 });
 
+test('the narrow agenda shows later offers this week and opens dates with only confirmed appointments', async ({ page }) => {
+  await scheduleFixture(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tuesday = { ...offer, startAt: '2026-12-01T08:30:00Z', endAt: '2026-12-01T09:00:00Z' };
+  const wednesday = { ...appointment({ ...offer, recordId: claire.recordId }),
+    startAt: '2026-12-02T08:30:00Z', endAt: '2026-12-02T09:00:00Z', patientDisplayName: 'Claire Fictive' };
+  await page.route(`**${path}/slots?*`, (route) => route.fulfill({
+    json: { items: [tuesday], nextCursor: null, timezone: offer.timezone },
+  }));
+  await page.route(`**${path}/appointments?*`, (route) => {
+    const from = new URL(route.request().url()).searchParams.get('from');
+    return route.fulfill({ json: { items: from?.startsWith('2026-12-01') ? [wednesday] : [], nextCursor: null } });
+  });
+  await page.goto(`${base}/agenda`);
+  await expect(page.getByText(/Aucun créneau proposé ce jour/)).toBeVisible();
+  const view = page.getByRole('combobox', { name: /^Vue/ });
+  await view.selectOption('week');
+  await expect(page.getByRole('heading', { name: /1 décembre 2026/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toBeVisible();
+  await accessible(page);
+  await view.selectOption('day');
+  const calendar = page.getByRole('button', { name: 'Calendrier' });
+  await calendar.click();
+  await page.getByRole('button', { name: 'Mois suivant' }).click();
+  await page.getByRole('grid').getByRole('button', { name: /mercredi 2 décembre 2026/ }).click();
+  await expect(calendar).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Rendez-vous confirmés' }).getByText('Claire Fictive')).toBeVisible();
+  await expect(page.getByText(/Aucun créneau proposé ce jour/)).toBeVisible();
+  await accessible(page);
+});
+
 async function portalFixture(page: Page, hasLink = () => true) {
   await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
   const grantId = ids(61);
@@ -174,7 +205,8 @@ test('pending portal booking explains the wait and access loss announces the dra
     await pending;
     return route.abort('failed');
   });
-  await page.goto(target);
+  await page.goto(target.replace(/\/rendez-vous$/, ''));
+  await page.getByRole('link', { name: 'Mes rendez-vous' }).click();
   const signOut = page.getByRole('button', { name: 'Se déconnecter' });
   await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
   await page.getByRole('button', { name: /09 h 30.*Dr Nora/ }).click();
@@ -185,6 +217,11 @@ test('pending portal booking explains the wait and access loss announces the dra
   await expect(signOut).toBeDisabled();
   release();
   await expect(signOut).toBeEnabled();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Quitter la réservation ?' })).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`${target}$`));
+  await expect(page.getByText(/Le rendez-vous peut avoir été enregistré/)).toBeVisible();
+  await page.getByRole('button', { name: 'Rester sur la réservation' }).click();
   await signOut.click();
   await expect(page.getByText(/Le rendez-vous peut avoir été enregistré/)).toBeVisible();
   await page.getByRole('button', { name: 'Rester sur la réservation' }).click();
@@ -236,7 +273,8 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
   await page.setViewportSize({ width: 390, height: 844 });
   const person = 'Apolline-Marie Dupré de La Roche Saint-André';
   const row = { ...appointment({ ...offer, recordId: claire.recordId, schedulingReason: 'Suivi fictif' }), patientDisplayName: person };
-  await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [row], nextCursor: null } }));
+  const second = { ...row, id: ids(103), patientDisplayName: 'Camille Fictive', schedulingReason: 'Second motif fictif' };
+  await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [row, second], nextCursor: null } }));
   let detailStatus = 503;
   let state: Appointment['state'] = 'BOOKED';
   let release = () => {};
@@ -246,7 +284,7 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
     return route.fulfill({ status: detailStatus, json: detailStatus === 200 ? { ...row, state } : problem(detailStatus, 'NOT_FOUND') });
   });
   await page.goto(`${base}/agenda`);
-  const open = page.getByRole('button', { name: 'Voir le rendez-vous' });
+  const open = page.getByRole('listitem').filter({ hasText: person }).getByRole('button', { name: 'Voir le rendez-vous' });
   await open.click();
   await expect(page.getByText('Chargement du rendez-vous…')).toBeVisible();
   await accessible(page);
@@ -275,6 +313,18 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
     await accessible(page);
     await page.getByRole('button', { name: 'Retour aux rendez-vous' }).click();
   }
+  let releaseSecond = () => {};
+  const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
+  await page.route(`**${path}/appointments/${second.id}`, async (route) => {
+    await secondGate;
+    return route.fulfill({ json: second });
+  });
+  await page.getByRole('listitem').filter({ hasText: second.patientDisplayName })
+    .getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByText('Chargement du rendez-vous…')).toBeVisible();
+  await expect(page.getByText('Suivi fictif')).toHaveCount(0);
+  releaseSecond();
+  await expect(page.getByText('Second motif fictif')).toBeVisible();
 });
 
 test('a failed search recovers and a lost confirmation retries the identical request', async ({ page }) => {
@@ -319,6 +369,40 @@ test('a failed search recovers and a lost confirmation retries the identical req
   await accessible(page);
 });
 
+test('staff can use an offer refused for an overlapping patient with another patient', async ({ page }) => {
+  const dialog = await agenda(page);
+  const nextPatient = { ...claire, firstName: 'Camille', recordId: ids(702) };
+  await page.route(`**${path}/scheduling/patients?*`, (route) => route.fulfill({
+    json: { items: [claire, nextPatient], nextCursor: null },
+  }));
+  const records: string[] = [];
+  await page.route(`**${path}/appointments`, (route) => {
+    const body = route.request().postDataJSON() as AppointmentCreate;
+    records.push(body.recordId);
+    return records.length === 1
+      ? route.fulfill({ status: 409, json: problem(409, 'PATIENT_OVERLAP') })
+      : route.fulfill({ status: 201, json: appointment(body) });
+  });
+  async function choose(name: string) {
+    await dialog.getByRole('button', { name: 'Ouvrir le répertoire' }).click();
+    await page.getByRole('searchbox').fill('Martin');
+    await page.getByRole('button', { name: 'Rechercher', exact: true }).click();
+    await page.getByRole('button', { name: `Sélectionner MARTIN ${name}` }).click();
+  }
+  await choose('Claire');
+  const confirm = dialog.getByRole('button', { name: 'Confirmer le rendez-vous' });
+  await confirm.click();
+  await expect(dialog.getByText(/Ce patient a déjà un rendez-vous/)).toBeVisible();
+  const slot = dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ });
+  await expect(slot).toHaveCount(0);
+  await choose('Camille');
+  await expect(dialog.getByText(/Ce patient a déjà un rendez-vous/)).toHaveCount(0);
+  await slot.click();
+  await confirm.click();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
+  expect(records).toEqual([claire.recordId, nextPatient.recordId]);
+});
+
 test('same-account reconnection restores the registration and its original request', async ({ page }) => {
   const dialog = await agenda(page);
   const requests: { key: string | undefined; body: unknown }[] = [];
@@ -327,6 +411,7 @@ test('same-account reconnection restores the registration and its original reque
     const request = route.request();
     requests.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() });
     if (requests.length === 1) return route.fulfill({ status: 401, json: problem(401, 'UNAUTHENTICATED') });
+    if (requests.length === 2) return route.fulfill({ status: 429, json: problem(429, 'RATE_LIMITED') });
     return route.fulfill({ status: 201, json: newPerson });
   });
   await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
@@ -344,11 +429,15 @@ test('same-account reconnection restores the registration and its original reque
   await expect(form.getByLabel('Nom', { exact: true })).toHaveValue('Exemple');
   await expect(page.getByText(/Créneau conservé.*Europe\/Paris/)).toBeVisible();
   await form.getByRole('button', { name: 'Vérifier l’inscription' }).click();
+  await expect(form.getByRole('alert')).toHaveText(/L’inscription a peut-être abouti/);
+  await expect(form.getByLabel('Nom', { exact: true })).toBeDisabled();
+  await form.getByRole('button', { name: 'Vérifier l’inscription' }).click();
   await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('EXEMPLE Camille');
   await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(3);
   expect(requests[0].key).toMatch(/^[a-f0-9-]{36}$/);
   expect(requests[1]).toEqual(requests[0]);
+  expect(requests[2]).toEqual(requests[0]);
 });
 
 test('explicit duplicate disambiguation returns the created identity to the retained slot', async ({ page }) => {
@@ -377,4 +466,31 @@ test('explicit duplicate disambiguation returns the created identity to the reta
   expect(calls[0].body.confirmedDistinctRecordIds).toBeUndefined();
   expect(calls[1].body.confirmedDistinctRecordIds).toEqual([claire.recordId]);
   expect(calls[1].key).not.toBe(calls[0].key);
+  await page.route(`**${path}/appointments`, (route) => route.fulfill({
+    status: 201, json: appointment(route.request().postDataJSON() as AppointmentCreate),
+  }));
+  const booking = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith(`${path}/appointments`));
+  await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  expect((await booking).postDataJSON()).toMatchObject({ recordId: ids(701), startAt: offer.startAt });
+  await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
+});
+
+test('choosing an existing duplicate candidate keeps the slot without announcing a registration', async ({ page }) => {
+  const dialog = await agenda(page);
+  let registrations = 0;
+  await page.route(`**${path}/scheduling/patients`, (route) => {
+    registrations += 1;
+    return route.fulfill({ status: 409, json: problem(409, 'DUPLICATE_PATIENT', { candidates: [claire] }) });
+  });
+  await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
+  const form = page.getByRole('form', { name: 'Identité du patient' });
+  for (const [label, value] of [['Prénom', 'Claire'], ['Nom', 'Martin'], ['Jour', '18'], ['Mois', '04'], ['Année', '1978']]) {
+    await form.getByLabel(label, { exact: true }).fill(value);
+  }
+  await form.getByRole('button', { name: 'Inscrire le patient' }).click();
+  await form.getByRole('button', { name: 'Sélectionner', exact: true }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('MARTIN Claire');
+  await expect(dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText(/a été inscrit/)).toHaveCount(0);
+  expect(registrations).toBe(1);
 });

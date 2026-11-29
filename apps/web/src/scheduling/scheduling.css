@@ -34,7 +34,7 @@
 .schedule-calendar table { width: 100%; table-layout: fixed; }
 .schedule-calendar th { text-align: center; }
 .schedule-calendar-day { display: grid; place-content: center; padding: 0; min-height: var(--espace-8); border-radius: var(--rayon-1); }
-.schedule-calendar-day[data-unavailable] { text-decoration: line-through; color: var(--encre-2); background: var(--surface-2); cursor: default; }
+.schedule-calendar-day[data-no-offers]:not([data-selected]) { color: var(--encre-2); background: var(--surface-2); }
 .schedule-calendar-day[data-focused] { outline: var(--trait-focus) solid var(--accent); }
 .schedule-list { list-style: none; padding: 0; margin: 0; border-top: var(--trait-filet) solid var(--filet); }
 .schedule-list li { display: flex; flex-wrap: wrap; gap: var(--espace-3); align-items: center; justify-content: space-between;
