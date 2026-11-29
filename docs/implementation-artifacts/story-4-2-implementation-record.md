@@ -1,6 +1,6 @@
 # Story 4.2 — Book a real appointment
 
-Status: local implementation and review. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
+Local implementation and three-lens review are complete. The running-UI approval remains open. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
 
 ## Implementation
 
@@ -8,7 +8,7 @@ Status: local implementation and review. The application and evidence use synthe
 - V16 adds practitioner profiles, exact offers and appointments. Two PostgreSQL exclusion constraints enforce non-overlap for the practitioner and the patient record. A successful commit writes the appointment, audit, outbox and scoped idempotency receipt. V17 seeds and restores the synthetic offer grid. The local Compose start and managed preparation provision `btree_gist` under the database administrator before the Flyway owner uses it. [Local package](../../infra/demo/README.md)
 - Staff can book from the agenda or the patient lookup and registration handoffs. The linked patient chooses a day, slot and optional reason, then reviews a separate summary before confirming. A rejected conflict keeps the reason and, for staff, the chosen patient. The recovery action for an ambiguous result uses the original key and body. [Staff and portal UI](../../apps/web/src/scheduling/SchedulingArea.tsx)
 
-## Verified behavior
+## Verification before review
 
 | Check | Executed evidence |
 |---|---|
@@ -23,10 +23,36 @@ Status: local implementation and review. The application and evidence use synthe
 
 The initial comparison exposed a portal confirmation screen that kept the slot controls in the summary and moved confirmation below the first mobile viewport. Revision `71dd7d1` separates the offer picker from the confirmation summary. Conflict recovery returns to the offer picker with the previous interval indicated and the reason preserved. The capture set also checks the approved staff canvas and portal paper backgrounds, logos and both themes. [Approved design record](../design/reviews/2026-11-28-story-4-2-design-review.md)
 
-Chromium 159.0.8154.6 captured ten matched states at 1440×1024 and 390×844 in both themes and the open combobox at 768×1024 dark. The 41 captures use the exact approved offline v1 specimens. The application scans found zero axe-core violations. Seventeen scans had incomplete automated checks for contrast, hidden focus, navigation bypass or visible labels. The failure captures use browser-injected responses and the race itself is separately verified against real PostgreSQL.
+Chromium 159.0.8154.6 captured ten matched states at 1440×1024 and 390×844 in both themes and the open combobox at 768×1024 dark. The final 41 captures use the exact approved offline v1 specimens and application code `bfc3777`. The application scans found zero axe-core violations. Seventeen scans had incomplete automated checks for contrast, hidden focus, navigation bypass or visible labels. The failure captures use browser-injected responses and the race itself is separately verified against real PostgreSQL.
 
-The local evidence and comparison page are in `../etaye-design-receipts/2026-11-28-story-4-2-runtime/`. The dated offline specimen exception applies. A manual screen-reader pass remains pending under D-49. [Deferred work](../planning-artifacts/deferred-work.md)
+| Family | Opened comparisons in the local evidence |
+|---|---|
+| S-14 | Planning agenda, open month calendar and offer outage with booked visits still visible. |
+| S-16 | Authorized detail and detail outage. |
+| S-26 | Own list, read-only booking summary and return from a taken offer. |
+| I-10 | Focused input and open suggestions, including the dark tablet review. |
+| S-08 | Create-only identity form with retained date, interval and zone. |
+
+The staff and portal canvases use the approved `--fond` and `--papier` colors in both themes. The live views reflect the synthetic session, current fixture clock, exact cabinet access and availability, which differ from the prepared examples. Differences retained for runtime approval include the visible role/context controls, calendar paging buttons, typography and responsive placement of secondary actions. At 1440, 390 and 320 px in both themes, real keyboard checks confirmed that the focused combobox and its active option were outside hidden or inert content, Escape closed the popup first, Tab stayed in the modal and dismissal restored focus. Native agenda selects measured text contrast of 17.26:1 light and 14.07:1 dark. Their rendered border contrast was 3.58:1 and 4.01:1.
+
+The comparison page, captures and scan records are in `../etaye-design-receipts/2026-11-28-story-4-2-runtime/`. The dated offline specimen exception applies. A manual screen-reader pass remains pending under D-49. [Deferred work](../planning-artifacts/deferred-work.md)
 
 ## Three-lens review
 
-UD-89 selects one guarded Zcode review on GLM-5.4 covering silent failures, edge cases and acceptance compliance. The implementation agent triages the findings and reruns affected checks. Running-UI approval and merge remain separate.
+The single guarded review under UD-89 used Zcode CLI `4.0.0-50`, runtime `0.18.0` and model `GLM-5.4` on `92243bbc8ecae7c46679572a899c3bb29886b4fe`. It used the complete diff from `056b983`, the current epic excerpt, context packet, spec and executed checks. The session resumed after the first generation stalled. It produced one report covering silent failures, edge cases and acceptance compliance. The report is `bmad-zcode-glm-5.4-review.md` in the local evidence directory and its SHA-256 is `257b19c9885c15651e757f848802769048ac5d87ef0b4a8e14baecf162bd1965`. [Finding-by-finding triage](spec-4-2-book-real-appointment.md#review-triage-log)
+
+The fixes visibly hold portal navigation during the request and allow informed exit after an ambiguous result. Loss of access now announces the removal of the private draft. The reported expiry failure was refuted by the receipt lookup and verified with a past expiry HTTP case. Wider scheduling and list horizons stay with D-20/D-21.
+
+## Post-review verification and acceptance
+
+| Check | Executed evidence |
+|---|---|
+| API | Java 25 `verify` on `bfc3777` passed **313 tests** with all JaCoCo gates, including 7 booking scenarios. The changed-line check passed at **252/270**. The races cover both exclusion keys, and forced audit, outbox and receipt failures separately roll back the whole operation. |
+| Web | Node 26 `pnpm verify` and `pnpm build` on `bc42ec6` passed **179 Vitest tests**, SDK drift and the logic gate at **43/43**. All **8 scheduling smoke scenarios** passed on that revision. These include the new guarded portal exit, the cleared-draft notice and explicit duplicate disambiguation. |
+| Real booking | Both booking scenarios passed on the updated loopback package with the `bfc3777` application code. The second test drops the browser response after the server commits the booking, then verifies the identical request and receives the same appointment ID. The full 16-case package pass and security header/Host checks preceded the final UI and test changes. |
+
+- **AT-015-A/B.** Real scoped HTTP and independent browser sessions demonstrate a distinct `BOOKED` appointment, exact detail read-back, one commit in each race, atomic rollback, a typed refusal with visible retained input and same-key recovery after response loss.
+- **AT-015-C.** The opened sample and browser checks cover the high-risk display, focus, loading, conflict and recovery paths. The complete static design matrix is recorded separately. The runtime verification uses a targeted state set and leaves native screen-reader evidence pending under D-49.
+- **AT-015-D/E.** The 3.1 real API cases verify minimal identity, 403 for missing registration permission and hidden foreign context. The 4.2 browser cases verify the restricted UI and return with the slot intact, separate confirmation after real registration and explicit duplicate handling.
+
+The exact loopback package is available on port 4194. Use the local comparison page to approve the running interface or identify a state for correction. Merge remains a separate approval.

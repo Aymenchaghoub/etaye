@@ -2,7 +2,7 @@
 title: 'Book a real appointment'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 baseline_commit: '056b9835024f514cc145a3788bce99bec6ac8103'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -47,7 +47,7 @@ Ship increment-1 booking for staff and linked patients. Select a seeded future o
 - [x] `docs/contracts/openapi.yaml` — establish minimal appointment and offer projections, overlap/error rules, bounded lists and own-link resolution. Regenerate SDK and sync indexes before implementation.
 - [x] `apps/api/src/main/resources/db` and `apps/api/src/main/java/dev/aymen/etaye/scheduling` — implement slots, practice-safe appointment commands and reads, synthetic fixture and reset. Prove authorization, replay, rollback and concurrency with Testcontainers.
 - [x] `apps/web/src/scheduling` and `apps/web/src/auth/AuthApp.tsx` — implement staff and patient journeys and the S-07/S-08 handoff using approved shells. Verify both audiences, keyboard and failures.
-- [ ] `apps/web/e2e` and `docs/implementation-artifacts` — exercise independent real sessions, capture matched visuals and record results. Obtain one Zcode GLM-5.4 three-lens review without Codex subagents and triage its findings.
+- [x] `apps/web/e2e` and `docs/implementation-artifacts` — exercise independent real sessions, capture matched visuals and record results. Obtain one Zcode GLM-5.4 three-lens review without Codex subagents and triage its findings.
 
 Given current capability or own verified link and an eligible offer, when confirmation commits, then the authorized appointment detail shows the booked interval and no consultation exists.
 
@@ -63,8 +63,29 @@ The two current approvals authorize this plan within the phase-0 packet. Impleme
 
 ## Review Triage Log
 
+Zcode GLM-5.4 reviewed `92243bbc8ecae7c46679572a899c3bb29886b4fe` under UD-89. The tool completed the same session after its first generation stalled.
+
+| Finding | Verdict and disposition |
+|---|---|
+| Silent 1 · Portal has enabled controls that silently do nothing | **Medium, patched.** Controls are visibly unavailable during the request. After an ambiguous response, leaving opens a confirmation that states the possible committed result and the recovery consequence. The user can stay and verify the original request. |
+| Silent 2 · Loss of access silently clears the draft | **Medium, patched.** The neutral restricted state explicitly announces that the draft was cleared. The protected values are removed. |
+| Silent 3 · Dateless offer read could hide later slots | **Low, deferred with D-20/D-21.** V17 seeds no offer beyond day 20. The bounded default read includes the full approved grid; a longer or editable grid must change this read before exposing those dates. |
+| Silent 4 · Replaying past `expires_at` causes a conflict | **False.** `IdempotencyService.checkReceipt` intentionally omits `expires_at` until the D-34 purge policy exists. The HTTP test now backdates the row and asserts replay of the original appointment. |
+| Silent 5 · Scheduling hint may expose an inactive grant | **False.** The hint is attached only to the grant rows projected by `current_access_contexts` through `current_session_grants`; the transaction checks current DB authorization independently. |
+| Edge · Same-record race, dual-overlap and CSRF evidence | **Verified gap, patched tests.** API now runs an independent race across practitioners for one record, asserts practitioner precedence for a dual conflict and verifies a CSRF-free booking is refused. The separate revoke-before-replay case remains verified. Concurrent revocation during a lock wait is checked by code inspection and is not explicitly driven by the test fixture. |
+| Edge · Body mismatch after an ambiguous request | **False for the shipped UI path.** `BookingAttempt` preserves the original body and key. `confirm` takes that pair when verifying, and exact record loss invalidates the UI. The API separately rejects a caller that does send different input with the same key. |
+| Edge · Rollback and database exclusion fallback | **Verified gap, patched tests for all atomic effects.** The same test now injects independent audit, outbox and receipt failures and verifies that all effects roll back. Advisory serialization makes the fallback `23P01` mapping exceptional. Both overlap outcomes are tested using real requests. |
+| Edge · Exact recovery after an unanswered booking | **Verified gap, patched tests.** The real browser test drops the response after a successful API commit, then verifies the same key, body and appointment ID. The registration test independently proves restoration of the original request after same-account reconnection. |
+| Edge · Old fixture and portal list horizon | **Low, documented.** The synthetic reset reanchors the fixed offers. The portal default list window covers every future appointment the approved grid can create. D-20/D-21 own widening those bounds. |
+| AT-015-A · Exact detail read-back and consultation separation | **Verified gap, patched assertion.** Staff detail read-back now equals the original 201 body. V16 and the scheduling service create an appointment and its scheduling effects, with no consultation creation path. |
+| AT-015-B · Lost response after a real commit | **Verified gap, covered** by the real reply-loss regression above. |
+| AT-015-C · Incomplete accessibility results and sample widths | **Verified gap, partly closed.** The 768×1024 dark combobox capture exists. The 320 px width has real keyboard and viewport checks in both themes. Direct focus, modality and contrast checks complement axe. The manual screen-reader release check remains under D-49. |
+| AT-015-D · Duplicate confirmation and clinical access | **Verified gap, addressed.** Browser regression covers local duplicate confirmation. Story 3.1 HTTP cases and the existing real package journeys retain proof of scheduling projection and denial of clinical access. |
+| AT-015-E · Real registration denial and restricted return | **Verified evidence split.** Story 3.1's required real HTTP suite includes explicit `SCHEDULE_MANAGE`-only and administrator 403 results. The current UI uses the scheduling hint to render the restricted form and preserves the slot. The user can select an existing person via the restricted lookup. A separate admin UI capture was outside the selected risk sample. |
+| Reviewed revision and diff base | **False as source mismatch.** The review packet was produced from `git diff 056b9835024f514cc145a3788bce99bec6ac8103 92243bbc8ecae7c46679572a899c3bb29886b4fe`. Git verified identical application and runtime files against `71dd7d1`, and identical API files against `74f3ddd`. Post-review checks are recorded separately. |
+
 ## Verification
 
-- API Java 25 wrapper verify, including Testcontainers and coverage.
-- Web Node 26 frozen install, verify, build and meaningful Playwright with axe-core.
-- Isolated real-stack booking, scheduler handoff and separate outage spec. Open matching specimen comparisons and record limitations.
+- Java 25 `verify` passed 313 tests and 252/270 API changed lines on `bfc3777`.
+- Node 26 verify and build passed 179 Vitest tests and 43/43 Web logic changed lines on `bc42ec6`. The eight scheduling Chromium scenarios passed on the same revision.
+- The isolated real loopback package passed both booking journeys, including replay after a real commit, and the separate readiness outage run. The 41 matched visual comparisons and six keyboard checks are recorded separately from the behavioral tests. [Implementation record](story-4-2-implementation-record.md)

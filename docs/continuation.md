@@ -2,11 +2,13 @@
 
 Updated: 2026-11-29. Owner: Aymen Chaghoub.
 
-## Story 4.2 implementation review — 2026-11-29
+## Story 4.2 running-UI approval — 2026-11-29
 
-The branch `feat/4.2-book-real-appointment` implements the contract and the staff and linked-patient booking journeys. Java 25 verify passed 312 tests and the changed-line gate at 252/270. Node 26 verify passed 179 tests and the Web logic gate at 43/43. The isolated Compose package on port 4194 passed both real booking cases, including the staff/portal race and separate confirmation after registration. The real database outage spec passed with the standard Web entry against the same isolated API and PostgreSQL. The browser smoke suite's last two cases passed an isolated rerun. [BMAD spec](implementation-artifacts/spec-4-2-book-real-appointment.md)
+The local branch `feat/4.2-book-real-appointment` implements staff and linked-patient booking. One guarded Zcode GLM-5.4 review covered revision `92243bb`; its original session was resumed to complete the report. The primary agent triaged every finding and fixed the silently blocked portal actions and the missing notice when access loss clears a private draft. The final application code is `bfc3777` and the final test revision is `bc42ec6`. [BMAD spec and triage](implementation-artifacts/spec-4-2-book-real-appointment.md)
 
-The approved patient picker and confirmation summary are separate in application revision `71dd7d1`. The local capture directory contains 41 matched comparisons against the approved v1 HTML specimens. The next gate is one guarded Zcode GLM-5.4 review under UD-89, followed by triage. Running-UI approval and merge are separate decisions. [Implementation record](implementation-artifacts/story-4-2-implementation-record.md)
+Java 25 verify passed 313 tests and the API changed-line gate at 252/270. Node 26 verify and build passed 179 tests and the Web logic gate at 43/43. The 8 scheduling smoke scenarios passed after review. The two real browser journeys proved a competing-slot refusal with preserved input, the registration handoff and replay of the same appointment after response loss. A separate real PostgreSQL outage check passed. The implementation record distinguishes the earlier full smoke and 16-case package passes from the targeted reruns. [Implementation record](implementation-artifacts/story-4-2-implementation-record.md)
+
+The isolated package is on port 4194. The local review page at `../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html` holds 41 matched comparisons. Aymen's running-UI decision is the next gate. Screen-reader release evidence remains pending under D-49. Push, pull request review and merge have independent delivery steps.
 
 ## Story 4.2 phase 0 — 2026-11-28
 
