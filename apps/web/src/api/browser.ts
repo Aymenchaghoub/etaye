@@ -1,6 +1,9 @@
 import { version } from '../../package.json';
 import { createClient } from './generated/client';
 import { acceptInvitation, completeRecovery, createPatient, editPatient, getApiMeta, getCsrfToken, getHistorySummary, getPatientRecord, getReadiness, getSession, getSourceRevision, getTimeline, inspectInvitation, listDemoScenarios, listLabAnalytes, listLabResultRevisions, listLabResults, listMeasurementRevisions, listMeasurements, requestRecovery, resetSyntheticDemo, searchPatients, signIn, signOut } from './generated/sdk.gen';
+import { bookAppointment, bookOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
+  listOwnPortalLinks, listPractitioners, registerSchedulingPatient, searchSchedulingPatients } from './generated/sdk.gen';
+import type { AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
 import type { ActivationWritable, CredentialsWritable, PatientEdit, PatientRegistration, Problem, SourceKind, ListLabResultsData, ListLabAnalytesData } from './generated/types.gen';
 
 export type AccountResult<T> =
@@ -10,7 +13,11 @@ export type AccountResult<T> =
 type AccountResponse<T> = { data?: T; error?: unknown; response?: Response };
 
 function accountResult<T>(result: AccountResponse<T>): AccountResult<T> {
-  if (result.response?.ok) return { ok: true, data: result.data as T, etag: result.response.headers.get('ETag') ?? undefined };
+  if (result.response?.ok) {
+    // The SDK can retain the successful HTTP status after reading or decoding the body fails.
+    if (result.error !== undefined) return { ok: false, status: 0, retryAfter: 0 };
+    return { ok: true, data: result.data as T, etag: result.response.headers.get('ETag') ?? undefined };
+  }
   const header = Number(result.response?.headers.get('Retry-After'));
   const retryAfter = Number.isFinite(header) && header > 0 ? Math.ceil(header) : 0;
   const problem = result.error && typeof result.error === 'object' ? result.error as Problem : undefined;
@@ -128,6 +135,55 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
     editPatient(practiceId: string, patientId: string, version: number, body: PatientEdit, signal?: AbortSignal) {
       return withCsrf((headers, deadline) => editPatient({
         client, path: { practiceId, patientId }, headers: { ...headers, 'If-Match': `"${version}"` }, body,
+        signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    offeredSlots(practiceId: string, query: ListOfferedSlotsData['query'], signal?: AbortSignal) {
+      return accountRequest((deadline) => listOfferedSlots({
+        client, path: { practiceId }, query, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    practitioners(practiceId: string, cursor?: string, signal?: AbortSignal) {
+      return accountRequest((deadline) => listPractitioners({
+        client, path: { practiceId }, query: { cursor }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    appointments(practiceId: string, query: ListAppointmentsData['query'], signal?: AbortSignal) {
+      return accountRequest((deadline) => listAppointments({
+        client, path: { practiceId }, query, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    appointment(practiceId: string, appointmentId: string, signal?: AbortSignal) {
+      return accountRequest((deadline) => getAppointment({
+        client, path: { practiceId, appointmentId }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    ownPortalLinks(cursor?: string, signal?: AbortSignal) {
+      return accountRequest((deadline) => listOwnPortalLinks({
+        client, query: { cursor }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    ownAppointments(practiceId: string, recordId: string, query: ListOwnAppointmentsData['query'], signal?: AbortSignal) {
+      return accountRequest((deadline) => listOwnAppointments({
+        client, path: { practiceId, recordId }, query, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    book(practiceId: string, ownRecord: string | undefined, body: AppointmentCreate, key: string, signal?: AbortSignal) {
+      return withCsrf((csrf, deadline) => {
+        const options = { client, body, headers: { ...csrf, 'Idempotency-Key': key }, signal: deadline, cache: 'no-store' as const };
+        return ownRecord
+          ? bookOwnAppointment({ ...options, path: { practiceId, recordId: ownRecord } })
+          : bookAppointment({ ...options, path: { practiceId } });
+      }, signal);
+    },
+    lookupSchedulingPatient(practiceId: string, q: string, cursor?: string, signal?: AbortSignal) {
+      return accountRequest((deadline) => searchSchedulingPatients({
+        client, path: { practiceId }, query: { q, cursor }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    registerSchedulingPatient(practiceId: string, body: PatientRegistration, key: string, signal?: AbortSignal) {
+      return withCsrf((headers, deadline) => registerSchedulingPatient({
+        client, path: { practiceId }, headers: { ...headers, 'Idempotency-Key': key }, body,
         signal: deadline, cache: 'no-store',
       }), signal);
     },

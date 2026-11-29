@@ -1,6 +1,7 @@
 package dev.aymen.etaye.identity.service;
 
 import dev.aymen.etaye.identity.dto.AuthenticatedAccount;
+import dev.aymen.etaye.identity.dto.OwnPortalLinkPage;
 import dev.aymen.etaye.identity.repository.IdentityLookupRepository;
 import org.springframework.stereotype.Service;
 
@@ -22,5 +23,8 @@ public class IdentityLookupService {
 
     public Optional<AuthenticatedAccount> resolveAccountAndMemberships(UUID accountId) {
         return identityLookupRepository.resolveAccountAndMemberships(accountId);
+    }
+    public OwnPortalLinkPage listOwnPortalLinks(UUID account, UUID after, int limit) {
+        return identityLookupRepository.listOwnPortalLinks(account, after, limit);
     }
 }

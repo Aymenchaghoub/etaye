@@ -1,8 +1,5 @@
 [
   ["apps/web/demo-e2e/isolation.spec.ts", "@typescript-eslint/no-explicit-any", "Unexpected any. Specify a different type.", "async function withoutCorrelation(response: { json(): Promise<any> }) {", 63],
-  ["apps/web/src/auth/AuthApp.tsx", "@typescript-eslint/no-misused-promises", "Promise-returning function provided to attribute where a void return was expected.", "<PracticeDestination context={selected} contexts={contexts} session={session} select={select} signOut={signOut} />", 103],
-  ["apps/web/src/auth/AuthApp.tsx", "@typescript-eslint/no-misused-promises", "Promise-returning function provided to attribute where a void return was expected.", "select={select} retry={retryRead} signOut={signOut} />;", 43],
-  ["apps/web/src/auth/AuthApp.tsx", "@typescript-eslint/no-misused-promises", "Promise-returning function provided to attribute where a void return was expected.", "signOut={signOut} expire={() => {", 9],
   ["apps/web/src/auth/Invitation.tsx", "@typescript-eslint/no-misused-promises", "Promise-returning function provided to attribute where a void return was expected.", "<form ref={form} className=\"etaye-form\" noValidate aria-busy={pending} onSubmit={submit}", 81],
   ["apps/web/src/auth/Invitation.tsx", "react-hooks/rules-of-hooks", "React Hook \"useNewAccount\" cannot be called inside a callback. React Hooks must be called in a React function component or a custom React Hook function.", "aria-disabled={pending} onClick={(event) => void useNewAccount(event.currentTarget)}>", 50],
   ["apps/web/src/auth/Recovery.tsx", "jsx-a11y/no-autofocus", "The autoFocus prop should not be used, as it can reduce usability and accessibility for users.", "autoComplete=\"new-password\" autoFocus maxLength={2048} hint=\"12 caractères au moins.\"", 29],

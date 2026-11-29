@@ -37,6 +37,7 @@ echo "Initializing Étaye PostgreSQL roles..."
 psql -X -w -v ON_ERROR_STOP=1 --username "$admin_user" --dbname "$target_db" \
   --single-transaction --file=- <<'EOSQL' || exit 1
 SET LOCAL search_path = pg_catalog;
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 \getenv owner_pass ETAYE_OWNER_PASSWORD
 \getenv runtime_pass ETAYE_RUNTIME_PASSWORD
 \getenv identity_pass ETAYE_IDENTITY_PASSWORD

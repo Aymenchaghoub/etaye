@@ -116,7 +116,7 @@ public class IdempotencyService {
 
         try {
             return jdbcTemplate.queryForObject("""
-                SELECT body_hash, response_resource
+                SELECT body_hash, COALESCE(response_appointment, response_resource) AS response_resource
                 FROM idempotency_receipt
                 WHERE practice_id = ? AND actor_id = ? AND operation = ? AND key_digest = ?
                 """,
@@ -137,21 +137,33 @@ public class IdempotencyService {
 
     public void recordReceipt(UUID practiceId, UUID actorId, String operation,
                               String keyDigest, String bodyHash, UUID responseResource) {
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, responseResource, null);
+    }
+
+    public void recordAppointmentReceipt(UUID practiceId, UUID actorId, String operation,
+                                         String keyDigest, String bodyHash, UUID appointmentId) {
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, appointmentId);
+    }
+
+    private void persistReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
+                                String bodyHash, UUID responseResource, UUID appointmentId) {
         Objects.requireNonNull(practiceId, "practiceId must not be null");
         Objects.requireNonNull(actorId, "actorId must not be null");
         Objects.requireNonNull(operation, "operation must not be null");
         Objects.requireNonNull(keyDigest, "keyDigest must not be null");
         Objects.requireNonNull(bodyHash, "bodyHash must not be null");
-        Objects.requireNonNull(responseResource, "responseResource must not be null for a CREATED receipt");
+        if (responseResource == null && appointmentId == null) {
+            throw new NullPointerException("responseResource must not be null for a CREATED receipt");
+        }
 
         jdbcTemplate.update("""
             INSERT INTO idempotency_receipt (
                 id, practice_id, actor_id, operation,
-                key_digest, body_hash, response_resource,
+                key_digest, body_hash, response_resource, response_appointment,
                 outcome, expires_at
             ) VALUES (
                 gen_random_uuid(), ?, ?, ?,
-                ?, ?, ?,
+                ?, ?, ?, ?,
                 'CREATED', CURRENT_TIMESTAMP + INTERVAL '24 hours'
             )
             """,
@@ -160,7 +172,8 @@ public class IdempotencyService {
             operation,
             keyDigest,
             bodyHash,
-            responseResource
+            responseResource,
+            appointmentId
         );
     }
 }

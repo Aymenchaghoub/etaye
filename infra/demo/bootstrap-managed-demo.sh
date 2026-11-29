@@ -43,6 +43,7 @@ v6=$(without_initial_call 'SELECT etaye_demo.restore_fixture(false);' < "$demo_d
 v10=$(without_initial_call 'SELECT etaye_demo.seed_evidence();' < "$demo_dir/V10__seed_record_evidence.sql")
 v12=$(without_initial_call 'SELECT etaye_demo.seed_measurements();' < "$demo_dir/V12__seed_measurements.sql")
 v14=$(without_initial_call 'SELECT etaye_demo.seed_laboratory_results();' < "$demo_dir/V14__seed_laboratory_results.sql")
+v17=$(without_initial_call 'SELECT etaye_demo.seed_scheduling();' < "$demo_dir/V17__seed_scheduling.sql")
 
 export PGPASSWORD="$ETAYE_OWNER_PASSWORD"
 
@@ -75,14 +76,16 @@ BEGIN
        OR NOT EXISTS (
            SELECT FROM public.flyway_schema_history WHERE version IS NOT NULL
            HAVING array_agg(version::integer ORDER BY version::integer)
-               IN (ARRAY[1, 2, 3, 4, 7, 8, 9, 11], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15])
+               IN (ARRAY[1, 2, 3, 4, 7, 8, 9, 11], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13],
+                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16])
        ) THEN
-        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13 or 15';
+        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13, 15 or 16';
     END IF;
 END
 $managed_guard$;
 
 SELECT EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '13') AS has_labs,
+    EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '16') AS has_scheduling,
     to_regclass('etaye_demo.fixture') IS NOT NULL AS seeded \gset
 \if :seeded
 DO $verify_seeded$
@@ -109,6 +112,25 @@ SQL
   printf '%s\n' "$v14"
   cat <<'SQL'
 SELECT etaye_demo.seed_laboratory_results();
+\endif
+\endif
+\if :has_scheduling
+SELECT to_regprocedure('etaye_demo.seed_scheduling()') IS NULL AS needs_schedule_seed \gset
+\if :needs_schedule_seed
+LOCK TABLE public.appointment, public.schedule_slot, public.practitioner IN ACCESS EXCLUSIVE MODE;
+DO $new_scheduling_tables$
+BEGIN
+    IF pg_relation_size('public.appointment'::regclass) <> 0
+       OR pg_relation_size('public.schedule_slot'::regclass) <> 0
+       OR pg_relation_size('public.practitioner'::regclass) <> 0 THEN
+        RAISE EXCEPTION 'Refusing to seed initialized scheduling heaps';
+    END IF;
+END
+$new_scheduling_tables$;
+SQL
+  printf '%s\n' "$v17"
+  cat <<'SQL'
+SELECT etaye_demo.seed_scheduling();
 \endif
 \endif
 \else
@@ -141,6 +163,7 @@ $empty$;
 SQL
   printf '%s\n' "$v5_body" "$v6" "$v10" "$v12"
   printf '\\if :has_labs\n%s\n\\endif\n' "$v14"
+  printf '\\if :has_scheduling\n%s\n\\endif\n' "$v17"
   printf 'SELECT etaye_demo.restore_fixture(true);\n\\endif\n'
 } | psql -X -w -v ON_ERROR_STOP=1 --username etaye_owner --dbname "$target_db" --single-transaction --file=-
 

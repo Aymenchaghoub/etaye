@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { accountApi } from '../api/browser';
 import type { AccessContext, Session } from '../api/generated/types.gen';
@@ -10,6 +10,8 @@ import { isIsolationArea, isIsolationPath, journeyContext, stepOf } from '../iso
 import { interceptLeave } from '../patients/leave-guard';
 import { clearPatientMemory, retainScope, scopeKey } from '../patients/memory';
 import { PatientsArea } from '../patients/PatientsArea';
+import { schedulingRoute } from '../scheduling/routes';
+import { keepSchedulingScope } from '../scheduling/scheduling';
 import { patientRoute } from '../patients/routes';
 import { Invitation } from './Invitation';
 import { RecoveryRequest, ResetPassword } from './Recovery';
@@ -18,6 +20,8 @@ import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseW
 import { applyDemoTheme, clearDemoEntry, demoEntry, type FixtureMarker, fixtureChanged,
   fixtureMarker, LOCAL_DEMO, rememberDemo, SHOWCASE } from '../demo/demo-entry';
 import './auth.css';
+
+const SchedulingArea = lazy(() => import('../scheduling/SchedulingArea'));
 
 type Notice = 'expired' | 'grant-changed' | 'account-changed' | 'demo-reset';
 type Resume = ReturnType<typeof pauseWork<undefined>>;
@@ -96,7 +100,7 @@ export function AuthApp() {
 
   const halt = useCallback((reason: Notice, target: string, previous?: Session) => {
     // An expired session keeps the in-memory drafts of the same account for the reconnection; a changed grant does not.
-    if (reason !== 'expired') clearPatientMemory();
+    if (reason !== 'expired') { clearPatientMemory(); keepSchedulingScope(undefined); }
     paused.current = reason === 'expired' && previous ? pauseWork(previous, target, undefined) : undefined;
     setInitial(undefined);
     setReconnected(false);
@@ -107,6 +111,7 @@ export function AuthApp() {
 
   const onDemoReset = useCallback((marker: FixtureMarker) => {
     clearPatientMemory();
+    keepSchedulingScope(undefined);
     clearDemoEntry();
     demo.current = { freshSignIn: false };
     paused.current = undefined;
@@ -117,6 +122,7 @@ export function AuthApp() {
 
   function leave() {
     clearPatientMemory();
+    keepSchedulingScope(undefined);
     paused.current = undefined;
     setNotice(undefined);
     setReturning(false);
@@ -142,7 +148,7 @@ export function AuthApp() {
 
     // A journey step and a patient-directory page are client routes: the server's return path only names a grant home,
     // so the paused page itself brings the same account back (checkPausedWork still demands the same account and grant).
-    const pausedStep = work && (isIsolationPath(work.path) || patientRoute(work.path)) ? work.path : undefined;
+    const pausedStep = work && (isIsolationPath(work.path) || patientRoute(work.path) || schedulingRoute(work.path)) ? work.path : undefined;
     const step = pausedStep ?? (isIsolationPath(requestedPath) ? requestedPath : undefined);
     const target = step ?? safe;
     // The previous route is restored only after both the identity and current grant match.
@@ -150,6 +156,7 @@ export function AuthApp() {
       const result = checkPausedWork(work, session, target);
       if (result.status !== 'restored') {
         clearPatientMemory();
+        keepSchedulingScope(undefined);
         setNotice(result.status);
         setJourneyNotice(isIsolationPath(work.path));
         navigate(ACCOUNT_PATH);
@@ -420,8 +427,9 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
     };
   }, [demo, enter, initial, leaving, onDemoReset, onHalt, retry, target]);
 
-  async function signOut() {
+  async function performSignOut() {
     clearPatientMemory();
+    keepSchedulingScope(undefined);
     verifiedAccount.current = undefined;
     setView(undefined);
     setUnavailable(false);
@@ -431,6 +439,7 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
     else setUnavailable(true);
   }
 
+  const signOut = () => { void performSignOut(); };
   const retryRead = () => setRetry((attempt) => attempt + 1);
   const journey = isIsolationArea(target);
   if (!view && journey && !leaving) return rechecking && !unavailable
@@ -452,6 +461,9 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
 
   const { session, contexts } = view;
   const select = (path: string) => enter(path, session);
+  const schedule = schedulingRoute(target);
+  const scheduleOwner = schedule && contexts.find((context) => contextPath(context) === schedule.base);
+  keepSchedulingScope(scheduleOwner ? `${session.account.id}/${scheduleOwner.grantId}` : undefined);
   const patients = patientRoute(target);
   const patientOwner = patients && contexts.find((context) => contextPath(context) === patients.base);
   const selected = contexts.find((context) => contextPath(context) === target);
@@ -467,6 +479,15 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
         onHalt('expired', target, previous);
       }} />
   );
+  if (scheduleOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de vos rendez-vous…</p></AuthShell>}>
+    <SchedulingArea key={scheduleOwner.grantId} session={session} context={scheduleOwner}
+      contexts={contexts} select={select} signOut={signOut} expire={() => {
+        const previous = verifiedAccount.current;
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('expired', target, previous);
+      }} />
+  </Suspense>;
   // Any staff grant may open the route: the server answers 403 where the capability is missing and the page says so.
   if (patients && patientOwner?.kind === 'MEMBERSHIP') return (
     <PatientsArea session={session} context={patientOwner} contexts={contexts} route={patients} select={select}

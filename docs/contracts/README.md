@@ -171,6 +171,16 @@ Cursor page `{items,nextCursor}`, default 25, maximum 100. Cursor is opaque and 
 
 `POST` on the same path (registerSchedulingPatient) requires **both** SCHEDULE_MANAGE and separately assigned PATIENT_REGISTER (PD-001, accepted UD-17). PatientEdit contains only demographic fields; use the same birth/contact/duplicate checks. Atomically create identity plus empty local PatientRecord, audit and idempotency outcome; return201 SchedulingPatient. A likely duplicate returns409 Problem with code DUPLICATE_PATIENT; refresh the authorized minimal lookup for human selection. The problem response contains no clinical data or untyped candidate fields. No clinical facts, portal link, invitation or appointment is created. Without registration permission, show the restricted S-08 variant and involve an authorized team member. Existing identity correction stays clinical-only. See AT-015-D/E and the access matrix.
 
+## Fixed-grid appointment booking (story 4.2)
+
+Staff booking requires the current `SCHEDULE_MANAGE` grant. Patient booking and reads require a current verified link to the exact practice and record. A mismatched patient body `recordId` or a missing or foreign local selector receives generic 404. A visible active practice member without the staff capability receives 403. The session carries a scheduling-specific presentation hint. The server independently checks each protected request.
+
+Offers are anonymous and tie an active practitioner to an exact pair of instants in the practice IANA zone. An invalid list range receives 400. A past or no longer offered interval, a mismatched zone or a non-increasing booking interval receives 422 `INVALID_OFFER`. Active BOOKED and CHECKED_IN appointments exclude practitioner overlap (409 `SLOT_CONFLICT`) and local record overlap (409 `PATIENT_OVERLAP`). A practitioner refusal takes precedence if both overlaps are visible at the same check. Adjacent half-open intervals are allowed. Scheduling reason is bounded to 500 characters. Staff agenda lists omit it and authorized details can show it.
+
+List date ranges use inclusive `from` and exclusive `to` against the appointment or offer start. Maximum span is 31 days for offers and 366 days for appointments. Defaults cover the 31 days from now for offers and the 30 days before to 90 days after now for appointments. Cursors bind the scope and filters. The practitioner carrier has only ID and display name. An empty offer page still carries the practice zone.
+
+A committed create returns 201 and an ETag. Appointment, audit, outbox and receipt commit together. Verify an ambiguous response with the original body and idempotency key under current access. An identical replay returns the committed result. A changed body with the same key returns 409 `IDEMPOTENCY_CONFLICT`.
+
 ## Validation beyond shape
 
 | Group | Required semantic checks |

@@ -134,7 +134,8 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
 
         Set<String> rlsTables = Set.of(
                 "account", "membership", "patient", "patient_record", "portal_link", "invitation",
-                "audit_event", "outbox_event", "idempotency_receipt", "source_revision", "clinical_assertion", "measurement", "lab_result");
+                "audit_event", "outbox_event", "idempotency_receipt", "source_revision", "clinical_assertion", "measurement", "lab_result",
+                "appointment", "practitioner", "schedule_slot");
 
         for (String tbl : allRelations) {
             String qualifiedTable = "public." + tbl;
@@ -174,6 +175,9 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                         // Story 3.3 serves the measurements read-only as well: entry and correction arrive with increment 2 (D-24).
                         Map.entry("measurement", Set.of("SELECT")),
                         Map.entry("lab_result", Set.of("SELECT")),
+                        Map.entry("appointment", Set.of("SELECT", "INSERT")),
+                        Map.entry("practitioner", Set.of("SELECT")),
+                        Map.entry("schedule_slot", Set.of("SELECT")),
                         Map.entry("audit_event", Set.of("INSERT")),
                         Map.entry("outbox_event", Set.of("INSERT")),
                         Map.entry("idempotency_receipt", Set.of("SELECT", "INSERT")),
@@ -234,9 +238,9 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                     } else if ("patient_record".equals(table) && Set.of("version", "updated_at").contains(col)) {
                         // The record version moves with the identity it embeds.
                         expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
-                    } else if (Set.of("patient", "patient_record", "idempotency_receipt").contains(table)) {
+                    } else if (Set.of("patient", "patient_record", "idempotency_receipt", "appointment").contains(table)) {
                         expectedColPrivs = Set.of("SELECT", "INSERT");
-                    } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result").contains(table)) {
+                    } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result", "practitioner", "schedule_slot").contains(table)) {
                         expectedColPrivs = Set.of("SELECT");
                     } else if (Set.of("audit_event", "outbox_event").contains(table)) {
                         expectedColPrivs = Set.of("INSERT");

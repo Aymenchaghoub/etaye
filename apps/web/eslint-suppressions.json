@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/auth/AuthApp.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 3
-    }
-  },
   "src/auth/Invitation.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 1

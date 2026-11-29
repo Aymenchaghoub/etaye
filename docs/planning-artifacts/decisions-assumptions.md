@@ -190,6 +190,26 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 | UD-84 | Aymen approved the protected GHCR publication, authorized D4 (migrate the existing synthetic Neon demo from V11 to V15 after verifying the signed migrator and the backup), and authorized D5 (protected staging and review in Basic and IP-restricted mode with traffic pinned to the known-good revision). He separately approved the protected GitHub `demo` job. | D4 applied V13 and V15 on the existing demo branch. D5 staged the exact signed release and verified both zero-traffic review revisions from the operator and independent networks. [Publication](https://github.com/Aymenchaghoub/etaye/actions/runs/46151266640) · [Protected staging](https://github.com/Aymenchaghoub/etaye/actions/runs/46164298695) |
 | UD-85 | Aymen authorized D6 and autonomous completion within the existing access, cost, review and required-check limits. He authorized D7 as a separate change after stabilization and deferred domain purchase (D8). | D6 promotes the reviewed IP-restricted revision, preserves the operator allow rule, verifies both networks and retains rollback. D7 remains subject to protected publication and deployment. The global development flag stays false. [Cutover and rollback](../operations/cloud-demo-runbook.md#private-cutover-and-rollback) |
 
+## Story 4.2 scope and archived reference approval — 2026-11-28
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-86 | After receiving the exact paths to the local arbitration page, context packet and eight-capture contact sheet, Aymen wrote “je valide les captures, et pour l'arbitrage je valide tes recommendations”. This records acceptance of the displayed archival captures as the starting reference and of the recommended arbitration choices A1, B1, C1, D1, E1, F1, G1 and H1. | Prepare the versioned offline review specimens for S-14, S-16, S-26 and I-10 and the S-07/S-08 scheduler adaptations. Keep the booking scope, both audiences and the AT-015-A–E proof, the staff calendar and patient day list, minimal scheduling projections with own detail from list/confirmation, the optional reason in authorized detail, same-key outcome recovery, direct return from booking-originated registration, the sampled review plan and the M2 scope while its measured budget is verified. The accepted captures depict archived references. Separate written decisions are required for the adapted design and story development authorization. [Context packet](../implementation-artifacts/story-4-2-context-packet.md#arbitration-outcome-ud-86) · [Arbitration page](../design/reviews/2026-11-28-story-4-2-phase0-arbitration.html) · [Accepted captures](../design/reviews/2026-11-28-story-4-2-reference-contact.png) |
+
+## Story 4.2 design, development and review decisions — 2026-11-28
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-87 | In response to the v1 gallery and its approval request, Aymen wrote “Je te valide le design”. He approved the 70 presented design states of S-14, S-16, S-26, I-10 and the S-07/S-08 scheduling handoff, including the local reference differences disclosed in the review. | Approval applies to the exact offline specimens and their source hashes. The 2026-11-18 Figma exception applies. [Design review](../design/reviews/2026-11-28-story-4-2-design-review.md) · [Gallery](../design/reviews/2026-11-28-story-4-2-specimens/index.html) |
+| UD-88 | Authorized for **story 4.2 only** within the increment-1 booking scope of UD-86 and the approved design of UD-87. Aymen wrote “je t’autorise la dev et tu peux la commencer”. | Add the story to the allowlist with the global flag false. Start with the contract and generated client, then deliver the booking paths and AT-015-A–E evidence. Running-UI approval and merge authorization are separate. [Context packet](../implementation-artifacts/story-4-2-context-packet.md) |
+| UD-89 | Aymen requests the end-of-story BMAD three-lens review with Zcode and GLM-5.4, without Codex subagents. | Run one guarded Zcode review over the exact implementation diff, test evidence and acceptance criteria. The primary agent triages the resulting findings. [Delivery rules](../operations/delivery-rules.md) |
+
+## Story 4.2 running interface approval — 2026-11-29
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-90 | After receiving the local application and 41 matched comparisons, Aymen replied “Oui je valide” to the request to approve the running interface. | Approval covers the Story 4.2 booking interface as presented, including the disclosed differences from the specimens, application revision `bfc377778f30fdce366e338ce6bf938b098f12d9` and presented branch head `2d8c092efa573a1a0cee09add89dbb5e30282d88`. The screen-reader release check remains tracked under D-49. Merge authorization is a separate decision. [Implementation and approval record](../implementation-artifacts/story-4-2-implementation-record.md#running-ui-approval) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

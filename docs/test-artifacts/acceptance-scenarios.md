@@ -54,8 +54,10 @@ All entries are planned, not executed. Exact Given/When/Then conditions are in t
 
 UD-63 splits the delivery. Story 3.1 executes the server assertions of these two scenarios as AT-009-D on the real stack (grants, projection, refusals, scoped candidates, idempotency). Story 4.2 executes them in the browser with the restricted S-07 and S-08 screens and the return to the retained slot.
 
-- **AT-015-D (contract/design target, not executed application test):** Given Mila's explicitly assigned SCHEDULE_MANAGE and PATIENT_REGISTER in PRA-A, lookup returns only SchedulingPatient fields; registration creates identity plus empty local record and returns to the retained booking slot. GET clinical search/record/source stays forbidden. Birth date/contact validation, scoped duplicate candidates and idempotent retries must not create duplicate people or imply portal activation.
-- **AT-015-E (contract/design target, not executed application test):** With only SCHEDULE_MANAGE, existing-patient lookup/booking works but registration returns403 and shows the S-08 restriction without discarding the slot. Administrator-only cannot access either path. A PRA-B identifier/query never exposes PRA-A identity/contact or clinical details. The fixture must demonstrate these denied variants without broadening Mila's clinical capabilities.
+- **AT-015-D:** Given Mila's explicitly assigned SCHEDULE_MANAGE and PATIENT_REGISTER in PRA-A, lookup returns only SchedulingPatient fields. Registration creates an identity and empty local record and returns to the retained booking slot. GET clinical search/record/source stays forbidden. Birth date/contact validation, scoped duplicate candidates and idempotent retries must avoid duplicate people and preserve separate portal activation.
+- **AT-015-E:** With only SCHEDULE_MANAGE, existing-patient lookup and booking are available. The API refuses registration with 403. The S-08 restriction keeps the slot. Administrator-only has neither path. A PRA-B identifier or query keeps PRA-A identity, contact and clinical details private. The denied variants use explicit grants and synthetic fixtures.
+
+See the executed API and Web assertions and their evidence limits in the [story 4.2 implementation record](../implementation-artifacts/story-4-2-implementation-record.md#post-review-verification-and-acceptance).
 
 ## Delivery artifact boundary
 

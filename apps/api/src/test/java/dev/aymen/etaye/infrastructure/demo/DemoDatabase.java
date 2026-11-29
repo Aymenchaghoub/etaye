@@ -25,6 +25,7 @@ public final class DemoDatabase extends AbstractPostgresTest {
         try (var admin = DriverManager.getConnection(URL, "postgres", POSTGRES_CONTAINER.getPassword());
              var command = admin.createStatement()) {
             command.execute("""
+                    CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
                     ALTER SCHEMA public OWNER TO etaye_owner;
                     GRANT USAGE ON SCHEMA public TO etaye_runtime, etaye_identity;
                     CREATE SCHEMA etaye_demo_bootstrap AUTHORIZATION postgres;

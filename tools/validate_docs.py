@@ -105,9 +105,11 @@ def check_application_scope(root, errors):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3",
         ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4"):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4",
+        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2"):
+            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2",
     }
     decision_ids = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56",
-                    "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80"}
+                    "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80", "4.2": "UD-88"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
         config = tomllib.loads((root / "_bmad/custom/config.toml").read_text(encoding="utf-8"))
@@ -128,15 +130,7 @@ def check_application_scope(root, errors):
             raise ValueError("[etaye] authorized_stories contains duplicate story IDs")
         mode = modes.get(tuple(stories))
         if mode is None:
-            raise ValueError('[etaye] authorized_stories must be [], ["10.1"], ["10.1", "10.2"], '
-                             '["10.1", "10.2", "1.2"], ["10.1", "10.2", "1.2", "1.1"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"], '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"] or '
-                             '["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4"]')
+            raise ValueError("[etaye] authorized_stories must be one of the recorded ordered authorization sequences")
         scope = {"mode": mode, "authorizedStories": stories}
     except (OSError, ValueError) as exc:
         errors.append(f"Invalid authorization in _bmad/custom/config.toml: {exc}")

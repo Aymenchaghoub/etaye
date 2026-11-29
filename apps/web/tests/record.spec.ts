@@ -692,11 +692,11 @@ test.describe('shell, entries and context hygiene', () => {
     }
   });
 
-  test('the record screens keep the shell and background in both themes at four widths without overflow or violation', async ({ page }) => {
-    await stubRecord(page);
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      for (const [width, height] of [[1440, 1024], [1024, 768], [390, 844], [320, 844]] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const [width, height] of [[1440, 1024], [1024, 768], [390, 844], [320, 844]] as const) {
+      test(`the record screens keep their shell and background in ${scheme} at ${width}px`, async ({ page }) => {
+        await stubRecord(page);
+        await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height });
         for (const path of [RECORD, HISTORY, LOUIS]) {
           await page.goto(path);
@@ -709,9 +709,9 @@ test.describe('shell, entries and context hygiene', () => {
           await noOverflow(page);
           if (width === 390 || width === 1440) await accessible(page);
         }
-      }
+      });
     }
-  });
+  }
 
   test('keyboard focus shows a 2 px ring on the controls of the chronology', async ({ page }) => {
     await stubRecord(page);

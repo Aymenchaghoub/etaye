@@ -10,7 +10,14 @@ import java.util.UUID;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AccessContext(Kind kind, UUID grantId, UUID practiceId, String practiceName, DisplayRole displayRole,
-                            String timezone) {
+                            String timezone, Scheduling scheduling) {
+
+    public AccessContext(Kind kind, UUID grantId, UUID practiceId, String practiceName, DisplayRole displayRole,
+                         String timezone) {
+        this(kind, grantId, practiceId, practiceName, displayRole, timezone, null);
+    }
+
+    public record Scheduling(boolean canRegisterPatient) {}
 
     public enum Kind { MEMBERSHIP, PORTAL }
 

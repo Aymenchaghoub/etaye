@@ -115,13 +115,18 @@ class DemoFixtureManagedTest {
                     .locations("classpath:db/migration").target("13").load();
             assertThat(throughLabs.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
-            assertIsolation(pg, DEMO_DATABASE);
+            assertIsolation(pg, DEMO_DATABASE, false);
+            var throughCarrier = Flyway.configure()
+                    .dataSource(databaseUrl(pg, DEMO_DATABASE), OWNER, ownerPassword)
+                    .locations("classpath:db/migration").target("15").load();
+            assertThat(throughCarrier.migrate().migrationsExecuted).isEqualTo(1);
+            assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
             flyway.validate();
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(1L);
-            assertIsolation(pg, DEMO_DATABASE);
+            assertIsolation(pg, DEMO_DATABASE, true);
 
             reset(runtime, managed);
             assertThat(managed.version()).isEqualTo(new DemoFixture.Version("etaye-design-v1", 2L));
@@ -133,7 +138,7 @@ class DemoFixtureManagedTest {
             var restored = new DemoFixture(jdbc(pg, RESTORE_DATABASE, RUNTIME, runtimePassword), RESTORE_DATABASE);
             restored.verifyDatabase();
             assertThat(restored.version()).isEqualTo(managed.version());
-            assertIsolation(pg, RESTORE_DATABASE);
+            assertIsolation(pg, RESTORE_DATABASE, true);
             jdbc(pg, RESTORE_DATABASE, OWNER, ownerPassword)
                     .execute("DROP FUNCTION etaye_demo.reset_fixture(uuid, text, text, text, text)");
             refuses(restored);
@@ -142,7 +147,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(10);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(11);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");
@@ -210,14 +215,16 @@ class DemoFixtureManagedTest {
                 .hasMessage("The demo requires a provisioned synthetic database");
     }
 
-    private void assertIsolation(PostgreSQLContainer pg, String db) throws Exception {
+    private void assertIsolation(PostgreSQLContainer pg, String db, boolean scheduling) throws Exception {
         var owner = jdbc(pg, db, OWNER, ownerPassword);
+        var tables = new java.util.ArrayList<>(java.util.List.of(
+                "account", "membership", "patient", "patient_record", "audit_event", "outbox_event",
+                "idempotency_receipt", "portal_link", "invitation", "source_revision", "clinical_assertion", "measurement", "lab_result"));
+        if (scheduling) tables.addAll(java.util.List.of("appointment", "practitioner", "schedule_slot"));
         assertThat(owner.queryForList("""
                 SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'public' AND c.relkind = 'r' AND (c.relrowsecurity OR c.relforcerowsecurity)
-                """, String.class)).containsExactlyInAnyOrder(
-                "account", "membership", "patient", "patient_record", "audit_event", "outbox_event",
-                "idempotency_receipt", "portal_link", "invitation", "source_revision", "clinical_assertion", "measurement", "lab_result");
+                """, String.class)).containsExactlyInAnyOrderElementsOf(tables);
         assertThat(owner.queryForObject("""
                 SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity <> c.relforcerowsecurity

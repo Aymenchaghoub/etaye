@@ -4,6 +4,7 @@ import dev.aymen.etaye.identity.dto.AccessContext;
 import dev.aymen.etaye.identity.dto.AccountProfile;
 import dev.aymen.etaye.identity.dto.AuthenticatedAccount;
 import dev.aymen.etaye.identity.dto.MembershipGrant;
+import dev.aymen.etaye.identity.dto.OwnPortalLinkPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -103,6 +104,7 @@ public class IdentityLookupRepository {
                 return Optional.empty();
             }
 
+            List<MembershipGrant> memberships = findMemberships(conn, accountId);
             var membershipIds = new ArrayList<UUID>();
             var portalLinkIds = new ArrayList<UUID>();
             var contexts = new ArrayList<AccessContext>();
@@ -118,7 +120,8 @@ public class IdentityLookupRepository {
                         contexts.add(new AccessContext(kind, id, rs.getObject("practice_id", UUID.class),
                                 rs.getString("practice_name"),
                                 AccessContext.DisplayRole.valueOf(rs.getString("display_role")),
-                                rs.getString("practice_timezone")));
+                                rs.getString("practice_timezone"), kind == AccessContext.Kind.MEMBERSHIP
+                                        ? schedulingHint(memberships, id) : null));
                         if (kind == AccessContext.Kind.MEMBERSHIP) {
                             membershipIds.add(id);
                         } else {
@@ -127,8 +130,51 @@ public class IdentityLookupRepository {
                     }
                 }
             }
-            return Optional.of(new AuthenticatedAccount(profile.get(), findMemberships(conn, accountId),
+            return Optional.of(new AuthenticatedAccount(profile.get(), memberships,
                     List.copyOf(membershipIds), List.copyOf(portalLinkIds), List.copyOf(contexts)));
+        });
+    }
+
+    private static AccessContext.Scheduling schedulingHint(List<MembershipGrant> memberships, UUID grantId) {
+        return memberships.stream().filter(m -> m.id().equals(grantId) && m.hasCapability("SCHEDULE_MANAGE"))
+                .findFirst().map(m -> new AccessContext.Scheduling(m.hasCapability("PATIENT_REGISTER"))).orElse(null);
+    }
+
+    public OwnPortalLinkPage listOwnPortalLinks(UUID accountId, UUID after, int limit) {
+        return executeInAccountContext(accountId, conn -> {
+            if (after != null) {
+                try (PreparedStatement statement = conn.prepareStatement(
+                        "SELECT 1 FROM public.current_own_portal_links(?) WHERE id = ?")) {
+                    statement.setObject(1, accountId);
+                    statement.setObject(2, after);
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next()) throw new OwnPortalLinkPage.InvalidCursor();
+                    }
+                }
+            }
+            var links = new ArrayList<OwnPortalLinkPage.Link>();
+            try (PreparedStatement statement = conn.prepareStatement("""
+                    SELECT * FROM public.current_own_portal_links(?)
+                    WHERE CAST(? AS uuid) IS NULL OR id > ? ORDER BY id LIMIT ?
+                    """)) {
+                statement.setObject(1, accountId);
+                statement.setObject(2, after);
+                statement.setObject(3, after);
+                statement.setInt(4, limit + 1);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        links.add(new OwnPortalLinkPage.Link(rs.getObject("id", UUID.class),
+                                rs.getObject("practice_id", UUID.class), rs.getObject("record_id", UUID.class), "ACTIVE",
+                                rs.getTimestamp("verified_at").toInstant()));
+                    }
+                }
+            }
+            String next = null;
+            if (links.size() > limit) {
+                links.removeLast();
+                next = links.getLast().id().toString();
+            }
+            return new OwnPortalLinkPage(List.copyOf(links), next);
         });
     }
 
