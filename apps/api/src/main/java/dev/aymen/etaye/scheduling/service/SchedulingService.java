@@ -55,6 +55,10 @@ public class SchedulingService {
             FROM appointment a WHERE a.practice_id = :practice AND a.state IN ('BOOKED', 'CHECKED_IN')
               AND tstzrange(a.start_at, a.end_at, '[)') && tstzrange(:start, :end, '[)')
             """;
+    private static final String PRACTITIONER_OVERLAP =
+            "SELECT EXISTS (SELECT " + ACTIVE_OVERLAP + " AND a.practitioner_id = :profile)";
+    private static final String RECORD_OVERLAP =
+            "SELECT EXISTS (SELECT " + ACTIVE_OVERLAP + " AND a.record_id = :record)";
     private static final String SLOT_ROWS = """
             SELECT p.id AS practitioner_id, p.display_name, s.start_at, s.end_at
             FROM schedule_slot s
@@ -101,9 +105,11 @@ public class SchedulingService {
             Window window = window(filter, 31, 0, 31);
             Pagination page = pagination("slots", practice, actor, null, filter);
             var values = parameters(practice, window, page).addValue("profile", filter.practitioner());
-            String practitionerClause = optionalPractitioner(filter, "s.practitioner_id", practice);
-            List<Slot> rows = named.query(SLOT_ROWS + practitionerClause +
-                    " ORDER BY s.start_at, s.id LIMIT :limit OFFSET :offset", values,
+            validatePractitionerFilter(practice, filter.practitioner());
+            List<Slot> rows = named.query(SLOT_ROWS + """
+                    AND (CAST(:profile AS uuid) IS NULL OR s.practitioner_id = :profile)
+                    ORDER BY s.start_at, s.id LIMIT :limit OFFSET :offset
+                    """, values,
                     (rs, _) -> new Slot(uuid(rs, "practitioner_id"), instant(rs, "start_at"), instant(rs, "end_at"),
                             access.timezone(), rs.getString("display_name")));
             Page<Slot> result = paginate(rows, page);
@@ -131,16 +137,18 @@ public class SchedulingService {
             Pagination page = pagination("appointments", practice, actor, ownRecord, filter);
             var values = parameters(practice, window, page).addValue("own", ownRecord != null)
                     .addValue("record", ownRecord).addValue("profile", filter.practitioner()).addValue("state", filter.state());
-            String clause = optionalPractitioner(filter, "a.practitioner_id", practice);
-            if (ownRecord != null) clause += " AND a.record_id = :record";
-            if (filter.state() != null) {
-                if (!List.of("BOOKED", "CHECKED_IN", "COMPLETED", "CANCELLED", "NO_SHOW").contains(filter.state())) {
-                    throw new InvalidParameterException("Unknown appointment state");
-                }
-                clause += " AND a.state = :state";
+            validatePractitionerFilter(practice, filter.practitioner());
+            if (filter.state() != null
+                    && !List.of("BOOKED", "CHECKED_IN", "COMPLETED", "CANCELLED", "NO_SHOW").contains(filter.state())) {
+                throw new InvalidParameterException("Unknown appointment state");
             }
-            List<Appointment> rows = named.query(APPOINTMENT_ROWS + clause +
-                    " AND a.start_at >= :from AND a.start_at < :to ORDER BY a.start_at, a.id LIMIT :limit OFFSET :offset",
+            List<Appointment> rows = named.query(APPOINTMENT_ROWS + """
+                    AND (CAST(:profile AS uuid) IS NULL OR a.practitioner_id = :profile)
+                    AND (NOT :own OR a.record_id = :record)
+                    AND (CAST(:state AS text) IS NULL OR a.state = :state)
+                    AND a.start_at >= :from AND a.start_at < :to
+                    ORDER BY a.start_at, a.id LIMIT :limit OFFSET :offset
+                    """,
                     values, appointmentMapper(ownRecord != null));
             return paginate(rows, page);
         });
@@ -214,8 +222,8 @@ public class SchedulingService {
                 .addValue("record", input.recordId()).addValue("profile", input.practitionerId())
                 .addValue("start", input.startAt().atOffset(ZoneOffset.UTC)).addValue("end", input.endAt().atOffset(ZoneOffset.UTC))
                 .addValue("timezone", access.timezone()).addValue("reason", input.schedulingReason());
-        if (overlaps(values, "a.practitioner_id = :profile")) throw refused(SLOT_CONFLICT);
-        if (overlaps(values, "a.record_id = :record")) throw refused(PATIENT_OVERLAP);
+        if (overlaps(PRACTITIONER_OVERLAP, values)) throw refused(SLOT_CONFLICT);
+        if (overlaps(RECORD_OVERLAP, values)) throw refused(PATIENT_OVERLAP);
 
         UUID id = named.queryForObject("""
                 INSERT INTO appointment (practice_id, record_id, practitioner_id, start_at, end_at, timezone, scheduling_reason)
@@ -249,10 +257,8 @@ public class SchedulingService {
         if (!own && !access.staff()) throw new AccessDeniedException("Access denied");
     }
 
-    private String optionalPractitioner(Filter filter, String column, UUID practice) {
-        if (filter.practitioner() == null) return "";
-        requirePractitioner(practice, filter.practitioner());
-        return " AND " + column + " = :profile";
+    private void validatePractitionerFilter(UUID practice, UUID practitioner) {
+        if (practitioner != null) requirePractitioner(practice, practitioner);
     }
 
     private void requirePractitioner(UUID practice, UUID practitioner) {
@@ -265,9 +271,8 @@ public class SchedulingService {
         return Boolean.TRUE.equals(jdbc.queryForObject(sql, Boolean.class, args));
     }
 
-    private boolean overlaps(MapSqlParameterSource values, String field) {
-        return Boolean.TRUE.equals(named.queryForObject("SELECT EXISTS (SELECT " + ACTIVE_OVERLAP +
-                " AND " + field + ")", values, Boolean.class));
+    private boolean overlaps(String query, MapSqlParameterSource values) {
+        return Boolean.TRUE.equals(named.queryForObject(query, values, Boolean.class));
     }
 
     private void lockCalendar(int namespace, UUID practice, UUID id) {
@@ -289,10 +294,10 @@ public class SchedulingService {
     }
 
     private Appointment loadAppointment(UUID practice, UUID id, UUID ownRecord) {
-        String ownFilter = ownRecord == null ? "" : " AND a.record_id = :record";
         var values = new MapSqlParameterSource().addValue("practice", practice).addValue("own", ownRecord != null)
                 .addValue("id", id).addValue("record", ownRecord);
-        return named.query(APPOINTMENT_ROWS + " AND a.id = :id" + ownFilter, values, appointmentMapper(true))
+        return named.query(APPOINTMENT_ROWS + " AND a.id = :id AND (NOT :own OR a.record_id = :record)",
+                        values, appointmentMapper(true))
                 .stream().findFirst().orElseThrow(SchedulingService::hidden);
     }
 
@@ -315,7 +320,11 @@ public class SchedulingService {
         if (!cursor.matches("[0-9]{1,9}\\.[0-9a-f]{64}") || !cursor.endsWith("." + scope)) {
             throw new InvalidParameterException("Cursor does not belong to this result");
         }
-        return new Pagination(scope, Integer.parseInt(cursor.substring(0, cursor.indexOf('.'))), limit);
+        try {
+            return new Pagination(scope, Integer.parseInt(cursor.substring(0, cursor.indexOf('.'))), limit);
+        } catch (NumberFormatException ex) {
+            throw new InvalidParameterException("Cursor does not belong to this result");
+        }
     }
 
     private static <T> Page<T> paginate(List<T> rows, Pagination page) {
