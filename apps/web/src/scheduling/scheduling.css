@@ -29,6 +29,8 @@
 }
 .schedule-taken { color: var(--encre-2); }
 .schedule-calendar { margin-top: var(--espace-2); max-width: 440px; }
+.schedule-calendar-wrap { display: contents; }
+.schedule-calendar-row { flex-basis: 100%; min-width: 0; }
 .schedule-calendar table { width: 100%; table-layout: fixed; }
 .schedule-calendar th { text-align: center; }
 .schedule-calendar-day { display: grid; place-content: center; padding: 0; min-height: var(--espace-8); border-radius: var(--rayon-1); }

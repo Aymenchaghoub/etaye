@@ -12,7 +12,7 @@ export type BookingAttempt = { body: AppointmentCreate; key: string };
 export type RegistrationFields = { firstName: string; lastName: string; day: string; month: string; year: string; email: string; phone: string };
 export type RegistrationDraft = { values: RegistrationFields; candidates?: SchedulingPatient[];
   uncertain?: PatientRegistration; attempt?: AttemptSnapshot };
-export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?: string; registration?: RegistrationDraft };
+export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?: string; registration?: RegistrationDraft; choosingOffer?: boolean };
 
 let activeScope: string | undefined;
 let booking: SavedBooking | undefined;

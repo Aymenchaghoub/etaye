@@ -45,12 +45,20 @@ function useRead<T>(load: (signal: AbortSignal) => Promise<AccountResult<T>>, en
 function Notice({ title, children, action, warning = true }: { title: string; children?: ReactNode;
   action?: ReactNode; warning?: boolean }) {
   return <div className={`schedule-notice${warning ? ' schedule-warning' : ''}`}>
-    <div role="status"><strong>{title}</strong>{children && <p>{children}</p>}</div>{action}
+    <div role="status"><strong>{title}</strong>{children && <p>{children}</p>}</div>{action && <div>{action}</div>}
   </div>;
 }
 
 function Secondary({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return <button type="button" className="etaye-bouton etaye-bouton--secondaire" disabled={disabled} onClick={onClick}>{children}</button>;
+}
+
+function ReasonField({ value, change, readOnly }: { value: string; change: (value: string) => void; readOnly?: boolean }) {
+  return <label className="etaye-champ">Motif du rendez-vous (facultatif)
+    <textarea className="etaye-champ__saisie" rows={2} maxLength={500} readOnly={readOnly} value={value}
+      onChange={(event) => change(event.target.value)} />
+    <span className="etaye-champ__aide">Indiquez seulement ce qui est utile à l’organisation du rendez-vous.</span>
+  </label>;
 }
 
 function StaffSchedule(props: AreaProps) {
@@ -88,7 +96,7 @@ function PortalShell({ context, session, select, signOut, guard, children }: Are
 
 function AppointmentDetail({ appointment, confirmed, back }: { appointment: Appointment; confirmed: boolean; back: () => void }) {
   return <div className="etaye-pile">
-    <Secondary onClick={back}>Retour aux rendez-vous</Secondary>
+    <div><Secondary onClick={back}>Retour aux rendez-vous</Secondary></div>
     <FocusedHeading>{confirmed ? 'Rendez-vous confirmé' : 'Détail du rendez-vous'}</FocusedHeading>
     <p>{dayLabel(parseDate(localDay(appointment.startAt, appointment.timezone)))} · {timeRange(appointment)} · {appointment.timezone}</p>
     <dl className="schedule-box schedule-facts">
@@ -137,7 +145,7 @@ function CalendarPicker({ day, changed, closed }: { day: string; changed: (value
   return <div ref={region} className="schedule-calendar-wrap">
     <button ref={trigger} type="button" className="etaye-bouton etaye-bouton--secondaire" aria-expanded={open}
       onClick={() => setOpen(!open)}>Calendrier</button>
-    {open && <Calendar aria-label="Date de l’agenda" value={parseDate(day)} defaultFocusedValue={parseDate(day)}
+    {open && <div className="schedule-calendar-row"><Calendar aria-label="Date de l’agenda" value={parseDate(day)} defaultFocusedValue={parseDate(day)}
       isDateUnavailable={(value) => closed(parseDate(value.toString()))} onChange={(value) => { changed(value.toString()); close(); }}
       className="schedule-box schedule-calendar">
       <header className="etaye-ligne">
@@ -146,14 +154,15 @@ function CalendarPicker({ day, changed, closed }: { day: string; changed: (value
         <Button slot="next" className="etaye-bouton etaye-bouton--secondaire" aria-label="Mois suivant">›</Button>
       </header>
       <CalendarGrid>{(date) => <CalendarCell className="schedule-calendar-day" date={date} />}</CalendarGrid>
-    </Calendar>}
+    </Calendar></div>}
   </div>;
 }
 
 function SlotList({ slots, select, draft, disabled }: { slots: Slot[]; select: (slot: Slot) => void; draft?: Draft; disabled?: boolean }) {
   return <div className="schedule-slots" role="group" aria-label="Horaires proposés">
     {draft?.unavailable && <p className="schedule-taken">{timeRange(draft.unavailable)} · horaire précédent</p>}
-    {slots.map((slot) => <button key={slotKey(slot)} type="button" className="schedule-slot"
+    {slots.filter((slot) => !draft?.unavailable || slotKey(slot) !== slotKey(draft.unavailable)).map((slot) =>
+      <button key={slotKey(slot)} type="button" className="schedule-slot"
       aria-pressed={draft?.slot && slotKey(draft.slot) === slotKey(slot) || false} disabled={disabled}
       onClick={() => select(slot)}>
       <span>{timeRange(slot)}</span><small>{slot.practitionerDisplayName ?? 'Praticien du cabinet'}</small>
@@ -226,7 +235,11 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const [restored] = useState(() => readBooking(scope));
   const [draft, setDraft] = useState<Draft>(restored?.draft ?? blankDraft);
   const [uncertain, setUncertain] = useState<BookingAttempt | undefined>(restored?.attempt);
-  const [view, setView] = useState<View>(restored?.registration ? 'registration' : restored ? 'booking' : 'list');
+  const [view, setView] = useState<View>(() => {
+    if (!restored) return 'list';
+    if (restored.registration) return 'registration';
+    return restored.choosingOffer ? 'offers' : 'booking';
+  });
   const [pending, setPending] = useState(false);
   const [registration, setRegistration] = useState(restored?.registration);
   const [exit, setExit] = useState<(() => void) | undefined>();
@@ -279,7 +292,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const invalidAccess = denied || links.issue === 'restricted' || slots.issue === 'restricted' || appointments.issue === 'restricted'
     || Boolean(patient && restored?.ownRecord && ownRecord && restored.ownRecord !== ownRecord);
 
-  const dirty = view === 'booking' || view === 'directory' || view === 'registration';
+  const dirty = view === 'booking' || view === 'directory' || view === 'registration' || view === 'offers';
   const hasDraft = dirty && Boolean(draft.slot || draft.unavailable || draft.patient || draft.reason || uncertain || registration);
   const discard = useCallback(() => {
     saveBooking(scope, undefined);
@@ -297,9 +310,9 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   useEffect(() => {
     if (invalidAccess) discard();
     else if (allowed && dirty && hasDraft) {
-      saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration });
+      saveBooking(scope, { draft, attempt: uncertain, ownRecord, registration, choosingOffer: view === 'offers' });
     }
-  }, [allowed, dirty, discard, draft, hasDraft, invalidAccess, ownRecord, registration, scope, uncertain]);
+  }, [allowed, dirty, discard, draft, hasDraft, invalidAccess, ownRecord, registration, scope, uncertain, view]);
 
   const rememberRegistration = useCallback((latest: RegistrationDraft | undefined) => {
     setRegistration(latest);
@@ -318,6 +331,19 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   const slotStale = Boolean(draft.slot && slots.data && !slots.data.items.some((slot) => slotKey(slot) === slotKey(draft.slot!)));
   const selection = draft.slot ?? draft.unavailable;
   const retained = selection && `${dayLabel(parseDate(localDay(selection.startAt, selection.timezone)))} · ${timeRange(selection)} · ${selection.timezone}`;
+  const locked = pending || uncertain !== undefined;
+  const offerUnavailable = !draft.slot || slots.pending || Boolean(slots.issue) || slotStale;
+  const failureNotice = failure ? <Notice title={failure}>
+    {uncertain ? 'Le résultat sera vérifié avec la demande d’origine.' :
+      draft.unavailable ? 'Votre saisie est conservée. Choisissez un autre horaire.' : undefined}
+  </Notice> : null;
+
+  function selectSlot(slot: Slot) {
+    setDraft((previous) => ({ ...previous, slot, unavailable: undefined }));
+    setFailure('');
+  }
+
+  function changeReason(reason: string) { setDraft((previous) => ({ ...previous, reason })); }
 
   function attemptExit(continuation: () => void) {
     if (pending || uncertain) return;
@@ -329,6 +355,8 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     setView('list');
     window.requestAnimationFrame(() => opening.current?.focus());
   }
+
+  function closeBooking() { attemptExit(() => { discard(); backToList(); }); }
 
   function backToBooking() {
     setRegistration(undefined);
@@ -392,6 +420,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
         : 'Ce patient a déjà un rendez-vous qui chevauche cet horaire.')
         : result.code === 'SLOT_CONFLICT' ? 'Ce créneau vient d’être réservé.' : 'Ce créneau n’est plus proposé.');
       setDraft((previous) => ({ ...previous, unavailable: previous.slot, slot: undefined }));
+      if (patient) setView('offers');
       slots.refresh();
     } else {
       setFailure(result.status === 429 ? 'Trop de demandes. Réessayez dans un instant.' : 'Impossible de confirmer le rendez-vous. Vérifiez la saisie.');
@@ -423,12 +452,13 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
   } else if (view === 'detail') {
     const detail = ownDetail ?? staffDetail.data;
     content = detail ? <AppointmentDetail appointment={detail} confirmed={confirmed} back={backToList} />
-      : <div className="etaye-pile"><FocusedHeading>Rendez-vous</FocusedHeading>
+      : <div className="etaye-pile">
+        <div><Secondary onClick={backToList}>Retour à l’agenda</Secondary></div>
+        <FocusedHeading>Rendez-vous</FocusedHeading>
         {staffDetail.issue
           ? <Notice title={staffDetail.issue === 'restricted' ? 'Rendez-vous introuvable' : 'Impossible de charger le rendez-vous'}
               action={staffDetail.issue === 'failed' ? <Secondary onClick={staffDetail.refresh}>Réessayer</Secondary> : undefined} />
           : <Skeleton label="Chargement du rendez-vous…" />}
-        <Secondary onClick={backToList}>Retour à l’agenda</Secondary>
       </div>;
   } else if (view === 'directory') {
     content = <SchedulingDirectory practiceId={practice} expire={expire} choose={choose}
@@ -437,8 +467,49 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     content = <SchedulingRegistration practiceId={practice} expire={expire} allowed={context.scheduling?.canRegisterPatient === true}
       choose={(person) => choose(person, true)} back={backToBooking} retained={retained} restored={registration}
       remember={rememberRegistration} />;
+  } else if (patient && view === 'offers') {
+    content = <>
+      <div><Secondary onClick={closeBooking}>Retour à mes rendez-vous</Secondary></div>
+      <FocusedHeading>Prendre rendez-vous</FocusedHeading>
+      <p>{context.practiceName}{knownZone && ` · ${knownZone}`}</p>
+      <DayNavigation current={currentDay} value={day} changed={(nextDay) => {
+        setChosenDay(nextDay);
+        if (nextDay !== day) setDraft((previous) => ({ ...previous, slot: undefined }));
+      }} />
+      {failureNotice}
+      {slots.pending ? <Skeleton label="Chargement des créneaux…" /> : slots.issue === 'failed'
+        ? <Notice title="Impossible de charger les créneaux"
+            action={<Secondary onClick={slots.refresh}>Réessayer</Secondary>}>Vos rendez-vous restent accessibles.</Notice>
+        : <section className="schedule-box" aria-label="Horaires du jour">
+          <h2>{dayLabel(parseDate(day))}</h2>
+          {offers.length ? <SlotList slots={offers} select={selectSlot} draft={draft} />
+            : <p>Aucun créneau proposé ce jour. Choisissez un autre jour.</p>}
+          <ReasonField value={draft.reason} change={changeReason} />
+          <div><button className="etaye-bouton etaye-bouton--principal" type="button" disabled={offerUnavailable}
+            onClick={() => { setFailure(''); setView('booking'); }}>Vérifier le rendez-vous</button></div>
+        </section>}
+    </>;
+  } else if (patient && view === 'booking') {
+    const slot = draft.slot;
+    content = <>
+      <FocusedHeading>Vérifier votre rendez-vous</FocusedHeading>
+      {slot && <section className="schedule-box" aria-label="Détails de la réservation">
+        <h2>{dayLabel(parseDate(localDay(slot.startAt, slot.timezone)))}</h2>
+        <p>{timeRange(slot)}</p>
+        <p>{slot.practitionerDisplayName ?? 'Praticien du cabinet'} · {slot.timezone}</p>
+        {draft.reason.trim() && <dl className="schedule-facts"><div><dt>Motif</dt><dd>{draft.reason}</dd></div></dl>}
+      </section>}
+      {failureNotice}
+      {!locked && slotStale && <Notice title="Ce créneau n’est plus proposé.">Votre motif est conservé. Choisissez un autre horaire.</Notice>}
+      {!locked && slots.issue === 'failed' && <Notice title="Impossible d’actualiser les horaires"
+        action={<Secondary onClick={slots.refresh}>Réessayer</Secondary>} />}
+      <div className="etaye-ligne">
+        <button className="etaye-bouton etaye-bouton--principal" type="button" disabled={pending || !uncertain && offerUnavailable}
+          onClick={() => void confirm()}>{pending ? 'Confirmation en cours…' : uncertain ? 'Vérifier la réservation' : 'Confirmer le rendez-vous'}</button>
+        {!locked && <Secondary onClick={() => setView('offers')}>Modifier mon choix</Secondary>}
+      </div>
+    </>;
   } else {
-    const showOffers = !patient || view === 'offers';
     const showGrid = !patient && !slots.pending && !appointments.pending && !slots.issue && !appointments.issue;
     const last = first.add({ days: week ? 7 : 1 }).toString();
     const gridOffers = (slots.data?.items ?? []).filter((slot) => {
@@ -452,17 +523,16 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
     }
     const list = <>
       <header className="schedule-title">
-        <div><h1>{patient ? view === 'offers' ? 'Prendre rendez-vous' : 'Mes rendez-vous' : 'Agenda du cabinet'}</h1>
+        <div><h1>{patient ? 'Mes rendez-vous' : 'Agenda du cabinet'}</h1>
           <p>{context.practiceName}{knownZone && ` · ${knownZone}`}</p></div>
-        {view !== 'offers' && <button ref={opening} className="etaye-bouton etaye-bouton--principal" type="button"
-          onClick={() => setView(patient ? 'offers' : 'booking')}>Prendre rendez-vous</button>}
-        {patient && view === 'offers' && <Secondary onClick={backToList}>Retour à mes rendez-vous</Secondary>}
+        <button ref={opening} className="etaye-bouton etaye-bouton--principal" type="button"
+          onClick={() => setView(patient ? 'offers' : 'booking')}>Prendre rendez-vous</button>
       </header>
       {!patient && context.displayRole !== 'CLINICAL' && <Notice title="Accès planification" warning={false}>
         Consultez les informations nécessaires à l’organisation des rendez-vous.</Notice>}
-      {showOffers && <section className="etaye-pile" aria-label="Dates et créneaux">
+      {!patient && <section className="etaye-pile" aria-label="Dates et créneaux">
         <DayNavigation current={currentDay} value={day} changed={setChosenDay} />
-        {!patient && <div className="schedule-filters">
+        <div className="schedule-filters">
           <label className="etaye-champ">Vue
             <select className="etaye-champ__saisie" value={week ? 'week' : 'day'} onChange={(event) => setWeek(event.target.value === 'week')}>
               <option value="day">Jour</option><option value="week">Semaine</option>
@@ -475,8 +545,8 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
             </select>
           </label>
           <CalendarPicker day={day} changed={setChosenDay} closed={(value) => value.compare(currentDay) >= 0 && !offerDays.has(value.toString())} />
-        </div>}
-        {practitioners.issue === 'failed' && !patient && <Notice title="Impossible de charger les praticiens"
+        </div>
+        {practitioners.issue === 'failed' && <Notice title="Impossible de charger les praticiens"
           action={<Secondary onClick={practitioners.refresh}>Réessayer</Secondary>} />}
         {slots.issue === 'failed' && <Notice title="Impossible de charger les créneaux"
           action={<Secondary onClick={slots.refresh}>Réessayer</Secondary>}>Les rendez-vous déjà chargés restent affichés.</Notice>}
@@ -487,7 +557,7 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
       </section>}
       {showGrid && <StaffAgendaGrid appointments={appointments.data?.items ?? []} slots={gridOffers}
         week={week} zone={zone} onDetail={openDetail} onOffer={openOffer} />}
-      {view !== 'offers' && <section className={`etaye-pile${showGrid && (appointments.data?.items.length ?? 0) > 0
+      <section className={`etaye-pile${showGrid && (appointments.data?.items.length ?? 0) > 0
         ? ' schedule-narrow' : ''}`} aria-label="Rendez-vous confirmés">
         {appointments.issue === 'failed' && <Notice title="Impossible de charger les rendez-vous"
           action={<Secondary onClick={appointments.refresh}>Réessayer</Secondary>} />}
@@ -500,17 +570,11 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
           {appointments.data.items.length ? <AppointmentRows rows={appointments.data.items} onSelect={openDetail} />
             : <p className="schedule-empty">Aucun rendez-vous sur cette période.</p>}
         </>)}
-      </section>}
+      </section>
     </>;
 
-    const isBooking = view === 'booking';
-    const locked = pending || uncertain !== undefined;
-    function selectSlot(slot: Slot) { setDraft((previous) => ({ ...previous, slot, unavailable: undefined })); setFailure(''); }
-    function closeBooking() { attemptExit(() => { discard(); backToList(); }); }
     const form = <>
-      {failure && <Notice title={failure}>
-        {uncertain ? 'Le résultat sera vérifié avec la demande d’origine.' :
-          draft.unavailable ? 'Votre saisie est conservée. Choisissez un autre horaire.' : undefined}</Notice>}
+      {failureNotice}
       {status && <Notice title={status} warning={false} />}
       {!patient && <>
         <SchedulingCombobox practiceId={practice} expire={expire}
@@ -537,22 +601,15 @@ function ScheduleWorkspace(props: AreaProps & { guard?: (dirty: boolean, discard
             : <p>Aucun créneau proposé ce jour.</p>)}
         </>}
       </section>
-      <label className="etaye-champ">Motif du rendez-vous (facultatif)
-        <textarea className="etaye-champ__saisie" rows={2} maxLength={500} readOnly={locked} value={draft.reason}
-          onChange={(event) => setDraft((previous) => ({ ...previous, reason: event.target.value }))} />
-        <span className="etaye-champ__aide">Indiquez seulement ce qui est utile à l’organisation du rendez-vous.</span>
-      </label>
+      <ReasonField value={draft.reason} change={changeReason} readOnly={locked} />
     </>;
     const buttons = <div className="etaye-ligne">
       <button className="etaye-bouton etaye-bouton--principal" type="button"
-        disabled={pending || (!uncertain && (!draft.slot || slots.pending || Boolean(slots.issue) || slotStale))}
+        disabled={pending || (!uncertain && offerUnavailable)}
         onClick={() => void confirm()}>{pending ? 'Confirmation en cours…' : uncertain ? 'Vérifier la réservation' : 'Confirmer le rendez-vous'}</button>
       {!locked && <Secondary onClick={closeBooking}>Annuler</Secondary>}
     </div>;
-    if (isBooking && patient) content = <div className="schedule-box etaye-pile">
-      <FocusedHeading>Vérifier votre rendez-vous</FocusedHeading>{form}{buttons}
-    </div>;
-    else if (isBooking) content = <>{list}
+    if (view === 'booking') content = <>{list}
       <ModalOverlay className="etaye-root schedule-overlay" isOpen isKeyboardDismissDisabled={locked}
         onOpenChange={(open) => { if (!open) closeBooking(); }}>
         <Modal className="schedule-modal">

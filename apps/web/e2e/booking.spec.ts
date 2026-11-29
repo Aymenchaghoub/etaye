@@ -46,14 +46,17 @@ test('a scheduler and linked patient race the same real offer and the losing dra
     await expect(lookup).toHaveValue('COLLET Marie');
     await dialog.getByRole('group', { name: 'Horaires proposés' }).getByRole('button', { name: chosen, exact: true }).click();
     await slots.first().click();
-    await expect(heading(patient, 'Vérifier votre rendez-vous')).toBeVisible();
-    await noOverflow(patient);
-    await accessible(patient);
-
     const staffReason = 'Motif fictif du secrétariat';
     const patientReason = 'Motif fictif du portail';
     await dialog.getByLabel(/Motif du rendez-vous/).fill(staffReason);
     await patient.getByLabel(/Motif du rendez-vous/).fill(patientReason);
+    await expect(patient.getByRole('button', { name: 'Confirmer le rendez-vous' })).toHaveCount(0);
+    await patient.getByRole('button', { name: 'Vérifier le rendez-vous' }).click();
+    await expect(heading(patient, 'Vérifier votre rendez-vous')).toBeVisible();
+    await expect(patient.getByText(patientReason, { exact: true })).toBeVisible();
+    await expect(patient.getByRole('group', { name: 'Horaires proposés' })).toHaveCount(0);
+    await noOverflow(patient);
+    await accessible(patient);
     const isBooking = (response: import('@playwright/test').Response) => response.request().method() === 'POST'
       && response.url().endsWith('/appointments');
     const [staffResponse, patientResponse] = await Promise.all([
@@ -69,11 +72,13 @@ test('a scheduler and linked patient race the same real offer and the losing dra
     await expect(winner.getByText(staffWon ? staffReason : patientReason, { exact: true })).toBeVisible();
     await expect(loser.getByText('Ce créneau vient d’être réservé.')).toBeVisible();
     await expect(loser.getByLabel(/Motif du rendez-vous/)).toHaveValue(staffWon ? patientReason : staffReason);
-    await expect(loser.getByRole('button', { name: 'Confirmer le rendez-vous' })).toBeDisabled();
+    const next = staffWon ? 'Vérifier le rendez-vous' : 'Confirmer le rendez-vous';
+    await expect(loser.getByRole('button', { name: next })).toBeDisabled();
     if (!staffWon) await expect(lookup).toHaveValue('COLLET Marie');
     await accessible(loser);
 
     await loser.getByRole('group', { name: 'Horaires proposés' }).getByRole('button').first().click();
+    if (staffWon) await loser.getByRole('button', { name: next }).click();
     await loser.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
     await expect(heading(loser, 'Rendez-vous confirmé')).toBeVisible();
     await expect(loser.getByText(staffWon ? patientReason : staffReason, { exact: true })).toBeVisible();
