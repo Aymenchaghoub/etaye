@@ -204,6 +204,12 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 | UD-88 | Authorized for **story 4.2 only** within the increment-1 booking scope of UD-86 and the approved design of UD-87. Aymen wrote “je t’autorise la dev et tu peux la commencer”. | Add the story to the allowlist with the global flag false. Start with the contract and generated client, then deliver the booking paths and AT-015-A–E evidence. Running-UI approval and merge authorization are separate. [Context packet](../implementation-artifacts/story-4-2-context-packet.md) |
 | UD-89 | Aymen requests the end-of-story BMAD three-lens review with Zcode and GLM-5.4, without Codex subagents. | Run one guarded Zcode review over the exact implementation diff, test evidence and acceptance criteria. The primary agent triages the resulting findings. [Delivery rules](../operations/delivery-rules.md) |
 
+## Story 4.2 running interface approval — 2026-11-29
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-90 | After receiving the local application and 41 matched comparisons, Aymen replied “Oui je valide” to the request to approve the running interface. | Approval covers the Story 4.2 booking interface as presented, including the disclosed differences from the specimens, application revision `bfc377778f30fdce366e338ce6bf938b098f12d9` and presented branch head `2d8c092efa573a1a0cee09add89dbb5e30282d88`. The screen-reader release check remains tracked under D-49. Merge authorization is a separate decision. [Implementation and approval record](../implementation-artifacts/story-4-2-implementation-record.md#running-ui-approval) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

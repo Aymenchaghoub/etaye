@@ -1,6 +1,6 @@
 # Story 4.2 — Book a real appointment
 
-Local implementation and three-lens review are complete. The running-UI approval remains open. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
+Local implementation and three-lens review are complete. Aymen approved the running interface under UD-90. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
 
 ## Implementation
 
@@ -55,4 +55,6 @@ The fixes visibly hold portal navigation during the request and allow informed e
 - **AT-015-C.** The opened sample and browser checks cover the high-risk display, focus, loading, conflict and recovery paths. The complete static design matrix is recorded separately. The runtime verification uses a targeted state set and leaves native screen-reader evidence pending under D-49.
 - **AT-015-D/E.** The 3.1 real API cases verify minimal identity, 403 for missing registration permission and hidden foreign context. The 4.2 browser cases verify the restricted UI and return with the slot intact, separate confirmation after real registration and explicit duplicate handling.
 
-The exact loopback package is available on port 4194. Use the local comparison page to approve the running interface or identify a state for correction. Merge remains a separate approval.
+## Running UI approval
+
+On 2026-11-29 Aymen replied “Oui je valide” to the running-UI approval request. UD-90 covers the interface shown in the 41 matched comparisons, application revision `bfc377778f30fdce366e338ce6bf938b098f12d9` and presented branch head `2d8c092efa573a1a0cee09add89dbb5e30282d88`. The local review page is `../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html`. Its SHA-256 at approval was `35d45b54cc5f7665601c993f5642f13c20ceaa60cc337f4d3fb31532b6b7aa76`. The D-49 screen-reader check and merge approval remain separate. [Decision UD-90](../planning-artifacts/decisions-assumptions.md#story-42-running-interface-approval--2026-11-29)

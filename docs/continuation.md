@@ -2,13 +2,13 @@
 
 Updated: 2026-11-29. Owner: Aymen Chaghoub.
 
-## Story 4.2 running-UI approval — 2026-11-29
+## Story 4.2 running UI approved — 2026-11-29
 
 The local branch `feat/4.2-book-real-appointment` implements staff and linked-patient booking. One guarded Zcode GLM-5.4 review covered revision `92243bb`; its original session was resumed to complete the report. The primary agent triaged every finding and fixed the silently blocked portal actions and the missing notice when access loss clears a private draft. The final application code is `bfc3777` and the final test revision is `bc42ec6`. [BMAD spec and triage](implementation-artifacts/spec-4-2-book-real-appointment.md)
 
 Java 25 verify passed 313 tests and the API changed-line gate at 252/270. Node 26 verify and build passed 179 tests and the Web logic gate at 43/43. The 8 scheduling smoke scenarios passed after review. The two real browser journeys proved a competing-slot refusal with preserved input, the registration handoff and replay of the same appointment after response loss. A separate real PostgreSQL outage check passed. The implementation record distinguishes the earlier full smoke and 16-case package passes from the targeted reruns. [Implementation record](implementation-artifacts/story-4-2-implementation-record.md)
 
-The isolated package is on port 4194. The local review page at `../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html` holds 41 matched comparisons. Aymen's running-UI decision is the next gate. Screen-reader release evidence remains pending under D-49. Push, pull request review and merge have independent delivery steps.
+The isolated package is on port 4194. Aymen approved the running interface of application revision `bfc3777` as shown at branch head `2d8c092` and in the 41 matched comparisons. The review page is `../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html`. The next phase is GitHub delivery when requested, with required checks and CodeRabbit review before a separate merge decision. Screen-reader release evidence remains pending under D-49. [Decision UD-90](planning-artifacts/decisions-assumptions.md#story-42-running-interface-approval--2026-11-29)
 
 ## Story 4.2 phase 0 — 2026-11-28
 
