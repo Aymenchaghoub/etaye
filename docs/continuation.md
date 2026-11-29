@@ -2,6 +2,14 @@
 
 Updated: 2026-11-29. Owner: Aymen Chaghoub.
 
+## Story 4.2 pull request open — 2026-11-29
+
+Aymen authorized opening [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) and requesting the full CodeRabbit review. [CodeRabbit acknowledged the request](https://github.com/Aymenchaghoub/etaye/pull/111#issuecomment-7253301942). Merge remains a separate user decision.
+
+The initial [API quality gate](https://sonarcloud.io/dashboard?id=aymenchaghoub_etaye-api&pullRequest=111) reported four dynamically assembled SQL statements. The follow-up uses fixed parameterized statements and maps invalid cursor conversion to the documented refusal. Three transport tests exercise booking and registration HTTP behavior and restore the standalone Web coverage gate. The documentation validator retains the diagnostic expected by its authorization-sequence tests. The initial API and package jobs also encountered Maven Central rate limiting and Ubuntu mirror connection timeouts.
+
+The combined Web report covers 96.15% of lines and 85.76% of branches locally. All 234 browser smoke tests and 333 Python tooling tests passed. Review the follow-up checks and record the disposition of CodeRabbit and SonarQube findings before requesting a merge decision.
+
 ## Story 4.2 running UI approved — 2026-11-29
 
 The local branch `feat/4.2-book-real-appointment` implements staff and linked-patient booking. One guarded Zcode GLM-5.4 review covered revision `92243bb`; its original session was resumed to complete the report. The primary agent triaged every finding and fixed the silently blocked portal actions and the missing notice when access loss clears a private draft. The final application code is `bfc3777` and the final test revision is `bc42ec6`. [BMAD spec and triage](implementation-artifacts/spec-4-2-book-real-appointment.md)

@@ -130,7 +130,7 @@ def check_application_scope(root, errors):
             raise ValueError("[etaye] authorized_stories contains duplicate story IDs")
         mode = modes.get(tuple(stories))
         if mode is None:
-            raise ValueError("[etaye] authorized_stories must match a recorded ordered authorization sequence")
+            raise ValueError("[etaye] authorized_stories must be one of the recorded ordered authorization sequences")
         scope = {"mode": mode, "authorizedStories": stories}
     except (OSError, ValueError) as exc:
         errors.append(f"Invalid authorization in _bmad/custom/config.toml: {exc}")
