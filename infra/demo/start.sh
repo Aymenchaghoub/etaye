@@ -20,7 +20,23 @@ case "${1:-}" in
     --no-build) shift; build=--no-build ;;
 esac
 
-if [[ "$#" -eq 0 || " $* " == *" migrate "* || " $* " == *" api "* ]]; then
+services=()
+skip_value=false
+options=true
+for argument in "$@"; do
+    if $skip_value; then skip_value=false; continue; fi
+    if $options; then
+        case "$argument" in
+            --) options=false; continue ;;
+            --attach|--exit-code-from|--no-attach|--pull|--scale|-t|--timeout|--wait-timeout)
+                skip_value=true; continue ;;
+            -*) continue ;;
+        esac
+    fi
+    services+=("$argument")
+done
+
+if [[ "${#services[@]}" -eq 0 || " ${services[*]} " == *" migrate "* || " ${services[*]} " == *" api "* ]]; then
     # Existing local volumes skip initdb. Provision the extension before the non-superuser migration starts.
     docker compose up "$build" -d --wait postgres
     docker compose exec -T --user postgres postgres psql -X -v ON_ERROR_STOP=1 -U postgres -d etaye_demo <<'SQL'
