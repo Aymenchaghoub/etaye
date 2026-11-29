@@ -417,12 +417,31 @@ test('a failed search recovers and a lost confirmation retries the identical req
 test('booking controls stay reachable in a short viewport', async ({ page }) => {
   await page.setViewportSize({ width: 840, height: 220 });
   const dialog = await agenda(page);
-  await dialog.getByLabel(/Motif du rendez-vous/).fill('Demande fictive');
+  const reason = dialog.getByLabel(/Motif du rendez-vous/);
+  await reason.fill('Demande fictive');
   const confirm = dialog.getByRole('button', { name: 'Confirmer le rendez-vous' });
-  await confirm.focus();
+  await page.mouse.move(0, 0);
+  await reason.press('Tab');
+  await expect(confirm).toBeFocused();
   await expect(confirm).toBeInViewport({ ratio: 1 });
   await expect.poll(() => confirm.evaluate((button) => window.innerHeight - button.getBoundingClientRect().bottom))
     .toBeGreaterThanOrEqual(4);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const token of ['--encre', '--accent'] as const) {
+      if (token === '--accent') await confirm.hover();
+      await expect.poll(() => confirm.evaluate((button, colorToken) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${colorToken})`;
+        button.parentElement?.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(button);
+        return outlineColor === expected && outlineStyle === 'solid' && outlineWidth === '2px';
+      }, token)).toBe(true);
+    }
+    await page.mouse.move(0, 0);
+  }
   await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeEnabled();
   await noOverflow(page);
   await accessible(page);

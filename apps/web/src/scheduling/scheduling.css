@@ -1,7 +1,10 @@
 .schedule-workspace, .schedule-title, .schedule-box, .schedule-list > li { min-inline-size: 0; overflow-wrap: anywhere; }
-.schedule-workspace :is(a, button, select, input, textarea):focus-visible {
-  outline: var(--trait-focus) solid var(--accent);
+:is(.schedule-shell, .schedule-overlay, .schedule-workspace) :is(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: var(--trait-focus) solid var(--encre);
   outline-offset: var(--trait-focus);
+}
+:is(.schedule-shell, .schedule-overlay, .schedule-workspace) :is(a, button, select, input, textarea, [tabindex]):focus-visible:where(:hover) {
+  outline-color: var(--accent);
 }
 .schedule-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--espace-4); }
 .schedule-title h1 { font: 500 22px/28px var(--font-texte); }
@@ -35,7 +38,6 @@
 .schedule-calendar th { text-align: center; }
 .schedule-calendar-day { display: grid; place-content: center; padding: 0; min-height: var(--espace-8); border-radius: var(--rayon-1); }
 .schedule-calendar-day[data-no-offers]:not([data-selected]) { color: var(--encre-2); background: var(--surface-2); }
-.schedule-calendar-day[data-focused] { outline: var(--trait-focus) solid var(--accent); }
 .schedule-list { list-style: none; padding: 0; margin: 0; border-top: var(--trait-filet) solid var(--filet); }
 .schedule-list li { display: flex; flex-wrap: wrap; gap: var(--espace-3); align-items: center; justify-content: space-between;
   padding: var(--espace-3) 0; border-bottom: var(--trait-filet) solid var(--filet); }
@@ -60,7 +62,10 @@
 .schedule-suggestion { display: grid; gap: var(--espace-1); padding: var(--espace-2) var(--espace-3);
   overflow-wrap: anywhere; cursor: pointer; }
 .schedule-suggestion + .schedule-suggestion { border-top: var(--trait-filet) solid var(--filet); }
-.schedule-suggestion[data-focused], .schedule-suggestion[data-selected] { background: var(--accent-fond); box-shadow: inset var(--trait-focus) 0 var(--accent); }
+.schedule-suggestion:is([data-focused], [data-selected]) {
+  background: var(--accent-fond); box-shadow: inset var(--trait-focus) 0 var(--encre);
+}
+.schedule-suggestion:is([data-focused], [data-selected]):hover { box-shadow: inset var(--trait-focus) 0 var(--accent); }
 .schedule-identity-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
 .schedule-registration-fields, .schedule-birth { display: grid; gap: var(--espace-3); min-width: 0; padding: 0; border: 0; }
 .schedule-registration-fields legend, .schedule-birth legend { padding-bottom: var(--espace-2); }

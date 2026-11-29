@@ -81,7 +81,7 @@ export default function SchedulingArea(props: AreaProps) {
 function PortalShell({ context, session, select, signOut, guard, pending, children }: AreaProps & {
   guard: (continuation: () => void) => void; pending: boolean; children: ReactNode;
 }) {
-  return <div className="etaye-root etaye-papp etaye-patient">
+  return <div className="etaye-root etaye-papp etaye-patient schedule-shell">
     <header className="etaye-ptop"><AuthLogo patient />
       <p className="etaye-ptop__cabinet">{context.practiceName}<br />{session.account.displayName}</p>
     </header>

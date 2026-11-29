@@ -24,6 +24,8 @@ The gallery uses fictional values and prepared local transitions. Its states sho
 
 The v1 interaction script has two known limitations. The agenda's offer links open the same default interval, and selecting a preloaded patient or slot without typing can bypass the leave warning. UD-87 pins the approved v1 source hashes. A future specimen revision can correct both transitions. The application uses the exact offered interval and treats patient and slot selections as draft input. [CodeRabbit offer finding](https://github.com/Aymenchaghoub/etaye/pull/111#discussion_r4731094197) · [CodeRabbit dismissal finding](https://github.com/Aymenchaghoub/etaye/pull/111#discussion_r4731094201)
 
+**User decision · 2026-11-29.** Aymen asked that blue outlines only appear under the pointer. In the running staff and portal scheduling surfaces, keyboard focus uses the neutral `encre` token outside hover, with the same two-pixel outline and offset. A focused control can use `accent` while hovered. The booking dialog keeps the full ring visible while scrolling at short heights.
+
 ## Evidence and limits
 
 The evidence below applies to static specimen v1 rendered in Chromium 159.0.8154.6 with Playwright 1.65.1. Live Figma properties, screen-reader evidence, 200% native browser zoom and product verification remain pending.

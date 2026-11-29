@@ -162,7 +162,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
 
   return (
     <ShellContext.Provider value={api}>
-      <div className="etaye-root etaye-app" data-testid="practitioner-shell">
+      <div className={`etaye-root etaye-app${area === 'schedule' ? ' schedule-shell' : ''}`} data-testid="practitioner-shell">
         <header className="etaye-top">
           <button ref={menuButton} type="button" className="etaye-fermer etaye-top__menu" data-menu="true"
             aria-expanded={menuOpen} aria-controls="navigation-principale"
