@@ -1,6 +1,6 @@
 # Story 4.3 context packet — Reschedule or cancel an appointment
 
-**Phase 0 · 2026-11-29 · Scope agreed under UD-92. Specimens approved under UD-93. Development on hold under UD-94.** Epic 4, Increment 1 (Web red-thread slice), M2 (Record and schedule). Let a scheduler, practitioner or linked patient cancel an eligible appointment. Keep the appointment identity, original start/end and practice time zone, record the required reason and make the result visible through the authorized scheduling views. The scope choices and offline review are recorded below. [Epic 4](../planning-artifacts/epics/epic-4.md#story-43-reschedule-or-cancel-an-appointment) · [Arbitration page](../design/reviews/2026-11-29-story-4-3-phase0-arbitration.html) · [Version 2 specimens](../design/reviews/2026-11-29-story-4-3-specimens/index.html)
+**Phase 0 · 2026-11-29 · Scope agreed under UD-92. Specimens approved under UD-93. Development authorized under UD-95 (UD-94 hold lifted).** Epic 4, Increment 1 (Web red-thread slice), M2 (Record and schedule). Let a scheduler, practitioner or linked patient cancel an eligible appointment. Keep the appointment identity, original start/end and practice time zone, record the required reason and make the result visible through the authorized scheduling views. The scope choices and offline review are recorded below. [Epic 4](../planning-artifacts/epics/epic-4.md#story-43-reschedule-or-cancel-an-appointment) · [Arbitration page](../design/reviews/2026-11-29-story-4-3-phase0-arbitration.html) · [Version 2 specimens](../design/reviews/2026-11-29-story-4-3-specimens/index.html)
 
 ## Authority and boundaries
 
@@ -88,7 +88,7 @@
 - **F1.** Use the approved 4.2 shell evidence and the archived states as the visual starting point. Review nine risk selections across S-16/S-26 at two matched widths and both themes, plus targeted I-12 tablet review. I-11 belongs to D-22.
 - **G1.** Keep staff and patient scope for design review. Verify the measured M2 budget before any milestone cut.
 
-**Decision status.** UD-93 approves the exact version 2 specimens for S-16, S-26 and I-12. UD-94 holds development. A separate written authorization for **Story 4.3 only** is required before a dated authorization UD and addition of `"4.3"` to `[etaye] authorized_stories`. The global flag remains false. Installed BMAD readiness, runtime approval and merge approval are later gates. [Delivery rules](../operations/delivery-rules.md)
+**Decision status.** UD-93 approves the exact version 2 specimens for S-16, S-26 and I-12. UD-94 held development until Aymen authorized **Story 4.3 only** on 2026-11-30 under [UD-95](../planning-artifacts/decisions-assumptions.md#story-43-development-authorization--2026-11-30). `"4.3"` is in `[etaye] authorized_stories` and the global flag remains false. Installed BMAD readiness, runtime approval and merge approval are later gates. [Delivery rules](../operations/delivery-rules.md)
 
 ## Consulted source versions
 

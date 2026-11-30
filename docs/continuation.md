@@ -1,6 +1,12 @@
 # Session continuation
 
-Updated: 2026-11-29. Owner: Aymen Chaghoub.
+Updated: 2026-11-30. Owner: Aymen Chaghoub.
+
+## Story 4.3 authorized · Contract-first delivery next — 2026-11-30
+
+Aymen answered “Oui, autorise 4.3” to the development request. [UD-95](planning-artifacts/decisions-assumptions.md#story-43-development-authorization--2026-11-30) authorizes **story 4.3 only**, within the UD-92 cancellation scope and the UD-93 specimens. It lifts the UD-94 hold. `"4.3"` is in `[etaye] authorized_stories` with the global flag false, and the documentation validator accepts the new ordered sequence. No application code, branch for the feature or service exists yet. [Context packet](implementation-artifacts/story-4-3-context-packet.md)
+
+**Next action.** Run the installed BMAD readiness gate and resolve the effective configuration, then start `feat/4.3-<slug>` from the verified `main`. Settle `cancelAppointment` and `cancelOwnAppointment` (reason field, stable refusal codes, receipt replay) in OpenAPI and the generated SDK before runtime edits. Running-UI approval, merge authorization and deployment remain separate decisions. The measured M2 budget, D-34 retention, D-49 screen-reader pass and live Figma reconciliation stay open. D-22 owns rescheduling and D-71 owns cancellation after check-in.
 
 ## Story 4.3 design approved · Development on hold — 2026-11-29
 
