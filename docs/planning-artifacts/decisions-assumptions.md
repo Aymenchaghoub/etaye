@@ -229,6 +229,12 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 | UD-93 | Aymen wrote “Revue design · Story 4.3 · Version 2 · S-16, S-26 et I-12. J’approuve les maquettes présentées.” | Approves the exact offline cancellation specimens presented, including the I-12 outline correction. The v2 manifest digest is `c6d5b95b7d42dd278438ffc7296fe5745f029ed580298fddf07f2f55374c96d9`. The dated offline exception applies. [Review record](../design/reviews/2026-11-29-story-4-3-design-review.md#design-approval) · [Specimen manifest](../design/reviews/2026-11-29-story-4-3-specimens/manifest.sha256) |
 | UD-94 | Aymen wrote “ne demarre pas juste mis a jour le cockpit et les fichiers locaux et fait une PR docs sans revues coderabbit et merge la”. | Hold development. Update and merge the documentary record and regenerate the local cockpit. Skip CodeRabbit on this documentation PR. Story 4.3 stays outside `[etaye] authorized_stories` with the global flag false. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
 
+## Story 4.3 development authorization — 2026-11-30
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-95 | Aymen answered “Oui, autorise 4.3” to the request to authorize development. Authorized for **story 4.3 only**, within the cancellation scope of UD-92 and the exact specimens approved under UD-93. | Add the story to the allowlist with the global flag false and lift the hold of UD-94. Settle the two cancellation contracts and the generated client first, then deliver staff and linked-patient cancellation with AT-016-A–C evidence. Rescheduling and patient move stay with D-22, staff cancellation after check-in with D-71, and receipt retention with D-34. The installed BMAD readiness gate, running-UI approval and merge authorization remain separate decisions. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
