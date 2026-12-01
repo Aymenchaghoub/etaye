@@ -2,7 +2,7 @@
 title: 'Record arrival or completion'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '3f2322f341236ebaa7488b9de720fcece28149df'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -45,14 +45,16 @@ The staff detail has no attendance commands. Deliver check-in and explicit compl
 ## Tasks & Acceptance
 
 - [x] Pin the two existing routes and immutable outcome in OpenAPI. Regenerate and check the SDK. No changes to the planned no-show operation.
-- [ ] Add constrained persistence and implement both atomic commands, minimal staff-only timestamps, current authorization and no-store versioned responses. Exercise HTTP with PostgreSQL for A/B, including replay after a newer version and rollback.
-- [ ] Add attendance to staff S-16 with I-13 inline confirmation and scoped recovery. Match the approved shell, tokens and French labels. Preserve focus and guard duplicate and uncertain work.
-- [ ] For C, cover applicable states with browser assertions and axe. Open 8–10 sampled desktop/mobile states in both themes and targeted tablet comparisons. Run an isolated real browser journey including lost reply and the existing outage test. Record executed verification separately.
+- [x] Add constrained persistence and implement both atomic commands, minimal staff-only timestamps, current authorization and no-store versioned responses. Exercise HTTP with PostgreSQL for A/B, including replay after a newer version and rollback.
+- [x] Add attendance to staff S-16 with I-13 inline confirmation and scoped recovery. Match the approved shell, tokens and French labels. Preserve focus and guard duplicate and uncertain work.
+- [x] For C, cover applicable states with browser assertions and axe. Open 8–10 sampled desktop/mobile states in both themes and targeted tablet comparisons. Run an isolated real browser journey including lost reply and the existing outage test. Record executed verification separately.
 - [ ] Run the one Zcode CLI GLM-5.4 review under UD-100, verify findings and prepare the PR. Obtain running-UI approval and independent merge authorization.
 
 Given an eligible staff appointment and current version, when either attendance command commits, then only scheduling state advances. Given a refusal or a lost response, when the client refreshes or verifies, then the original appointment and authorization boundary hold, and recovery never assumes success. Given long, loading, restricted or failed states, when staff operates by keyboard at a supported viewport, then appointment identity, date, zone, status and actions stay readable with correct focus and recovery.
 
 ## Implementation Notes
+
+The web command uses the selected appointment and exact ETag. Receipt recovery compares the original outcome and then reads the current detail. Direct completion keeps the arrival time absent. The [implementation record](story-4-4-implementation-record.md) identifies the migration order, verification commands, tested revisions and opened captures.
 
 ## Spec Change Log
 

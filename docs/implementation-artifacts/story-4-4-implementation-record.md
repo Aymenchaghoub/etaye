@@ -16,6 +16,19 @@
 
 ## Executed verification
 
+| Check | Result |
+|---|---|
+| Java 25 `./mvnw -B -ntp clean verify` at `47febd0` | 319 passed, no skips. `BookingHttpTest` recorded 13 cases. The JaCoCo changed-line gate measured 90/92 (97.8%). The isolation matrix validated 40 cases and retained three planned rows. The compiler debt check found 42 recorded diagnostics with no new or stale entries. |
+| Node 26 and pnpm 12.21.0 frozen install, `corepack pnpm verify` and `corepack pnpm build` | SDK, lint, types and bundle passed. 187 Vitest cases passed, including 145 logic and 42 component cases. The changed Web logic gate measured 4/4. The retained suite exercised current ETag and response validation, scope memory and date formatting. |
+| Playwright attendance smoke and axe-core | The 15 attendance functional cases passed together. The separate touch smoke passed. The full suite was rerun on a warmed local Vite cache after intermittent blank-page starts. The full result is recorded after that run. |
+| `COMPOSE_PROJECT_NAME=etaye-story44-check ETAYE_DEMO_WEB_PORT=4198 bash tools/run_package_smoke.sh` | 18 browser cases passed across six real suites, including both new attendance cases. The lost-response test committed check-in on the server, withheld the reply, completed in a second session and verified the original immutable receipt with the same request. The direct completion case kept arrival absent. |
+| `ETAYE_E2E_DB_CONTAINER=etaye-story44-check-postgres-1 corepack pnpm test:e2e-real e2e/outage.spec.ts` with the ordinary preview on port 5198 | The browser and API returned unavailable after stopping and pausing PostgreSQL and recovered after each operation. The database returned to running state. |
+| `python3 tools/validate_docs.py` and Python tooling suite | Documentary validation passed. The tooling suite ran 333 tests. |
+
+- **AT-017-A:** Real HTTP checks cover early check-in, completion from booked or checked in, exact immutable receipt replay and competing attempts. The real browser journeys verify attendance transitions and current state after a lost response.
+- **AT-017-B:** Tests exercise missing, malformed, stale, unauthorized, revoked and wrong-target conditions, confirmation and time requirements, CSRF, rollback on audit or outbox failures and terminal histories. The planned no-show route returns 404. Attendance leaves the original record revision and count intact and emits scheduling events only. Clinical consultation and report routes belong to later slices.
+- **AT-017-C:** Functional and axe evidence below covers S-16 and I-13. Aymen's approval of the running UI is pending.
+
 ## Running UI evidence
 
 The packaged Spring, React and PostgreSQL stack is `etaye-story44-check` on `127.0.0.1:4198`. Chromium captured application code at `9575e76` after the production changes through `12219e4`. The comparison [capture set](../test-artifacts/story-4-4-runtime/README.md) includes nine sampled states at 1440 × 1024 and 390 × 844 in both themes and eight targeted I-13 pairs at 1024 × 768 and 768 × 1024. Opened all 44 matched specimen/runtime comparisons. Captures used synthetic visits. The shared logo, scheduling shell and `--fond` canvas remain visible in both themes. The capture scans reported zero axe-core violations and zero incomplete checks.
