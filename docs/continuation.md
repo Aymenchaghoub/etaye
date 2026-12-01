@@ -2,6 +2,12 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Story 4.3 merged — 2026-12-01
+
+Aymen authorized merging [PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) under UD-98. The squash commit `6ccc29fd5feee1abd97c267c6dcab08caae0dc9a` is on `main`, local `main` was fast-forwarded and the feature branch is gone. The pull request carried the review fixes, a new CodeQL thread resolved, 15 passing checks and all nine threads resolved. Two repository fixes preceded it: the `cross-spawn` override ([#123](https://github.com/Aymenchaghoub/etaye/pull/123)) and the grouped CodeQL bump ([#124](https://github.com/Aymenchaghoub/etaye/pull/124)). The Dependabot bumps #117 to #119 were merged and #115 and #116 were closed in favor of #124. [Implementation and merge record](implementation-artifacts/story-4-3-implementation-record.md#final-approval-and-merge)
+
+**Next action.** Story 4.4 has a draft pull request ([#122](https://github.com/Aymenchaghoub/etaye/pull/122)) and its own worktrees, preserved as they are. Its CodeRabbit review was triggered at 11:02 and is pending. D-34 (receipt retention), D-49 (screen-reader pass), D-22 and D-71 stay open. Nothing was deployed.
+
 ## Story 4.3 running UI approved · Delivery pending — 2026-12-01
 
 Increment 1 cancellation is implemented on the local branch `feat/4.3-cancel-appointment` (baseline `3f2322f341236ebaa7488b9de720fcece28149df`, nothing committed or pushed). The BMAD spec, contract, migration V18, API, Web, tests, real-stack journeys and 48 matched visual pairs are recorded in the [implementation record](implementation-artifacts/story-4-3-implementation-record.md). The Zcode GLM-5.4 review (UD-96) is triaged: 10 fixes, 5 rejections. After the fixes Java 25 verify passed 326 tests, Node 26 verify and build passed, the smoke passed 269 tests, and the real booking and cancellation journeys passed on a package rebuilt from the final code at port 4197.
