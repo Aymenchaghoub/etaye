@@ -6,7 +6,9 @@ Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
 Aymen decided the environments model under [UD-107](planning-artifacts/decisions-assumptions.md#environments-model--2026-12-01) after the [review page](design/reviews/2026-12-01-environments-model-review.html): dev local and CI, staging as the former demo with automatic deployment after a useful merge, prod as a skeleton, manual dormant promotion, and a small continuous-delivery milestone first. [ADR-016](decisions/ADR-016-environments-and-continuous-delivery.md) records the model. He also decided that no M3 story starts until that milestone closes. Nothing is implemented: no resource, workflow, secret or story was created or authorized.
 
-**Next action.** Two decision pages remain before stories can be cut: secrets and migrations, then access and domain. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+Secrets and migrations were decided under [UD-108](planning-artifacts/decisions-assumptions.md#secrets-and-migrations--2026-12-01) and recorded in [ADR-017](decisions/ADR-017-secrets-identities-and-migrations.md): pipeline secrets in the `staging` environment, application secrets in Azure, migration in the runner with a backup restored on failure, a compatibility proof instead of a receipt for staging, one federated credential per environment and secret detection. The repository is public, so no backup or log may leave the runner.
+
+**Next action.** One decision page remains before stories can be cut: access and domain. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
 
 ## D-34 decided — 2026-12-01
 

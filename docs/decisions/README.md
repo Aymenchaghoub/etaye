@@ -20,5 +20,6 @@ Date: 2026-11-02. Status: Draft / internally reviewed when recorded in the revie
 | [014](ADR-014-design-system-closure.md) | Design-system closure: type roles, web theme, tokens and CSS corrections |
 | [015](ADR-015-idempotency-receipt-lifecycle.md) | Idempotency receipt lifecycle: expiry, replay and purge |
 | [016](ADR-016-environments-and-continuous-delivery.md) | Environments and continuous delivery: dev, staging and a prod skeleton |
+| [017](ADR-017-secrets-identities-and-migrations.md) | Secrets, identities and migration execution for staging |
 
 The [architecture spine](../planning-artifacts/architecture/ARCHITECTURE-SPINE.md) owns cross-domain constraints; ADRs explain the tradeoffs. Update both when an invariant changes, preserving IDs and supersession history.
