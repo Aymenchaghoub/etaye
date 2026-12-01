@@ -2,6 +2,12 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Practices from an earlier project adopted — 2026-12-01
+
+Before authorizing story 11.1, Aymen asked for a review of how an earlier project of his handled secrets, configuration and deployment, for ideas only. Seven practices were attached to the stories ([milestone](planning-artifacts/continuous-delivery-milestone.md#practices-adopted-on-2026-12-01-ideas-only)): twin parameter sets with a parity test, a configuration reference, a promotion that requires every blocking check and a staging deployment of the same digest (all in the [11.1 packet](implementation-artifacts/story-11-1-context-packet.md)), a dry-run first migration step (11.4), a secret-name manifest with a drift check and required secrets that fail the startup (11.6, with a point To verify on the identity datasource password). Nothing was copied. The pull requests #129 and #130 are merged.
+
+**Next action.** Aymen writes the authorization of story 11.1 alone; its authorization record is then added (allowlist, decision id, validator and test). No story is authorized.
+
 ## Environments model decided — 2026-12-01
 
 Aymen decided the environments model under [UD-107](planning-artifacts/decisions-assumptions.md#environments-model--2026-12-01) after the [review page](design/reviews/2026-12-01-environments-model-review.html): dev local and CI, staging as the former demo with automatic deployment after a useful merge, prod as a skeleton, manual dormant promotion, and a small continuous-delivery milestone first. [ADR-016](decisions/ADR-016-environments-and-continuous-delivery.md) records the model. He also decided that no M3 story starts until that milestone closes. Nothing is implemented: no resource, workflow, secret or story was created or authorized.
@@ -14,7 +20,7 @@ The breakdown was decided under [UD-110](planning-artifacts/decisions-assumption
 
 The three choices of the first packet were decided under [UD-111](planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01) (R2, P1, T1): the seven stories are registered as [epic 11](planning-artifacts/epics/epic-11.md) (11.1 to 11.7, formerly CD-1 to CD-7), the template accepts staging only, and the live tag update waits for the first deployment of story 11.3.
 
-**Next action.** Merge the pull request #130, then Aymen writes the authorization of story 11.1 alone and its authorization record is added (allowlist, decision id, validator and its test). No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+**Next action.** Aymen writes the authorization of story 11.1 alone and its authorization record is added (allowlist, decision id, validator and its test). No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
 
 ## D-34 decided — 2026-12-01
 

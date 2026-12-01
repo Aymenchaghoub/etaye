@@ -19,9 +19,9 @@ As the maintainer, I want parameterize the infrastructure and add the prod skele
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [test strategy](../../test-artifacts/test-strategy.md), [deferred register](../deferred-work.md), [CI/CD strategy](../../operations/cicd-deployment-strategy.md), [cloud runbook](../../operations/cloud-demo-runbook.md), the three ADRs above and the milestone proposal.
 - Assumptions: apply the unverified points of the milestone proposal as To verify, never as facts.
 
-**AT-046-A:** Given the staging parameter set and the live resources, when the provider what-if runs, then only tag values differ and no resource is created, deleted or recreated.
+**AT-046-A:** Given the staging parameter set and the live resources, when the provider what-if runs, then only tag values differ and no resource is created, deleted or recreated. The staging and prod parameter files carry the same keys in the same order, and a first configuration reference gives every setting one home per environment, names only.
 
-**AT-046-B:** Given the prod parameter set, a workflow that gains a federation permission or a trigger other than manual dispatch, or a deployment of prod, when the checks run, then they fail; and when the promotion is dispatched without the activation variable, then it ends in a documented no-op.
+**AT-046-B:** Given the prod parameter set, a workflow that gains a federation permission or a trigger other than manual dispatch, or a deployment of prod, when the checks run, then they fail; and when the promotion is dispatched without the activation variable, then it ends in a documented no-op. The dormant promotion requires every required status check green for the exact SHA and a successful staging deployment of the same digest, behind the activation guard.
 
 **AT-046-C:** Not applicable: operational evidence only (workflow runs, reports and read-backs); no visual review is required.
 
@@ -70,7 +70,7 @@ As the maintainer, I want migrate staging with a backup and a compatibility proo
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [test strategy](../../test-artifacts/test-strategy.md), [deferred register](../deferred-work.md), [CI/CD strategy](../../operations/cicd-deployment-strategy.md), [cloud runbook](../../operations/cloud-demo-runbook.md), the three ADRs above and the milestone proposal.
 - Assumptions: apply the unverified points of the milestone proposal as To verify, never as facts.
 
-**AT-049-A:** Given a candidate whose schema is newer, when the CI has proved that the previous release runs on it, then the chain backs the database up on the runner, migrates, validates with Flyway and moves staging from V15 to V19 after a local rehearsal on a restored dump.
+**AT-049-A:** Given a candidate whose schema is newer, when the CI has proved that the previous release runs on it, then the chain backs the database up on the runner, migrates, validates with Flyway and moves staging from V15 to V19 after a local rehearsal on a restored dump. The migration step first runs `flyway info` and `validate` and records the pending migrations before it writes, and a second run of the same step changes nothing.
 
 **AT-049-B:** Given a deliberately failing migration, validation or smoke check, when the chain runs, then the backup is restored and the previous revision keeps the traffic; no backup is uploaded and no secret appears in a log.
 
@@ -104,7 +104,7 @@ As the maintainer, I want guard the delivery chain and its secrets so that stagi
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [test strategy](../../test-artifacts/test-strategy.md), [deferred register](../deferred-work.md), [CI/CD strategy](../../operations/cicd-deployment-strategy.md), [cloud runbook](../../operations/cloud-demo-runbook.md), the three ADRs above and the milestone proposal.
 - Assumptions: apply the unverified points of the milestone proposal as To verify, never as facts.
 
-**AT-051-A:** Given the infrastructure and the workflows, when the CI runs, then it checks one replica at most, no public ingress without an approved profile, no address rule left open, secret detection and push protection, and logs without values.
+**AT-051-A:** Given the infrastructure and the workflows, when the CI runs, then it checks one replica at most, no public ingress without an approved profile, no address rule left open, secret detection and push protection, and logs without values. Every environment has a manifest of its secret names, and a drift check fails when a name used by a workflow, a template or the application is missing from it or when the manifest lists a name nothing uses. A required secret without a default fails the startup (to verify for the identity datasource, which declares an empty default).
 
 **AT-051-B:** Given a change that violates one of these guard rails, when the CI runs, then it fails with a readable reason, and the written rotation covers every secret of ADR-017.
 
