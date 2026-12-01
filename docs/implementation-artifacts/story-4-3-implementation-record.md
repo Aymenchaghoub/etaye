@@ -1,6 +1,6 @@
 # Story 4.3 — Cancel an appointment
 
-Story 4.3 increment 1 is implemented locally on `feat/4.3-cancel-appointment`. The end-of-story review under UD-96 is triaged and its fixes are verified. The running interface is approved under UD-97. Delivery remains. Aymen authorized development under UD-95. The application and evidence use synthetic data. Rescheduling and patient move (I-11, `rescheduleAppointment`, `moveOwnAppointment`) stay with D-22 and staff cancellation after check-in stays with D-71. [Context packet](story-4-3-context-packet.md) · [BMAD spec](spec-4-3-cancel-appointment.md) · [Approved specimens](../design/reviews/2026-11-29-story-4-3-specimens/index.html)
+Story 4.3 increment 1 is done and merged. The end-of-story review under UD-96 was triaged and its fixes verified, the running interface was approved under UD-97, and the final revision and merge under UD-98. Aymen authorized development under UD-95. The application and evidence use synthetic data. Rescheduling and patient move (I-11, `rescheduleAppointment`, `moveOwnAppointment`) stay with D-22 and staff cancellation after check-in stays with D-71. [Context packet](story-4-3-context-packet.md) · [BMAD spec](spec-4-3-cancel-appointment.md) · [Approved specimens](../design/reviews/2026-11-29-story-4-3-specimens/index.html)
 
 ## Implementation
 
@@ -43,6 +43,19 @@ Of 16 triaged entries, 10 were fixed, 5 were rejected with a stated reason and 1
 
 On 2026-12-01 Aymen replied “Oui, je valide” to the running-interface approval request. [UD-97](../planning-artifacts/decisions-assumptions.md#story-43-running-interface-approval--2026-12-01) covers the interface as presented in the 48 matched comparisons, which were captured before the review fixes, and on the local package at port 4197, which was rebuilt from the post-review code, including the differences disclosed above. The tree was not yet committed. Its identity is baseline `3f2322f341236ebaa7488b9de720fcece28149df` plus a diff of `apps`, `infra` and `docs/contracts` with SHA-256 `8c603eaeb55b1876ed4497b6e5795d223a112e235fff39eef79580461ac31bca`. The comparison page has SHA-256 `56508fc40408033bc711084d66efb913350be304de646a2b4826d468123b8d8e`. The D-49 screen-reader pass, delivery and merge are separate decisions.
 
+## Final approval and merge
+
+Aymen authorized merging [PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) under UD-98. The squash commit is `6ccc29fd5feee1abd97c267c6dcab08caae0dc9a`, merged from head `032c6050ead9cc2b074a3ab268df462114b3638c`.
+
+| Check | Executed on the approved PR head |
+|---|---|
+| Required checks | 15 passed and 2 were not applicable (SonarQube Tooling and the CodeRabbit status). API verify, Web verify, Package verify, planning checks, dependency review, CodeQL and the SonarQube API and Web gates passed. |
+| Changed-line coverage | Locally on the pushed head before the review fixes: API 70/72 and Web logic 12/12. SonarQube reported 95.0% new-code coverage for the API. The Web gate had reported 79.8% against 80% and passed after the added recovery tests. |
+| Review | CodeRabbit's eight threads and CodeQL's thread on `IfMatchHeader` were answered and resolved. The CodeQL finding and CodeRabbit's request to drop the unreachable catch were reconciled by letting an oversized version reach a chained, tested catch. |
+| Repository | A new critical advisory on `cross-spawn` failed the dependency audit on every pull request. [PR #123](https://github.com/Aymenchaghoub/etaye/pull/123) overrode it to 7.1.2 before this merge. Failed Sonar and CodeQL jobs on the first runs came from a missing Maven Central download and a version mismatch between the CodeQL init and analyze pins, fixed by [PR #124](https://github.com/Aymenchaghoub/etaye/pull/124). |
+
+D-22 keeps rescheduling and patient move, D-34 the receipt retention decision, D-49 the screen-reader release pass and D-71 staff cancellation after check-in. The merge started normal CI only. No deployment was requested.
+
 ## Open
 
-Delivery (commit, pull request, CodeRabbit) and merge are separate decisions. D-34 retention, D-49 and the measured M2 budget remain open.
+D-34 retention, D-49 and the measured M2 budget remain open.

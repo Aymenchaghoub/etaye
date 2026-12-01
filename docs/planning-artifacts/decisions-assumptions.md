@@ -247,6 +247,12 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-97 | After the 48 comparisons, captured before the review fixes, and the local application rebuilt from the post-review code, Aymen replied “Oui, je valide” to the request to approve the running interface of story 4.3. | Approval covers the cancellation interface as presented: S-16, S-26 and I-12 for both audiences, the 48 matched comparisons and the disclosed differences from the specimens. The approved tree is the working tree on `feat/4.3-cancel-appointment` over baseline `3f2322f341236ebaa7488b9de720fcece28149df`; the SHA-256 of its diff of `apps`, `infra` and `docs/contracts` is `8c603eaeb55b1876ed4497b6e5795d223a112e235fff39eef79580461ac31bca`. The review page `../etaye-design-receipts/2026-11-30-story-4-3-runtime/index.html` has SHA-256 `56508fc40408033bc711084d66efb913350be304de646a2b4826d468123b8d8e`. The D-49 screen-reader check, commit, pull request, CodeRabbit review and merge are separate decisions. [Implementation and approval record](../implementation-artifacts/story-4-3-implementation-record.md#running-ui-approval) |
 
+## Story 4.3 final approval and merge — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-98 | After the pull request review fixes and the green checks on its updated head, Aymen replied “Oui, fusionne #121”. | [PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) was squash-merged into `main` as `6ccc29fd5feee1abd97c267c6dcab08caae0dc9a` from head `032c6050ead9cc2b074a3ab268df462114b3638c`, with 15 passing checks, 2 inapplicable ones and all nine review threads resolved. D-22, D-34, D-49 and D-71 stay open. No deployment was requested. [Final evidence](../implementation-artifacts/story-4-3-implementation-record.md#final-approval-and-merge) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

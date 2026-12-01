@@ -2,7 +2,7 @@
 title: 'Cancel an appointment'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-review'
+status: 'done'
 baseline_commit: '3f2322f341236ebaa7488b9de720fcece28149df'
 route: 'dispatch'
 review_loop_iteration: 0
