@@ -317,10 +317,10 @@ class BookingHttpTest extends AbstractPostgresTest {
         String second = bookForAttendance(louis, sami);
         String key = key();
         var clinical = sessions.createSessionCookie(createAccountWithGrant("ACTIVE", "CLINICAL_READ"));
-        var pending = sessions.createSessionCookie(createAccountWithGrant("PENDING", "SCHEDULE_MANAGE"));
+        var suspended = sessions.createSessionCookie(createAccountWithGrant("SUSPENDED", "SCHEDULE_MANAGE"));
         assertProblem(attendance(administrator, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
         assertProblem(attendance(clinical, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
-        assertThat(code(attendance(pending, id, "/check-in", key, "\"0\"", null))).isIn(403, 404);
+        assertThat(code(attendance(suspended, id, "/check-in", key, "\"0\"", null))).isIn(403, 404);
         assertProblem(attendance(portal, id, "/check-in", key, "\"0\"", null), 404, "NOT_FOUND");
         assertProblem(attendance(portal, second, "/check-in", key, "\"0\"", null), 404, "NOT_FOUND");
         assertProblem(attendanceRequest(scheduler, pathFor(foreign, id) + "/check-in", key, "\"0\"", null, csrf(scheduler)), 404, "NOT_FOUND");
@@ -330,8 +330,9 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertOutcome(attendance(scheduler, id, "/check-in", key, "\"0\"", null), id, "CHECKED_IN", 1);
         assertProblem(attendance(scheduler, UUID.randomUUID().toString(), "/check-in", key, "\"0\"", null), 404, "NOT_FOUND");
         assertProblem(attendance(scheduler, second, "/check-in", key, "\"0\"", null), 409, "IDEMPOTENCY_CONFLICT");
-        updateMembershipStateAsOwner(schedulerAccount, practice, "WITHDRAWN");
-        assertThat(code(attendance(scheduler, id, "/check-in", key, "\"0\"", null))).isIn(403, 404);
+        executeAsOwner("UPDATE membership SET capabilities = ARRAY['RECORD_ADMIN'] WHERE account_id = '%s' AND practice_id = '%s'"
+                .formatted(schedulerAccount, practice));
+        assertProblem(attendance(scheduler, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
         assertAttendanceEffects(1);
     }
 
