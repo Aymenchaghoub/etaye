@@ -1,6 +1,6 @@
 # Continuous-delivery milestone (proposal)
 
-Status: **Proposal [P]**, 2026-12-01. It authorizes nothing. Aymen decides the breakdown on the [breakdown review page](../design/reviews/2026-12-01-cd-milestone-breakdown.html), then writes a separate authorization for each story. Identifiers CD-1 to CD-7 are provisional and are not epic story numbers; they become stories only after their phase 0 packets.
+Status: **Breakdown decided by Aymen on 2026-12-01 ([UD-110](decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01), A1 to F1)**. It authorizes no story: he writes a separate authorization for each one, in order, starting with CD-1. Identifiers CD-1 to CD-7 are not epic story numbers; each becomes a story after its phase 0 packet.
 
 Sources: [UD-107](decisions-assumptions.md#environments-model--2026-12-01), [UD-108](decisions-assumptions.md#secrets-and-migrations--2026-12-01) and [UD-109](decisions-assumptions.md#access-and-domain--2026-12-01) with [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) and [ADR-018](../decisions/ADR-018-access-and-domain.md); [ADR-007](../decisions/ADR-007-delivery-and-hosting.md); [CI/CD strategy](../operations/cicd-deployment-strategy.md); [cloud demo runbook](../operations/cloud-demo-runbook.md); [UD-105](decisions-assumptions.md#milestone-m2-closure--2026-12-01) for the measured effort. Each story's phase 0 re-reads the documents that the project policy requires before a story is written.
 

@@ -321,6 +321,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-109 | After the [access and domain review](../design/reviews/2026-12-01-access-domain-review.html), Aymen chose “Toutes les reco”, that is A1, B1, C1, D1, E1 and F1. | **A1** The deployment job adds its runner address to the staging allow list for the smoke checks and always removes it; every run first clears a forgotten test rule. **B1** Aymen alone opens staging. **C1** When activated, prod is a public synthetic showcase with the fictional-data notice, existing attempt limits, one replica at most and budget alerts; its activation, domain and cost are a separate decision. **D1** No domain now; it is chosen and bought when prod is activated, with Aymen's approval of the spending. **E1** The Basic fallback is removed after the first automatic staging release has passed. **F1** The CI checks the infrastructure guard rails. [ADR-018](../decisions/ADR-018-access-and-domain.md) records the rules. No Azure rule, secret, domain, workflow or story is created or authorized. The three decision pages are closed; the continuous-delivery milestone is next to be framed. |
 
+## Continuous-delivery milestone breakdown — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-110 | After the [breakdown review page](../design/reviews/2026-12-01-cd-milestone-breakdown.html), Aymen chose “Toutes les reco”, that is A1, B1, C1, D1, E1 and F1. | **A1** The milestone has the seven stories CD-1 to CD-7 of the [proposal](continuous-delivery-milestone.md). **B1** The D-34 platform story is a separate track after the milestone closes and before the first M3 idempotent write. **C1** One written authorization per story, in order, starting with CD-1. **D1** About 14 sessions, from the 2.0 sessions per story measured on M2, with the 150 % cut rule at 21. **E1** The full evidence: a live staging run, the local V15 to V19 rehearsal, deliberate failures for the restore, the rollback and the cleanup, and the guard-rail tests. **F1** A guarded read-only Zcode GLM-5.4 review at the end of each story that touches workflows or infrastructure, then CodeRabbit. No story is authorized by this decision; the phase 0 of CD-1 is prepared next. M3 stays held until the milestone closes. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
