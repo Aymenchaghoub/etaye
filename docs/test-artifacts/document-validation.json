@@ -4,7 +4,7 @@
   "ok": true,
   "checks": {
     "markdownFiles": 184,
-    "localLinks": 3123,
+    "localLinks": 3126,
     "apiOperations": 103,
     "apiSchemas": 106,
     "planningStories": 52,
@@ -17,7 +17,7 @@
     "verifiedFigmaExports": 15,
     "offlineMockupFiles": 523,
     "applicationScope": {
-      "mode": "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1",
+      "mode": "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2",
       "authorizedStories": [
         "10.1",
         "10.2",
@@ -33,7 +33,8 @@
         "4.2",
         "4.3",
         "4.4",
-        "11.1"
+        "11.1",
+        "11.2"
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
