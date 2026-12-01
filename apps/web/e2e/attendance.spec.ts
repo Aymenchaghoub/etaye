@@ -10,13 +10,14 @@ const parisDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 
-function seedPastAppointment(record: 'R-A-001' | 'R-A-003') {
+const seededAppointments: string[] = [];
+
+function runDemoSql(input: string) {
   const container = process.env.ETAYE_E2E_DB_CONTAINER;
   if (!container || !/^[A-Za-z0-9_.-]+$/.test(container) || process.env.ETAYE_E2E_DB_NAME !== 'etaye_demo') {
     throw new Error('Use the named disposable etaye_demo PostgreSQL container for attendance evidence.');
   }
-  const id = randomUUID();
-  const placement = execFileSync('docker', [
+  return execFileSync('docker', [
     'exec', '-i', '--user', 'postgres', container, 'psql', '-XAtq', '-v', 'ON_ERROR_STOP=1', '-U', 'etaye_owner', '-d', 'etaye_demo',
   ], {
     encoding: 'utf8',
@@ -32,6 +33,31 @@ BEGIN
     END IF;
     PERFORM set_config('etaye.practice_id', '${practice}', true);
 END $$;
+${input}
+COMMIT;
+`,
+  }).trim();
+}
+
+function removeSeededAppointment(id: string) {
+  // Remove only the test-owned appointment and its FK-bound receipts; preserve audit_event and outbox_event rows.
+  runDemoSql(`
+DELETE FROM idempotency_receipt
+WHERE practice_id = '${practice}' AND response_appointment = '${id}';
+DELETE FROM appointment
+WHERE practice_id = '${practice}' AND id = '${id}';
+`);
+}
+
+test.afterEach(() => {
+  for (const id of seededAppointments.splice(0)) {
+    removeSeededAppointment(id);
+  }
+});
+
+function seedPastAppointment(record: 'R-A-001' | 'R-A-003') {
+  const id = randomUUID();
+  const placement = runDemoSql(`
 WITH available AS (
     SELECT p.id AS practitioner, t AS starts_at
     FROM practitioner p
@@ -50,10 +76,9 @@ SELECT '${id}', '${practice}', '${fixtureId(record)}', practitioner, starts_at, 
 FROM available
 RETURNING to_char(start_at AT TIME ZONE timezone, 'YYYY-MM-DD')
     || '|' || to_char(start_at AT TIME ZONE timezone, 'HH24 "h" MI');
-COMMIT;
-`,
-  }).trim();
+`);
   expect(placement).toMatch(/^\d{4}-\d{2}-\d{2}\|\d{2} h \d{2}$/);
+  seededAppointments.push(id);
   const [day, localTime] = placement.split('|');
   return { id, day, localTime, path: `/api/v1/practices/${practice}/appointments/${id}` };
 }
