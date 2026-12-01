@@ -116,3 +116,37 @@
   .schedule-grid { display: none; }
   .schedule-narrow { display: block; }
 }
+
+/* Story 4.3 cancellation dialog: the approved v2 specimens use a title-only header and a neutral error summary. */
+.cancel-destructive { border-color: var(--encre); color: var(--encre); }
+.cancel-destructive[aria-disabled='true'] { background: var(--surface-2); border-color: var(--filet-controle); }
+.cancel-link { color: var(--accent); text-underline-offset: var(--espace-1); }
+.cancel-dialog :is(#cancel-title, #reason-summary):focus { outline: none; }
+.cancel-dialog[data-keyboard-navigation] :is(#cancel-title, #reason-summary):focus-visible,
+.cancel-dialog :is(#cancel-title, #reason-summary):focus-visible {
+  outline: var(--trait-focus) solid var(--encre);
+  outline-offset: var(--trait-focus);
+}
+.cancel-dialog { grid-template-rows: auto auto auto; align-content: start; }
+.cancel-dialog .cancel-summary { padding: var(--espace-3); background: var(--surface-2); border-radius: var(--rayon-1); }
+.cancel-dialog .cancel-summary p { margin: 0; }
+.cancel-dialog .cancel-time { overflow-wrap: anywhere; }
+.cancel-dialog textarea { color: var(--encre); }
+.cancel-dialog textarea[readonly] { background: var(--surface-2); }
+.cancel-dialog .field-invalid { border-width: var(--trait-erreur); border-color: var(--encre); }
+.cancel-dialog .field-error { display: block; font-weight: 500; }
+.cancel-error { display: grid; gap: var(--espace-1); background: var(--surface-2); border-radius: var(--rayon-1); padding: var(--espace-3); }
+.cancel-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); justify-content: flex-start; }
+.cancel-mobile-context { display: none; }
+.schedule-detail-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); }
+@media (max-width: 760px) {
+  .cancel-dialog > header { display: grid; padding-inline: 0; }
+  .cancel-mobile-context {
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--espace-2);
+    padding: var(--espace-3) var(--espace-4); border-bottom: var(--trait-filet) solid var(--filet); background: var(--fond);
+  }
+  .cancel-mobile-context img { height: 22px; max-width: 11rem; }
+  .cancel-dialog > header > h2 { padding-inline: var(--espace-4); padding-top: var(--espace-3); }
+  .cancel-patient, .cancel-patient > header, .cancel-patient .cancel-mobile-context { background: var(--papier); }
+  .cancel-actions .etaye-bouton { min-height: var(--cible-patient); }
+}

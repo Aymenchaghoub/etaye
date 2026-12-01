@@ -12,7 +12,9 @@ public final class SchedulingRefusalException extends RuntimeException {
     public enum Reason {
         SLOT_CONFLICT(HttpStatus.CONFLICT, "The practitioner already has an overlapping appointment"),
         PATIENT_OVERLAP(HttpStatus.CONFLICT, "The patient record already has an overlapping appointment"),
-        INVALID_OFFER(HttpStatus.UNPROCESSABLE_CONTENT, "The requested interval is not an eligible offer");
+        INVALID_OFFER(HttpStatus.UNPROCESSABLE_CONTENT, "The requested interval is not an eligible offer"),
+        APPOINTMENT_NOT_CANCELLABLE(HttpStatus.UNPROCESSABLE_CONTENT, "Only a booked appointment can be cancelled"),
+        CANCELLATION_CUTOFF(HttpStatus.UNPROCESSABLE_CONTENT, "The appointment has already started or elapsed");
 
         private final HttpStatus status;
         private final String detail;

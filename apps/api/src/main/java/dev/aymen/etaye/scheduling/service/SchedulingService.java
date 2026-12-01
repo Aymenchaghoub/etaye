@@ -6,9 +6,11 @@ import dev.aymen.etaye.infrastructure.error.InvalidIdempotencyKeyException;
 import dev.aymen.etaye.infrastructure.error.InvalidParameterException;
 import dev.aymen.etaye.infrastructure.error.ResourceNotFoundException;
 import dev.aymen.etaye.infrastructure.error.SchedulingRefusalException;
+import dev.aymen.etaye.infrastructure.error.StaleVersionException;
 import dev.aymen.etaye.infrastructure.idempotency.IdempotencyService;
 import dev.aymen.etaye.infrastructure.transaction.PracticeTransaction;
 import dev.aymen.etaye.scheduling.dto.AppointmentInput;
+import dev.aymen.etaye.scheduling.dto.CancellationInput;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Appointment;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Page;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Practitioner;
@@ -35,6 +37,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.APPOINTMENT_NOT_CANCELLABLE;
+import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.CANCELLATION_CUTOFF;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.INVALID_OFFER;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.PATIENT_OVERLAP;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.SLOT_CONFLICT;
@@ -73,6 +77,7 @@ public class SchedulingService {
               )
             """;
     private static final String APPOINTMENT_BOOKED = "APPOINTMENT_BOOKED";
+    private static final String APPOINTMENT_CANCELLED = "APPOINTMENT_CANCELLED";
     private static final Instant MAXIMUM_BOOKING_INSTANT = Instant.parse("9999-12-31T23:59:59.999999Z");
     private static final Pattern UNSUPPORTED_REASON_CHARACTER = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]");
 
@@ -96,6 +101,7 @@ public class SchedulingService {
     public record Filter(Instant from, Instant to, UUID practitioner, String state, String cursor, Integer limit) {}
     private record Access(String timezone, boolean staff, boolean portal) {}
     private record Window(Instant from, Instant to) {}
+    private record LockedAppointment(long version, String state) {}
     private record Pagination(String scope, int offset, int limit) {}
 
     public SlotPage slots(UUID practice, UUID actor, Filter filter) {
@@ -149,7 +155,7 @@ public class SchedulingService {
                     AND a.start_at >= :from AND a.start_at < :to
                     ORDER BY a.start_at, a.id LIMIT :limit OFFSET :offset
                     """,
-                    values, appointmentMapper(ownRecord != null));
+                    values, appointmentMapper(ownRecord != null, false));
             return paginate(rows, page);
         });
     }
@@ -179,6 +185,67 @@ public class SchedulingService {
             }
             throw ex;
         }
+    }
+
+    public Appointment cancel(UUID practice, UUID actor, UUID ownRecord, UUID appointmentId, String correlation,
+                              String key, long expectedVersion, CancellationInput input) {
+        if (key == null || key.length() < 16 || key.length() > 128) {
+            throw new InvalidIdempotencyKeyException("Idempotency-Key must be between 16 and 128 characters");
+        }
+        return scoped(practice, actor, () -> cancelScoped(practice, actor, ownRecord, appointmentId, correlation, key,
+                expectedVersion, input.reason()));
+    }
+
+    private Appointment cancelScoped(UUID practice, UUID actor, UUID ownRecord, UUID id, String correlation, String key,
+                                     long expectedVersion, String reason) {
+        boolean own = ownRecord != null;
+        requireBookingAccess(access(ownRecord, actor), own);
+        if (hasNoReadableText(reason) || UNSUPPORTED_REASON_CHARACTER.matcher(reason).find()) {
+            throw new InvalidParameterException("Cancellation reason must contain readable text");
+        }
+        String operation = own ? "cancelOwnAppointment" : "cancelAppointment";
+        String keyDigest = receipts.computeSha256(key);
+        var body = new HashMap<String, Object>();
+        body.put("appointmentId", id.toString());
+        body.put("recordId", own ? ownRecord.toString() : null);
+        body.put("version", Long.toString(expectedVersion));
+        body.put("reason", reason);
+        String hash = receipts.computeCanonicalBodyHash(body);
+
+        receipts.acquireLock(practice, actor, operation, keyDigest);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT public.lock_booking_grant(?, ?, ?)",
+                Boolean.class, actor, ownRecord, own))) throw hidden();
+
+        var previous = receipts.checkReceipt(practice, actor, operation, keyDigest, hash);
+        if (previous.isPresent()) return loadAppointment(practice, previous.get(), ownRecord);
+
+        var locked = named.query("""
+                SELECT version, state FROM appointment
+                WHERE practice_id = :practice AND id = :id
+                  AND (CAST(:record AS uuid) IS NULL OR record_id = :record) FOR UPDATE
+                """, new MapSqlParameterSource().addValue("practice", practice).addValue("id", id)
+                        .addValue("record", ownRecord),
+                (rs, _) -> new LockedAppointment(rs.getLong("version"), rs.getString("state")))
+                .stream().findFirst().orElseThrow(SchedulingService::hidden);
+        if (locked.version() != expectedVersion) {
+            throw new StaleVersionException("The appointment was changed by another request");
+        }
+        if (!"BOOKED".equals(locked.state())) throw refused(APPOINTMENT_NOT_CANCELLABLE);
+
+        // The guard is repeated in the write: the clock may pass the start between the lock and the update.
+        int updated = jdbc.update("""
+                UPDATE appointment SET state = 'CANCELLED', version = version + 1, updated_at = clock_timestamp(),
+                    cancellation_reason = ?, cancelled_at = clock_timestamp()
+                WHERE practice_id = ? AND id = ? AND version = ? AND state = 'BOOKED' AND start_at > clock_timestamp()
+                """, reason, practice, id, expectedVersion);
+        if (updated != 1) throw refused(CANCELLATION_CUTOFF);
+
+        long version = expectedVersion + 1;
+        audit.recordEvent(practice, actor, APPOINTMENT_CANCELLED, "APPOINTMENT", id, version, "SUCCESS", correlation,
+                "{\"previousVersion\":" + expectedVersion + "}");
+        outbox.publish(practice, APPOINTMENT_CANCELLED, id, version, APPOINTMENT_CANCELLED + ":" + id, "{}");
+        receipts.recordAppointmentReceipt(practice, actor, operation, keyDigest, hash, id);
+        return loadAppointment(practice, id, ownRecord);
     }
 
     private Appointment bookScoped(UUID practice, UUID actor, UUID ownRecord, String correlation, String key,
@@ -293,19 +360,35 @@ public class SchedulingService {
         }
     }
 
+    /** Separators and invisible format characters alone are no reason, and a lone surrogate cannot be stored. */
+    private static boolean hasNoReadableText(String text) {
+        boolean visible = false;
+        for (int i = 0; i < text.length(); ) {
+            int codePoint = text.codePointAt(i);
+            if (Character.isSurrogate(text.charAt(i)) && !Character.isSupplementaryCodePoint(codePoint)) return true;
+            if (!Character.isWhitespace(codePoint) && !Character.isSpaceChar(codePoint)
+                    && Character.getType(codePoint) != Character.FORMAT) {
+                visible = true;
+            }
+            i += Character.charCount(codePoint);
+        }
+        return !visible;
+    }
+
     private Appointment loadAppointment(UUID practice, UUID id, UUID ownRecord) {
         var values = new MapSqlParameterSource().addValue("practice", practice).addValue("own", ownRecord != null)
                 .addValue("id", id).addValue("record", ownRecord);
         return named.query(APPOINTMENT_ROWS + " AND a.id = :id AND (NOT :own OR a.record_id = :record)",
-                        values, appointmentMapper(true))
+                        values, appointmentMapper(true, ownRecord == null))
                 .stream().findFirst().orElseThrow(SchedulingService::hidden);
     }
 
-    private static RowMapper<Appointment> appointmentMapper(boolean includeReason) {
+    private static RowMapper<Appointment> appointmentMapper(boolean includeReason, boolean includeCancellation) {
         return (rs, _) -> new Appointment(uuid(rs, "id"), rs.getLong("version"), instant(rs, "created_at"),
                 instant(rs, "updated_at"), uuid(rs, "practice_id"), uuid(rs, "record_id"), uuid(rs, "practitioner_id"),
                 instant(rs, "start_at"), instant(rs, "end_at"), rs.getString("timezone"), rs.getString("state"),
-                includeReason ? rs.getString("scheduling_reason") : null, rs.getString("practitioner_display_name"),
+                includeReason ? rs.getString("scheduling_reason") : null,
+                includeCancellation ? rs.getString("cancellation_reason") : null, rs.getString("practitioner_display_name"),
                 rs.getString("patient_display_name"));
     }
 

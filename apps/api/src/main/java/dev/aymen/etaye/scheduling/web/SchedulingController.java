@@ -4,7 +4,9 @@ import dev.aymen.etaye.identity.dto.AccessContext;
 import dev.aymen.etaye.identity.dto.AuthenticatedAccount;
 import dev.aymen.etaye.infrastructure.security.CorrelationIdFilter;
 import dev.aymen.etaye.infrastructure.security.PracticeSecurityService;
+import dev.aymen.etaye.infrastructure.http.IfMatchHeader;
 import dev.aymen.etaye.scheduling.dto.AppointmentInput;
+import dev.aymen.etaye.scheduling.dto.CancellationInput;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Appointment;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Page;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Practitioner;
@@ -99,6 +101,27 @@ public class SchedulingController {
         UUID actor = security.getAuthenticatedAccount(request).account().id();
         return appointment(scheduling.book(practiceId, actor, recordId, CorrelationIdFilter.getCorrelationId(request), key, input),
                 HttpStatus.CREATED);
+    }
+
+    @PostMapping(PRACTICE + "/appointments/{appointmentId}/cancel")
+    ResponseEntity<Appointment> cancel(@PathVariable UUID practiceId, @PathVariable UUID appointmentId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody CancellationInput input, HttpServletRequest request) {
+        UUID actor = security.requireCapability(request, practiceId, SCHEDULE).account().id();
+        return appointment(scheduling.cancel(practiceId, actor, null, appointmentId,
+                CorrelationIdFilter.getCorrelationId(request), key, IfMatchHeader.parse(ifMatch), input), HttpStatus.OK);
+    }
+
+    @PostMapping(OWN + "/appointments/{appointmentId}/cancel")
+    ResponseEntity<Appointment> cancelOwn(@PathVariable UUID practiceId, @PathVariable UUID recordId,
+            @PathVariable UUID appointmentId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody CancellationInput input, HttpServletRequest request) {
+        UUID actor = security.getAuthenticatedAccount(request).account().id();
+        return appointment(scheduling.cancel(practiceId, actor, recordId, appointmentId,
+                CorrelationIdFilter.getCorrelationId(request), key, IfMatchHeader.parse(ifMatch), input), HttpStatus.OK);
     }
 
     private AuthenticatedAccount staffOrPortal(UUID practiceId, HttpServletRequest request) {

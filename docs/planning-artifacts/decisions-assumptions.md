@@ -235,6 +235,18 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-95 | Aymen answered “Oui, autorise 4.3” to the request to authorize development. Authorized for **story 4.3 only**, within the cancellation scope of UD-92 and the exact specimens approved under UD-93. | Add the story to the allowlist with the global flag false and lift the hold of UD-94. Settle the two cancellation contracts and the generated client first, then deliver staff and linked-patient cancellation with AT-016-A–C evidence. Rescheduling and patient move stay with D-22, staff cancellation after check-in with D-71, and receipt retention with D-34. The installed BMAD readiness gate, running-UI approval and merge authorization remain separate decisions. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
 
+## Story 4.3 end-of-story review method — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-96 | Asked how to run the end-of-story review for story 4.3, Aymen answered “Revue Zcode GLM-5.4”. | Run one guarded Zcode review with model GLM-5.4 over the complete diff since baseline `3f2322f341236ebaa7488b9de720fcece28149df`, the story excerpt, the spec and the executed checks, without Codex subagents. The primary agent verifies and triages each finding. [Delivery rules](../operations/delivery-rules.md) |
+
+## Story 4.3 running interface approval — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-97 | After the 48 comparisons, captured before the review fixes, and the local application rebuilt from the post-review code, Aymen replied “Oui, je valide” to the request to approve the running interface of story 4.3. | Approval covers the cancellation interface as presented: S-16, S-26 and I-12 for both audiences, the 48 matched comparisons and the disclosed differences from the specimens. The approved tree is the working tree on `feat/4.3-cancel-appointment` over baseline `3f2322f341236ebaa7488b9de720fcece28149df`; the SHA-256 of its diff of `apps`, `infra` and `docs/contracts` is `8c603eaeb55b1876ed4497b6e5795d223a112e235fff39eef79580461ac31bca`. The review page `../etaye-design-receipts/2026-11-30-story-4-3-runtime/index.html` has SHA-256 `56508fc40408033bc711084d66efb913350be304de646a2b4826d468123b8d8e`. The D-49 screen-reader check, commit, pull request, CodeRabbit review and merge are separate decisions. [Implementation and approval record](../implementation-artifacts/story-4-3-implementation-record.md#running-ui-approval) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

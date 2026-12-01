@@ -238,6 +238,10 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                     } else if ("patient_record".equals(table) && Set.of("version", "updated_at").contains(col)) {
                         // The record version moves with the identity it embeds.
                         expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
+                    } else if ("appointment".equals(table) && Set.of("state", "version", "updated_at", "cancellation_reason",
+                            "cancelled_at").contains(col)) {
+                        // Story 4.3: only the lifecycle columns move, never identity, interval, zone or booking reason.
+                        expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
                     } else if (Set.of("patient", "patient_record", "idempotency_receipt", "appointment").contains(table)) {
                         expectedColPrivs = Set.of("SELECT", "INSERT");
                     } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result", "practitioner", "schedule_slot").contains(table)) {
