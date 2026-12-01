@@ -117,6 +117,8 @@ Error responses are declared per operation, never copied onto all of them. A GET
 | DUPLICATE_PATIENT | 409 | Likely duplicate local patient; the response lists typed same-practice `candidates`; the registration is repeated with their record IDs in `confirmedDistinctRecordIds` once a human confirmed a different person |
 | SLOT_CONFLICT | 409 | The practitioner is already booked on an overlapping interval |
 | PATIENT_OVERLAP | 409 | The patient record already has an overlapping active appointment (UD-23) |
+| APPOINTMENT_NOT_CANCELLABLE | 422 | The appointment is not BOOKED, so this command cannot cancel it (story 4.3) |
+| CANCELLATION_CUTOFF | 422 | The appointment start is not after the server time (story 4.3, UD-92 A1) |
 | IDEMPOTENCY_CONFLICT | 409 | Same idempotency key with a different body |
 | DEMO_RESET_IN_PROGRESS | 409 or 503 | A concurrent reset is in progress or a fixture request arrived during the reset |
 | LAST_ADMINISTRATOR | 409 | The change would remove the last active practice administrator |
@@ -180,6 +182,14 @@ Offers are anonymous and tie an active practitioner to an exact pair of instants
 List date ranges use inclusive `from` and exclusive `to` against the appointment or offer start. Maximum span is 31 days for offers and 366 days for appointments. Defaults cover the 31 days from now for offers and the 30 days before to 90 days after now for appointments. Cursors bind the scope and filters. The practitioner carrier has only ID and display name. An empty offer page still carries the practice zone.
 
 A committed create returns 201 and an ETag. Appointment, audit, outbox and receipt commit together. Verify an ambiguous response with the original body and idempotency key under current access. An identical replay returns the committed result. A changed body with the same key returns 409 `IDEMPOTENCY_CONFLICT`.
+
+## Appointment cancellation (story 4.3)
+
+`cancelAppointment` requires the current `SCHEDULE_MANAGE` grant. `cancelOwnAppointment` requires a current verified link to the exact practice and record, and a foreign, guessed or nonmatching appointment receives the same generic 404 as a missing one. Both need the session CSRF header, a 16 to 128 character `Idempotency-Key`, one quoted `If-Match` version and a `Reason` of 1 to 1000 readable characters (a blank, empty, over-long or control-character reason is a 400 `VALIDATION_FAILED` with the field error of `reason`, and a reason made only of separators or invisible format characters, or holding a lone surrogate, is a 400 `INVALID_PARAMETER`). The own list carries `Appointment.version` on each item and has no ETag, so the Web quotes that item version.
+
+Only a BOOKED appointment whose start is strictly after the server time can be cancelled (UD-92 A1). Shape validation (400 and 428) runs first, because the body and headers are read before the command. After authorization the checks run in this order: hidden resource, stale version (412 `STALE_VERSION`), state (422 `APPOINTMENT_NOT_CANCELLABLE`), cutoff (422 `CANCELLATION_CUTOFF`). A refusal leaves the booking, its version and every side effect unchanged. Staff cancellation after check-in is deferred (D-71), and rescheduling and patient move stay with `rescheduleAppointment` and `moveOwnAppointment` (D-22).
+
+A committed cancellation returns 200 with the same appointment ID, original interval and zone, state `CANCELLED`, the next version and a new ETag. The row, audit event, outbox event and receipt commit together. `Appointment.cancellationReason` appears only in the staff detail and the staff cancellation response. The reason never enters logs, the generic audit event or the outbox payload. Verify an ambiguous response by replaying the original request and key under current access: an identical replay returns the recorded outcome, and a changed target, version or reason under the same key is a 409 `IDEMPOTENCY_CONFLICT`. Replaying an earlier booking receipt after the cancellation returns the current appointment, which is terminal.
 
 ## Validation beyond shape
 

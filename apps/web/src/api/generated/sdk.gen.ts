@@ -849,7 +849,7 @@ export const rescheduleAppointment = <ThrowOnError extends boolean = false>(opti
 /**
  * cancelAppointment
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Cancels a BOOKED appointment whose start is after the server time. 422 APPOINTMENT_NOT_CANCELLABLE or CANCELLATION_CUTOFF leave the booking unchanged. Apply business rules and typed input semantics in README.
  */
 export const cancelAppointment = <ThrowOnError extends boolean = false>(options: Options<CancelAppointmentData, ThrowOnError>): RequestResult<CancelAppointmentResponses, CancelAppointmentErrors, ThrowOnError> => (options.client ?? client).post<CancelAppointmentResponses, CancelAppointmentErrors, ThrowOnError>({
     security: [{
@@ -1451,7 +1451,7 @@ export const moveOwnAppointment = <ThrowOnError extends boolean = false>(options
 /**
  * cancelOwnAppointment
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires VERIFIED_OWN_PORTAL_LINK to the exact record. Cancels an own BOOKED appointment whose start is after the server time. The response never carries the cancellation reason. 422 APPOINTMENT_NOT_CANCELLABLE or CANCELLATION_CUTOFF leave the booking unchanged. Apply business rules and typed input semantics in README.
  */
 export const cancelOwnAppointment = <ThrowOnError extends boolean = false>(options: Options<CancelOwnAppointmentData, ThrowOnError>): RequestResult<CancelOwnAppointmentResponses, CancelOwnAppointmentErrors, ThrowOnError> => (options.client ?? client).post<CancelOwnAppointmentResponses, CancelOwnAppointmentErrors, ThrowOnError>({
     security: [{

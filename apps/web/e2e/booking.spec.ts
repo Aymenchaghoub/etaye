@@ -82,7 +82,7 @@ test('a scheduler and linked patient race the same real offer and the losing dra
     await loser.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
     await expect(heading(loser, 'Rendez-vous confirmé')).toBeVisible();
     await expect(loser.getByText(staffWon ? patientReason : staffReason, { exact: true })).toBeVisible();
-    await patient.getByRole('button', { name: 'Retour aux rendez-vous' }).click();
+    await patient.getByRole('button', { name: 'Retour à mes rendez-vous' }).click();
     await expect(heading(patient, 'Mes rendez-vous')).toBeVisible();
     await expect(patient.getByText('COLLET Marie', { exact: true })).toHaveCount(0);
     await accessible(patient);
