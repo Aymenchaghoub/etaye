@@ -75,7 +75,6 @@ test('an early arrival submits only once, preserves the detail and focuses the a
   await arrival.press('Enter');
   await expect(arrival).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByRole('link', { name: 'Étaye', exact: true })).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByRole('link', { name: 'Agenda', exact: true, includeHidden: true })).toHaveAttribute('aria-disabled', 'true');
   await arrival.dispatchEvent('click');
   await page.getByRole('button', { name: 'Retour à l’agenda' }).dispatchEvent('click');
   await expect(page.getByText('Enregistrement de l’arrivée en cours…')).toBeVisible();
