@@ -2,6 +2,12 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Environments model decided — 2026-12-01
+
+Aymen decided the environments model under [UD-107](planning-artifacts/decisions-assumptions.md#environments-model--2026-12-01) after the [review page](design/reviews/2026-12-01-environments-model-review.html): dev local and CI, staging as the former demo with automatic deployment after a useful merge, prod as a skeleton, manual dormant promotion, and a small continuous-delivery milestone first. [ADR-016](decisions/ADR-016-environments-and-continuous-delivery.md) records the model. He also decided that no M3 story starts until that milestone closes. Nothing is implemented: no resource, workflow, secret or story was created or authorized.
+
+**Next action.** Two decision pages remain before stories can be cut: secrets and migrations, then access and domain. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+
 ## D-34 decided — 2026-12-01
 
 Aymen decided the idempotency receipt lifecycle under [UD-106](planning-artifacts/decisions-assumptions.md#d-34-idempotency-receipt-lifecycle--2026-12-01) after the [D-34 scope review](design/reviews/2026-12-01-d34-scope-review.html): 24-hour window, a key reused after expiry is a new request, lazy deletion now and a batch purge with the future scheduled executor, DELETE for the runtime role, a keyed body digest before any real data, and a small platform story before the first M3 story that adds an idempotent write. [ADR-015](decisions/ADR-015-idempotency-receipt-lifecycle.md) records the rule. Nothing is implemented and no story is authorized. D-34 is updated and D-72 and D-73 are added.

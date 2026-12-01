@@ -10,7 +10,7 @@ Date: 2026-11-02. Status: Draft / internally reviewed when recorded in the revie
 | [004](ADR-004-authentication-sessions.md) | Opaque browser sessions and CSRF |
 | [005](ADR-005-document-lineage-publication.md) | Immutable versions, evidence and explicit publication |
 | [006](ADR-006-files-pdf-storage.md) | Guarded files and reproducible PDF export |
-| [007](ADR-007-delivery-and-hosting.md) | Immutable delivery with a benchmarked hosting choice |
+| [007](ADR-007-delivery-and-hosting.md) | Immutable delivery with a benchmarked hosting choice (environment model: [ADR-016](ADR-016-environments-and-continuous-delivery.md)) |
 | [008](ADR-008-multi-client-access.md) | Multi-client access: web, installed web app and native client (amended by ADR-010) |
 | [009](ADR-009-api-compatibility.md) | API compatibility and client versioning |
 | [010](ADR-010-native-client-react-native-expo.md) | Native client: React Native with Expo, distributed as a demo |
@@ -19,5 +19,6 @@ Date: 2026-11-02. Status: Draft / internally reviewed when recorded in the revie
 | [013](ADR-013-web-component-behaviour-layer.md) | Web component behaviour layer: React Aria Components |
 | [014](ADR-014-design-system-closure.md) | Design-system closure: type roles, web theme, tokens and CSS corrections |
 | [015](ADR-015-idempotency-receipt-lifecycle.md) | Idempotency receipt lifecycle: expiry, replay and purge |
+| [016](ADR-016-environments-and-continuous-delivery.md) | Environments and continuous delivery: dev, staging and a prod skeleton |
 
 The [architecture spine](../planning-artifacts/architecture/ARCHITECTURE-SPINE.md) owns cross-domain constraints; ADRs explain the tradeoffs. Update both when an invariant changes, preserving IDs and supersession history.

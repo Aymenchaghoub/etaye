@@ -38,6 +38,8 @@ Closed on 2026-12-01 under [UD-105](decisions-assumptions.md#milestone-m2-closur
 
 ### M3 — Preparation and brief
 
+Held until the continuous-delivery milestone of [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) is closed, by Aymen's instruction ([UD-107](decisions-assumptions.md#environments-model--2026-12-01)). No M3 story starts before then.
+
 | Story | Depends on |
 |---|---|
 | [4.5 · Prepare a visit and inspect patient reports](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) | 4.2 |
