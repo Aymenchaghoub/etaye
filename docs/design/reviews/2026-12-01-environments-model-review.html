@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Modèle des environnements</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison et hébergement · 1er décembre 2026 · état de <code>main</code> au commit <code>94bf826</code></p>
+    <h1>Modèle des environnements : dev, staging et prod</h1>
+    <p class="intro">Tu veux remplacer l’idée d’une « démo » unique par trois environnements, faire de l’actuelle démo le staging et déployer automatiquement à chaque fusion sur <code>main</code>. Tu as aussi évoqué les secrets dans GitHub : leur emplacement et les migrations font l’objet d’une page séparée, après celle-ci. Tu as précisé que <strong>prod reste un squelette</strong> pour l’instant, parce qu’aucune mise en production réelle n’est planifiée. Cette page compare l’état actuel et le modèle proposé, puis te laisse décider du <strong>modèle</strong> seulement. Les secrets, les migrations et l’accès public ont leur propre page ensuite. Aucun service n’est créé, aucune dépense n’est engagée et aucune story n’est autorisée.</p>
+    <p class="notice">Toutes les données restent synthétiques. Aucun environnement, y compris « prod », ne revendique une validation clinique, une certification ou une préparation à des données de patients réels.</p>
+    <p><a href="../../decisions/ADR-007-delivery-and-hosting.md">ADR-007 · livraison immuable et hébergement</a> (statut : proposée) · <a href="../../operations/cicd-deployment-strategy.md">Stratégie CI/CD</a> · <a href="../../operations/cloud-demo-runbook.md">Runbook de la démo cloud</a> · <a href="../../operations/cloud-demo-access.md">Accès à la démo</a></p>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · une démo, des publications manuelles</h3>
+          <ul class="references">
+            <li>Un seul environnement GitHub, <code>demo</code> (revue obligatoire, <code>main</code> uniquement), connecté à Azure par OIDC.</li>
+            <li>Azure : groupe <code>rg-etaye-demo</code>, environnement <code>cae-etaye-demo</code> (Belgique centrale) et application <code>ca-etaye-demo</code>. Neon : projet <code>etaye</code>, branche <code>demo</code>, base <code>etaye_demo_cloud</code>.</li>
+            <li>Publication (<code>release.yml</code>) et déploiement (<code>deploy-demo.yml</code>) lancés à la main avec un SHA et un identifiant d’exécution saisis.</li>
+            <li>Migrations de Neon faites depuis ton poste avec un reçu signé. En ligne : code <code>5a71c40</code>, schéma V15 ; <code>main</code> est à V19.</li>
+            <li>Accès réservé à ton adresse IPv4. Les noms « demo » sont aussi dans le code et dans les documents.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · une chaîne, trois environnements</h3>
+          <ul class="references">
+            <li>Une image construite une fois par fusion utile, scannée, signée et publiée par empreinte, puis promue sans reconstruction.</li>
+            <li><strong>staging</strong> se met à jour tout seul après la fusion. <strong>prod</strong> est un squelette : défini, documenté et relié à la même chaîne, mais sans aucune ressource déployée.</li>
+            <li>Chaque environnement actif a ses propres ressources et sa propre identité, sur <code>main</code> uniquement ; l’emplacement des secrets est décidé sur une page séparée. Le squelette de prod ne crée que l’environnement GitHub et ses règles.</li>
+            <li>Chaque déploiement est suivi d’un test de fumée, avec retour arrière sur la révision précédente en cas d’échec.</li>
+            <li>La règle est écrite dans une ADR qui complète l’ADR-007 (qui reste proposée : sa règle de livraison immuable est la base), et la démo actuelle devient le staging.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="model">
+      <h2 id="model">Le modèle proposé</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Environnement</th><th scope="col">Rôle</th><th scope="col">Où</th><th scope="col">Déclenchement</th><th scope="col">Approbation</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">dev</th><td>Développement et tests par PR</td><td>Docker local (<code>infra/local</code>, <code>infra/demo</code>), Testcontainers et pile isolée de la CI</td><td>À la main ou à chaque PR</td><td>Aucune</td></tr>
+          <tr><th scope="row">staging</th><td>L’actuelle démo : la dernière version fusionnée, pour recette</td><td>Container App et base Neon existants, étiquetés staging</td><td>Automatique après une fusion qui change l’application, l’infrastructure, les migrations ou les images</td><td>Aucune ; test de fumée obligatoire</td></tr>
+          <tr><th scope="row">prod</th><td>Squelette : prêt à être activé le jour où une vitrine publique sera voulue</td><td>Rien dans le cloud. Seulement : l’environnement GitHub <code>production</code> (ta revue obligatoire, <code>main</code> uniquement), le Bicep paramétré par environnement et la promotion écrite mais désactivée</td><td>Aucun : la promotion de l’empreinte validée en staging ne s’exécute pas tant que prod n’est pas activée</td><td>Ta revue le jour de l’activation</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Ce qui existe déjà et ce qui manque</h3>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Brique</th><th scope="col">État</th><th scope="col">Détail</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Image immuable, signée et promue par empreinte</th><td><span class="pill ok">Existe</span></td><td>Construction unique, scan, SBOM, attestations, GHCR.</td></tr>
+          <tr><th scope="row">Déploiement Azure par OIDC, revue, retour arrière</th><td><span class="pill ok">Existe</span></td><td>Environnement <code>demo</code>, révisions conservées.</td></tr>
+          <tr><th scope="row">Déclencheur automatique à la fusion</th><td><span class="pill warn">À construire</span></td><td>Les deux workflows sont <code>workflow_dispatch</code> avec des SHA saisis ; filtres de chemins pour ne pas redéployer une fusion de documentation.</td></tr>
+          <tr><th scope="row">Bicep paramétré par environnement</th><td><span class="pill warn">À construire</span></td><td>Les noms <code>rg-etaye-demo</code> et <code>etaye-demo-environment</code> sont écrits en dur ; Azure ne permet pas de renommer un groupe de ressources ni une Container App.</td></tr>
+          <tr><th scope="row">Identités OIDC par environnement</th><td><span class="pill warn">À construire</span></td><td>Le sujet du jeton contient le nom de l’environnement : un environnement <code>staging</code> demande de nouveaux identifiants fédérés.</td></tr>
+          <tr><th scope="row">Migrations automatiques</th><td><span class="pill def">À décider (page suivante)</span></td><td>Aujourd’hui : reçu signé depuis ton poste, identifiants Neon hors de GitHub.</td></tr>
+          <tr><th scope="row">Test de fumée et retour arrière automatique</th><td><span class="pill warn">À relier</span></td><td>La campagne d’acceptation existe pour l’opérateur ; elle doit devenir une étape qui bloque la promotion.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">Effort estimé, non mesuré : de l’ordre de 5 à 7 sessions pour un staging automatique, puis 1 à 2 pour le squelette de prod (l’activation réelle en demandera 3 à 4 de plus, le jour venu). C’est un petit jalon distinct, qui remplace la mise à jour manuelle de la démo en V19. Il demande une ADR, un cadrage et ton autorisation écrite, et, par ton instruction (UD-107), M3 reste tenu jusqu’à sa clôture.</p>
+      <h3>Vérifié aujourd’hui avec les CLI, en lecture seule</h3>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Valeur lue</th><th scope="col">Ce que cela change</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Identité fédérée Azure</th><td>Un seul sujet : l’environnement <code>demo</code> du dépôt (<code>id-etaye-demo-delivery</code>)</td><td>Un environnement <code>staging</code> demande son propre identifiant fédéré ; le squelette de prod n’en crée pas.</td></tr>
+          <tr><th scope="row">Environnement GitHub <code>demo</code></th><td>1 relecteur obligatoire, déploiement limité à des branches choisies</td><td>Staging n’aurait aucun relecteur (déploiement automatique) ; <code>production</code> garderait le tien.</td></tr>
+          <tr><th scope="row">Container App</th><td>0,25 vCPU, 0,5 Gio, de 0 à 1 réplique ; une révision active à 100 % ; étiquette <code>Environment=demo</code></td><td>Elle s’éteint à zéro : le premier accès attend le démarrage de la JVM (de l’ordre de 30 à 60 s mesurés pour ce profil).</td></tr>
+          <tr><th scope="row">Neon</th><td>Offre gratuite ; projet <code>etaye</code> (PostgreSQL 18, UE) ; branches <code>demo</code> et <code>production</code> (par défaut) ; historique de restauration de 6 h</td><td>Une restauration à un instant précis est possible sur 6 h : un filet pour une migration automatique en staging. Une branche <code>production</code> existe déjà dans le projet ; le runbook la déclare hors périmètre, et je ne la touche pas.</td></tr>
+          <tr><th scope="row">Azure</th><td>Abonnement « Azure for Students », actif ; un seul environnement Container Apps, plan Consommation, Belgique centrale</td><td>Une seconde application, le jour venu, pourrait vivre dans le même environnement sans en créer un nouveau.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="warning"><strong>Non vérifié.</strong> Si GitHub permet de renommer un environnement existant (sinon on crée <code>staging</code> et on retire <code>demo</code>), le coût réel de deux applications dans les quotas gratuits d’Azure, et le partage des 100 heures de calcul gratuites de Neon entre deux bases du même projet. Chaque ressource Azure ou Neon créée demandera ton accord, comme pour la démo.</p>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations. Six groupes, tous sur le modèle.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Nombre d’environnements et statut de prod</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> dev local, staging actif et prod en squelette, comme tu l’as précisé. Dev reste sur ta machine et dans la CI, sans environnement cloud. Prod ne crée que l’environnement GitHub <code>production</code>, le Bicep paramétré et une promotion désactivée.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> dev local et staging seulement, sans squelette de prod : on le définira le jour où une vitrine publique sera voulue. Un peu moins de travail maintenant, mais la chaîne n’aura jamais été conçue avec prod en tête.</span></label>
+          <label class="option"><input type="radio" name="a" value="A3"><span><strong>A3.</strong> prod créée dès maintenant avec ses ressources Azure et Neon. Cohérent avec trois environnements, mais sans mise en production planifiée cela ajoute un coût et une surface à maintenir pour rien.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Devenir de l’actuelle démo</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> Elle devient le staging : on crée l’environnement GitHub <code>staging</code> et ses identités, on conserve les ressources Azure et Neon telles quelles, et on ne renomme que dans les documents. Prod, plus tard, est créée sous de bons noms (<code>rg-etaye-prod</code>).</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> On recrée un staging propre sous de nouveaux noms, on bascule, puis on retire l’ancienne démo. Noms nets partout, mais un déploiement de plus et une période avec deux environnements.</span></label>
+          <label class="option"><input type="radio" name="b" value="B3"><span><strong>B3.</strong> On garde « demo » comme nom et on ajoute seulement prod. Le moins de travail, mais le vocabulaire reste incohérent avec dev, staging et prod.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Déclenchement de staging</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Automatique après chaque fusion sur <code>main</code> qui change l’application, l’infrastructure, les migrations ou les images. Les fusions de documentation ne redéploient pas. Un test de fumée échoué arrête la chaîne et ramène la révision précédente.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Automatique, mais seulement quand tu étiquettes une version : un déploiement par jalon plutôt que par fusion.</span></label>
+          <label class="option"><input type="radio" name="c" value="C3"><span><strong>C3.</strong> Manuel comme aujourd’hui, avec des commandes plus simples.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Promotion vers prod</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Manuelle : tu valides, dans l’environnement GitHub <code>production</code>, l’empreinte exacte déjà testée en staging. Aucune reconstruction entre les deux. Tant que prod est un squelette, cette étape existe mais ne s’exécute pas.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Automatique après un délai sans alerte en staging. Plus fluide, mais rien ne te demande ton accord avant une mise en ligne publique.</span></label>
+          <label class="option"><input type="radio" name="d" value="D3"><span><strong>D3.</strong> Comme D1, avec en plus une liste de contrôle de release signée par toi avant chaque promotion qui touche la base.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Ce que « prod » veut dire</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Quand elle sera activée, une vitrine à données synthétiques, publique ou non selon ta décision d’accès. Le nom « production » est gardé, avec l’avis « données fictives uniquement » dans l’interface et les documents, et aucune revendication de préparation à des données réelles.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Un autre nom pour éviter toute ambiguïté (par exemple « vitrine » ou « public »). Le modèle reste identique, seul le mot change.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Où et quand livrer ce chantier</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Une ADR d’abord (modèle des environnements et promotion), puis un petit jalon « livraison continue » dont tu autorises chaque story, avant M3. Il remplace la mise à jour manuelle de la démo.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Une ADR maintenant, le chantier après M3, et la démo actuelle reste telle quelle d’ici là.</span></label>
+          <label class="option"><input type="radio" name="f" value="F3"><span><strong>F3.</strong> Intégrer le chantier au jalon M6, qui contient déjà la décision d’hébergement mesurée et le parcours scripté en CI.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1, B1, C1, D1, E1 et F1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="next">
+      <h2 id="next">Ce qui vient après</h2>
+      <ul class="references">
+        <li><strong>Page suivante : secrets et migrations.</strong> Où vivent les secrets (environnements GitHub, identités OIDC par environnement), et si les identifiants de migration de Neon peuvent aller dans GitHub, limités à staging.</li>
+        <li><strong>Puis accès et domaine :</strong> prod publique ou privée au début, accès de staging, domaine.</li>
+        <li><strong>Enfin le cadrage</strong> du jalon (ADR, stories, budget), chacune avec ton autorisation écrite.</li>
+      </ul>
+      <p>Ta décision sur le modèle est enregistrée au registre. Elle ne crée aucune ressource, ne change aucun workflow et n’autorise aucune story.</p>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 6
+        ? `Modèle des environnements — ${choices.join(', ')}. Je confirme ces choix pour le modèle. Les secrets, les migrations et l’accès font l’objet de pages séparées. Aucune story n’est autorisée.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

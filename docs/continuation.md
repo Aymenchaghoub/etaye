@@ -2,6 +2,20 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Environments model decided — 2026-12-01
+
+Aymen decided the environments model under [UD-107](planning-artifacts/decisions-assumptions.md#environments-model--2026-12-01) after the [review page](design/reviews/2026-12-01-environments-model-review.html): dev local and CI, staging as the former demo with automatic deployment after a useful merge, prod as a skeleton, manual dormant promotion, and a small continuous-delivery milestone first. [ADR-016](decisions/ADR-016-environments-and-continuous-delivery.md) records the model. He also decided that no M3 story starts until that milestone closes. Nothing is implemented: no resource, workflow, secret or story was created or authorized.
+
+Secrets and migrations were decided under [UD-108](planning-artifacts/decisions-assumptions.md#secrets-and-migrations--2026-12-01) and recorded in [ADR-017](decisions/ADR-017-secrets-identities-and-migrations.md): pipeline secrets in the `staging` environment, application secrets in Azure, migration in the runner with a backup restored on failure, a compatibility proof instead of a receipt for staging, one federated credential per environment and secret detection. The repository is public, so no backup or log may leave the runner.
+
+Access and domain were decided under [UD-109](planning-artifacts/decisions-assumptions.md#access-and-domain--2026-12-01) and recorded in [ADR-018](decisions/ADR-018-access-and-domain.md): staging stays private to Aymen with the smoke checks adding and always removing their runner address, a public synthetic prod showcase only on a later decision, no domain until then, the Basic fallback removed once the chain is proven, and CI guard rails.
+
+The breakdown was decided under [UD-110](planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01) (A1 to F1): seven stories CD-1 to CD-7, about 14 sessions, the D-34 platform story as a separate track after the milestone, one written authorization per story, the full evidence and a Zcode review per infrastructure story. See the [milestone](planning-artifacts/continuous-delivery-milestone.md).
+
+The three choices of the first packet were decided under [UD-111](planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01) (R2, P1, T1): the seven stories are registered as [epic 11](planning-artifacts/epics/epic-11.md) (11.1 to 11.7, formerly CD-1 to CD-7), the template accepts staging only, and the live tag update waits for the first deployment of story 11.3.
+
+**Next action.** Merge the pull request #130, then Aymen writes the authorization of story 11.1 alone and its authorization record is added (allowlist, decision id, validator and its test). No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+
 ## D-34 decided — 2026-12-01
 
 Aymen decided the idempotency receipt lifecycle under [UD-106](planning-artifacts/decisions-assumptions.md#d-34-idempotency-receipt-lifecycle--2026-12-01) after the [D-34 scope review](design/reviews/2026-12-01-d34-scope-review.html): 24-hour window, a key reused after expiry is a new request, lazy deletion now and a batch purge with the future scheduled executor, DELETE for the runtime role, a keyed body digest before any real data, and a small platform story before the first M3 story that adds an idempotent write. [ADR-015](decisions/ADR-015-idempotency-receipt-lifecycle.md) records the rule. Nothing is implemented and no story is authorized. D-34 is updated and D-72 and D-73 are added.

@@ -309,6 +309,34 @@
     "10.8": {
       "increment": 4,
       "deferredParts": []
+    },
+    "11.1": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.2": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.3": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.4": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.5": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.6": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.7": {
+      "increment": 1,
+      "deferredParts": []
     }
   },
   "surfaces": {

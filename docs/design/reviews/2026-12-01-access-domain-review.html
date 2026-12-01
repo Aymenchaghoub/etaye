@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Accès et domaine</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 1er décembre 2026 · suite de l’<a href="2026-12-01-secrets-migrations-review.html">ADR-017 (secrets et migrations)</a> · état de <code>main</code> au commit <code>94bf826</code></p>
+    <h1>Accès et domaine</h1>
+    <p class="intro">Dernière page avant le découpage du jalon. Le modèle (ADR-016) et les secrets (ADR-017) sont décidés. Reste <strong>qui peut atteindre quel environnement</strong>, et <strong>si un nom de domaine entre dans le périmètre</strong>. Il y a un point technique qui ne peut pas attendre : staging est aujourd’hui fermé à une seule adresse IPv4, la tienne, alors que le test de fumée automatique tournera sur un exécuteur GitHub, sans adresse fixe. Aucune règle Azure n’est modifiée, aucun domaine n’est acheté et aucune story n’est autorisée.</p>
+    <p class="notice">Données synthétiques uniquement. Même une prod publique ne revendique ni validation clinique, ni certification, ni préparation à des données réelles.</p>
+    <p><a href="../../decisions/ADR-016-environments-and-continuous-delivery.md">ADR-016</a> · <a href="../../operations/cloud-demo-access.md">Accès à la démo et domaine</a> · <a href="../../operations/cloud-demo-runbook.md">Runbook</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">L’accès aujourd’hui</h2>
+      <p>Lu en lecture seule avec <code>az</code> et dans les documents d’exploitation.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Valeur</th><th scope="col">Ce que cela change</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Entrée de la Container App</th><td>Publique côté Azure, HTTPS seulement, une règle d’autorisation (ton IPv4), mode à révision unique, aucun domaine personnalisé</td><td>Tout autre réseau reçoit un refus avant même Nginx.</td></tr>
+          <tr><th scope="row">Test de fumée automatique</th><td>L’exécuteur GitHub a une adresse changeante</td><td>Sans règle adaptée, le test de fumée de staging serait refusé : c’est le groupe A.</td></tr>
+          <tr><th scope="row">Accès de repli</th><td>Le secret <code>visitor-auth</code> existe encore (identifiant Basic) pour le retour arrière</td><td>Il peut être retiré une fois la nouvelle chaîne éprouvée (groupe E).</td></tr>
+          <tr><th scope="row">En-têtes de sécurité</th><td>HSTS à 300 secondes, mesuré le 28 novembre sur 37 réponses HTTPS ; redirection HTTP vers HTTPS en 301</td><td>Une durée plus longue n’a de sens qu’avec un domaine stable.</td></tr>
+          <tr><th scope="row">Garde-fous de coût</th><td>Budget mensuel de 1 € ; réplique maximale 1 ; 0,25 vCPU ; limite de dépense étudiante active</td><td>Une vitrine publique ajoute un risque de saturation des quotas gratuits, pas de facture surprise.</td></tr>
+          <tr><th scope="row">Domaine</th><td>Relevé Afnic du 28 novembre : <code>etaye.fr</code> est déjà enregistré ; <code>etaye-app.fr</code> et <code>projet-etaye.fr</code> étaient libres. Environ 6 à 7 € la première année en <code>.fr</code>, plus cher au renouvellement chez certains bureaux</td><td>À revérifier avant tout achat. Le certificat gratuit d’Azure demande que son fournisseur puisse joindre l’entrée, ce qui ne va pas avec une liste d’adresses fermée.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · un seul visiteur, aucun domaine</h3>
+          <ul class="references">
+            <li>Seule ton adresse peut ouvrir l’application.</li>
+            <li>L’adresse Azure générée sert de URL ; aucun nom de marque.</li>
+            <li>Les vérifications d’acceptation sont faites par toi, depuis ton poste.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · staging privé mais testable par la chaîne</h3>
+          <ul class="references">
+            <li>Staging reste fermé à toi ; la chaîne ouvre pour la durée du test l’adresse de son exécuteur, et la referme quoi qu’il arrive.</li>
+            <li>Prod garde ses règles d’accès dans le squelette sans rien ouvrir. Son ouverture au public est une décision à part.</li>
+            <li>Aucun domaine ni achat maintenant ; le choix se fait le jour d’activer prod.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations. Six groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Comment la chaîne atteint staging pour le test de fumée</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> Le job lit l’adresse publique de son exécuteur, l’ajoute à la liste autorisée de staging pour la durée du test, puis la retire dans une étape qui s’exécute toujours, même en cas d’échec. Chaque lancement commence par retirer toute règle de test oubliée. Staging reste privé pour toi.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Le test de fumée tourne depuis l’intérieur d’Azure, dans un job de l’environnement Container Apps, sans toucher la liste d’adresses. Plus propre, mais un job de plus à construire et à maintenir, ce que B1 de l’ADR-017 avait déjà écarté pour la migration.</span></label>
+          <label class="option"><input type="radio" name="a" value="A3"><span><strong>A3.</strong> Ouvrir staging à Internet derrière l’identifiant Basic et donner à la chaîne un identifiant de test dans les secrets de <code>staging</code>. Plus simple, mais une version non recettée devient joignable par tous, protégée par un mot de passe à faire tourner.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Qui peut ouvrir staging (les humains)</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> Toi seul, comme aujourd’hui. Un relecteur ponctuel s’ajoute par une règle d’adresse sur demande, que tu retires ensuite.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Quiconque possède l’identifiant Basic de staging. Pratique pour montrer une version à venir, mais cela crée une seconde vitrine à surveiller.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Accès de prod le jour de son activation</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Vitrine publique à données synthétiques : avis « données fictives » avant la connexion, connexion par les seules identités fictives, limites de tentatives existantes, une réplique maximale, alertes de budget, et HSTS plus long avec un domaine stable. Son activation demande une décision à part (domaine, coût, risque).</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Prod reste privée (adresse ou identifiant) jusqu’à une décision à part. Rien de public n’est défini d’avance.</span></label>
+          <label class="option"><input type="radio" name="c" value="C3"><span><strong>C3.</strong> Prod n’est jamais publique : elle reste un squelette, et la vitrine est une vidéo ou des captures.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Nom de domaine</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Aucun maintenant. Staging garde l’adresse Azure ; le domaine se choisit et s’achète le jour d’activer prod, après revérification de la disponibilité et du prix, avec ton accord pour la dépense.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Acheter maintenant un nom libre (par exemple <code>etaye-app.fr</code>) pour le réserver, à environ 6 ou 7 € la première année. Une dépense sans mise en ligne prévue.</span></label>
+          <label class="option"><input type="radio" name="d" value="D3"><span><strong>D3.</strong> Chercher à obtenir <code>etaye.fr</code> auprès de son titulaire. Plus beau, mais incertain et possiblement coûteux.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · L’accès de repli par identifiant Basic</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Le retirer (le secret <code>visitor-auth</code> et le mode Basic) une fois le premier déploiement automatique de staging réussi et la révision de retour arrière retirée. Un accès de moins à protéger.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Le garder indéfiniment comme repli.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Garde-fous de la configuration d’accès</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Tester dans la CI que l’infrastructure garde une réplique maximale de 1, aucune entrée publique sans profil approuvé et aucune règle d’adresse laissée ouverte à la fin d’une chaîne, plus l’alerte de budget existante.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Se contenter de la revue manuelle des changements d’infrastructure.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1, B1, C1, D1, E1 et F1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>Je l’enregistre au registre avec une ADR d’accès (ADR-018), dans la même PR documentaire que les deux décisions précédentes.</li>
+        <li>Je découpe ensuite le jalon de livraison continue en stories (squelette prod, environnement et identité <code>staging</code>, chaîne de déploiement avec sauvegarde et test de fumée, migration de V15 à V19, tests des garde-fous), avec leur estimation et leur ordre.</li>
+        <li>Chaque story aura sa phase 0 et ton autorisation écrite avant le moindre développement. M3 reste tenu jusqu’à la clôture de ce jalon.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 6
+        ? `Accès et domaine — ${choices.join(', ')}. Je confirme ces choix pour l’accès et le domaine. Aucune story n’est autorisée.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

@@ -3,12 +3,12 @@
   "date": "2026-12-01",
   "ok": true,
   "checks": {
-    "markdownFiles": 176,
-    "localLinks": 2943,
+    "markdownFiles": 182,
+    "localLinks": 3078,
     "apiOperations": 103,
     "apiSchemas": 106,
-    "planningStories": 45,
-    "roadmapStories": 45,
+    "planningStories": 52,
+    "roadmapStories": 52,
     "requiredDesignFamilies": 76,
     "roadmapSurfaces": 76,
     "roadmapOperations": 107,
@@ -36,7 +36,7 @@
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
-    "projectFilesSecretScanned": 289
+    "projectFilesSecretScanned": 295
   },
   "errors": [],
   "applicationTestsExecuted": false,
