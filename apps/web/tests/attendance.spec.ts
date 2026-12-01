@@ -19,9 +19,10 @@ const confirmLabel = 'Je confirme que le rendez-vous a eu lieu.';
 
 async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
   status: 200, detail: visit, wait: Promise.resolve(),
-}, serverDate?: string) {
+}, serverDate?: string, fixedClock = true) {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.clock.setFixedTime(new Date(at));
+  if (fixedClock) await page.clock.setFixedTime(new Date(at));
+  else await page.clock.install({ time: new Date(at) });
   let contexts = [staff];
   let detail = initial.detail;
   let status = initial.status;
@@ -234,13 +235,22 @@ test('a visible cabinet with a refused detail keeps its shell and hides appointm
 });
 
 test('the completion form retains confirmation when a request is rate-limited', async ({ page }) => {
-  await fixture(page);
+  const data = await fixture(page, undefined, undefined, undefined, false);
   const complete = page.getByRole('button', { name: completeLabel });
   const confirmation = page.getByRole('checkbox', { name: confirmLabel });
+  let csrfRequests = 0;
   let requests = 0;
+  await page.route('**/api/v1/csrf', (route) => {
+    csrfRequests += 1;
+    return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
+  });
   await page.route(`**${visitPath}/complete`, (route) => {
     requests += 1;
-    return route.fulfill({ status: 429, json: problem(429, 'RATE_LIMITED'), headers: { 'Retry-After': '60' } });
+    if (requests === 1) {
+      return route.fulfill({ status: 429, json: problem(429, 'RATE_LIMITED'), headers: { 'Retry-After': '60' } });
+    }
+    data.setDetail({ ...visit, version: 1, state: 'COMPLETED', attendanceCompletedAt: completion });
+    return route.fulfill(outcome('COMPLETED', completion, 1));
   });
   await complete.click();
   await confirmation.check();
@@ -248,8 +258,23 @@ test('the completion form retains confirmation when a request is rate-limited', 
   await expect(page.getByText('Trop de demandes', { exact: true })).toBeVisible();
   await expect(confirmation).toBeChecked();
   await expect(complete).toHaveAttribute('aria-disabled', 'true');
-  await complete.dispatchEvent('click');
+  expect(csrfRequests).toBe(1);
   expect(requests).toBe(1);
+  await complete.dispatchEvent('click');
+  await page.clock.fastForward(59_000);
+  await expect(complete).toHaveAttribute('aria-disabled', 'true');
+  await complete.dispatchEvent('click');
+  await page.clock.fastForward(500);
+  await expect(page.getByText('Enregistrement de la fin en cours…')).toHaveCount(0);
+  expect(csrfRequests).toBe(1);
+  expect(requests).toBe(1);
+  await accessible(page);
+  await page.clock.fastForward(1_000);
+  await expect(complete).not.toHaveAttribute('aria-disabled', 'true');
+  await complete.click();
+  await expect(page.getByText('Fin du rendez-vous enregistrée')).toBeVisible();
+  expect(csrfRequests).toBe(2);
+  expect(requests).toBe(2);
   await accessible(page);
 });
 
@@ -415,5 +440,118 @@ test('attendance availability follows the server when the device clock lags', as
   await fixture(page, earlyArrival, undefined, completion);
   await expect(page.getByRole('button', { name: completeLabel })).toBeVisible();
   await expect(page.getByText('La fin peut être enregistrée à partir de', { exact: false })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('staff booking opens the attendance detail so early arrival can be recorded immediately', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(earlyArrival));
+  const offer = {
+    practitionerId: visit.practitionerId, practitionerDisplayName: visit.practitionerDisplayName,
+    timezone: visit.timezone, startAt: start, endAt: completion,
+  };
+  let detail = visit;
+  let checkIns = 0;
+  await stubApi(page, { session: () => ({ ...snapshot([staff]), expiresAt: '2026-11-30T12:00:00Z' }) });
+  await page.route(`**/api/v1/practices/${staff.practiceId}/slots?*`, (route) => route.fulfill({
+    json: { items: [offer], nextCursor: null, timezone: visit.timezone },
+  }));
+  await page.route(`**/api/v1/practices/${staff.practiceId}/practitioners`, (route) => route.fulfill({
+    json: { items: [], nextCursor: null },
+  }));
+  await page.route(`**/api/v1/practices/${staff.practiceId}/scheduling/patients?*`, (route) => route.fulfill({
+    json: { items: [claire], nextCursor: null },
+  }));
+  await page.route(`**${appointmentsPath}?*`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route(`**${appointmentsPath}`, (route) => route.fulfill({ status: 201, json: detail, headers: { ETag: '"0"' } }));
+  await page.route(`**${visitPath}`, (route) => route.fulfill({ json: detail, headers: { ETag: `"${detail.version}"` } }));
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    checkIns += 1;
+    detail = { ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival };
+    return route.fulfill(outcome('CHECKED_IN', earlyArrival, 1));
+  });
+  await page.goto(`${base}/agenda`);
+  await page.getByRole('button', { name: 'Prendre rendez-vous' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Prendre rendez-vous' });
+  await dialog.getByRole('button', { name: /09 h 30.*Dr Nora/ }).click();
+  const lookup = dialog.getByRole('combobox', { name: 'Patient' });
+  await lookup.fill('Martin');
+  await expect(dialog.getByText('1 résultat affiché.')).toBeVisible();
+  await lookup.press('ArrowDown');
+  await lookup.press('Enter');
+  await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
+  const arrival = page.getByRole('button', { name: 'Enregistrer l’arrivée' });
+  await expect(arrival).toBeVisible();
+  await arrival.click();
+  await expect(page.getByText('Arrivée enregistrée', { exact: true }).first()).toBeVisible();
+  expect(checkIns).toBe(1);
+  await accessible(page);
+});
+
+test('CSRF rejection clears a first attempt but preserves a replayed verification', async ({ page }) => {
+  const data = await fixture(page);
+  const requests: Array<{ key?: string; version?: string }> = [];
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    const headers = route.request().headers();
+    requests.push({ key: headers['idempotency-key'], version: headers['if-match'] });
+    if (requests.length === 1) return route.fulfill({ status: 403, json: problem(403, 'CSRF_REJECTED') });
+    if (requests.length === 2) return route.abort('failed');
+    if (requests.length === 3) return route.fulfill({ status: 403, json: problem(403, 'CSRF_REJECTED') });
+    data.setDetail({ ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival });
+    return route.fulfill(outcome('CHECKED_IN', earlyArrival, 1));
+  });
+  const arrival = page.getByRole('button', { name: 'Enregistrer l’arrivée' });
+  const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
+  await arrival.click();
+  await expect(page.getByText('L’arrivée n’a pas été enregistrée')).toBeVisible();
+  await expect(verify).toHaveCount(0);
+  await expect(page.getByText(visit.patientDisplayName!)).toBeVisible();
+  await arrival.click();
+  await expect(verify).toBeFocused();
+  await verify.click();
+  await expect.poll(() => requests.length).toBe(3);
+  await expect(page.getByText('Résultat de la demande à vérifier')).toBeVisible();
+  await expect(verify).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(verify).toBeFocused();
+  await verify.click();
+  await expect(page.getByText('Votre demande d’arrivée a été confirmée')).toBeVisible();
+  expect(requests).toHaveLength(4);
+  expect(requests[1].key).not.toBe(requests[0].key);
+  expect(requests[2]).toEqual(requests[1]);
+  expect(requests[3]).toEqual(requests[1]);
+  await accessible(page);
+});
+
+test('a restored uncertain attendance keeps the shell exit warning active on mount', async ({ page }) => {
+  const data = await fixture(page);
+  const keys: Array<string | undefined> = [];
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    keys.push(route.request().headers()['idempotency-key']);
+    if (keys.length === 1) return route.abort('failed');
+    if (keys.length === 2) return route.fulfill({ status: 401, json: problem(401, 'UNAUTHENTICATED') });
+    data.setDetail({ ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival });
+    return route.fulfill(outcome('CHECKED_IN', earlyArrival, 1));
+  });
+  await page.getByRole('button', { name: 'Enregistrer l’arrivée' }).click();
+  const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
+  await expect(verify).toBeVisible();
+  await verify.click();
+  await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeVisible();
+  await page.getByRole('button', { name: 'Se reconnecter' }).click();
+  await page.getByLabel('Adresse e-mail').fill('nora.lefebvre@example.test');
+  await page.locator('input[name="password"]').fill('Etaye-Jeu-Fictif-91!');
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(verify).toBeVisible();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('heading', { name: 'Modifications non enregistrées' })).toBeVisible();
+  await expect(page.getByText(/La demande d’origine a pu être enregistrée/)).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Rester sur le formulaire' }).click();
+  await verify.click();
+  await expect(page.getByText('Votre demande d’arrivée a été confirmée')).toBeVisible();
+  expect(keys).toHaveLength(3);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).toBe(keys[0]);
   await accessible(page);
 });

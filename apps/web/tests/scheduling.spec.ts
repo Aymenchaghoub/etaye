@@ -301,6 +301,7 @@ test('a linked patient can choose another offer after an overlap without retypin
   await page.getByRole('button', { name: 'Vérifier le rendez-vous' }).click();
   await page.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
   await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enregistrer l’arrivée' })).toHaveCount(0);
   expect(requests.map(({ body }) => [body.recordId, body.startAt, body.schedulingReason])).toEqual([
     [claire.recordId, offer.startAt, reason], [claire.recordId, replacement.startAt, reason],
   ]);
@@ -375,13 +376,18 @@ test('a failed search recovers and a lost confirmation retries the identical req
     return route.fulfill({ json: { items: [claire], nextCursor: null } });
   });
   const requests: { key: string | undefined; body: AppointmentCreate }[] = [];
+  let booked: Appointment | undefined;
   await page.route(`**${path}/appointments`, (route) => {
     const request = route.request();
     const body = request.postDataJSON() as AppointmentCreate;
     requests.push({ key: request.headers()['idempotency-key'], body });
     if (requests.length === 1) return route.abort('failed');
-    return route.fulfill({ status: 201, json: appointment(body) });
+    booked = appointment(body);
+    return route.fulfill({ status: 201, json: booked, headers: { ETag: '"0"' } });
   });
+  await page.route(`**${path}/appointments/${ids(102)}`, (route) => route.fulfill({
+    json: booked, headers: { ETag: '"0"' },
+  }));
   const lookup = dialog.getByRole('combobox', { name: 'Patient' });
   await lookup.fill('Martin');
   await expect(dialog.getByText('Impossible de charger les résultats.')).toBeVisible();
@@ -455,13 +461,17 @@ test('staff can use an offer refused for an overlapping patient with another pat
     json: { items: [claire, nextPatient], nextCursor: null },
   }));
   const records: string[] = [];
+  let booked: Appointment | undefined;
   await page.route(`**${path}/appointments`, (route) => {
     const body = route.request().postDataJSON() as AppointmentCreate;
     records.push(body.recordId);
-    return records.length === 1
-      ? route.fulfill({ status: 409, json: problem(409, 'PATIENT_OVERLAP') })
-      : route.fulfill({ status: 201, json: appointment(body) });
+    if (records.length === 1) return route.fulfill({ status: 409, json: problem(409, 'PATIENT_OVERLAP') });
+    booked = appointment(body);
+    return route.fulfill({ status: 201, json: booked, headers: { ETag: '"0"' } });
   });
+  await page.route(`**${path}/appointments/${ids(102)}`, (route) => route.fulfill({
+    json: booked, headers: { ETag: '"0"' },
+  }));
   async function choose(name: string) {
     await dialog.getByRole('button', { name: 'Ouvrir le répertoire' }).click();
     await page.getByRole('searchbox').fill('Martin');
@@ -545,8 +555,13 @@ test('explicit duplicate disambiguation returns the created identity to the reta
   expect(calls[0].body.confirmedDistinctRecordIds).toBeUndefined();
   expect(calls[1].body.confirmedDistinctRecordIds).toEqual([claire.recordId]);
   expect(calls[1].key).not.toBe(calls[0].key);
-  await page.route(`**${path}/appointments`, (route) => route.fulfill({
-    status: 201, json: appointment(route.request().postDataJSON() as AppointmentCreate),
+  let booked: Appointment | undefined;
+  await page.route(`**${path}/appointments`, (route) => {
+    booked = appointment(route.request().postDataJSON() as AppointmentCreate);
+    return route.fulfill({ status: 201, json: booked, headers: { ETag: '"0"' } });
+  });
+  await page.route(`**${path}/appointments/${ids(102)}`, (route) => route.fulfill({
+    json: booked, headers: { ETag: '"0"' },
   }));
   const booking = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith(`${path}/appointments`));
   await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
