@@ -91,6 +91,7 @@
 }
 
 .schedule-shell.etaye-app, .schedule-shell .etaye-main { background: var(--fond); }
+.attendance-page.etaye-pile { gap: var(--espace-6); }
 .attendance-page .etaye-bouton, .attendance-back { min-block-size: var(--cible-patient); }
 .attendance-page .etaye-bouton { max-inline-size: 100%; white-space: normal; text-align: start; }
 .attendance-back { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit;
@@ -101,7 +102,13 @@
 .attendance-page h2 { font: 500 16px/24px var(--font-texte); }
 .attendance-page dl { display: grid; gap: var(--espace-2); }
 .attendance-page dd { margin: 0; }
-.attendance-page .etaye-statut { white-space: normal; }
+.attendance-page .etaye-statut--neutre {
+  min-block-size: 24px; height: auto; white-space: normal;
+  color: var(--encre-2); box-shadow: inset 0 0 0 var(--trait-filet) var(--filet);
+}
+@media (max-width: 760px) {
+  .attendance-page.etaye-pile { gap: var(--espace-4); }
+}
 .attendance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2); }
 .attendance-form { margin: 0; display: grid; gap: var(--espace-3); }
 .attendance-confirmation { display: flex; align-items: center; gap: var(--espace-2); min-block-size: var(--cible-patient); }

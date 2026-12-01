@@ -70,7 +70,7 @@ PY
 }
 
 # spec name and the number of tests it must run: a spec that runs fewer is a failure, not a pass.
-specs=("record:3" "measurements:3" "laboratory:3" "patients:5" "booking:2")
+specs=("record:3" "measurements:3" "laboratory:3" "patients:5" "booking:2" "attendance:2")
 wait_ready
 verify_security_headers
 for entry in "${specs[@]}"; do

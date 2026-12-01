@@ -1,8 +1,9 @@
 import { parseDate } from '@internationalized/date';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SchedulingPatient, Slot } from '../api/generated/types.gen';
-import { appointmentBody, collectPages, dayLabel, keepSchedulingScope, localDay, range,
-  readBooking, saveBooking, slotKey, timeRange } from './scheduling';
+import type { AttendanceAttempt } from '../api/browser';
+import { appointmentBody, attendanceTime, collectPages, dayLabel, keepSchedulingScope, localDay, range,
+  readAttendance, readBooking, saveAttendance, saveBooking, slotKey, timeRange } from './scheduling';
 import { schedulingPath, schedulingRoute } from './routes';
 
 const record = '12345678-1234-1234-1234-123456789abc';
@@ -23,6 +24,7 @@ describe('scheduling date and transport values', () => {
     expect(dayLabel(parseDate('2026-10-25'))).toContain('octobre 2026');
     expect(dayLabel(parseDate('2026-10-25'), 'short')).toContain('25');
     expect(timeRange(slot)).toBe('02 h 30 – 02 h 00');
+    expect(attendanceTime(slot.startAt, slot.timezone)).toBe('02 h 30');
     expect(slotKey(slot)).toContain(profile);
   });
 
@@ -55,6 +57,21 @@ describe('scheduling date and transport values', () => {
     keepSchedulingScope('a/practice-two');
     expect(readBooking('a/practice-one')).toBeUndefined();
     expect(readBooking('a/practice-two')).toBeUndefined();
+  });
+
+  it('keeps the original attendance attempt only in the same account and grant', () => {
+    const exact: AttendanceAttempt = { appointmentId: record, action: 'complete', key: 'fixed-key', version: 1 };
+    keepSchedulingScope('a/practice-one');
+    saveAttendance('b/practice-one', exact);
+    expect(readAttendance('a/practice-one')).toBeUndefined();
+    saveAttendance('a/practice-one', exact);
+    keepSchedulingScope('a/practice-one');
+    expect(readAttendance('a/practice-one')).toEqual(exact);
+    expect(readAttendance('b/practice-one')).toBeUndefined();
+    keepSchedulingScope('a/practice-two');
+    expect(readAttendance('a/practice-two')).toBeUndefined();
+    keepSchedulingScope('a/practice-one');
+    expect(readAttendance('a/practice-one')).toBeUndefined();
   });
 
   it('follows a cursor exactly and refuses cycles, network failures and aborts', async () => {

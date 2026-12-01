@@ -114,13 +114,14 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     const active = new AbortController();
     request.current = active;
     setPending('refresh');
+    const hadDetail = Boolean(detail);
     const result = await read(active.signal, Math.max(detail?.version ?? 0, outcome?.value.version ?? 0));
     if (active.signal.aborted) return;
     request.current = undefined;
     setPending(undefined);
     if (result === 'loaded') {
       setFeedback('refreshed');
-      focus('presence');
+      focus(hadDetail ? 'presence' : 'detail');
       changed();
     } else if (result === 'failed') {
       if (detail) setFeedback('partial');
@@ -241,7 +242,9 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
       <FocusedHeading>Rendez-vous</FocusedHeading>
       {meta && <p>{meta}</p>}
     </header>
-    {!appointment && (access === 'loading' ? <div className="schedule-box"><Skeleton label="Chargement du rendez-vous…" /></div>
+    {!appointment && (access === 'loading' || pending === 'refresh' ? <div className="schedule-box">
+      <Skeleton label={pending === 'refresh' ? 'Actualisation du rendez-vous…' : 'Chargement du rendez-vous…'} />
+    </div>
       : access === 'failed' ? <>
         <Notice title="Le détail est indisponible">Le rendez-vous n’a pas pu être chargé.</Notice>
         <div><Action onClick={() => { void refresh(); }} busy={Boolean(pending)}>Réessayer</Action></div>
@@ -250,7 +253,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
         : <Notice title="Rendez-vous introuvable">Vérifiez votre sélection dans l’agenda.</Notice>)}
     {appointment && <>
       <section className="schedule-box" aria-labelledby="appointment-detail-title">
-        <h2 id="appointment-detail-title">Détail</h2>
+        <h2 id="appointment-detail-title" tabIndex={-1} data-focus="detail">Détail</h2>
         <dl>
           <div><dt>Statut du rendez-vous</dt><dd><span className="etaye-statut etaye-statut--neutre">{bookingStatus[appointment.state] ?? 'État indisponible'}</span></dd></div>
           {appointment.patientDisplayName && <div><dt>Patient</dt><dd>{appointment.patientDisplayName}</dd></div>}
@@ -284,6 +287,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
             {attempt.action === 'check-in' ? 'L’arrivée a pu être enregistrée.' : 'La fin du rendez-vous a pu être enregistrée.'}
             {' Vérifiez le résultat de la demande d’origine avant toute nouvelle action.'}
           </Notice>
+          {pending === 'verify' && <p role="status">Vérification de la demande d’origine en cours…</p>}
           <div className="attendance-actions">
             <Action primary focusId="verify" busy={Boolean(pending) || limited}
               onClick={() => { void write(attempt.action, attempt); }}>Vérifier l’enregistrement</Action>
@@ -295,7 +299,9 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
           <div><Action busy={Boolean(pending)} onClick={() => { void refresh(); }}>
             {feedback === 'stale' ? 'Actualiser le rendez-vous' : 'Réessayer'}
           </Action></div>
-        </> : eligible && <>
+        </> : !eligible && feedback === 'refreshed' && !outcome ? (appointment.state === 'CANCELLED'
+          ? <Notice title="Ce rendez-vous a été annulé">La demande de présence a été refusée. Le détail ci-dessus affiche le statut actualisé.</Notice>
+          : <p role="status">Le détail est à jour.</p>) : eligible && <>
           {feedback === 'refreshed' && <p role="status">Le détail est à jour. Choisissez l’action à effectuer sur ce rendez-vous.</p>}
           {feedback === 'too-early' && <Notice title="La fin n’a pas été enregistrée">L’heure prévue du rendez-vous n’est pas encore atteinte.</Notice>}
           {feedback === 'failed' && <Notice title={`${commandName} n’a pas été enregistrée`}>
@@ -328,8 +334,8 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
             </div>
           </>}
         </>}
-        {pending && <p role="status">{{ arrival: 'Enregistrement de l’arrivée en cours…', completion: 'Enregistrement de la fin en cours…',
-          verify: 'Vérification de la demande d’origine en cours…', refresh: 'Actualisation du rendez-vous…' }[pending]}</p>}
+        {pending && pending !== 'verify' && <p role="status">{{ arrival: 'Enregistrement de l’arrivée en cours…', completion: 'Enregistrement de la fin en cours…',
+          refresh: 'Actualisation du rendez-vous…' }[pending]}</p>}
       </section>}
     </>}
   </div>;

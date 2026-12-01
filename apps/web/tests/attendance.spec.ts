@@ -1,0 +1,373 @@
+import type { Appointment, AppointmentAttendanceOutcome } from '../src/api/generated/types.gen';
+import { expect, test, type Page } from './support/browser-coverage';
+import { accessible, base, claire, ids, noOverflow, problem, snapshot, stubApi, tilleuls, usesBackground } from './support/patients';
+
+const staff = { ...tilleuls, displayRole: 'SCHEDULING' as const, scheduling: { canRegisterPatient: false } };
+const start = '2026-11-30T08:30:00Z';
+const earlyArrival = '2026-11-30T08:27:00Z';
+const completion = '2026-11-30T09:00:00Z';
+const visit: Appointment = {
+  id: ids(102), version: 0, practiceId: staff.practiceId, recordId: claire.recordId, practitionerId: ids(101),
+  state: 'BOOKED', startAt: start, endAt: completion, createdAt: start, updatedAt: start, timezone: 'Europe/Paris',
+  patientDisplayName: 'Apolline-Marie Dupré de La Roche Saint-André', practitionerDisplayName: 'Dr Nora Lefebvre',
+  schedulingReason: 'Rendez-vous de suivi fictif avec un motif assez long pour vérifier le retour à la ligne sur mobile.',
+};
+const appointmentsPath = `/api/v1/practices/${staff.practiceId}/appointments`;
+const visitPath = `${appointmentsPath}/${visit.id}`;
+const completeLabel = 'Confirmer la fin du rendez-vous';
+const confirmLabel = 'Je confirme que le rendez-vous a eu lieu.';
+
+async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
+  status: 200, detail: visit, wait: Promise.resolve(),
+}) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(at));
+  let contexts = [staff];
+  let detail = initial.detail;
+  let status = initial.status;
+  let detailReads = 0;
+  await stubApi(page, { session: () => ({ ...snapshot(contexts), expiresAt: '2026-11-30T12:00:00Z' }) });
+  await page.route(`**/api/v1/practices/${staff.practiceId}/slots?*`, (route) => route.fulfill({ json: {
+    items: [], nextCursor: null, timezone: visit.timezone,
+  } }));
+  await page.route(`**/api/v1/practices/${staff.practiceId}/practitioners`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route(`**${appointmentsPath}?*`, (route) => route.fulfill({ json: { items: [detail], nextCursor: null } }));
+  await page.route(`**${visitPath}`, async (route) => {
+    detailReads += 1;
+    await initial.wait;
+    return route.fulfill({ status, json: status === 200 ? detail : problem(status, 'DETAIL_UNAVAILABLE'),
+      headers: { ETag: `"${detail.version}"` } });
+  });
+  await page.goto(`${base}/agenda`);
+  await page.getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeVisible();
+  return {
+    setDetail: (value: Appointment) => { detail = value; }, setStatus: (value: number) => { status = value; },
+    reads: () => detailReads, revoke: () => { contexts = []; status = 404; },
+  };
+}
+
+function outcome(state: AppointmentAttendanceOutcome['state'], recordedAt: string, version: number) {
+  return { json: { appointmentId: visit.id, version, state, recordedAt }, headers: { ETag: `"${version}"` } };
+}
+
+test('an early arrival submits only once, preserves the detail and focuses the acknowledgement', async ({ page }) => {
+  const data = await fixture(page, earlyArrival);
+  let release = () => {};
+  const response = new Promise<void>((resolve) => { release = resolve; });
+  let requests = 0;
+  await page.route(`**${visitPath}/check-in`, async (route) => {
+    requests += 1;
+    expect(route.request().headers()['if-match']).toBe('"0"');
+    expect(route.request().postData()).toBeNull();
+    await response;
+    data.setDetail({ ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival });
+    return route.fulfill(outcome('CHECKED_IN', earlyArrival, 1));
+  });
+  const arrival = page.getByRole('button', { name: 'Enregistrer l’arrivée' });
+  const presence = page.getByRole('heading', { name: 'Présence au rendez-vous' });
+  await expect(page.getByText('La fin peut être enregistrée à partir de 09 h 30, l’heure prévue du rendez-vous.')).toBeVisible();
+  await expect(page.getByRole('button', { name: completeLabel })).toHaveCount(0);
+  await expect(page.getByText(visit.patientDisplayName!)).toBeVisible();
+  await noOverflow(page);
+  expect(await usesBackground(page, '.schedule-shell .etaye-main', '--fond')).toBe(true);
+  await accessible(page);
+  await arrival.press('Enter');
+  await expect(arrival).toHaveAttribute('aria-disabled', 'true');
+  await arrival.dispatchEvent('click');
+  await page.getByRole('button', { name: 'Retour à l’agenda' }).dispatchEvent('click');
+  await expect(page.getByText('Enregistrement de l’arrivée en cours…')).toBeVisible();
+  await accessible(page);
+  release();
+  await expect(presence).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'Heure enregistrée pour ce rendez-vous · 09 h 27' })).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toBeVisible();
+  await expect(arrival).toHaveCount(0);
+  expect(requests).toBe(1);
+  expect(data.reads()).toBe(2);
+  await accessible(page);
+});
+
+test('completion requires positive confirmation, guards dirty exit, and preserves input on a definite refusal', async ({ page }) => {
+  const data = await fixture(page);
+  const complete = page.getByRole('button', { name: completeLabel });
+  const confirmation = page.getByRole('checkbox', { name: confirmLabel });
+  const presence = page.getByRole('heading', { name: 'Présence au rendez-vous' });
+  let requests = 0;
+  await page.route(`**${visitPath}/complete`, (route) => {
+    requests += 1;
+    expect(route.request().headers()['if-match']).toBe('"0"');
+    expect(route.request().postDataJSON()).toEqual({ attendanceConfirmed: true });
+    if (requests === 1) return route.fulfill({ status: 422, json: problem(422, 'ATTENDANCE_NOT_CONFIRMED') });
+    data.setDetail({ ...visit, version: 1, state: 'COMPLETED', attendanceCompletedAt: completion });
+    return route.fulfill(outcome('COMPLETED', completion, 1));
+  });
+  await complete.press('Enter');
+  await expect(presence).toBeFocused();
+  await accessible(page);
+  await complete.press('Enter');
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+  expect(requests).toBe(0);
+  await accessible(page);
+  await confirmation.check();
+  await confirmation.press('Escape');
+  const resume = page.getByRole('button', { name: 'Reprendre la confirmation' });
+  await expect(resume).toBeFocused();
+  await accessible(page);
+  await resume.press('Enter');
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toBeChecked();
+  await complete.press('Enter');
+  await expect(page.getByText('Votre confirmation a été conservée.', { exact: false })).toBeVisible();
+  await expect(confirmation).toBeChecked();
+  await accessible(page);
+  await complete.press('Enter');
+  await expect(presence).toBeFocused();
+  await expect(page.getByText('Fin du rendez-vous enregistrée')).toBeVisible();
+  await expect(page.getByText('Fin enregistrée', { exact: true })).toBeVisible();
+  await expect(page.getByText('Arrivée', { exact: true })).toHaveCount(0);
+  await expect(complete).toHaveCount(0);
+  expect(requests).toBe(2);
+  await accessible(page);
+});
+
+test('a stale version requires a fresh detail and a new confirmation', async ({ page }) => {
+  const data = await fixture(page);
+  const complete = page.getByRole('button', { name: completeLabel });
+  const confirmation = page.getByRole('checkbox', { name: confirmLabel });
+  const requests: string[] = [];
+  await page.route(`**${visitPath}/complete`, (route) => {
+    const request = route.request();
+    const headers = request.headers();
+    requests.push(`${headers['if-match']}/${headers['idempotency-key']}`);
+    if (requests.length === 1) {
+      data.setDetail({ ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival });
+      return route.fulfill({ status: 412, json: problem(412, 'STALE_VERSION') });
+    }
+    data.setDetail({ ...visit, version: 2, state: 'COMPLETED', checkedInAt: earlyArrival, attendanceCompletedAt: completion });
+    return route.fulfill(outcome('COMPLETED', completion, 2));
+  });
+  await complete.click();
+  await confirmation.check();
+  await complete.click();
+  await expect(page.getByText('Ce rendez-vous a été modifié')).toBeVisible();
+  await expect(complete).toHaveCount(0);
+  expect(data.reads()).toBe(1);
+  await accessible(page);
+  await page.getByRole('button', { name: 'Actualiser le rendez-vous' }).click();
+  await expect(page.getByText('Arrivée enregistrée', { exact: true })).toBeVisible();
+  await expect(page.getByText('Le détail est à jour.', { exact: false })).toBeVisible();
+  await accessible(page);
+  await complete.click();
+  await expect(confirmation).not.toBeChecked();
+  await confirmation.check();
+  await complete.click();
+  await expect(page.getByText('Fin du rendez-vous enregistrée')).toBeVisible();
+  expect(requests[0]).toMatch(/^"0"\//);
+  expect(requests[1]).toMatch(/^"1"\//);
+  expect(requests[0].slice(4)).not.toBe(requests[1].slice(4));
+});
+
+test('verifying a lost reply preserves the original outcome through a partial refresh and a newer version', async ({ page }) => {
+  const data = await fixture(page);
+  const requests: Array<{ key?: string; version?: string; payload: string | null }> = [];
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    const request = route.request();
+    requests.push({ key: request.headers()['idempotency-key'], version: request.headers()['if-match'], payload: request.postData() });
+    if (requests.length === 1) return route.abort('failed');
+    data.setStatus(503);
+    return route.fulfill(outcome('CHECKED_IN', earlyArrival, 1));
+  });
+  await page.getByRole('button', { name: 'Enregistrer l’arrivée' }).click();
+  const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
+  await expect(verify).toBeFocused();
+  await expect(page.getByText('Réservé', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: completeLabel })).toHaveCount(0);
+  await accessible(page);
+  await page.getByRole('button', { name: 'Quitter la vérification' }).click();
+  await expect(page.getByRole('button', { name: 'Reprendre la vérification' })).toBeFocused();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Reprendre la vérification' }).click();
+  await verify.click();
+  await expect(page.getByText('Votre demande d’arrivée a été confirmée')).toBeVisible();
+  await expect(page.getByText('Le détail n’a pas pu être actualisé')).toBeVisible();
+  await expect(page.getByText('Réservé', { exact: true })).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[0].key).toBeTruthy();
+  expect(requests[1]).toEqual(requests[0]);
+  await accessible(page);
+  data.setStatus(200);
+  data.setDetail({ ...visit, version: 2, state: 'COMPLETED', checkedInAt: earlyArrival, attendanceCompletedAt: completion });
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(page.getByText('Terminé', { exact: true })).toBeVisible();
+  await expect(page.getByText('Le détail actualisé affiche maintenant « Terminé ».')).toBeVisible();
+  await expect(page.getByRole('button', { name: completeLabel })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('a withdrawn grant clears appointment facts and the unresolved attempt', async ({ page }) => {
+  const data = await fixture(page);
+  let requests = 0;
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    if (++requests === 1) return route.abort('failed');
+    data.revoke();
+    return route.fulfill({ status: 404, json: problem(404, 'NOT_FOUND') });
+  });
+  await page.getByRole('button', { name: 'Enregistrer l’arrivée' }).click();
+  await page.getByRole('button', { name: 'Vérifier l’enregistrement' }).click();
+  await expect(page.getByRole('heading', { name: 'Votre accès au cabinet a changé' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Revenir au choix d’accès' })).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Vérifier l’enregistrement' })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('a visible cabinet with a refused detail keeps its shell and hides appointment facts', async ({ page }) => {
+  await fixture(page, undefined, { status: 403, detail: visit, wait: Promise.resolve() });
+  await expect(page.getByText('Le droit de gestion de l’agenda est requis.')).toBeVisible();
+  await expect(page.getByText(staff.practiceName)).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Enregistrer l’arrivée' })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('the completion form retains confirmation when a request is rate-limited', async ({ page }) => {
+  await fixture(page);
+  const complete = page.getByRole('button', { name: completeLabel });
+  const confirmation = page.getByRole('checkbox', { name: confirmLabel });
+  let requests = 0;
+  await page.route(`**${visitPath}/complete`, (route) => {
+    requests += 1;
+    return route.fulfill({ status: 429, json: problem(429, 'RATE_LIMITED'), headers: { 'Retry-After': '60' } });
+  });
+  await complete.click();
+  await confirmation.check();
+  await complete.click();
+  await expect(page.getByText('Trop de demandes', { exact: true })).toBeVisible();
+  await expect(confirmation).toBeChecked();
+  await expect(complete).toHaveAttribute('aria-disabled', 'true');
+  await complete.dispatchEvent('click');
+  expect(requests).toBe(1);
+  await accessible(page);
+});
+
+test('a stale arrival can refresh to a cancelled appointment without exposing another write', async ({ page }) => {
+  const data = await fixture(page);
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    data.setDetail({ ...visit, version: 1, state: 'CANCELLED' });
+    return route.fulfill({ status: 412, json: problem(412, 'STALE_VERSION') });
+  });
+  const arrival = page.getByRole('button', { name: 'Enregistrer l’arrivée' });
+  await arrival.click();
+  await page.getByRole('button', { name: 'Actualiser le rendez-vous' }).click();
+  await expect(page.getByText('Ce rendez-vous a été annulé')).toBeVisible();
+  await expect(page.getByText('Annulé', { exact: true })).toBeVisible();
+  await expect(arrival).toHaveCount(0);
+  await expect(page.getByRole('button', { name: completeLabel })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('loading and a recoverable detail failure keep the agenda shell at 320 pixels', async ({ page }) => {
+  let release = () => {};
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  const data = await fixture(page, undefined, { status: 503, detail: visit, wait });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.getByText('Chargement du rendez-vous…')).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toHaveCount(0);
+  expect(await usesBackground(page, '.schedule-shell .etaye-main', '--fond')).toBe(true);
+  await noOverflow(page);
+  await accessible(page);
+  release();
+  await expect(page.getByText('Le détail est indisponible')).toBeVisible();
+  await accessible(page);
+  data.setStatus(200);
+  await page.getByRole('button', { name: 'Réessayer' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Détail', exact: true })).toBeFocused();
+  await expect(page.getByText(visit.schedulingReason!)).toBeVisible();
+  await expect(page.getByText(/09 h 30.*Europe\/Paris/)).toBeVisible();
+  await noOverflow(page);
+  await accessible(page);
+});
+
+for (const [state, label] of [['CANCELLED', 'Annulé'], ['NO_SHOW', 'Non honoré'], ['COMPLETED', 'Terminé']] as const) {
+  test(`historical attendance ${state} is read only`, async ({ page }) => {
+    await fixture(page, undefined, { status: 200, detail: { ...visit, state }, wait: Promise.resolve() });
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByText('Arrivée', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Fin enregistrée', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enregistrer l’arrivée' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: completeLabel })).toHaveCount(0);
+    await accessible(page);
+  });
+}
+
+test('missing and expired details hide facts and show the applicable recovery', async ({ page }) => {
+  await fixture(page, undefined, { status: 404, detail: visit, wait: Promise.resolve() });
+  await expect(page.getByText('Rendez-vous introuvable')).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toHaveCount(0);
+  await accessible(page);
+  await fixture(page, undefined, { status: 401, detail: visit, wait: Promise.resolve() });
+  await expect(page.getByRole('heading', { name: /session a expiré|session expirée/i })).toBeVisible();
+  await expect(page.getByText(visit.patientDisplayName!)).toHaveCount(0);
+  await accessible(page);
+});
+
+test('the server rejects completion before the authoritative time', async ({ page }) => {
+  await fixture(page);
+  await page.route(`**${visitPath}/complete`, (route) => route.fulfill({ status: 422, json: problem(422, 'ATTENDANCE_TOO_EARLY') }));
+  const complete = page.getByRole('button', { name: completeLabel });
+  await complete.click();
+  await page.getByRole('checkbox', { name: confirmLabel }).check();
+  await complete.click();
+  await expect(page.getByText('L’heure prévue du rendez-vous n’est pas encore atteinte.')).toBeVisible();
+  await expect(page.getByText('Réservé', { exact: true })).toBeVisible();
+  await expect(page.getByText('Terminé', { exact: true })).toHaveCount(0);
+  await accessible(page);
+});
+
+test('completion verification keeps the original confirmation, version and key', async ({ page }) => {
+  const data = await fixture(page, undefined, { status: 200, detail: { ...visit, state: 'CHECKED_IN', version: 1,
+    checkedInAt: earlyArrival }, wait: Promise.resolve() });
+  const requests: string[] = [];
+  let releaseWrite = () => {};
+  let releaseVerify = () => {};
+  const writing = new Promise<void>((resolve) => { releaseWrite = resolve; });
+  const verifying = new Promise<void>((resolve) => { releaseVerify = resolve; });
+  await page.route(`**${visitPath}/complete`, async (route) => {
+    const { 'if-match': version, 'idempotency-key': key } = route.request().headers();
+    requests.push(`${version}/${key}/${route.request().postData()}`);
+    if (requests.length === 1) {
+      await writing;
+      return route.abort('failed');
+    }
+    await verifying;
+    data.setDetail({ ...visit, version: 2, state: 'COMPLETED', checkedInAt: earlyArrival, attendanceCompletedAt: completion });
+    return route.fulfill(outcome('COMPLETED', completion, 2));
+  });
+  const complete = page.getByRole('button', { name: completeLabel });
+  await expect(page.getByText('Arrivée enregistrée', { exact: true })).toBeVisible();
+  await accessible(page);
+  await complete.press('Enter');
+  await page.getByRole('checkbox', { name: confirmLabel }).check();
+  await complete.press('Enter');
+  await expect(page.getByText('Enregistrement de la fin en cours…')).toBeVisible();
+  await accessible(page);
+  releaseWrite();
+  await expect(page.getByText('La fin du rendez-vous a pu être enregistrée.', { exact: false })).toBeVisible();
+  await accessible(page);
+  const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
+  await expect(verify).toBeFocused();
+  await verify.press('Enter');
+  await expect(page.getByText('Vérification de la demande d’origine en cours…')).toBeVisible();
+  await expect(verify).toHaveAttribute('aria-disabled', 'true');
+  await accessible(page);
+  releaseVerify();
+  await expect(page.getByText('Fin du rendez-vous confirmée')).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toMatch(/^"1"\/[a-f0-9-]+\/\{"attendanceConfirmed":true\}$/);
+  expect(requests[1]).toEqual(requests[0]);
+  await expect(page.getByText('Terminé', { exact: true })).toBeVisible();
+  await accessible(page);
+});

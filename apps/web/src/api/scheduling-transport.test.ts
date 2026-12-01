@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createBrowserApi } from './browser';
+import { createBrowserApi, type AttendanceAttempt } from './browser';
 import type { AppointmentCreate } from './generated/types.gen';
 
 const practice = '01234567-1111-4111-8111-012345678901';
@@ -91,5 +91,45 @@ describe('scheduling transport', () => {
     const uncertain = { ok: false, status: 0, retryAfter: 0 };
     expect(await api.ownAppointments(practice, record, {})).toEqual(uncertain);
     expect(await api.book(practice, record, body, 'synthetic-booking-key')).toEqual(uncertain);
+  });
+
+  it('sends and replays the exact attendance commands and precondition', async () => {
+    const saved = { appointmentId: appointment, state: 'CHECKED_IN', version: 3, recordedAt: body.startAt };
+    const { api, requests } = browser((request) => new URL(request.url).pathname === '/api/v1/csrf'
+      ? Response.json({ token: 'synthetic-token' })
+      : Response.json({ ...saved, state: request.url.endsWith('/complete') ? 'COMPLETED' : saved.state }, { headers: { ETag: '"3"' } }));
+    for (const [action, state] of [['check-in', 'CHECKED_IN'], ['complete', 'COMPLETED']] as const) {
+      const attempt = { appointmentId: appointment, action, version: 2, key: 'synthetic-attendance-key' };
+      for (let replay = 0; replay < 2; replay += 1) {
+        expect(await api.recordAttendance(practice, attempt)).toEqual({ ok: true, data: { ...saved, state }, etag: '"3"' });
+        const request = requests.at(-1)!;
+        expect(request.url).toBe(`${origin}${staff}/appointments/${appointment}/${action}`);
+        expect(request.method).toBe('POST');
+        expect(request.cache).toBe('no-store');
+        expect(request.headers.get('X-CSRF-TOKEN')).toBe('synthetic-token');
+        expect(request.headers.get('If-Match')).toBe('"2"');
+        expect(request.headers.get('Idempotency-Key')).toBe(attempt.key);
+        expect(await request.text()).toBe(action === 'check-in' ? '' : '{"attendanceConfirmed":true}');
+      }
+    }
+  });
+
+  it('requires an exact committed outcome and keeps typed refusals', async () => {
+    const attempt: AttendanceAttempt = { appointmentId: appointment, action: 'complete', version: 2, key: 'synthetic-attendance-key' };
+    const valid = { appointmentId: appointment, version: 3, state: 'COMPLETED', recordedAt: body.startAt };
+    const replies = [
+      Response.json({ ...valid, appointmentId: record }, { headers: { ETag: '"3"' } }),
+      Response.json({ ...valid, version: 4 }, { headers: { ETag: '"4"' } }),
+      Response.json(valid, { headers: { ETag: '"2"' } }),
+      Response.json({ ...valid, state: 'CHECKED_IN' }, { headers: { ETag: '"3"' } }),
+      Response.json({ ...valid, recordedAt: 123 }, { headers: { ETag: '"3"' } }),
+      Response.json({ ...valid, recordedAt: 'unreadable' }, { headers: { ETag: '"3"' } }),
+      new Response('{', { headers: { 'Content-Type': 'application/json' } }),
+    ];
+    const { api } = browser((request) => new URL(request.url).pathname === '/api/v1/csrf'
+      ? Response.json({ token: 'synthetic-token' })
+      : replies.shift() ?? Response.json({ code: 'STALE_VERSION' }, { status: 412 }));
+    while (replies.length) expect(await api.recordAttendance(practice, attempt)).toEqual({ ok: false, status: 0, retryAfter: 0 });
+    expect(await api.recordAttendance(practice, attempt)).toMatchObject({ ok: false, status: 412, code: 'STALE_VERSION' });
   });
 });
