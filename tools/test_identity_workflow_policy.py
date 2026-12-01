@@ -11,6 +11,7 @@ SHELL = "shell: /usr/bin/true {0}"
 # (original text, replacement, expected fragment of the violation). Each case breaks one property the proof relies on.
 MUTATIONS = (
     ("  workflow_dispatch:\n", "  push:\n  workflow_dispatch:\n", "must be manual"),
+    ("          INPUT_CLIENT_ID: ${{ inputs.staging_client_id }}\n", "", "must keep the approved environment"),
     ("      tenant_id:\n        description: Azure tenant identifier\n        required: true",
      "      tenant_id:\n        description: Azure tenant identifier\n        required: false", "must be manual"),
     ("concurrency:\n  group: etaye-staging-identity", f"defaults:\n  run:\n    {SHELL}\n\nconcurrency:\n  group: etaye-staging-identity",
@@ -74,6 +75,15 @@ class IdentityWorkflowPolicyTest(unittest.TestCase):
                 self.assertTrue(
                     any(expected in item for item in problems(WORKFLOW.replace(original, replacement, 1))), expected
                 )
+
+    def test_the_environment_staging_is_reserved_to_the_listed_workflows(self):
+        # The credential binds the environment, not a workflow: another workflow must not be able to request it.
+        for text in (WORKFLOW, WORKFLOW.replace("    environment: staging\n", "    environment:\n      name: staging\n", 1)):
+            found = policy.check_workflow("another-deployment.yml", text)
+            self.assertTrue(any("reserved for" in item for item in found), found)
+
+    def test_a_listed_workflow_may_use_the_environment_staging(self):
+        self.assertFalse(any("reserved for" in item for item in problems(WORKFLOW)))
 
     def test_a_duplicated_key_is_rejected_instead_of_keeping_the_last_value(self):
         doubled = WORKFLOW.replace("permissions:\n  contents: read\n\nconcurrency",

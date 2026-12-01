@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 import ci_scope
-from identity_workflow_policy import IDENTITY_WORKFLOW, check_identity_workflow
+from identity_workflow_policy import IDENTITY_WORKFLOW, check_identity_workflow, check_staging_reserved
 from workflow_pinned_steps import check_pinned_steps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -398,6 +398,7 @@ def check_workflow(name, text):
                 fail(f"line {number}: {reference} has no version comment such as '# v1.2.3'")
 
     declared_refs = _restricted_context_refs(text)
+    check_staging_reserved(fail, name, workflow)
     if name == IDENTITY_WORKFLOW:
         check_identity_workflow(fail, workflow, triggers, declared_refs)
     if promotion:

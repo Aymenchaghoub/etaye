@@ -39,6 +39,7 @@ case "$1 $2" in
     url=""
     while [ $# -gt 0 ]; do [ "$1" = --url ] && url=$2; shift; done
     case "$url" in
+      *page2*) printf '%s' "$PERMISSIONS_2" ;;
       */Microsoft.Authorization/permissions*) printf '%s' "$PERMISSIONS" ;;
       */containerApps/ca-etaye-demo\?*) echo '{}' ;;
       */resourceGroups/rg-etaye-demo\?*)
@@ -51,9 +52,14 @@ exit 0
 """
 
 
-def permissions(actions=None, not_actions=None, data_actions=None):
+NEXT_PAGE = "https://management.azure.com/x/providers/Microsoft.Authorization/permissions?api-version=2022-04-01&page2=1"
+
+
+def permissions(actions=None, not_actions=None, data_actions=None, next_link=None):
     document = {"value": [{"actions": APPROVED if actions is None else actions, "notActions": not_actions or [],
                            "dataActions": data_actions or [], "notDataActions": []}]}
+    if next_link:
+        document["nextLink"] = next_link
     return json.dumps(document)
 
 
@@ -69,6 +75,7 @@ def run(mode, **scenario):
             "AZURE_CLIENT_ID": STAGING, "AZURE_TENANT_ID": TENANT, "AZURE_SUBSCRIPTION_ID": SUBSCRIPTION,
             "DEMO_CLIENT_ID": DEMO, "REFUSAL": REFUSAL, "PERMISSIONS": permissions(),
             "STAGING_LOGIN": "ok", "DEMO_LOGIN": "refused", "RESOURCE_GROUP": "denied", "CURL_FAILS": "0", "OIDC_TOKEN": "token",
+            "INPUT_CLIENT_ID": STAGING, "INPUT_TENANT_ID": TENANT, "PERMISSIONS_2": "{}",
         }
         env.update(scenario)
         return subprocess.run(["bash", str(SCRIPT), mode], env=env, capture_output=True, text=True, check=False)
@@ -150,6 +157,29 @@ class PositiveModeTest(unittest.TestCase):
 
     def test_a_resource_group_read_that_fails_for_another_reason_fails(self):
         self.assertEqual(run("positive", RESOURCE_GROUP="broken").returncode, 1)
+
+    def test_identifiers_given_at_dispatch_must_be_the_ones_of_the_environment(self):
+        for scenario in ({"INPUT_CLIENT_ID": DEMO}, {"INPUT_TENANT_ID": SUBSCRIPTION}):
+            with self.subTest(scenario=list(scenario)):
+                result = run("positive", **scenario)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("not the one of the environment", result.stderr)
+        # The comparison ignores case, since GUIDs are written both ways.
+        self.assertEqual(run("positive", INPUT_CLIENT_ID=STAGING.upper()).returncode, 0)
+
+    def test_every_page_of_the_permissions_list_is_read(self):
+        first = permissions(APPROVED[:2], next_link=NEXT_PAGE)
+        complete = run("positive", PERMISSIONS=first, PERMISSIONS_2=permissions(APPROVED[2:]))
+        self.assertEqual(complete.returncode, 0, complete.stderr)
+        extra = run("positive", PERMISSIONS=first,
+                    PERMISSIONS_2=permissions(APPROVED[2:] + ["Microsoft.App/containerApps/delete"]))
+        self.assertEqual(extra.returncode, 1)
+
+    def test_a_permissions_list_that_never_ends_fails_instead_of_passing(self):
+        endless = permissions(APPROVED, next_link=NEXT_PAGE)
+        result = run("positive", PERMISSIONS=endless, PERMISSIONS_2=endless)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("more than five pages", result.stderr)
 
     def test_a_missing_demo_identifier_is_rejected(self):
         self.assertNotEqual(run("positive", DEMO_CLIENT_ID="").returncode, 0)

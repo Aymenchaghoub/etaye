@@ -64,6 +64,10 @@ fi
 
 [[ "${AZURE_SUBSCRIPTION_ID:-}" =~ $guid && "${DEMO_CLIENT_ID:-}" =~ $guid ]] \
     || fail "AZURE_SUBSCRIPTION_ID and DEMO_CLIENT_ID are required identifiers"
+# The refused jobs test the identifiers typed at dispatch; this job tests the ones of the environment. They must be the
+# same identity, or every job could pass while the identity the environment really uses was never tested.
+[[ "${INPUT_CLIENT_ID,,}" == "${AZURE_CLIENT_ID,,}" && "${INPUT_TENANT_ID,,}" == "${AZURE_TENANT_ID,,}" ]] \
+    || fail "the client or tenant identifier given at dispatch is not the one of the environment variables"
 app_path="/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/$resource_group/providers/Microsoft.App/containerApps/$app"
 
 # 1. A job of the staging environment is refused when it asks for the demo identity, in its own Azure CLI directory.
@@ -76,8 +80,17 @@ federate "$AZURE_CLIENT_ID" "$error_file" || { sed -n '1,3p' "$error_file" >&2; 
 echo "PASS staging identity $AZURE_CLIENT_ID signed in"
 
 # 3. Its effective permissions on the staging app are exactly the approved actions, with no exclusion and no data action.
-permissions=$(az rest --method get --only-show-errors --output json \
-    --url "https://management.azure.com$app_path/providers/Microsoft.Authorization/permissions?api-version=2022-04-01")
+# The list can be paged: every page is read, so an extra permission on a later page cannot go unseen.
+url="https://management.azure.com$app_path/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
+pages='[]'
+for _ in 1 2 3 4 5; do
+    page=$(az rest --method get --only-show-errors --output json --url "$url")
+    pages=$(jq -c --argjson page "$page" '. + [$page]' <<<"$pages")
+    url=$(jq -r '.nextLink // empty' <<<"$page")
+    [[ -n "$url" ]] || break
+done
+[[ -z "$url" ]] || fail "the permissions list has more than five pages: cannot prove it is complete"
+permissions=$(jq -c '{value: [.[].value[]]}' <<<"$pages")
 jq -e --argjson approved "$approved_actions" '
     ([.value[] | (.actions // [])[]] | unique) == $approved and
     ([.value[] | (.notActions // [])[], (.dataActions // [])[], (.notDataActions // [])[]] | length) == 0' \

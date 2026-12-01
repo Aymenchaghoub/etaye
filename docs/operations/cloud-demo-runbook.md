@@ -84,7 +84,7 @@ Variables for the commands (resolved, not stored): `SUB` the subscription, `TENA
    az role assignment list --assignee-object-id "$principal" --all --query '[].{role:roleDefinitionName, scope:scope}'
    ```
 
-**Revocation**, without touching `demo`: remove the role assignment of step 4, then the credential `github-staging`, then the identity, then the environment `staging` and its variables. A rotation of the trust is a new credential with the same subject followed by the removal of the old one; there is no secret to rotate. The first sign-in after a creation can fail for a short time while the credential propagates.
+**Revocation**, without touching `demo`: remove the role assignment of step 4, then the credential `github-staging`, then the identity, then the environment `staging` and its variables. There is no secret to rotate, and an unchanged trust needs no rotation. Azure requires the issuer and subject pair to be unique on an identity, so a replacement credential with the same subject cannot be created before the old one is removed: replacing the credential means deleting `github-staging` and creating it again (steps 3 and 7), with a short interruption during which the staging jobs cannot sign in, and a read-back afterwards. The demo identity is not involved. The first sign-in after a creation can fail for a short time while the credential propagates.
 
 ## Neon provisioning and credentials
 

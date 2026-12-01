@@ -14,6 +14,9 @@ IDENTITY_INPUTS = {
     "demo_client_id": {"type": "string", "required": "true"},
     "include_other_environment": {"type": "boolean", "default": "false"},
 }
+# The environment `staging` signs in to Azure. The federated credential binds the environment, not a workflow, so no other
+# workflow may use it until its story adds it here, in the same reviewed commit as its own rules.
+STAGING_ENVIRONMENT_WORKFLOWS = {IDENTITY_WORKFLOW}
 IDENTITY_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
 IDENTITY_JOB_KEYS = {"name", "if", "environment", "permissions", "runs-on", "timeout-minutes", "steps"}
 # job id -> (environment or None, expected condition or None)
@@ -38,6 +41,8 @@ IDENTITY_PINNED_STEPS = {
             "AZURE_TENANT_ID": "${{ vars.AZURE_TENANT_ID }}",
             "AZURE_SUBSCRIPTION_ID": "${{ vars.AZURE_SUBSCRIPTION_ID }}",
             "DEMO_CLIENT_ID": "${{ inputs.demo_client_id }}",
+            "INPUT_CLIENT_ID": "${{ inputs.staging_client_id }}",
+            "INPUT_TENANT_ID": "${{ inputs.tenant_id }}",
             "AZURE_CONFIG_DIR": "${{ runner.temp }}/azure",
         },
         "digest": "3c3eee63a651b8d9bbb7fb189f2fac7c90a8ed1ae58322ba9805c19b673fa829",
@@ -72,6 +77,15 @@ def _check_job(fail, job_id, job):
         fail, where, steps[1:], IDENTITY_PINNED_STEPS[job_id],
         "must keep the approved environment: the identifiers it signs in with",
     )
+
+
+def check_staging_reserved(fail, name, workflow):
+    for job_id, job in workflow["jobs"].items():
+        environment = job.get("environment") if isinstance(job, dict) else None
+        environment = environment.get("name") if isinstance(environment, dict) else environment
+        if environment == "staging" and name not in STAGING_ENVIRONMENT_WORKFLOWS:
+            fail(f"job {job_id} uses the environment staging, which signs in to Azure and is reserved for "
+                 f"{sorted(STAGING_ENVIRONMENT_WORKFLOWS)}")
 
 
 def check_identity_workflow(fail, workflow, triggers, declared_refs):

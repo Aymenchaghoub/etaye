@@ -58,6 +58,8 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           DEMO_CLIENT_ID: ${{ inputs.demo_client_id }}
+          INPUT_CLIENT_ID: ${{ inputs.staging_client_id }}
+          INPUT_TENANT_ID: ${{ inputs.tenant_id }}
           AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
         run: bash tools/verify_staging_identity.sh positive
 
