@@ -7,6 +7,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: ci
+    groups:
+      # init and analyze must run the same release, so Dependabot bumps them in one pull request.
+      codeql-action:
+        patterns:
+          - github/codeql-action/*
   - package-ecosystem: pip
     directory: /tools
     schedule:
