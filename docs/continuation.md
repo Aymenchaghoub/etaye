@@ -2,6 +2,14 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Story 4.4 implemented · Local verification — 2026-12-01
+
+The attendance feature is on `feat/4.4-record-arrival-completion-or-no-show` in `../etaye-story-4-4`. The contract-first commit is `688d8d4`. The API implements exact-version check-in and explicit completion with current scheduling access and an immutable same-attempt receipt. The staff detail uses those commands and keeps attendance separate from clinical activity. D-22 retains no-show marking for Increment 2. [Implementation record](implementation-artifacts/story-4-4-implementation-record.md) · [Verification plan and review triage](implementation-artifacts/spec-4-4-record-arrival-completion-or-no-show.md)
+
+**Running UI.** The disposable `etaye-story44-check` package serves `http://127.0.0.1:4198/connexion`. The local comparison page at `../etaye-design-receipts/2026-12-01-story-4-4-runtime/index.html` opens the approved specimens and the running S-16/I-13. Opened 44 comparisons on both themes at matched desktop, mobile and selected tablet viewports. [Published capture set](test-artifacts/story-4-4-runtime/README.md)
+
+**Next action.** Complete the local and GitHub checks and collect the running-UI decision from Aymen. UD-100 specifies the single guarded review with Zcode GLM-5.4. Merge requires a distinct authorization and verified checks. Coordinate V18 (Story 4.3) and V19 (Story 4.4) before applying them to a persistent database.
+
 ## Story 4.4 authorized · Contract-first delivery — 2026-12-01
 
 Aymen accepted recommendations A1–G1 under [UD-97](planning-artifacts/decisions-assumptions.md#story-44-scope-arbitration--2026-11-30). The documentation worktree `../etaye-story-4-4-phase-0` on `docs/story-4-4-phase-0` uses fetched `origin/main` at `3f2322f341236ebaa7488b9de720fcece28149df`. Story 4.2 is integrated via PR #111. The primary checkout contains local work on 4.3. Its cancellation runtime had not merged at this baseline. D-22 keeps no-show marking in Increment 2 and D-71 stays pending for 6.1 or explicit later decision. [Context packet](implementation-artifacts/story-4-4-context-packet.md)
