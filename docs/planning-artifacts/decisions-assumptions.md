@@ -235,6 +235,32 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-95 | Aymen answered “Oui, autorise 4.3” to the request to authorize development. Authorized for **story 4.3 only**, within the cancellation scope of UD-92 and the exact specimens approved under UD-93. | Add the story to the allowlist with the global flag false and lift the hold of UD-94. Settle the two cancellation contracts and the generated client first, then deliver staff and linked-patient cancellation with AT-016-A–C evidence. Rescheduling and patient move stay with D-22, staff cancellation after check-in with D-71, and receipt retention with D-34. The installed BMAD readiness gate, running-UI approval and merge authorization remain separate decisions. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
 
+## Story 4.4 scope arbitration — 2026-11-30
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-97 | Aymen replied “oui je valide tout tes recommendations” to the recommendation A1–G1 on the Story 4.4 arbitration page. | Approval of scope for preparing the attendance design. A1 explicit completion from BOOKED or CHECKED_IN, with no invented arrival. B1 current SCHEDULE_MANAGE for both commands. C1 server event time, originating appointment zone and no free-text attendance reason. D1 actual early arrival permitted, completion no earlier than the scheduled start. E1 D-71 stays pending for review with 6.1 or an explicit later decision. F1 verify the original attempt under current access with the same key and distinguish its outcome from current detail; D-34 remains open. G1 prepare offline S-16 and I-13 attendance specimens for desktop, tablet and mobile. D-22 still allocates no-show marking to Increment 2. Design approval and development authorization are recorded separately. [Arbitration page](../design/reviews/2026-11-30-story-4-4-phase0-arbitration.html) · [Context packet](../implementation-artifacts/story-4-4-context-packet.md#arbitration-outcome-ud-97) |
+
+## Story 4.4 design approval — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-98 | Aymen wrote “je valide le design” in response to the request to approve the exact v1 S-16 and I-13 attendance specimens. | Approves the 38 offline variants prepared under UD-97, including the ink keyboard focus and the blue outline during actual mouse hover. The verified v1 manifest SHA-256 is `e8e7e4f5bb2bd79b68ba495d3b9ef71e2837414ad7894b5ea4d90d90252ec7bc`. The 2026-11-18 offline exception applies. D-22 retains no-show marking and D-71 retains cancellation after check-in. Development requires written story authorization. Running-UI and merge approvals remain separate. [Review and scope](../design/reviews/2026-11-30-story-4-4-design-review.md#design-approval) · [Manifest](../design/reviews/2026-11-30-story-4-4-specimens/manifest.sha256) |
+
+## Story 4.4 development authorization — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-99 | Aymen wrote “je te donne mon autorisation ecrite pour la dev de la 4.4”. Authorized for **story 4.4 only**, within UD-97 and the exact offline v1 attendance specimens approved under UD-98. | Add the story to the ordered allowlist with the global flag false. Review the arrival and completion contracts before changing runtime behavior, then produce AT-017-A/B/C evidence. D-22 retains no-show marking, D-71 retains cancellation after check-in and D-34 retains receipt policy. Running-UI approval and merge authorization are separate. [Context packet](../implementation-artifacts/story-4-4-context-packet.md#development-authorization-and-readiness) |
+
+The two phase-0 decisions originally used UD-96 and UD-97 in the local 4.4 worktree. The parallel 4.3 review record already uses UD-96. The 4.4 scope is now UD-97 and design approval is UD-98. The approved v1 gallery retains its original link label and bytes.
+
+## Story 4.4 end-of-story review method — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-100 | Aymen wrote “pour le revue utilise pas codex CLI utilise zcode avec GLM 5.4 en CLI”. | Run one guarded Zcode CLI review with GLM-5.4 after implementing and verifying Story 4.4. Use the exact revision and complete diff with the story and actual evidence. Keep execution, editing and delegation disabled in the review. The primary agent triages the three-lens report. [Delivery rules](../operations/delivery-rules.md) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

@@ -1,6 +1,18 @@
 # Session continuation
 
-Updated: 2026-11-30. Owner: Aymen Chaghoub.
+Updated: 2026-12-01. Owner: Aymen Chaghoub.
+
+## Story 4.4 authorized · Contract-first delivery — 2026-12-01
+
+Aymen accepted recommendations A1–G1 under [UD-97](planning-artifacts/decisions-assumptions.md#story-44-scope-arbitration--2026-11-30). The documentation worktree `../etaye-story-4-4-phase-0` on `docs/story-4-4-phase-0` uses fetched `origin/main` at `3f2322f341236ebaa7488b9de720fcece28149df`. Story 4.2 is integrated via PR #111. The primary checkout contains local work on 4.3. Its cancellation runtime had not merged at this baseline. D-22 keeps no-show marking in Increment 2 and D-71 stays pending for 6.1 or explicit later decision. [Context packet](implementation-artifacts/story-4-4-context-packet.md)
+
+**Design.** Aymen approved the exact 38 offline v1 S-16/I-13 attendance variants under [UD-98](planning-artifacts/decisions-assumptions.md#story-44-design-approval--2026-12-01). The manifest verified on 2026-12-01. Follow-up feedback reserves the blue outline for actual mouse hover and retains the visible ink keyboard focus. Earlier S-16 approvals keep their own scope. Figma metadata was accessible during phase 0 before the Starter MCP limit prevented detailed properties and comments. Those properties, new live renders and comments remain to reconcile. [Gallery](design/reviews/2026-11-30-story-4-4-specimens/index.html) · [Design review](design/reviews/2026-11-30-story-4-4-design-review.md)
+
+**Verification.** Chromium rendered 380 combinations with 160 clean axe-core specimen scans. Inspected 44 matched desktop, tablet and mobile comparisons in both themes. Exercised keyboard, actual hover, touch, both completion paths and ambiguous-response recovery. The gallery had four clean violation scans with the dropdown contrast resolved by direct measurement. Documentary validation, token consistency and manifest verification passed. Fetched origin/main still points to the pinned baseline on 2026-12-01. Application AT-017 evidence, D-34 receipt retention, D-49 screen-reader checks and the measured M2 budget remain open.
+
+**Development.** Aymen gave written authorization under [UD-99](planning-artifacts/decisions-assumptions.md#story-44-development-authorization--2026-12-01). BMAD readiness passed for this attendance slice. Effective configuration includes 4.4 while the global flag is false. [UD-100](planning-artifacts/decisions-assumptions.md#story-44-end-of-story-review-method--2026-12-01) selects Zcode CLI with GLM-5.4 for the single final three-lens review. The local cockpit was refreshed from this worktree.
+
+**Next action.** Review and pin the arrival and completion contract before application edits. Recheck the 4.3 integration boundary at delivery. Running-UI approval and merge await separate decisions.
 
 ## Story 4.3 authorized · Contract-first delivery next — 2026-11-30
 
