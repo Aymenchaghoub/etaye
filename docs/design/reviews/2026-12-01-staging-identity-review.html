@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Identité de staging</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 1er décembre 2026 · phase 0 de la story 11.2 · état de <code>main</code> au commit <code>9a302ad</code></p>
+    <h1>Environnement staging et son identité</h1>
+    <p class="intro">La story 11.1 est fusionnée. La 11.2 donne à la chaîne de déploiement <strong>sa propre porte d’entrée dans Azure</strong> : un environnement GitHub <code>staging</code>, une identité Azure et une relation de confiance limitée à cet environnement. Rien n’est créé : j’ai seulement lu l’existant, en lecture seule. Cinq décisions te reviennent avant que tu écrives l’autorisation de la story.</p>
+    <p class="notice">Trois choses différentes. <strong>Cette page</strong> : choix de conception, sans effet. <strong>L’autorisation de la 11.2</strong> : un écrit séparé de toi, qui n’existe pas encore. <strong>Chaque changement GitHub ou Azure</strong> : je te le redemande au moment de le faire, avec son périmètre exact.</p>
+    <p><a href="../../implementation-artifacts/story-11-2-context-packet.md">Packet de la story 11.2</a> · <a href="../../decisions/ADR-017-secrets-identities-and-migrations.md">ADR-017</a> · <a href="../../decisions/ADR-018-access-and-domain.md">ADR-018</a> · <a href="../../operations/cloud-demo-runbook.md">Runbook</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">Ce que j’ai vérifié</h2>
+      <p>Lu avec <code>az</code> et <code>gh</code>, le 1er décembre. Aucune valeur secrète n’apparaît ici.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Valeur</th><th scope="col">Ce que cela change</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Identité de déploiement</th><td><code>id-etaye-demo-delivery</code>, étiquetée « infrastructure as code », mais <strong>absente du Bicep</strong> (le what-if de la 11.1 la liste comme ignorée) : elle a été créée avec la CLI</td><td>Pour staging, la question est de la décrire dans le code ou de refaire la même chose avec la CLI (décision 2).</td></tr>
+          <tr><th scope="row">Relation de confiance</th><td>Un seul credential fédéré, <code>github-demo</code>, dont le sujet est <code>…:environment:demo</code> avec les identifiants <strong>immuables</strong> du dépôt</td><td>Le credential de staging doit reprendre ce format : la forme avec le nom seul a déjà échoué (<code>AADSTS700213</code>, noté au runbook).</td></tr>
+          <tr><th scope="row">Rôle</th><td>Rôle personnalisé <code>Etaye Demo Revision Publisher</code> : lire et écrire l’application, lire ses révisions. Assigné <strong>sur l’application seule</strong>, rien au niveau du groupe de ressources ou de l’abonnement</td><td>C’est déjà le minimum demandé. L’entrée réseau fait partie de l’application, donc l’écriture sur l’application la couvre (à confirmer en 11.5).</td></tr>
+          <tr><th scope="row">Environnement GitHub <code>demo</code></th><td>Un relecteur requis (toi), branche <code>main</code> seule, quatre variables, aucun secret</td><td><code>staging</code> n’existe pas encore ; GitHub ne documente pas de renommage, donc on le crée et <code>demo</code> part en 11.7.</td></tr>
+          <tr><th scope="row">Tes droits</th><td><code>Owner</code> sur l’abonnement</td><td>Tu peux créer l’identité, le credential et l’assignation de rôle toi-même ou me les faire exécuter avec ton accord.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · une seule porte, nommée « demo »</h3>
+          <ul class="references">
+            <li>Un environnement GitHub <code>demo</code> avec relecteur : chaque déploiement attend ton clic.</li>
+            <li>Une identité Azure et un credential qui ne reconnaissent que <code>demo</code>.</li>
+            <li>Le rôle est limité à l’application, ce qui est bien, mais tout porte le mot « demo ».</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · une porte par environnement</h3>
+          <ul class="references">
+            <li>Un environnement <code>staging</code> limité à <code>main</code>, <strong>sans relecteur</strong> : le déploiement est automatique après une fusion utile (ADR-016).</li>
+            <li>Une identité et un credential propres à <code>staging</code>, avec le même rôle minimal sur la même application.</li>
+            <li>Un workflow manuel qui <strong>prouve</strong> ce que l’identité peut faire, et qu’une tâche sans environnement, sur une autre branche ou avec l’identité de <code>demo</code> n’obtient rien.</li>
+            <li><code>demo</code> reste intact jusqu’à la story 11.7.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont mes recommandations. Cinq groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>1 · Quelle identité Azure</legend>
+          <label class="option"><input type="radio" name="q1" value="I1"><span><strong>I1.</strong> Une nouvelle identité <code>id-etaye-staging-delivery</code>. Une identité par environnement : retirer <code>demo</code> (11.7) supprime une identité sans pouvoir toucher staging, et prod aura la sienne le moment venu.</span></label>
+          <label class="option"><input type="radio" name="q1" value="I2"><span><strong>I2.</strong> Un second credential sur l’identité existante. Une ressource de moins, mais une même identité « demo » sert deux environnements, et la retirer proprement devient plus délicat.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>2 · Comment on la crée</legend>
+          <label class="option"><input type="radio" name="q2" value="C1"><span><strong>C1.</strong> Avec la CLI, par des commandes écrites au runbook, avec relecture de l’état en preuve. C’est ainsi qu’a été faite l’identité de demo ; peu de risque pour l’existant.</span></label>
+          <label class="option"><input type="radio" name="q2" value="C2"><span><strong>C2.</strong> Avec le Bicep : on décrit la nouvelle identité, son credential et son rôle dans <code>infra/azure</code>, avec un what-if qui prouve qu’il ne bouge rien d’autre. Une seule description de l’infrastructure, mais plus de surface et l’identité de demo resterait hors code.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>3 · Quel rôle</legend>
+          <label class="option"><input type="radio" name="q3" value="R1"><span><strong>R1.</strong> Réutiliser le rôle personnalisé existant, assigné sur l’application seule, et le renommer en 11.7.</span></label>
+          <label class="option"><input type="radio" name="q3" value="R2"><span><strong>R2.</strong> Créer un second rôle nommé pour staging, avec les mêmes trois actions. Un nom propre, mais deux définitions à tenir à l’identique.</span></label>
+          <label class="option"><input type="radio" name="q3" value="R3"><span><strong>R3.</strong> Le rôle intégré « Container Apps Contributor ». Plus large que le besoin ; je ne le recommande pas.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>4 · Un relecteur sur <code>staging</code> ?</legend>
+          <label class="option"><input type="radio" name="q4" value="V1"><span><strong>V1.</strong> Aucun. Le déploiement doit être automatique ; les contrôles sont la limite à <code>main</code> et les règles du dépôt. Ton accès administrateur peut contourner l’environnement, comme sur <code>demo</code> : c’est noté dans le dossier de sécurité.</span></label>
+          <label class="option"><input type="radio" name="q4" value="V2"><span><strong>V2.</strong> Toi comme relecteur : chaque fusion attendrait un clic, ce qui contredit l’ADR-016 et l’objectif du jalon.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>5 · La preuve</legend>
+          <label class="option"><input type="radio" name="q5" value="P1"><span><strong>P1.</strong> Garder un workflow manuel <code>verify-staging-identity.yml</code>, que 11.5 et 11.6 réutilisent comme relecture de l’identité. Il aura ses règles de politique et ses tests avec exemples fautifs, comme <code>promote-prod.yml</code>.</span></label>
+          <label class="option"><input type="radio" name="q5" value="P2"><span><strong>P2.</strong> Le même workflow, retiré en 11.7 une fois la preuve prise.</span></label>
+          <label class="option"><input type="radio" name="q5" value="P3"><span><strong>P3.</strong> Un essai ponctuel depuis une branche jetable, supprimée ensuite. La preuve reste dans les journaux, mais rien à rejouer au prochain changement.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner I1, C1, R1, V1 et P1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>Je consigne tes choix au registre des décisions, dans la même PR documentaire que ce packet.</li>
+        <li>Tu écris ensuite l’autorisation de la story 11.2, seule. Je l’enregistre (liste d’autorisation, séquence, identifiant de décision) dans une PR séparée, puis le développement commence sur sa branche.</li>
+        <li>Avant chaque création (environnement GitHub, identité, credential, rôle), je te redemande ton accord avec le périmètre exact. Je ne change rien dans Azure sans cela.</li>
+        <li>Les stories 11.3 à 11.7 et M3 restent non autorisées.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 5
+        ? `Identité de staging — ${choices.join(', ')}. Je confirme ces choix pour la story 11.2. Je n’autorise pas encore son développement.`
+        : `${choices.length} choix sur 5. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
