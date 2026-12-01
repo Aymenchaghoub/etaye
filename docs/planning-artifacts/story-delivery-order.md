@@ -24,6 +24,8 @@ The agreed increment sequence is **1 → 3 → 2**. Increment 1 delivers a compl
 
 ### M2 — Record and schedule
 
+Closed on 2026-12-01 under [UD-105](decisions-assumptions.md#milestone-m2-closure--2026-12-01), with named exceptions. [Closure review](../design/reviews/2026-12-01-m2-closure-review.html)
+
 | Story | Depends on |
 |---|---|
 | [3.1 · Find and register a local patient](epics/epic-3.md#story-31-find-and-register-a-local-patient) | 1.3 |

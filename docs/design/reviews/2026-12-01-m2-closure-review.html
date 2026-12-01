@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Revue de clôture du jalon M2</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea, input[type=text] { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.bad { background: var(--critique-fond); }
+    .pill.def { background: var(--surface-2); }
+    details.at { background: var(--surface); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); margin-block-end: var(--espace-2); padding: var(--espace-2) var(--espace-3); }
+    details.at summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espace-2) var(--espace-3); }
+    .atid { font: 500 14px/20px var(--font-donnee); }
+    .atreq { flex: 1 1 24rem; min-inline-size: 0; }
+    details.at dl { margin: var(--espace-3) 0 0; display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--espace-2) var(--espace-4); }
+    details.at dt { color: var(--encre-2); }
+    details.at dd { margin: 0; }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+      details.at dl { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Jalon M2 · Dossier et agenda · 1er décembre 2026 · état de <code>main</code> au commit <code>574f442</code></p>
+    <h1>Revue de clôture du jalon M2</h1>
+    <p class="intro">Les 7 stories de M2 sont fusionnées. Cette page vérifie si le jalon peut être déclaré clos au sens de l’ADR-011, montre les preuves exécutées, les écarts et les points ouverts, puis te laisse choisir. Rien n’est décidé à ta place et aucun développement n’est lancé : la clôture d’un jalon est une décision à part, distincte d’une autorisation de story.</p>
+    <p class="notice">Toutes les données sont synthétiques. Cette revue ne revendique aucune validation clinique, certification ou conformité réglementaire.</p>
+    <p><a href="../../decisions/ADR-011-delivery-order-and-milestones.md">ADR-011 · ordre de livraison et jalons</a> · <a href="../../planning-artifacts/story-delivery-order.md">Ordre de livraison</a> · <a href="../../test-artifacts/acceptance-scenarios.md">Scénarios d’acceptation</a> · <a href="../../planning-artifacts/deferred-work.md">Registre des reports</a></p>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · M2 livré, pas déclaré clos</h3>
+          <ul class="references">
+            <li>7 stories sur 7 fusionnées : 3.1, 3.2, 3.3, 3.4, 4.2, 4.3 et 4.4.</li>
+            <li>24 variantes d’AT examinées : 18 couvertes, 6 couvertes en partie, 0 manque. 8 clauses sont reportées par décision (D-22, D-24).</li>
+            <li>Aucune décision de clôture dans le registre. Le budget d’effort de M2 n’a jamais été mesuré (G-16).</li>
+            <li>Aucun parcours unique « lire le dossier, réserver, annuler, enregistrer l’arrivée » : des fichiers e2e séparés par story.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · M2 clos avec exceptions nommées</h3>
+          <ul class="references">
+            <li>Déclarer M2 clos par une décision UD écrite qui liste les exceptions : replanification et absence (D-22), saisie des mesures et résultats (D-24), D-49, D-71.</li>
+            <li>Enregistrer le temps réellement passé, fourni par toi, pour fixer la référence de M3 (G-16).</li>
+            <li>Rattacher le parcours scripté continu au jalon M6, où l’ADR-011 le prévoit (« scripted journey in CI »).</li>
+            <li>Rafraîchir les documents périmés dans la même PR documentaire. Aucune autorisation de story n’est donnée.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="stories">
+      <h2 id="stories">Les 7 stories de M2</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Story</th><th scope="col">Titre</th><th scope="col">PR</th><th scope="col">Fusion</th><th scope="col">Autorisation</th><th scope="col">Design</th><th scope="col">Interface en fonctionnement</th></tr></thead>
+        <tbody>
+<tr><th scope="row">3.1</th><td>Find and register a local patient</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/59">#59</a></td><td>2026-11-24</td><td>UD-65</td><td>UD-64</td><td>UD-66</td></tr>
+<tr><th scope="row">3.2</th><td>Explore chronology and explicit assertions (read-only, UD-67)</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/68">#68</a></td><td>2026-11-25</td><td>UD-69</td><td>UD-68</td><td>UD-70</td></tr>
+<tr><th scope="row">3.3</th><td>Enter and correct measurements (increment 1: read side, UD-71)</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/71">#71</a></td><td>2026-11-25</td><td>UD-73</td><td>UD-72</td><td>UD-75</td></tr>
+<tr><th scope="row">3.4</th><td>Enter and correct laboratory results (increment 1: read side, UD-78)</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/105">#105</a></td><td>2026-11-28</td><td>UD-80</td><td>UD-79</td><td>UD-82</td></tr>
+<tr><th scope="row">4.2</th><td>Book a real appointment</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/111">#111</a></td><td>2026-11-29</td><td>UD-88</td><td>UD-87</td><td>UD-90</td></tr>
+<tr><th scope="row">4.3</th><td>Reschedule or cancel an appointment (increment 1: cancel)</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/121">#121</a></td><td>2026-12-01</td><td>UD-95</td><td>UD-93</td><td>UD-97</td></tr>
+<tr><th scope="row">4.4</th><td>Record arrival, completion or no-show (increment 1: arrival and completion)</td><td><a href="https://github.com/Aymenchaghoub/etaye/pull/122">#122</a></td><td>2026-12-01</td><td>UD-101</td><td>UD-100</td><td>UD-103</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">Les dates de 3.1 à 3.3 viennent de l’historique git, pas de leurs dossiers. Les approbations UD-66, UD-70 et UD-75 (et l’autorisation UD-73) sont enregistrées comme des lectures [ASSUMPTION] de messages brefs. UD-103 a approuvé la 4.4 avant les correctifs CodeRabbit, et UD-104 a approuvé l’écran du personnel combiné (4.3 et 4.4) en fonctionnement, sans paire de comparaison associée.</p>
+    </section>
+
+    <section aria-labelledby="replay">
+      <h2 id="replay">Rejeu réel sur <code>main</code></h2>
+      <p>Pile Docker construite depuis <code>main</code> (PostgreSQL, API Spring et web), données synthétiques, un redémarrage de l’API entre fichiers pour réinitialiser la limite de connexions. Parcours terminés.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Fichier</th><th scope="col">Story</th><th scope="col">Résultat</th></tr></thead>
+        <tbody>
+<tr><th scope="row"><code>e2e/record.spec.ts</code></th><td>3.2</td><td><span class="pill ok">3 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/measurements.spec.ts</code></th><td>3.3</td><td><span class="pill ok">3 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/laboratory.spec.ts</code></th><td>3.4</td><td><span class="pill ok">3 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/patients.spec.ts</code></th><td>3.1 et 4.2</td><td><span class="pill ok">5 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/booking.spec.ts</code></th><td>4.2</td><td><span class="pill ok">2 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/attendance.spec.ts</code></th><td>4.4</td><td><span class="pill ok">2 réussis</span></td></tr>
+<tr><th scope="row"><code>e2e/cancellation.spec.ts</code></th><td>4.3</td><td><span class="pill ok">3 réussis</span></td></tr>
+        </tbody>
+      </table></div>
+      <p>Total des tests réels réussis : <strong>21</strong>. C’est la première exécution de tous les fichiers de M2 sur un même état de <code>main</code> ; jusqu’ici, les comptes dataient de la révision de chaque story.</p>
+      <p class="warning"><strong>Écart.</strong> L’ADR-011 attend que le parcours « Nora lit le dossier de Claire avec ses sources d’allergie en conflit, réserve, annule et enregistre l’arrivée » soit démontrable. Chaque étape est exécutée par un fichier distinct, mais aucun test ne les enchaîne. <code>demo-e2e/journey.spec.ts</code> ne couvre que l’entrée dans le cabinet. L’ADR-011 place le parcours scripté en CI dans M6. Écrire ce test serait du développement : il demande son propre cadrage et ton autorisation écrite.</p>
+    </section>
+
+    <section aria-labelledby="matrix">
+      <h2 id="matrix">Matrice des scénarios d’acceptation</h2>
+      <p>Chaque ligne s’ouvre pour montrer ce que le scénario exige, la preuve exécutée avec ses comptes tels que le dossier les donne, la preuve visuelle, les limites déclarées et la source. Les captures des stories 3.4, 4.2 et 4.3 sont hors dépôt (<code>etaye-design-receipts</code>) : je n’en ai ouvert aucune pour cette revue, donc les nombres de captures « ouvertes » sont ceux des dossiers.</p>
+<h3>Story 3.1 · Find and register a local patient</h3>
+<details class="at"><summary><span class="atid">AT-009-A</span> <span class="pill ok">Couvert</span><span class="atreq">A practitioner searches local patients, distinguishes no-results from empty list, creates a valid identity and corrects it under the current version, keeping the same record identifier.</span></summary><dl><dt>Preuve exécutée</dt><dd>API verify 198 tests then 206 after review fixes, 0 failures; PatientSearchAndRegistrationHttpTest (20 tests at first run) incl. emptyListAndNoResultAreTheSamePage, createValidIdentity, identityCorrection (asserts same id and recordId, 428/400/412/200). Vitest 40, stubbed smoke 133 (axe on every state), e2e/patients.spec.ts 5 of 5 on a fresh-volume package.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Record has no per-AT mapping table; test method names and the recordId assertion were read from the test source, not from the record. Concurrent-correction and registration-race cases came only after the end-of-story review.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-1-implementation-record.md:45-46,76</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-009-B</span> <span class="pill ok">Couvert</span><span class="atreq">Likely duplicates prompt human selection; a confirmed distinct person is the only way to create a second similar identity; a stale correction keeps entered values; no cross-practice matching.</span></summary><dl><dt>Preuve exécutée</dt><dd>Same API suite: duplicateRule, namedConfirmation, elevenMatchesStayRefused, concurrentCorrections (one 200, one 412), identity-level locks (two sessions: one 201, one 409), practice-local search; real-stack specs include duplicate warning with named confirmation, practice scoping, stale correction keeping the input. Totals: API 206, Vitest 40, smoke 133, real 5 of 5.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Record notes the registration race and the ten-candidate rule were found only by the single end-of-story review; the 1900 birth-year form bound versus the open API stays disclosed.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-1-implementation-record.md:58-76</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-009-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-07 and S-08: long content, keyboard-only navigation, failed and loading states, no clipped essential action; SAMPLED evidence level (axe on every state plus opened captures at two widths).</span></summary><dl><dt>Preuve exécutée</dt><dd>Smoke 133 tests (52 new, axe-core on each state, keyboard, focus, overflow, shell-background assertions), Vitest 40; 24 comparison sheets of six screens at 1440x1024 and 390x844 in both themes against the 26 approved specimens.</dd><dt>Preuve visuelle</dt><dd>docs/design/reviews/2026-11-23-story-3-1-runtime.md (24 sheets; seven opened by eye on the pre-fix capture, two final-generation sheets opened side by side; the other sheets checked only by page assertions)</dd><dt>Limites déclarées</dt><dd>Review states not verified: tablet 1024x768 and 320 CSS px on the running app (stubbed smoke only), screen readers, 200 % zoom, browsers other than Chromium, rendered-pixel contrast, real latency, real outage spec; ten disclosed differences from specimens.</dd><dt>Source</dt><dd><code>docs/design/reviews/2026-11-23-story-3-1-runtime.md:9-42</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-009-D</span> <span class="pill ok">Couvert</span><span class="atreq">Scheduler lookup and registration on the real stack: minimal SchedulingPatient fields only; registration needs SCHEDULE_MANAGE and PATIENT_REGISTER; SCHEDULE_MANAGE alone, admin without grants and a PRA-B identifier refused under existence hiding; no clinical route readable.</span></summary><dl><dt>Preuve exécutée</dt><dd>PatientSearchAndRegistrationHttpTest: schedulingLookup (8 minimal keys, &#x27;Petit&#x27; of PRA-B returns empty), schedulingRegistration (403 scheduler-only and admin-only, 201 with both grants, GET record 403), schedulingDuplicates, refusedRegistrationsLeaveNoTrace, schedulingRoutesRefuseAForeignPractice (404, zero writes). API 206 tests.</dd><dt>Preuve visuelle</dt><dd>none required (server side only per epic AT-009-D; screens belong to 4.2)</dd><dt>Limites déclarées</dt><dd>Record states the foreign-practice refusal test was added after the end-of-story review (P2); route-level refusal for an unknown practice is covered, a PRA-B identifier through the scheduling route is shown only by the &#x27;Petit&#x27; and &#x27;hugo&#x27; cases in the test source.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-1-implementation-record.md:25,73; apps/api/src/test/java/dev/aymen/etaye/records/PatientSearchAndRegistrationHttpTest.java:251-262,439-498</code></dd></dl></details>
+<h3>Story 3.2 · Explore chronology and explicit assertions (read-only, UD-67)</h3>
+<details class="at"><summary><span class="atid">AT-010-A</span> <span class="pill ok">Couvert</span><span class="atreq">Rich record exposes dated history, allergies and reported treatments with source types; the record can be viewed as known at a past instant (asOf) without exposing later revisions (UD-32).</span></summary><dl><dt>Preuve exécutée</dt><dd>API verify 236 tests, 0 failures: RecordEvidenceFixtureHttpTest (11), RecordEvidenceHttpTest (6), RecordEvidenceMigrationTest (2); Web Vitest 58, smoke 170 (tests/record.spec.ts 30 cases, axe on every state); e2e/record.spec.ts 3 specs on a fresh-volume package (asOf 20/10/2026 10:14 shows weight v1, no later trace).</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Read-only by decision (UD-67): entry and correction are D-60. Practice time zone is the constant Europe/Paris (deviation from UD-67 F1, D-64). Not run: outage spec, HawkScan, Firefox/WebKit, screen readers, 200 % zoom, rendered-pixel contrast, hosted CI.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-2-implementation-record.md:23,32-34,46,55</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-010-B</span> <span class="pill ok">Couvert</span><span class="atreq">Minimal history shows unknown/not-asked rather than absence; conflicting reports remain visible.</span></summary><dl><dt>Preuve exécutée</dt><dd>SectionStateRuleTest (6 tests, exhaustive over up to four statements against an independent oracle); RecordEvidenceFixtureHttpTest: Louis allergies/treatments not recorded, Claire allergies CONFLICTING with both dated statements, treatments UNKNOWN, wording never &#x27;aucune allergie&#x27; or &#x27;normal&#x27;; browser cases in tests/record.spec.ts. API 236 tests.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Same limits as AT-010-A; 101-negative/1-positive conflict case was found only by the end-of-story review (finding 12, fixed with a test).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-2-implementation-record.md:24,76</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-010-C</span> <span class="pill warn">Couvert en partie</span><span class="atreq">S-09, S-10: CORE evidence level (captures at 1440x1024, 1024x768, 390x844, 320 px reflow, long French content, keyboard focus, failed/loading/restricted states vs approved reference).</span></summary><dl><dt>Preuve exécutée</dt><dd>tests/record.spec.ts 30 cases with axe on every state; 70-character unbroken word and 5,000-character text at 1440, 390, 320 px with no overflow measured; 94 side-by-side sheets plus 12 keyboard-focus captures; 1024x768 sheets exist for six risk states.</dd><dt>Preuve visuelle</dt><dd>docs/design/reviews/2026-11-24-story-3-2-runtime.md: 17 of 94 sheets opened by eye; the list of opened sheets names 1440, 390 and 320 captures and none at 1024x768; the review states no claim of a full visual comparison</dd><dt>Limites déclarées</dt><dd>Review lists as not verified: screen readers, 200 % zoom, non-Chromium, hover states, rendered-pixel contrast, Figma comparison, tablet width for states other than the six risk states, outage; eight disclosed differences. No opened tablet sheet is named.</dd><dt>Source</dt><dd><code>docs/design/reviews/2026-11-24-story-3-2-runtime.md:11-21,33; docs/implementation-artifacts/story-3-2-implementation-record.md:25,38-47</code></dd></dl></details>
+<h3>Story 3.3 · Enter and correct measurements (increment 1: read side, UD-71)</h3>
+<details class="at"><summary><span class="atid">AT-011-A</span> <span class="pill ok">Couvert</span><span class="atreq">A dated measurement with value/unit/provenance appears in a labeled trend; increment 1 verifies on seeded measurements and the weight lineage; asOf shows weight before and after correction (UD-32).</span></summary><dl><dt>Preuve exécutée</dt><dd>API verify 259 tests: MeasurementFixtureHttpTest (6), MeasurementHttpTest (14), MeasurementMigrationTest (2); Vitest 102 (44 new); smoke 206 (tests/measurements.spec.ts 36 cases, axe on every state); e2e/measurements.spec.ts 3 specs on the package (Claire incl. three past instants and lineage, Louis, foreign practice and Mila).</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Entry and correction through the interface are increment 2 (D-24). Not run: outage spec, HawkScan, Firefox/WebKit, screen readers, 200 % zoom, rendered-pixel contrast beyond axe, hosted CI at record time. Two further complete smoke runs failed 2 then 1 test under host load (record treats as timing).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-3-implementation-record.md:24,35-37,42,56</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-011-B</span> <span class="pill warn">Couvert en partie</span><span class="atreq">Correction retains old revision and reason; incompatible-unit series and missing values are not joined silently.</span></summary><dl><dt>Preuve exécutée</dt><dd>Read side: MeasurementHttpTest on stack-created records (kg, lb, &#x27;kilogramme&#x27; stay three rows, exact case-sensitive concept filter, incomplete blood-pressure group shown incomplete), migration test (DB refuses edit, delete, correction without reason, changed concept/group, foreign-practice source); measurements.test.ts. API 259.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Write-dependent parts (invalid input, stale correction 412/428, unit validation) need writes and move to increment 2 (D-24, D-66). Latent cursor re-evaluation per page is deferred to D-24.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-3-implementation-record.md:25,79</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-011-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-11: SAMPLED evidence (axe on every state, opened desktop and mobile captures of a risk subset).</span></summary><dl><dt>Preuve exécutée</dt><dd>tests/measurements.spec.ts 36 cases with axe on every state; 100-char concept, 40-char unit, 200-char author, 12+6 digit value at 1440, 390, 320 px with no overflow; 48 sheets and 4 focus captures; after review fixes 25 real-stack states recaptured, two opened.</dd><dt>Preuve visuelle</dt><dd>docs/design/reviews/2026-11-25-story-3-3-runtime.md: 11 of 48 sheets opened; 1440 and 390 plus 320 reflow; no tablet capture (not required at SAMPLED); the three states added by review fixes have no comparison sheet</dd><dt>Limites déclarées</dt><dd>Not verified: screen readers, 200 % zoom, non-Chromium, hover/pointer states, rendered-pixel contrast, Figma, tablet width, states needing fault or long fixture on the real stack (stubbed API); nine disclosed differences.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-3-implementation-record.md:26,38,56; docs/design/reviews/2026-11-25-story-3-3-runtime.md:9-19,49-50</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-011-A#entry-and-correction</span> <span class="pill def">Reporté par décision</span><span class="atreq">Entry and correction of measurements through the interface (I-06; appendMeasurement, correctMeasurement).</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Deferred to increment 2 (D-24); concept/unit catalogue D-66; date-only/unknown time D-65.</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-3.md:56; docs/planning-artifacts/deferred-work.md:30,71-72</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-011-B#write-cases</span> <span class="pill def">Reporté par décision</span><span class="atreq">Invalid input, stale correction (412, 428) and unit validation cases of AT-011-B.</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Deferred to increment 2 (D-24), written into that acceptance.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-3-implementation-record.md:25</code></dd></dl></details>
+<h3>Story 3.4 · Enter and correct laboratory results (increment 1: read side, UD-78)</h3>
+<details class="at"><summary><span class="atid">AT-012-A</span> <span class="pill ok">Couvert</span><span class="atreq">Manual qualitative/numeric result preserves comparator, unit and supplied interval; increment 1 verifies seeded results, entry and correction are increment 2 (D-24).</span></summary><dl><dt>Preuve exécutée</dt><dd>API clean verify 306 tests, 0 failures (8 lab HTTP and DB cases, reset, managed V11-V13 bootstrap, RLS); Vitest 170 then 174; S-12 Chromium with fault injection 19 tests at c121abc; package smoke 14 tests (3 laboratory); hosted at ef9afa9: 306 API, 174 Vitest, 226 Chromium, 14 real-stack. Reads &#x27;&lt; 0,060&#x27;, source versions, supplied intervals.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Read side only (UD-78). Record has no &#x27;not run&#x27; list for screen readers, Firefox/WebKit or 200 % zoom. Three Chromium scenarios exceeded their wait under local load and passed on isolated rerun.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-4-implementation-record.md:16-19,27,87</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-012-B</span> <span class="pill warn">Couvert en partie</span><span class="atreq">Absent interval is explicitly absent, correction keeps lineage, no intelligent PDF import is implied.</span></summary><dl><dt>Preuve exécutée</dt><dd>HTTP and browser assertions: explicit absence, immutable correction lineage at 10:14 and 10:15, current-grant checks, record/revision existence hiding, unavailable-source recovery; V15 adds predecessor guards with SQL tests; 306 API tests; three laboratory package cases (Claire, Louis, Marie).</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Invalid/stale write cases (412, 428, duplicate response, correction reason, write authorization) and I-07 resume with D-24; no PDF extraction exists (D-01).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-4-implementation-record.md:28,81,10</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-012-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-12: SAMPLED evidence (axe on every state, opened desktop and mobile captures).</span></summary><dl><dt>Preuve exécutée</dt><dd>S-12 Chromium 19 tests with axe, incl. 1,000-char correction reason and 500-char source text at 320, 390, 768, 1440 px; full smoke 225 then 226; package smoke 14; review page axe at 390 and 1440 in both themes.</dd><dt>Preuve visuelle</dt><dd>docs/design/reviews/2026-11-27-story-3-4-runtime.html: 40 matched pairs (9 states, 1440x1024 and 390x844 in both themes plus 768x1024 for default and long), recaptured at c121abc; Claire 768 and Marie 390 recaptured at ef9afa9; images are in the sibling ../etaye-design-receipts/</dd><dt>Limites déclarées</dt><dd>Three rows use a browser interception to reproduce transport or display states; approved-specimen tablet folding was found in the specimen too and S-12 table switched to cards at 768 px; record lists no Firefox/WebKit, screen-reader or 200 % zoom statement.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-3-4-implementation-record.md:18,33-49,89</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-012-A#entry-and-correction</span> <span class="pill def">Reporté par décision</span><span class="atreq">Manual entry and correction of laboratory results (I-07; appendLabResult, correctLabResult).</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Deferred to increment 2 (D-24).</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-3.md:69,73</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-012-B#write-cases</span> <span class="pill def">Reporté par décision</span><span class="atreq">Invalid/stale write cases, missing precondition, correction reason, write authorization for laboratory results.</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Carried into increment-2 AT-012 and I-07 review (D-24).</dd><dt>Source</dt><dd><code>docs/planning-artifacts/deferred-work.md:30; docs/implementation-artifacts/story-3-4-implementation-record.md:10</code></dd></dl></details>
+<h3>Story 4.2 · Book a real appointment</h3>
+<details class="at"><summary><span class="atid">AT-015-A</span> <span class="pill ok">Couvert</span><span class="atreq">An eligible slot creates one BOOKED appointment distinct from a consultation; the overlap rule is forbidden for practitioner and patient record alike (UD-23).</span></summary><dl><dt>Preuve exécutée</dt><dd>Java 25 verify 313 tests incl. 7 booking scenarios (BookingHttpTest), changed-line 252/270 (93.3%); two PostgreSQL exclusion constraints; Web 179 Vitest, 8 scheduling smoke scenarios; real booking journeys (e2e/booking.spec.ts, 2 cases) on the package; CI at final head: API 313, Vitest 184, Chromium 248, 16 real-stack journeys.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Fixed seeded offer grid only (UD-21; D-20 and D-21 deferred). Concurrent revocation during a lock wait is checked by code inspection only, not driven by a test (spec triage).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-2-implementation-record.md:15-17,50-54,64-72; docs/implementation-artifacts/spec-4-2-book-real-appointment.md:80</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-015-B</span> <span class="pill ok">Couvert</span><span class="atreq">Concurrent identical-slot attempts produce one booking and a preserved-input conflict for the other.</span></summary><dl><dt>Preuve exécutée</dt><dd>Real browser: independent staff and linked-patient sessions on the same offer gave one 201 and one 409, the loser kept its reason and booked another offer; API races over both exclusion keys; forced audit, outbox and receipt failures each roll back all effects; lost-response replay with same key returns same appointment ID.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Failure captures use browser-injected responses; the race itself is verified against real PostgreSQL.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-2-implementation-record.md:17,26,50-54</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-015-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-14, S-16, S-26: SAMPLED evidence (axe every state, opened desktop and mobile captures of a risk subset).</span></summary><dl><dt>Preuve exécutée</dt><dd>Chromium captured ten matched states at 1440x1024 and 390x844 in both themes plus open combobox at 768x1024 dark (41 captures); zero axe violations; real keyboard checks at 1440, 390, 320 px; 8 scheduling smoke scenarios (Vitest 179, SDK drift ok).</dd><dt>Preuve visuelle</dt><dd>../etaye-design-receipts/2026-11-28-story-4-2-runtime/index.html (outside the repository); 41 matched comparisons opened and approved under UD-90 at application code bfc3777</dd><dt>Limites déclarées</dt><dd>Seventeen axe scans had incomplete checks (contrast, hidden focus, navigation bypass, visible labels); manual screen-reader pass pending under D-49; runtime verification uses a targeted state set; failure captures use injected responses.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-2-implementation-record.md:24-38,55</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-015-D</span> <span class="pill ok">Couvert</span><span class="atreq">Mila with SCHEDULE_MANAGE and PATIENT_REGISTER: lookup returns only SchedulingPatient fields; registration creates identity plus empty record and returns to the retained slot; clinical GET stays forbidden; scoped duplicate candidates and idempotent retries.</span></summary><dl><dt>Preuve exécutée</dt><dd>Server side executed in story 3.1 (AT-009-D, same suite). Browser: real case registers a synthetic patient, proves registration alone requested zero appointments, then books the retained interval; explicit duplicate disambiguation covered by a browser regression. Package real-stack 16 journeys at merge.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Record does not state the actor of the real registration case; no statement of how birth-date/contact validation or &#x27;separate portal activation&#x27; is asserted in the 4.2 browser tests (validation is in 3.1 HTTP tests).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-2-implementation-record.md:17,56; docs/test-artifacts/acceptance-scenarios.md:55-60</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-015-E</span> <span class="pill warn">Couvert en partie</span><span class="atreq">SCHEDULE_MANAGE only: lookup and booking available, registration refused 403, S-08 restriction keeps the slot; administrator-only has neither path; PRA-B identifier or query keeps PRA-A details private.</span></summary><dl><dt>Preuve exécutée</dt><dd>3.1 real HTTP results (scheduler-only and administrator 403, foreign practice 404, &#x27;Petit&#x27; empty); 4.2 browser smoke covers the restricted handoff and return with the slot intact, driven by the scheduling hint.</dd><dt>Preuve visuelle</dt><dd>none separately: restricted handoff appears among the 41 matched comparisons only as the S-08 create-only form; no administrator-only UI capture</dd><dt>Limites déclarées</dt><dd>Spec triage: a separate admin UI capture was outside the selected risk sample; restricted-UI evidence is the stubbed smoke suite, not the real stack; the 3.1 refusals are API-level.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/spec-4-2-book-real-appointment.md:84; docs/implementation-artifacts/story-4-2-implementation-record.md:56</code></dd></dl></details>
+<h3>Story 4.3 · Reschedule or cancel an appointment (increment 1: cancel)</h3>
+<details class="at"><summary><span class="atid">AT-016-A</span> <span class="pill ok">Couvert</span><span class="atreq">Authorized eligible changes preserve appointment identity and old/new times with reason; increment 1 verifies cancellation, rescheduling is increment 2 (D-22).</span></summary><dl><dt>Preuve exécutée</dt><dd>Java 25 verify 326 tests (13 in CancellationHttpTest: staff and own cancel, hidden/foreign parity, CSRF, same-key replay, races, rollback of audit/outbox/receipt); Node verify 189 Vitest, smoke 269 (21 in tests/cancellation.spec.ts, axe on every dialog and detail state); real package: 3 cancellation + 2 booking journeys; CI at merge head: 15 checks passed, 2 not applicable.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Existing outage spec not rerun; staff cancellation from CHECKED_IN is D-71; &#x27;slot returns only if still eligible&#x27; negative left untested (spec triage 13).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-3-implementation-record.md:26-28,52; docs/implementation-artifacts/spec-4-3-cancel-appointment.md:97</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-016-B</span> <span class="pill warn">Couvert en partie</span><span class="atreq">Stale version, cutoff or occupied target slot leaves the original booking intact and reports the reason.</span></summary><dl><dt>Preuve exécutée</dt><dd>Stale (412), missing/malformed version (428/400), terminal state and cutoff (422 APPOINTMENT_NOT_CANCELLABLE / CANCELLATION_CUTOFF) in CancellationHttpTest; deterministic booking-versus-release test; browser stale, cutoff and refreshed dialog states (21 cases in tests/cancellation.spec.ts); real stale staff cancellation after patient cancelled first.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>Occupied-target-slot is a reschedule case: not built (D-22).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-3-implementation-record.md:3,26-28</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-016-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-16, S-26 (and I-12): SAMPLED evidence level.</span></summary><dl><dt>Preuve exécutée</dt><dd>tests/cancellation.spec.ts 21 cases with axe on every dialog and detail state; 1000-char reason at 320 px; 48 matched pairs (nine sampled selections at 1440x1024 and 390x844 in both themes, three I-12 states at 1024x768 and 768x1024 in both themes); 19 pairs opened.</dd><dt>Preuve visuelle</dt><dd>../etaye-design-receipts/2026-11-30-story-4-3-runtime/index.html (outside the repository); 48 pairs captured before the review fixes and approved under UD-97</dd><dt>Limites déclarées</dt><dd>Captures predate the review fixes (record says layout unchanged except page-level notices); application states use injected API responses; D-49 screen-reader pass, changed-line gates and compiler/ESLint debt checks were not run locally (CI later passed).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-3-implementation-record.md:27-30,36,44</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-016-A#reschedule</span> <span class="pill def">Reporté par décision</span><span class="atreq">Rescheduling preserves identity and old/new times with reason (I-11; rescheduleAppointment, moveOwnAppointment).</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Deferred to increment 2 (D-22).</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-4.md:50,54; docs/planning-artifacts/deferred-work.md:28</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-016-B#occupied-target-slot</span> <span class="pill def">Reporté par décision</span><span class="atreq">Occupied target slot leaves the original booking intact.</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Reschedule-only condition; deferred with D-22.</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-4.md:56; docs/implementation-artifacts/story-4-3-implementation-record.md:3</code></dd></dl></details>
+<h3>Story 4.4 · Record arrival, completion or no-show (increment 1: arrival and completion)</h3>
+<details class="at"><summary><span class="atid">AT-017-A</span> <span class="pill ok">Couvert</span><span class="atreq">Staff records permitted attendance transitions after checking the current version; increment 1 verifies check-in and completion, no-show is increment 2 (D-22).</span></summary><dl><dt>Preuve exécutée</dt><dd>Java 25 verify 319 tests (BookingHttpTest 13 cases; changed-line 90/92), 332 after merging 4.3; Vitest 187 then 192; Playwright smoke 265 then 294 incl. 17 attendance scenarios; package smoke 18 cases (2 attendance, lost-response replay); post-merge real stack: attendance 2, cancellation 3, booking 2 passed; outage spec passed; CI 15 checks passed.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>tools/run_package_smoke.sh was not verified as a whole after the merge and does not yet list the cancellation journeys; real-stack runs before the merge predate the 4.3 integration; D-49 screen-reader pass open.</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-4-implementation-record.md:21-28,63,72-76</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-017-B</span> <span class="pill warn">Couvert en partie</span><span class="atreq">No-show cannot imply an encounter; completing attendance does not validate or publish a report.</span></summary><dl><dt>Preuve exécutée</dt><dd>Tests cover missing, malformed, stale, unauthorized, revoked and wrong-target conditions, rollback on audit/outbox failure and terminal histories; attendance leaves the original record revision and count intact and emits scheduling events only; the planned no-show route returns 404.</dd><dt>Preuve visuelle</dt><dd>none required for this functional variant (visual evidence is carried by variant C of the same story)</dd><dt>Limites déclarées</dt><dd>No-show marking is not built (D-22), so its no-encounter clause cannot be exercised; the report clause is shown only by absence of consultation/report routes (later slices).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-4-implementation-record.md:29</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-017-C</span> <span class="pill ok">Couvert</span><span class="atreq">S-16 (and I-13): SAMPLED evidence level.</span></summary><dl><dt>Preuve exécutée</dt><dd>17 attendance smoke scenarios with axe, 320 px reflow, keyboard, touch and hover checks; 44 matched specimen/runtime comparisons (nine states at 1440x1024 and 390x844 in both themes plus eight I-13 pairs at 1024x768 and 768x1024) at 2f42d41 with zero axe violations and zero incomplete checks.</dd><dt>Preuve visuelle</dt><dd>docs/test-artifacts/story-4-4-runtime/README.md and capture-checks.json (24 files tracked in repo); 44 comparisons opened and approved under UD-103 at revision 2f42d412e581</dd><dt>Limites déclarées</dt><dd>After UD-103 the CodeRabbit fixes and the 4.3 cancellation integration changed the staff screen; UD-104 approved it as running only with no matched specimen pair for the combined screen; native zoom and manual screen-reader evidence open; record line 30 still says approval pending (superseded).</dd><dt>Source</dt><dd><code>docs/implementation-artifacts/story-4-4-implementation-record.md:30,34-38,63; docs/planning-artifacts/decisions-assumptions.md:292</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-017-A#no-show</span> <span class="pill def">Reporté par décision</span><span class="atreq">No-show marking after checking current version (appointmentNoShow).</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Deferred to increment 2 (D-22); planned route returns 404 in the implementation.</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-4.md:67,71; docs/implementation-artifacts/story-4-4-implementation-record.md:9,29</code></dd></dl></details>
+<details class="at"><summary><span class="atid">AT-017-B#no-show-no-encounter</span> <span class="pill def">Reporté par décision</span><span class="atreq">No-show cannot imply an encounter.</span></summary><dl><dt>Preuve exécutée</dt><dd>none: clause not built in increment 1</dd><dt>Preuve visuelle</dt><dd>none required (clause deferred)</dd><dt>Limites déclarées</dt><dd>Not testable until no-show exists (D-22).</dd><dt>Source</dt><dd><code>docs/planning-artifacts/epics/epic-4.md:74; docs/implementation-artifacts/story-4-4-implementation-record.md:29</code></dd></dl></details>
+    </section>
+
+    <section aria-labelledby="effort">
+      <h2 id="effort">Effort et budget</h2>
+      <p>Le budget de M2 est de 11 sessions, un chiffre provisoire que les sessions réelles de M1 devaient remplacer avant M2. Aucun document ne donne le nombre de sessions réellement passées. Voici un indicateur tiré des commits des PR fusionnées, et uniquement un indicateur :</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Fenêtre</th><th scope="col">PR</th><th scope="col">Commits</th><th scope="col">Jours actifs</th><th scope="col">Blocs d’activité (écart &gt; 2 h)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Jusqu’au 23 novembre (M1 et le reste)</th><td>48</td><td>230</td><td>9</td><td>18</td></tr>
+          <tr><th scope="row">24 novembre au 1er décembre (M2)</th><td>48</td><td>228</td><td>9</td><td>18</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">Ces chiffres incluent toutes les PR non automatiques (planning, design, CI), pas seulement les stories, et des commits faits avec des agents. Une « session » se compte à ta façon, comme un temps de travail concentré : seule ta mesure peut fixer la référence. La règle d’arrêt à 150 % du budget (16,5 sessions) ne peut pas être appliquée sans elle.</p>
+      <label for="sessions"><strong>Sessions passées sur M2, selon toi</strong></label>
+      <input type="text" id="sessions" inputmode="decimal" autocomplete="off" placeholder="par exemple 14" aria-describedby="sessions-help">
+      <p class="muted" id="sessions-help">Laisser vide enregistre « non mesuré ».</p>
+    </section>
+
+    <section aria-labelledby="open">
+      <h2 id="open">Points ouverts et reports</h2>
+      <p>Chaque ligne vient du registre des reports et des dossiers des 7 stories. Seules les lignes « Décision à prendre » demandent une réponse avant ou avec la clôture ; les autres sont nommées comme exceptions.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Point</th><th scope="col">Résumé</th><th scope="col">Cible</th><th scope="col">Effet sur la clôture</th></tr></thead>
+        <tbody>
+<tr><th scope="row">D-34</th><td>Idempotency receipt retention, purge and replay policy; receipts accumulate and replay whatever expires_at says.</td><td>Pending decision (trigger fired by the 4.2 merge on 2026-11-29)</td><td><span class="pill warn">Décision à prendre</span></td></tr>
+<tr><th scope="row">D-49</th><td>Screen-reader pass, drawer layout and close checks, combobox aria-hidden-focus; release-time check on first consuming screen.</td><td>First drawer/combobox story and before release of the first consuming screen</td><td><span class="pill warn">Décision à prendre</span></td></tr>
+<tr><th scope="row">M2 effort budget (G-16/G-18, ADR-011)</th><td>ADR-011 sets 11 sessions for M2 and says measured M1 sessions replace placeholders before M2 starts; no document records the recalibration or the sessions spent on M2.</td><td>Pending decision</td><td><span class="pill warn">Décision à prendre</span></td></tr>
+<tr><th scope="row">D-69</th><td>API conformance to openapi.yaml is not checked; trigger includes &#x27;first story that changes a served response shape&#x27; and M2 stories added optional response fields.</td><td>M6 evidence roll-up or first shape change</td><td><span class="pill warn">Décision à prendre</span></td></tr>
+<tr><th scope="row">D-22</th><td>Rescheduling (I-11, patient move) and no-show marking are not built; an appointment can be cancelled and rebooked, not moved.</td><td>Increment 2 (Increment 2 starts)</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-24 (with D-65, D-66)</th><td>Measurement and laboratory entry and correction (I-06, I-07), unit catalogue and date-only/unknown observed time; carries the latent cursor re-evaluation and the 412/428 write cases.</td><td>Increment 2 (Increment 2 starts)</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-71</th><td>Staff cancellation from CHECKED_IN (BR-006 guard) is not built; CHECKED_IN is readable and ineligible for cancellation.</td><td>Review with 6.1 (consultation guard); target increment to be confirmed with Aymen</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-64</th><td>Practice time zone for record screens: decided under UD-71 and delivered with 3.3 (membership AccessContext timezone); the register entry still reads as not yet built.</td><td>Delivered in story 3.3</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-60 to D-63</th><td>3.2 deferrals: assertion entry and I-27 disposition (D-60, inc. 2); cross-module timeline contributions (D-61, owning stories, 5.1 proposed trigger); read audit (D-62); identity history in asOf view (D-63).</td><td>D-60 increment 2; D-61 owning stories; D-62 audit screen; D-63 pending Aymen</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-57, D-58, D-59</th><td>3.1 deferrals: portal-status column and record number, nom d&#x27;usage and identity provenance, fuzzy duplicate matching.</td><td>Increment 2 / on Aymen&#x27;s request</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-20, D-21</th><td>Rich availability and booking/cancellation window policy; booking uses the seeded fixed grid and no window checks beyond a future time.</td><td>Increment 2 (Increment 2 starts; O-8 defaults)</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-41</th><td>Membership/capability recheck after the idempotency lock wait in createPatient is not performed.</td><td>With the account/membership suspension story (D-36)</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-43 to D-48</th><td>Interaction specifications fired by M2 designs: toast (D-43), sortable headers (D-44, not fired by 3.1/3.3), disclosure (D-45, fired by 3.2), mobile menu (D-46, specified in 3.1), combobox (D-47, 4.2), calendar and date field (D-48, split between 3.1/3.2/4.2).</td><td>First consuming story (per entry)</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-52 (with D-53)</th><td>Measured accessibility work (forced-colors, relative font sizes, NVDA/VoiceOver/TalkBack, non-Chromium browsers) and component-CSS corrections carried into application CSS.</td><td>First UI story&#x27;s evidence and before any public demo</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-56</th><td>Scripted browser replay in CI: Package verify is a non-required job; the 9.1 journey and the 1.4 isolation replay stay local.</td><td>M6 evidence roll-up</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-54, D-55 (delivered)</th><td>Reset coverage and isolation-matrix cases delivered by 3.2 (8 source cases) and 3.3 (40 cases total, 3 pending rows, 3 parity groups).</td><td>Pending rows resume with their owning stories</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-67, D-68</th><td>Bounded frontend lint debt (14 recorded diagnostics by 4.4) and backend compiler debt (42 recorded diagnostics); can only shrink.</td><td>Stories touching the files</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-25, D-26, D-27</th><td>Uploads and attachments, real-model evaluation, PDFs P-01 and P-02.</td><td>Increment 2 / on Aymen&#x27;s funding decision</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">D-70</th><td>Changed-TSX coverage and recurring mutation tests; combined Web coverage vs Vitest line map.</td><td>Resume when combined line inventory is ready</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+<tr><th scope="row">Documentary status refresh</th><td>acceptance-scenarios.md line 3 says &#x27;All entries are planned, not executed&#x27;; epic-3 and epic-4 headers say &#x27;Status: backlog&#x27;; no executed-status table for AT-009 to AT-017 exists.</td><td>Closure review</td><td><span class="pill ok">Ne bloque pas</span></td></tr>
+        </tbody>
+      </table></div>
+      <h3>Documents encore périmés</h3>
+      <ul class="references">
+        <li><code>acceptance-scenarios.md</code> dit que toutes les entrées sont « planned, not executed » alors que 7 stories ont leur preuve.</li>
+        <li>Les en-têtes des épopées 3 et 4 disent « backlog ». Le registre D-64 se lit encore comme non livré alors que la 3.3 l’a livré.</li>
+        <li>Le dossier de la 4.4 dit à une ligne que l’approbation de l’interface est en attente, alors que UD-103 et UD-104 existent.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="doubts">
+      <h2 id="doubts">Ce que cette revue n’a pas vérifié</h2>
+      <ul class="references">
+        <li>Je n’ai ouvert aucune capture d’écran. Les comptes de captures viennent des dossiers.</li>
+        <li>AT-010-C exige des captures de tablette ouvertes (famille CORE) : des feuilles existent pour six états, mais aucune des 17 feuilles ouvertes que le dossier de la 3.2 nomme n’en est une.</li>
+        <li>AT-015-D : aucun dossier n’affirme que l’activation du portail reste séparée. AT-015-E : pas de capture de l’interface administrateur seule, et les refus en interface reposent sur le smoke simulé, pas sur la vraie pile.</li>
+        <li>Le dossier de la 3.4, contrairement à ceux de la 3.2 et de la 3.3, n’a pas de liste « non exécuté » (lecteurs d’écran, Firefox/WebKit, zoom 200 %) : ces limites ne sont pas confirmées, elles sont silencieuses.</li>
+        <li>D-69 (conformité de l’API à <code>openapi.yaml</code>) pourrait déjà avoir son déclencheur : des champs ont été ajoutés aux réponses par les stories 3.2, 3.3 et 4.3, et le registre ne le dit pas.</li>
+        <li>Le smoke package (<code>tools/run_package_smoke.sh</code>) ne liste pas encore les parcours <code>cancellation</code> et n’a pas été exécuté en entier après la fusion de la 4.4.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations. Choisis un groupe à la fois ou prends-les toutes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Statut de M2</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> Déclarer M2 clos avec les exceptions nommées ci-dessus (D-22, D-24, D-49, D-71) et rattacher le parcours scripté continu à M6.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Garder M2 ouvert jusqu’à ce qu’un parcours continu existe. Il faut alors cadrer et autoriser ce travail avant de clore.</span></label>
+          <label class="option"><input type="radio" name="a" value="A3"><span><strong>A3.</strong> Garder M2 ouvert jusqu’à ce que les écarts d’évidence ci-dessus soient comblés (AT-010-C tablette, AT-015-D/E, limites de la 3.4).</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Budget d’effort</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> Enregistrer le nombre de sessions que tu indiques ci-dessus comme mesure de M2 et laisser M3 repartir de cette référence.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Enregistrer « non mesuré » et garder le budget de M3 provisoire, avec G-16 toujours ouvert.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Conservation des reçus d’idempotence (D-34)</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Ouvrir une revue de périmètre dédiée avant le démarrage de M3 : le déclencheur est atteint depuis la fusion de la 4.2, le 29 novembre.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Laisser D-34 en attente avec son déclencheur, sans date, et le nommer comme exception de clôture.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Passe lecteur d’écran (D-49)</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Garder D-49 au déclencheur déjà inscrit : première story de tiroir ou de liste déroulante, et avant la mise à disposition de l’écran concerné.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Faire la passe maintenant sur S-14, S-16 et S-26 avant de clore M2. Elle demande un lecteur d’écran sur ta machine.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Écran du personnel combiné (4.3 et 4.4)</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Garder UD-104 : approuvé en fonctionnement, sans paire de comparaison, avec D-49 ouvert.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Demander des maquettes ou captures appariées de cet écran avant de clore M2.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Documents périmés</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Les rafraîchir dans la PR documentaire de clôture : état des scénarios, en-têtes des épopées, D-64 et la ligne de la 4.4.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Les laisser et les noter comme dette documentaire.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1, B1, C1, D1, E1 et F1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="approvals">
+      <h2 id="approvals">Ce que ta décision permet, et ce qu’elle ne permet pas</h2>
+      <ol>
+        <li><strong>Clôture.</strong> Ta réponse ci-dessus est enregistrée au registre comme décision de clôture de M2, avec les exceptions nommées et la mesure d’effort. Elle ne s’applique qu’à M2.</li>
+        <li><strong>Documents.</strong> Une PR documentaire met à jour le registre, la reprise de session et les documents périmés. Tu autorises sa fusion séparément.</li>
+        <li><strong>M3.</strong> Rien ne démarre. Chaque story de M3 passe par sa revue de design et par ton autorisation écrite de développement.</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    const sessions = document.querySelector('#sessions');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.setAttribute('aria-pressed', String(dark));
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      const effort = sessions.value.trim() ? sessions.value.trim() + ' sessions sur M2' : 'effort non mesuré';
+      recap.value = choices.length === 6
+        ? `Clôture M2 — ${choices.join(', ')} ; ${effort}. Je confirme ces choix pour la décision de clôture du jalon M2. Aucune story de M3 n’est autorisée.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    sessions.addEventListener('input', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

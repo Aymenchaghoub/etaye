@@ -1,6 +1,6 @@
 # Acceptance scenario index
 
-All entries are planned, not executed. Exact Given/When/Then conditions are in the referenced story. A=authorized behavior, B=negative/edge case, C=independent visual/accessibility review. Critical combined adversarial journeys are in test-strategy.md.
+Entries of the stories merged by 2026-12-01 (milestone M2: 3.1 to 3.4 and 4.2 to 4.4) are executed; their evidence and limits are in each story's implementation record. Every other entry is planned, not executed. Exact Given/When/Then conditions are in the referenced story. A=authorized behavior, B=negative/edge case, C=independent visual/accessibility review. Critical combined adversarial journeys are in test-strategy.md.
 
 | Test design | Story | Intent | Evidence required later |
 |---|---|---|---|

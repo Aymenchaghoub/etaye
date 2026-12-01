@@ -27,7 +27,7 @@
 
 - **AT-017-A:** Real HTTP checks cover early check-in, completion from booked or checked in, exact immutable receipt replay and competing attempts. The real browser journeys verify attendance transitions and current state after a lost response.
 - **AT-017-B:** Tests exercise missing, malformed, stale, unauthorized, revoked and wrong-target conditions, confirmation and time requirements, CSRF, rollback on audit or outbox failures and terminal histories. The planned no-show route returns 404. Attendance leaves the original record revision and count intact and emits scheduling events only. Clinical consultation and report routes belong to later slices.
-- **AT-017-C:** Functional and axe evidence below covers S-16 and I-13. Aymen's approval of the running UI is pending.
+- **AT-017-C:** Functional and axe evidence below covers S-16 and I-13. Aymen approved the running UI of revision `2f42d412e581` under [UD-103](../planning-artifacts/decisions-assumptions.md#story-44-running-ui-approval--2026-12-01) and the combined staff screen of the merged tree under [UD-104](../planning-artifacts/decisions-assumptions.md#story-44-final-interface-approval-and-merge--2026-12-01).
 
 ## Running UI evidence
 
