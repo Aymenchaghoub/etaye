@@ -23,6 +23,8 @@ public final class SchedulingResponses {
     public record Appointment(UUID id, long version, Instant createdAt, Instant updatedAt, UUID practiceId,
                               UUID recordId, UUID practitionerId, Instant startAt, Instant endAt, String timezone,
                               String state, String schedulingReason, String practitionerDisplayName,
-                              String patientDisplayName) {}
+                              String patientDisplayName, Instant checkedInAt, Instant attendanceCompletedAt) {}
+
+    public record AttendanceOutcome(UUID appointmentId, String state, long version, Instant recordedAt) {}
 
 }

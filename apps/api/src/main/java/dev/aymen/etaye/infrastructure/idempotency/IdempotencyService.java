@@ -3,6 +3,7 @@ package dev.aymen.etaye.infrastructure.idempotency;
 import dev.aymen.etaye.infrastructure.error.IdempotencyConflictException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 import java.nio.ByteBuffer;
@@ -12,6 +13,7 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
@@ -21,6 +23,8 @@ import java.util.UUID;
 
 @Service
 public class IdempotencyService {
+
+    public record VersionedAppointmentReceipt(UUID appointmentId, long version, OffsetDateTime recordedAt) {}
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -108,6 +112,19 @@ public class IdempotencyService {
      */
     public Optional<UUID> checkReceipt(UUID practiceId, UUID actorId, String operation,
                                        String keyDigest, String bodyHash) {
+        return readReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                (rs, _) -> rs.getObject("response_resource", UUID.class));
+    }
+
+    public Optional<VersionedAppointmentReceipt> checkVersionedAppointmentReceipt(UUID practiceId, UUID actorId,
+            String operation, String keyDigest, String bodyHash) {
+        return readReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                (rs, _) -> new VersionedAppointmentReceipt(rs.getObject("response_resource", UUID.class),
+                        rs.getLong("response_version"), rs.getObject("response_recorded_at", OffsetDateTime.class)));
+    }
+
+    private <T> Optional<T> readReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
+                                        String bodyHash, RowMapper<T> mapper) {
         Objects.requireNonNull(practiceId, "practiceId must not be null");
         Objects.requireNonNull(actorId, "actorId must not be null");
         Objects.requireNonNull(operation, "operation must not be null");
@@ -116,7 +133,8 @@ public class IdempotencyService {
 
         try {
             return jdbcTemplate.queryForObject("""
-                SELECT body_hash, COALESCE(response_appointment, response_resource) AS response_resource
+                SELECT body_hash, COALESCE(response_appointment, response_resource) AS response_resource,
+                    response_version, response_recorded_at
                 FROM idempotency_receipt
                 WHERE practice_id = ? AND actor_id = ? AND operation = ? AND key_digest = ?
                 """,
@@ -125,8 +143,7 @@ public class IdempotencyService {
                     if (!Objects.equals(existingBodyHash, bodyHash)) {
                         throw new IdempotencyConflictException("Idempotency key replayed with different request body");
                     }
-                    String resourceStr = rs.getString("response_resource");
-                    return Optional.ofNullable(resourceStr != null ? UUID.fromString(resourceStr) : null);
+                    return Optional.ofNullable(mapper.mapRow(rs, rowNum));
                 },
                 practiceId, actorId, operation, keyDigest
             );
@@ -137,16 +154,23 @@ public class IdempotencyService {
 
     public void recordReceipt(UUID practiceId, UUID actorId, String operation,
                               String keyDigest, String bodyHash, UUID responseResource) {
-        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, responseResource, null);
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, responseResource, null, null, null);
     }
 
     public void recordAppointmentReceipt(UUID practiceId, UUID actorId, String operation,
                                          String keyDigest, String bodyHash, UUID appointmentId) {
-        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, appointmentId);
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, appointmentId, null, null);
+    }
+
+    public void recordVersionedAppointmentReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
+                                                  String bodyHash, VersionedAppointmentReceipt receipt) {
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, receipt.appointmentId(),
+                receipt.version(), receipt.recordedAt());
     }
 
     private void persistReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
-                                String bodyHash, UUID responseResource, UUID appointmentId) {
+                                String bodyHash, UUID responseResource, UUID appointmentId,
+                                Long responseVersion, OffsetDateTime responseRecordedAt) {
         Objects.requireNonNull(practiceId, "practiceId must not be null");
         Objects.requireNonNull(actorId, "actorId must not be null");
         Objects.requireNonNull(operation, "operation must not be null");
@@ -160,11 +184,11 @@ public class IdempotencyService {
             INSERT INTO idempotency_receipt (
                 id, practice_id, actor_id, operation,
                 key_digest, body_hash, response_resource, response_appointment,
-                outcome, expires_at
+                response_version, response_recorded_at, outcome, expires_at
             ) VALUES (
                 gen_random_uuid(), ?, ?, ?,
                 ?, ?, ?, ?,
-                'CREATED', CURRENT_TIMESTAMP + INTERVAL '24 hours'
+                ?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '24 hours'
             )
             """,
             practiceId,
@@ -173,7 +197,10 @@ public class IdempotencyService {
             keyDigest,
             bodyHash,
             responseResource,
-            appointmentId
+            appointmentId,
+            responseVersion,
+            responseRecordedAt,
+            responseVersion == null ? "CREATED" : "COMMITTED"
         );
     }
 }

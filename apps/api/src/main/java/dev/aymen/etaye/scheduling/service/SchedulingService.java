@@ -6,10 +6,13 @@ import dev.aymen.etaye.infrastructure.error.InvalidIdempotencyKeyException;
 import dev.aymen.etaye.infrastructure.error.InvalidParameterException;
 import dev.aymen.etaye.infrastructure.error.ResourceNotFoundException;
 import dev.aymen.etaye.infrastructure.error.SchedulingRefusalException;
+import dev.aymen.etaye.infrastructure.error.StaleVersionException;
 import dev.aymen.etaye.infrastructure.idempotency.IdempotencyService;
+import dev.aymen.etaye.infrastructure.idempotency.IdempotencyService.VersionedAppointmentReceipt;
 import dev.aymen.etaye.infrastructure.transaction.PracticeTransaction;
 import dev.aymen.etaye.scheduling.dto.AppointmentInput;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Appointment;
+import dev.aymen.etaye.scheduling.dto.SchedulingResponses.AttendanceOutcome;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Page;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Practitioner;
 import dev.aymen.etaye.scheduling.dto.SchedulingResponses.Slot;
@@ -28,13 +31,18 @@ import java.sql.SQLException;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.ATTENDANCE_NOT_ALLOWED;
+import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.ATTENDANCE_NOT_CONFIRMED;
+import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.ATTENDANCE_TOO_EARLY;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.INVALID_OFFER;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.PATIENT_OVERLAP;
 import static dev.aymen.etaye.infrastructure.error.SchedulingRefusalException.Reason.SLOT_CONFLICT;
@@ -94,7 +102,26 @@ public class SchedulingService {
     }
 
     public record Filter(Instant from, Instant to, UUID practitioner, String state, String cursor, Integer limit) {}
+    public enum AttendanceAction {
+        CHECK_IN("appointmentCheckIn", "CHECKED_IN", "APPOINTMENT_CHECKED_IN"),
+        COMPLETE("appointmentComplete", "COMPLETED", "APPOINTMENT_ATTENDANCE_COMPLETED");
+
+        private final String operation;
+        private final String state;
+        private final String event;
+
+        AttendanceAction(String operation, String state, String event) {
+            this.operation = operation;
+            this.state = state;
+            this.event = event;
+        }
+
+        private AttendanceOutcome outcome(VersionedAppointmentReceipt receipt) {
+            return new AttendanceOutcome(receipt.appointmentId(), state, receipt.version(), receipt.recordedAt().toInstant());
+        }
+    }
     private record Access(String timezone, boolean staff, boolean portal) {}
+    private record AttendanceTarget(long version, String state, Instant startAt) {}
     private record Window(Instant from, Instant to) {}
     private record Pagination(String scope, int offset, int limit) {}
 
@@ -149,7 +176,7 @@ public class SchedulingService {
                     AND a.start_at >= :from AND a.start_at < :to
                     ORDER BY a.start_at, a.id LIMIT :limit OFFSET :offset
                     """,
-                    values, appointmentMapper(ownRecord != null));
+                    values, appointmentMapper(ownRecord != null, false));
             return paginate(rows, page);
         });
     }
@@ -157,15 +184,61 @@ public class SchedulingService {
     public Appointment detail(UUID practice, UUID actor, UUID appointmentId) {
         return scoped(practice, actor, () -> {
             requireBookingAccess(access(null, actor), false);
-            return loadAppointment(practice, appointmentId, null);
+            return loadAppointment(practice, appointmentId, null, true);
         });
+    }
+
+    public AttendanceOutcome recordAttendance(UUID practice, UUID actor, UUID appointmentId, String correlation,
+            String key, long expectedVersion, AttendanceAction action, boolean confirmed) {
+        requireKey(key);
+        return scoped(practice, actor, () -> recordAttendanceScoped(practice, actor, appointmentId,
+                correlation, key, expectedVersion, action, confirmed));
+    }
+
+    private AttendanceOutcome recordAttendanceScoped(UUID practice, UUID actor, UUID id, String correlation,
+            String key, long expectedVersion, AttendanceAction action, boolean confirmed) {
+        requireBookingAccess(access(null, actor), false);
+        String keyDigest = receipts.computeSha256(key);
+        String bodyHash = receipts.computeCanonicalBodyHash(Map.of(
+                "appointmentId", id, "version", expectedVersion, "attendanceConfirmed", confirmed));
+        receipts.acquireLock(practice, actor, action.operation, keyDigest);
+        if (!exists("SELECT public.lock_booking_grant(?, NULL, false)", actor)) throw hidden();
+
+        var target = jdbc.query("""
+                SELECT version, state, start_at FROM appointment WHERE practice_id = ? AND id = ? FOR UPDATE
+                """, (rs, _) -> new AttendanceTarget(rs.getLong("version"), rs.getString("state"), instant(rs, "start_at")),
+                practice, id).stream().findFirst().orElseThrow(SchedulingService::hidden);
+        var previous = receipts.checkVersionedAppointmentReceipt(practice, actor, action.operation, keyDigest, bodyHash);
+        if (previous.isPresent()) return action.outcome(previous.get());
+
+        if (target.version() != expectedVersion) throw new StaleVersionException("The appointment version is not current");
+        if (!confirmed) throw refused(ATTENDANCE_NOT_CONFIRMED);
+        boolean checkIn = action == AttendanceAction.CHECK_IN;
+        if (!"BOOKED".equals(target.state()) && (checkIn || !"CHECKED_IN".equals(target.state()))) {
+            throw refused(ATTENDANCE_NOT_ALLOWED);
+        }
+
+        // Sample the database clock after waiting for the exact appointment's row lock.
+        OffsetDateTime recordedAt = jdbc.queryForObject("SELECT clock_timestamp()", OffsetDateTime.class);
+        if (!checkIn && recordedAt.toInstant().isBefore(target.startAt())) throw refused(ATTENDANCE_TOO_EARLY);
+        long version = expectedVersion + 1;
+        jdbc.update("""
+                UPDATE appointment SET state = ?, version = ?, updated_at = ?,
+                    checked_in_at = CASE WHEN ? THEN ? ELSE checked_in_at END,
+                    attendance_completed_at = CASE WHEN ? THEN ? ELSE attendance_completed_at END
+                WHERE practice_id = ? AND id = ?
+                """, action.state, version, recordedAt, checkIn, recordedAt, !checkIn, recordedAt, practice, id);
+        audit.recordEvent(practice, actor, action.event, "APPOINTMENT", id, version, "SUCCESS", correlation,
+                "{\"previousVersion\":" + expectedVersion + "}");
+        outbox.publish(practice, action.event, id, version, action.event + ":" + id, "{}");
+        var receipt = new VersionedAppointmentReceipt(id, version, recordedAt);
+        receipts.recordVersionedAppointmentReceipt(practice, actor, action.operation, keyDigest, bodyHash, receipt);
+        return action.outcome(receipt);
     }
 
     public Appointment book(UUID practice, UUID actor, UUID ownRecord, String correlation, String key,
                             AppointmentInput input) {
-        if (key == null || key.length() < 16 || key.length() > 128) {
-            throw new InvalidIdempotencyKeyException("Idempotency-Key must be between 16 and 128 characters");
-        }
+        requireKey(key);
         if (ownRecord != null && !ownRecord.equals(input.recordId())) throw hidden();
 
         try {
@@ -294,19 +367,25 @@ public class SchedulingService {
     }
 
     private Appointment loadAppointment(UUID practice, UUID id, UUID ownRecord) {
+        return loadAppointment(practice, id, ownRecord, false);
+    }
+
+    private Appointment loadAppointment(UUID practice, UUID id, UUID ownRecord, boolean includeAttendance) {
         var values = new MapSqlParameterSource().addValue("practice", practice).addValue("own", ownRecord != null)
                 .addValue("id", id).addValue("record", ownRecord);
         return named.query(APPOINTMENT_ROWS + " AND a.id = :id AND (NOT :own OR a.record_id = :record)",
-                        values, appointmentMapper(true))
+                        values, appointmentMapper(true, includeAttendance))
                 .stream().findFirst().orElseThrow(SchedulingService::hidden);
     }
 
-    private static RowMapper<Appointment> appointmentMapper(boolean includeReason) {
+    private static RowMapper<Appointment> appointmentMapper(boolean includeReason, boolean includeAttendance) {
         return (rs, _) -> new Appointment(uuid(rs, "id"), rs.getLong("version"), instant(rs, "created_at"),
                 instant(rs, "updated_at"), uuid(rs, "practice_id"), uuid(rs, "record_id"), uuid(rs, "practitioner_id"),
                 instant(rs, "start_at"), instant(rs, "end_at"), rs.getString("timezone"), rs.getString("state"),
                 includeReason ? rs.getString("scheduling_reason") : null, rs.getString("practitioner_display_name"),
-                rs.getString("patient_display_name"));
+                rs.getString("patient_display_name"),
+                includeAttendance ? nullableInstant(rs, "checked_in_at") : null,
+                includeAttendance ? nullableInstant(rs, "attendance_completed_at") : null);
     }
 
     private Pagination pagination(String operation, UUID practice, UUID actor, UUID record, Filter filter) {
@@ -361,6 +440,17 @@ public class SchedulingService {
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {
         return rs.getTimestamp(column).toInstant();
+    }
+
+    private static Instant nullableInstant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime time = rs.getObject(column, OffsetDateTime.class);
+        return time == null ? null : time.toInstant();
+    }
+
+    private static void requireKey(String key) {
+        if (key == null || key.length() < 16 || key.length() > 128) {
+            throw new InvalidIdempotencyKeyException("Idempotency-Key must be between 16 and 128 characters");
+        }
     }
 
     private static ResourceNotFoundException hidden() {

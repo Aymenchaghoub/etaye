@@ -2,8 +2,7 @@ package dev.aymen.etaye.records.web;
 
 import dev.aymen.etaye.identity.dto.AuthenticatedAccount;
 import dev.aymen.etaye.infrastructure.error.InvalidIdempotencyKeyException;
-import dev.aymen.etaye.infrastructure.error.InvalidParameterException;
-import dev.aymen.etaye.infrastructure.error.PreconditionRequiredException;
+import dev.aymen.etaye.infrastructure.http.IfMatchHeader;
 import dev.aymen.etaye.infrastructure.security.CorrelationIdFilter;
 import dev.aymen.etaye.infrastructure.security.PracticeSecurityService;
 import dev.aymen.etaye.records.dto.PatientEdit;
@@ -76,22 +75,8 @@ public class PatientController {
                 .body(response);
     }
 
-    private static final java.util.regex.Pattern STRONG_VERSION = java.util.regex.Pattern.compile("\"(\\d{1,18})\"");
-
-    /** The contract's If-Match is one quoted numeric version: weak, unquoted and list forms are malformed. */
     static long parseIfMatch(String header) {
-        if (header == null || header.isBlank()) {
-            throw new PreconditionRequiredException("If-Match header is required");
-        }
-        java.util.regex.Matcher matcher = STRONG_VERSION.matcher(header.strip());
-        if (!matcher.matches()) {
-            throw new InvalidParameterException("If-Match must hold one quoted version");
-        }
-        try {
-            return Long.parseLong(matcher.group(1));
-        } catch (NumberFormatException tooLarge) {
-            throw new InvalidParameterException("If-Match must hold one quoted version");
-        }
+        return IfMatchHeader.parse(header);
     }
 
     @PostMapping(value = "/api/v1/practices/{practiceId}/patients", produces = MediaType.APPLICATION_JSON_VALUE)
