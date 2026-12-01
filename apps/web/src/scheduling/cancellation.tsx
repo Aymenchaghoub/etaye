@@ -82,8 +82,8 @@ export function useCancellation(handlers: Handlers) {
     setDraft(undefined);
   }, []);
   const setReason = useCallback((reason: string) => {
-    setDraft((current) => current && !LOCKED.includes(current.phase)
-      ? { ...current, reason, phase: current.phase === 'refreshed' ? 'refreshed' : 'form' } : current);
+    // Typing never changes the phase, so focus stays in the field while a validation error is corrected.
+    setDraft((current) => current && !LOCKED.includes(current.phase) ? { ...current, reason } : current);
   }, []);
 
   async function send(current: CancelDraft, attempt: Attempt) {
@@ -109,7 +109,7 @@ export function useCancellation(handlers: Handlers) {
     const retained = current.uncertain;
     if (result.status === 429) {
       waitSeconds.current = result.retryAfter;
-      settle(retained ? 'uncertain' : 'limited', retained, true);
+      settle(retained ? 'uncertain' : 'limited', retained, true, current.sent === true);
     } else if (result.status === 503) {
       settle(retained ? 'uncertain' : 'unavailable', retained, true, true);
     } else if (result.status === 0 || result.status >= 500) {

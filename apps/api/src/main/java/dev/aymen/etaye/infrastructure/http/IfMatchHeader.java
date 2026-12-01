@@ -21,10 +21,7 @@ public final class IfMatchHeader {
         if (!matcher.matches()) {
             throw new InvalidParameterException("If-Match must hold one quoted version");
         }
-        try {
-            return Long.parseLong(matcher.group(1));
-        } catch (NumberFormatException tooLarge) {
-            throw new InvalidParameterException("If-Match must hold one quoted version");
-        }
+        // At most 18 ASCII digits always fit a long.
+        return Long.parseLong(matcher.group(1));
     }
 }

@@ -179,11 +179,11 @@ test('a stale version is refreshed with the reason retained and confirmed again 
   expect(calls[0].key).not.toBe(calls[1].key);
 });
 
-test('terminal and cutoff refusals leave the booking unchanged and open its current state', async ({ page }) => {
-  for (const [code, heading, state] of [
-    ['APPOINTMENT_NOT_CANCELLABLE', 'Ce rendez-vous a déjà changé d’état', 'COMPLETED'],
-    ['CANCELLATION_CUTOFF', 'L’heure de début est atteinte', 'BOOKED'],
-  ] as const) {
+for (const [code, heading, state] of [
+  ['APPOINTMENT_NOT_CANCELLABLE', 'Ce rendez-vous a déjà changé d’état', 'COMPLETED'],
+  ['CANCELLATION_CUTOFF', 'L’heure de début est atteinte', 'BOOKED'],
+] as const) {
+  test(`a ${code} refusal leaves the booking unchanged and opens its current state`, async ({ page }) => {
     let rows = [booked];
     await staffFixture(page, () => rows);
     await cancelRoute(page, async (_call, route) => {
@@ -201,9 +201,25 @@ test('terminal and cutoff refusals leave the booking unchanged and open its curr
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Annuler le rendez-vous' })).toHaveCount(0);
-    await page.unroute('**/*');
-    await page.goto('about:blank');
-  }
+  });
+}
+
+test('refreshing a stale dialog that finds a cancelled appointment reports the terminal state', async ({ page }) => {
+  let rows = [booked];
+  await staffFixture(page, () => rows);
+  await cancelRoute(page, (_call, route) => {
+    rows = [cancelled(1, { cancellationReason: 'Annulé ailleurs' })];
+    return route.fulfill({ status: 412, json: problem(412, 'STALE_VERSION') });
+  });
+  await openStaffDetail(page);
+  const dialog = await openDialog(page);
+  await dialog.getByLabel(/Motif d’annulation/).fill(reason);
+  await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+  await dialog.getByRole('button', { name: 'Actualiser le rendez-vous' }).click();
+  await expect(dialog.getByText('Ce rendez-vous a déjà changé d’état')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByText('Annulé ailleurs')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Annuler le rendez-vous' })).toHaveCount(0);
 });
 
 test('too many requests keeps the reason and waits before the same request is retried', async ({ page }) => {
@@ -578,4 +594,77 @@ test('after a lost cancellation reply from the booking confirmation, the found c
   await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Rendez-vous confirmé' })).toHaveCount(0);
   await expect(page.getByRole('definition').getByText('Annulé', { exact: true })).toBeVisible();
+});
+
+test('correcting a validation error keeps focus in the reason field while typing', async ({ page }) => {
+  await staffFixture(page, () => [booked]);
+  await openStaffDetail(page);
+  const dialog = await openDialog(page);
+  await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+  await expect(dialog.getByRole('alert')).toBeFocused();
+  const field = dialog.getByLabel(/Motif d’annulation/);
+  await field.click();
+  await page.keyboard.type('Indisponibilité');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Indisponibilité');
+});
+
+test('a rate-limited retry after a 503 still offers the explicit re-read when the dialog is left', async ({ page }) => {
+  let rows = [booked];
+  await staffFixture(page, () => rows);
+  await cancelRoute(page, (_call, route, attempt) => {
+    if (attempt === 1) {
+      rows = [cancelled(1, { cancellationReason: reason })];
+      return route.fulfill({ status: 503, json: problem(503, 'DATABASE_UNAVAILABLE') });
+    }
+    return route.fulfill({ status: 429, json: problem(429, 'RATE_LIMITED'), headers: { 'Retry-After': '1' } });
+  });
+  await openStaffDetail(page);
+  const dialog = await openDialog(page);
+  await dialog.getByLabel(/Motif d’annulation/).fill(reason);
+  await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+  await expect(dialog.getByText('L’annulation est momentanément indisponible')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Réessayer l’annulation' }).click();
+  await expect(dialog.getByText('Trop de demandes')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Effacer la saisie' }).click();
+  await expect(page.getByText('Annulé', { exact: true })).toBeVisible();
+});
+
+test('a late re-read of one appointment never replaces the appointment that is now selected', async ({ page }) => {
+  const other = { ...booked, id: ids(103), patientDisplayName: 'Camille Fictive', startAt: '2026-12-01T10:00:00Z', endAt: '2026-12-01T10:30:00Z' };
+  await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
+  const session = { ...snapshot([staff]), expiresAt: '2026-11-30T10:00:00Z' };
+  await stubApi(page, { session: () => session });
+  await page.route(`**${practice}/slots?*`, (route) => route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
+  await page.route(`**${practice}/practitioners`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route(`**${practice}/appointments?*`, (route) => route.fulfill({ json: { items: [booked, other], nextCursor: null } }));
+  await page.route(`**${practice}/appointments/${booked.id}`, (route) => route.fulfill({ json: booked }));
+  await page.route(`**${practice}/appointments/${other.id}`, (route) => route.fulfill({ json: other }));
+  await cancelRoute(page, (_call, route) => route.abort('failed'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/agenda`);
+  await page.getByRole('listitem').filter({ hasText: person }).getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+  await expect(page.getByText(person, { exact: true })).toBeVisible();
+  const dialog = await openDialog(page);
+  await dialog.getByLabel(/Motif d’annulation/).fill(reason);
+  await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+  await expect(dialog.getByText('Impossible de confirmer le résultat')).toBeVisible();
+  let releaseRead = () => {};
+  const readGate = new Promise<void>((resolve) => { releaseRead = resolve; });
+  await page.unroute(`**${practice}/appointments/${booked.id}`);
+  await page.route(`**${practice}/appointments/${booked.id}`, async (route) => {
+    await readGate;
+    return route.fulfill({ json: cancelled(1, { cancellationReason: reason }) });
+  });
+  await dialog.getByRole('button', { name: 'Quitter' }).click();
+  await dialog.getByRole('button', { name: 'Quitter quand même' }).click();
+  await page.getByRole('button', { name: 'Retour à l’agenda' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Camille Fictive' }).getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(page.getByText('Camille Fictive', { exact: true })).toBeVisible();
+  releaseRead();
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Camille Fictive', { exact: true })).toBeVisible();
+  await expect(page.getByText(person, { exact: true })).toHaveCount(0);
 });

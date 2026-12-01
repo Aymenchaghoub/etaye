@@ -2,6 +2,7 @@ import { expect, test } from '../tests/support/browser-coverage';
 import { accessible, noOverflow } from '../tests/support/patients';
 import { fixtureId, heading, practicePath, signIn } from '../demo-e2e/support';
 import type { Browser, BrowserContext, Page, Response } from '@playwright/test';
+import { timeRange } from '../src/scheduling/scheduling';
 
 const patientPath = `/compte/patient/${fixtureId('PORTAL-CLAIRE')}/rendez-vous`;
 const staffPath = `${practicePath('MEM-MILA-A')}/agenda`;
@@ -48,11 +49,19 @@ async function bookAsPatient(page: Page) {
   throw new Error('No offer could be booked for the synthetic patient');
 }
 
-async function openOnAgenda(page: Page, name: string, status: 'Réservé' | 'Annulé') {
+/** The offered grid uses 30-minute intervals in the practice zone. */
+function intervalOf(appointment: { startAt: string }) {
+  return timeRange({ ...appointment, endAt: new Date(Date.parse(appointment.startAt) + 30 * 60_000).toISOString(), timezone: 'Europe/Paris' });
+}
+
+async function openOnAgenda(page: Page, appointment: { startAt: string }, name: string, status: 'Réservé' | 'Annulé') {
   // Another session committed since this page loaded: read the agenda again.
   await page.reload();
   await expect(heading(page, 'Agenda du cabinet')).toBeVisible();
-  const booked = page.locator('.schedule-grid-booked', { hasText: name }).filter({ hasText: status });
+  // The row of the booked interval keeps another Claire Martin appointment from being opened by mistake.
+  const interval = intervalOf(appointment);
+  const booked = page.locator('tbody tr', { has: page.locator('th', { hasText: interval }) })
+    .locator('.schedule-grid-booked', { hasText: name }).filter({ hasText: status });
   for (let day = 0; day < 12; day++) {
     await page.waitForLoadState('networkidle');
     await expect(page.getByText(/^Chargement des (rendez-vous|créneaux)/)).toHaveCount(0);
@@ -111,7 +120,7 @@ test('a linked patient cancels with a reason and the cabinet sees the protected 
   await accessible(patient.page);
 
   // The scheduler reads the committed row with its protected reason, from an independent session.
-  await openOnAgenda(staff.page, patientName, 'Annulé');
+  await openOnAgenda(staff.page, appointment, patientName, 'Annulé');
   await expect(staff.page.getByText('Annulé', { exact: true })).toBeVisible();
   await expect(staff.page.getByText('Motif d’annulation', { exact: true })).toBeVisible();
   await expect(staff.page.getByText(reason, { exact: true })).toBeVisible();
@@ -119,13 +128,13 @@ test('a linked patient cancels with a reason and the cabinet sees the protected 
   await accessible(staff.page);
   await staff.page.getByRole('button', { name: 'Retour à l’agenda' }).click();
   // The cancelled booking no longer occupies its interval: the same offer is proposed again.
-  const offered = staff.page.getByRole('button', { name: /Choisir ce créneau/ });
-  await expect(offered.first()).toBeVisible();
+  const released = staff.page.getByRole('button', { name: new RegExp(`Choisir ce créneau · ${intervalOf(appointment).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
+  await expect(released.first()).toBeVisible();
 });
 
 test('a stale staff cancellation is refused after the patient cancelled first and the original booking stays intact', async () => {
   const appointment = await bookAsPatient(patient.page);
-  await openOnAgenda(staff.page, patientName, 'Réservé');
+  await openOnAgenda(staff.page, appointment, patientName, 'Réservé');
   const staffDialog = await (async () => {
     await staff.page.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
     return staff.page.getByRole('dialog');
@@ -159,7 +168,7 @@ test('a stale staff cancellation is refused after the patient cancelled first an
 
 test('a lost cancellation reply is verified with the original request and replays the committed outcome', async () => {
   const appointment = await bookAsPatient(patient.page);
-  await openOnAgenda(staff.page, patientName, 'Réservé');
+  await openOnAgenda(staff.page, appointment, patientName, 'Réservé');
   const requests: { key: string | undefined; body: string | null; match: string | undefined }[] = [];
   staff.page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().endsWith(`/appointments/${appointment.id}/cancel`)) {

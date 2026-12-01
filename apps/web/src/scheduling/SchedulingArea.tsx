@@ -294,6 +294,7 @@ function ScheduleWorkspace(props: AreaProps & {
   const [fresh, setFresh] = useState<Appointment>();
   const [pageNotice, setPageNotice] = useState<'unverified' | 'stale' | 'partial'>();
   const cancelTrigger = useRef<HTMLButtonElement>(null);
+  const selectedId = useRef<string | undefined>(undefined);
   const [failure, setFailure] = useState('');
   const [status, setStatus] = useState('');
   const [denied, setDenied] = useState(false);
@@ -485,6 +486,8 @@ function ScheduleWorkspace(props: AreaProps & {
   async function verifyDetail(id = fresh?.id ?? detailId) {
     if (!id) return;
     const result = await fetchLatest(practice, ownRecord, id);
+    // A late answer for an appointment that is no longer selected must not replace the one on screen.
+    if (selectedId.current !== undefined && selectedId.current !== id) return;
     if (result.ok) {
       setFresh(result.data);
       // A re-read that finds a terminal row must not keep announcing a confirmed booking.
@@ -499,6 +502,7 @@ function ScheduleWorkspace(props: AreaProps & {
   }
 
   function openDetail(appointment: Appointment) {
+    selectedId.current = appointment.id;
     setConfirmed(undefined);
     setFresh(undefined);
     setPageNotice(undefined);
@@ -528,6 +532,7 @@ function ScheduleWorkspace(props: AreaProps & {
     setPending(false);
     if (result.ok) {
       discard();
+      selectedId.current = result.data.id;
       setOwnDetail(result.data);
       setFresh(undefined);
       // A replayed booking receipt can return a row that is no longer BOOKED: show it as terminal, never as new.
