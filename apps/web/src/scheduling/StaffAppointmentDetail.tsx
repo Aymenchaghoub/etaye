@@ -9,7 +9,7 @@ import { useShell } from '../patients/PractitionerShell';
 import { attendanceTime, bookingStatus, dayLabel, localDay, readAttendance, saveAttendance, timeRange } from './scheduling';
 
 type Feedback = 'idle' | 'stale' | 'partial' | 'refreshed' | 'failed' | 'limited' | 'too-early';
-type Detail = { appointment: Appointment; version?: number };
+type Detail = { appointment: Appointment; version?: number; clockOffset: number };
 type Access = 'loading' | 'failed' | 'restricted' | 'missing' | 'ready';
 const completeLabel = 'Confirmer la fin du rendez-vous';
 const leaveWarning = 'La demande d’origine a pu être enregistrée. Si vous quittez, vous devrez consulter le rendez-vous depuis l’agenda.';
@@ -70,9 +70,11 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     if (signal.aborted) return 'hidden';
     if (result.ok && result.data?.id === id && result.data.practiceId === practice && result.data.version >= minimumVersion) {
       const versioned = Number.isSafeInteger(result.data.version) && result.etag === `"${result.data.version}"`;
-      setDetail({ appointment: result.data, version: versioned ? result.data.version : undefined });
+      const localTime = Date.now();
+      setDetail({ appointment: result.data, version: versioned ? result.data.version : undefined,
+        clockOffset: (result.serverTime ?? localTime) - localTime });
       setAccess('ready');
-      setNow(Date.now());
+      setNow(localTime);
       return 'loaded';
     }
     if (!result.ok && result.status === 401) {
@@ -102,7 +104,8 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
 
   const appointment = detail?.appointment;
   const start = Date.parse(appointment?.startAt ?? '');
-  const nextChange = Math.min(start > now ? start : Infinity, retryAt > now ? retryAt : Infinity);
+  const localStart = start - (detail?.clockOffset ?? 0);
+  const nextChange = Math.min(localStart > now ? localStart : Infinity, retryAt > now ? retryAt : Infinity);
   useEffect(() => {
     if (!Number.isFinite(nextChange)) return;
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(nextChange - Date.now(), 2_147_483_647)));
@@ -216,7 +219,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     void write('complete');
   }
 
-  const early = start > now;
+  const early = localStart > now;
   const eligible = appointment?.state === 'BOOKED' || appointment?.state === 'CHECKED_IN';
   const limited = retryAt > now;
   const reload = feedback === 'stale' || feedback === 'partial' || eligible && detail?.version === undefined;

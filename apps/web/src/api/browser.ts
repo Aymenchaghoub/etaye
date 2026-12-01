@@ -160,10 +160,17 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
         client, path: { practiceId }, query, signal: deadline, cache: 'no-store',
       }), signal);
     },
-    appointment(practiceId: string, appointmentId: string, signal?: AbortSignal) {
-      return accountRequest((deadline) => getAppointment({
-        client, path: { practiceId, appointmentId }, signal: deadline, cache: 'no-store',
-      }), signal);
+    async appointment(practiceId: string, appointmentId: string, signal?: AbortSignal) {
+      let serverTime: number | undefined;
+      const result = await accountRequest(async (deadline) => {
+        const detail = await getAppointment({
+          client, path: { practiceId, appointmentId }, signal: deadline, cache: 'no-store',
+        });
+        const date = Date.parse(detail.response?.headers.get('Date') ?? '');
+        if (Number.isFinite(date)) serverTime = date;
+        return detail;
+      }, signal);
+      return { ...result, serverTime };
     },
     async recordAttendance(practiceId: string, attempt: AttendanceAttempt, signal?: AbortSignal): Promise<AccountResult<AppointmentAttendanceOutcome>> {
       const { action, appointmentId, key, version } = attempt;

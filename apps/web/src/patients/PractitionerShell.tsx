@@ -189,12 +189,12 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
           data-open={menuOpen ? 'true' : undefined}>
           <ul className="etaye-nav__liste">
             {context.scheduling && <li>
-              <a aria-current={area === 'schedule' ? 'page' : undefined} className="etaye-nav__rangee" href={agenda} onClick={go(agenda)}>
+              <a aria-current={area === 'schedule' ? 'page' : undefined} className="etaye-nav__rangee" href={agenda} onClick={go(agenda)} aria-disabled={work?.pending || undefined}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--agenda" />Agenda
               </a>
             </li>}
             {showPatients && <li>
-              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)}>
+              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)} aria-disabled={work?.pending || undefined}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--patients" />Patients
               </a>
             </li>}

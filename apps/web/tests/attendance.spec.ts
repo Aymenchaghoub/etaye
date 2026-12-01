@@ -19,7 +19,7 @@ const confirmLabel = 'Je confirme que le rendez-vous a eu lieu.';
 
 async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
   status: 200, detail: visit, wait: Promise.resolve(),
-}) {
+}, serverDate?: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(at));
   let contexts = [staff];
@@ -36,7 +36,7 @@ async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
     detailReads += 1;
     await initial.wait;
     return route.fulfill({ status, json: status === 200 ? detail : problem(status, 'DETAIL_UNAVAILABLE'),
-      headers: { ETag: `"${detail.version}"` } });
+      headers: { ETag: `"${detail.version}"`, ...(serverDate ? { Date: new Date(serverDate).toUTCString() } : {}) } });
   });
   await page.goto(`${base}/agenda`);
   await page.getByRole('button', { name: 'Voir le rendez-vous' }).click();
@@ -74,6 +74,7 @@ test('an early arrival submits only once, preserves the detail and focuses the a
   await accessible(page);
   await arrival.press('Enter');
   await expect(arrival).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toHaveAttribute('aria-disabled', 'true');
   await arrival.dispatchEvent('click');
   await page.getByRole('button', { name: 'Retour à l’agenda' }).dispatchEvent('click');
   await expect(page.getByText('Enregistrement de l’arrivée en cours…')).toBeVisible();
@@ -407,4 +408,12 @@ test('keyboard focus stays ink on touch when controls match the browser hover se
   } finally {
     await context.close();
   }
+});
+
+
+test('attendance availability follows the server when the device clock lags', async ({ page }) => {
+  await fixture(page, earlyArrival, undefined, completion);
+  await expect(page.getByRole('button', { name: completeLabel })).toBeVisible();
+  await expect(page.getByText('La fin peut être enregistrée à partir de', { exact: false })).toHaveCount(0);
+  await accessible(page);
 });

@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class BookingHttpTest extends AbstractPostgresTest {
@@ -66,8 +67,8 @@ class BookingHttpTest extends AbstractPostgresTest {
         louis = patient("Louis");
         start = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
         noraAccount = createAccountAsOwner(email(), "Dr Nora Lefebvre");
-        nora = practitioner(noraAccount, "Dr Nora Lefebvre");
-        sami = practitioner(createAccountAsOwner(email(), "Dr Sami Rahmani"), "Dr Sami Rahmani");
+        nora = practitioner(noraAccount, "Dr Nora Lefebvre", "SCHEDULE_MANAGE");
+        sami = practitioner(createAccountAsOwner(email(), "Dr Sami Rahmani"), "Dr Sami Rahmani", "SCHEDULE_MANAGE");
         for (UUID id : List.of(nora, sami)) {
             offer(id, start, start.plus(30, ChronoUnit.MINUTES));
             offer(id, start.plus(30, ChronoUnit.MINUTES), start.plus(60, ChronoUnit.MINUTES));
@@ -248,6 +249,9 @@ class BookingHttpTest extends AbstractPostgresTest {
 
         // Move only the test interval to simulate the scheduled start passing between HTTP requests.
         moveToPast(id);
+        String sameInterval = "INSERT INTO appointment (practice_id, record_id, practitioner_id, start_at, end_at, timezone) "
+                + "SELECT practice_id, record_id, practitioner_id, start_at, end_at, timezone FROM appointment WHERE id='" + id + "'";
+        assertThatThrownBy(() -> inPractice(sameInterval)).hasRootCauseMessageContaining("exclusion constraint");
         String practitioner = sessions.createSessionCookie(noraAccount);
         String completionKey = key();
         var completion = attendance(practitioner, id, "/complete", completionKey, "\"1\"", CONFIRMED);
@@ -282,6 +286,8 @@ class BookingHttpTest extends AbstractPostgresTest {
                 + "' AND event_type='APPOINTMENT_ATTENDANCE_COMPLETED' AND resource_version=2")).isEqualTo(1);
         assertThat(count("outbox_event", " AND event_type='APPOINTMENT_CHECKED_IN' AND resource_version=1 AND safe_payload='{}'"))
                 .isEqualTo(1);
+        inPractice(sameInterval);
+        assertThat(count("appointment", " AND state='BOOKED'")).isEqualTo(1);
     }
 
     @Test
@@ -324,7 +330,9 @@ class BookingHttpTest extends AbstractPostgresTest {
         String id = bookForAttendance(claire, nora);
         String second = bookForAttendance(louis, sami);
         String key = key();
-        var clinical = sessions.createSessionCookie(createAccountWithGrant("ACTIVE", "CLINICAL_READ"));
+        UUID clinicalAccount = createAccountAsOwner(email(), "Synthetic clinical staff");
+        practitioner(clinicalAccount, "Clinical practitioner", "CLINICAL_READ");
+        var clinical = sessions.createSessionCookie(clinicalAccount);
         var suspended = sessions.createSessionCookie(createAccountWithGrant("SUSPENDED", "SCHEDULE_MANAGE"));
         assertProblem(attendance(administrator, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
         assertProblem(attendance(clinical, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
@@ -407,8 +415,8 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertAttendanceEffects(1);
     }
 
-    private UUID practitioner(UUID account, String name) {
-        UUID membership = createMembershipAsOwner(account, practice, "ACTIVE", new String[] {"SCHEDULE_MANAGE"});
+    private UUID practitioner(UUID account, String name, String... capabilities) {
+        UUID membership = createMembershipAsOwner(account, practice, "ACTIVE", capabilities);
         UUID id = UUID.randomUUID();
         inPractice("INSERT INTO practitioner (id, practice_id, membership_id, display_name) VALUES ('%s','%s','%s','%s')"
                 .formatted(id, practice, membership, name));
