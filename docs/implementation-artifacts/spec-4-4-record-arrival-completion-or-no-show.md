@@ -49,7 +49,7 @@ The staff detail has no attendance commands. Deliver check-in and explicit compl
 - [x] Add attendance to staff S-16 with I-13 inline confirmation and scoped recovery. Match the approved shell, tokens and French labels. Preserve focus and guard duplicate and uncertain work.
 - [x] For C, cover applicable states with browser assertions and axe. Open 8–10 sampled desktop/mobile states in both themes and targeted tablet comparisons. Run an isolated real browser journey including lost reply and the existing outage test. Record executed verification separately.
 - [x] Run the one Zcode CLI GLM-5.4 review under UD-102, verify findings and prepare the PR.
-- [ ] Obtain running-UI approval and independent merge authorization.
+- [x] Obtain running-UI approval ([UD-103](../planning-artifacts/decisions-assumptions.md#story-44-running-ui-approval--2026-12-01)) and merge authorization ([UD-104](../planning-artifacts/decisions-assumptions.md#story-44-final-interface-approval-and-merge--2026-12-01)).
 
 Given an eligible staff appointment and current version, when either attendance command commits, then only scheduling state advances. Given a refusal or a lost response, when the client refreshes or verifies, then the original appointment and authorization boundary hold, and recovery never assumes success. Given long, loading, restricted or failed states, when staff operates by keyboard at a supported viewport, then appointment identity, date, zone, status and actions stay readable with correct focus and recovery.
 
