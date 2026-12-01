@@ -36,7 +36,23 @@ Closed on 2026-12-01 under [UD-105](decisions-assumptions.md#milestone-m2-closur
 | [4.3 · Reschedule or cancel an appointment](epics/epic-4.md#story-43-reschedule-or-cancel-an-appointment) | 4.2 |
 | [4.4 · Record arrival, completion or no-show](epics/epic-4.md#story-44-record-arrival-completion-or-no-show) | 4.2 |
 
+### CD — Continuous delivery to staging (before M3)
+
+Inserted by [UD-107](decisions-assumptions.md#environments-model--2026-12-01) and registered by [UD-111](decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01). See the [milestone](continuous-delivery-milestone.md) and [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md). One written authorization per story, in order.
+
+| Story | Depends on |
+|---|---|
+| [11.1 · Parameterize the infrastructure and add the prod skeleton](epics/epic-11.md#story-111-parameterize-the-infrastructure-and-add-the-prod-skeleton) | 10.1 |
+| [11.2 · Issue the staging environment and its identity](epics/epic-11.md#story-112-issue-the-staging-environment-and-its-identity) | 11.1 |
+| [11.3 · Deploy to staging automatically after a useful merge](epics/epic-11.md#story-113-deploy-to-staging-automatically-after-a-useful-merge) | 11.2 |
+| [11.4 · Migrate staging with a backup and a compatibility proof](epics/epic-11.md#story-114-migrate-staging-with-a-backup-and-a-compatibility-proof) | 11.3 |
+| [11.5 · Smoke-test the candidate and roll back safely](epics/epic-11.md#story-115-smoke-test-the-candidate-and-roll-back-safely) | 11.4 |
+| [11.6 · Guard the delivery chain and its secrets](epics/epic-11.md#story-116-guard-the-delivery-chain-and-its-secrets) | 11.5 |
+| [11.7 · Close the continuous-delivery milestone](epics/epic-11.md#story-117-close-the-continuous-delivery-milestone) | 11.6 |
+
 ### M3 — Preparation and brief
+
+Held until the [continuous-delivery milestone](continuous-delivery-milestone.md) of [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) is closed, by Aymen's instruction ([UD-107](decisions-assumptions.md#environments-model--2026-12-01)). No M3 story starts before then.
 
 | Story | Depends on |
 |---|---|

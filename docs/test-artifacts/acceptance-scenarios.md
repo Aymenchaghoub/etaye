@@ -49,6 +49,13 @@ Entries of the stories merged by 2026-12-01 (milestone M2: 3.1 to 3.4 and 4.2 to
 | AT-043-A/B/C | [10.6](../planning-artifacts/epics/epic-10.md) | Native Android app (React Native) | Real assertions/report plus opened visual evidence beside the approved 390×844 web designs; record commit/fixture/environment, device and limitations |
 | AT-044-A/B/C | [10.7](../planning-artifacts/epics/epic-10.md) | Content-free push notifications | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
 | AT-045-A/B/C | [10.8](../planning-artifacts/epics/epic-10.md) | iOS build and distribution gate | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-046-A/B/C | [11.1](../planning-artifacts/epics/epic-11.md) | Parameterize the infrastructure and add the prod skeleton | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-047-A/B/C | [11.2](../planning-artifacts/epics/epic-11.md) | Issue the staging environment and its identity | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-048-A/B/C | [11.3](../planning-artifacts/epics/epic-11.md) | Deploy to staging automatically after a useful merge | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-049-A/B/C | [11.4](../planning-artifacts/epics/epic-11.md) | Migrate staging with a backup and a compatibility proof | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-050-A/B/C | [11.5](../planning-artifacts/epics/epic-11.md) | Smoke-test the candidate and roll back safely | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-051-A/B/C | [11.6](../planning-artifacts/epics/epic-11.md) | Guard the delivery chain and its secrets | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-052-A/B/C | [11.7](../planning-artifacts/epics/epic-11.md) | Close the continuous-delivery milestone | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
 
 ## Scheduling registration boundary (PD-001, accepted UD-17)
 

@@ -856,5 +856,138 @@
     "dependsOn": [
       "10.6"
     ]
+  },
+  {
+    "id": "11.1",
+    "epic": "11",
+    "title": "Parameterize the infrastructure and add the prod skeleton",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-046",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "10.1"
+    ]
+  },
+  {
+    "id": "11.2",
+    "epic": "11",
+    "title": "Issue the staging environment and its identity",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-047",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.1"
+    ]
+  },
+  {
+    "id": "11.3",
+    "epic": "11",
+    "title": "Deploy to staging automatically after a useful merge",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-048",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.2"
+    ]
+  },
+  {
+    "id": "11.4",
+    "epic": "11",
+    "title": "Migrate staging with a backup and a compatibility proof",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-049",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.3"
+    ]
+  },
+  {
+    "id": "11.5",
+    "epic": "11",
+    "title": "Smoke-test the candidate and roll back safely",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-050",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.4"
+    ]
+  },
+  {
+    "id": "11.6",
+    "epic": "11",
+    "title": "Guard the delivery chain and its secrets",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-051",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.5"
+    ]
+  },
+  {
+    "id": "11.7",
+    "epic": "11",
+    "title": "Close the continuous-delivery milestone",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-052",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.6"
+    ]
   }
 ]
