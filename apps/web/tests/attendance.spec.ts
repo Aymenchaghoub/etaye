@@ -371,3 +371,36 @@ test('completion verification keeps the original confirmation, version and key',
   await expect(page.getByText('Terminé', { exact: true })).toBeVisible();
   await accessible(page);
 });
+
+test('keyboard focus stays ink on touch when controls match the browser hover selector', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await fixture(page);
+    const complete = page.getByRole('button', { name: completeLabel });
+    await complete.tap();
+    await complete.tap();
+    const checkbox = page.getByRole('checkbox', { name: confirmLabel });
+    await expect(checkbox).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(complete).toBeFocused();
+    const styles = await complete.evaluate((element) => {
+      const color = (token: string) => {
+        const sample = document.createElement('span');
+        sample.style.color = `var(${token})`;
+        element.append(sample);
+        const value = getComputedStyle(sample).color;
+        sample.remove();
+        return value;
+      };
+      return { ink: color('--encre'), width: getComputedStyle(element).outlineWidth,
+        actual: getComputedStyle(element).outlineColor, hoverCapable: matchMedia('(hover: hover)').matches };
+    });
+    expect(styles.hoverCapable).toBe(false);
+    expect(styles.width).toBe('2px');
+    expect(styles.actual).toBe(styles.ink);
+    await accessible(page);
+  } finally {
+    await context.close();
+  }
+});

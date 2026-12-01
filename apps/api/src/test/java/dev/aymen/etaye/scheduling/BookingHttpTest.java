@@ -227,6 +227,12 @@ class BookingHttpTest extends AbstractPostgresTest {
         String id = bookForAttendance(claire, nora);
         String detailUri = path("/appointments/" + id);
         var original = body(get(scheduler, detailUri));
+        long records = count("patient_record");
+        long originalRecord = count("patient_record", " AND id='" + claire + "' AND version=0 AND record_revision=0");
+        assertThat(originalRecord).isEqualTo(1);
+        assertProblem(attendance(scheduler, id, "/no-show", key(), "\"0\"", "{\"reason\":\"Synthetic\"}"), 404, "NOT_FOUND");
+        assertThat(body(get(scheduler, detailUri))).containsEntry("state", "BOOKED").containsEntry("version", 0);
+        assertAttendanceEffects(0);
         String arrivalKey = key();
         var arrival = attendance(scheduler, id, "/check-in", arrivalKey, "\"0\"", null);
         assertOutcome(arrival, id, "CHECKED_IN", 1);
@@ -270,6 +276,8 @@ class BookingHttpTest extends AbstractPostgresTest {
                 .satisfies(row -> assertThat(row).containsEntry("state", "COMPLETED")
                         .doesNotContainKeys("checkedInAt", "attendanceCompletedAt", "patientDisplayName"));
         assertAttendanceEffects(2);
+        assertThat(count("patient_record")).isEqualTo(records);
+        assertThat(count("patient_record", " AND id='" + claire + "' AND version=0 AND record_revision=0")).isEqualTo(originalRecord);
         assertThat(count("audit_event", " AND actor_account_id='" + noraAccount
                 + "' AND event_type='APPOINTMENT_ATTENDANCE_COMPLETED' AND resource_version=2")).isEqualTo(1);
         assertThat(count("outbox_event", " AND event_type='APPOINTMENT_CHECKED_IN' AND resource_version=1 AND safe_payload='{}'"))

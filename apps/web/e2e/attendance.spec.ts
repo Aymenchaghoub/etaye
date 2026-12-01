@@ -69,7 +69,7 @@ async function openVisit(page: Page, visit: ReturnType<typeof seedPastAppointmen
   const desktop = page.getByRole('row').filter({ hasText: visit.localTime }).getByRole('button', { name: new RegExp(patient) });
   const narrow = page.getByRole('listitem').filter({ hasText: patient }).filter({ hasText: visit.localTime })
     .getByRole('button', { name: 'Voir le rendez-vous' });
-  const appointment = desktop.or(narrow);
+  const appointment = desktop.or(narrow).filter({ visible: true });
   await expect(appointment).toBeVisible({ timeout: 15_000 });
   await appointment.click();
   await expect(page.getByText(patient, { exact: true })).toBeVisible();
