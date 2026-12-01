@@ -9,6 +9,7 @@ the current YAML: a workflow may change freely while it keeps the invariants.
 `zizmor` and `actionlint` run beside this check for the deeper security and syntax analysis.
 """
 import argparse
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -43,6 +44,63 @@ RELEASE_INPUTS = {
     "publish": {"type": "boolean", "default": "false"},
 }
 
+PROMOTION_INPUTS = {
+    "source_sha": {"type": "string", "required": "true"},
+    "image_digest": {"type": "string", "required": "true"},
+}
+PROMOTION_JOBS = {"activation", "preconditions", "promote"}
+PROMOTION_ACTIVATED_GUARD = "needs.activation.outputs.activated == 'true'"
+PROMOTION_PRECONDITION_STEPS = (
+    "Verify the required checks of the exact SHA",
+    "Verify the staging deployment of the same image digest",
+)
+# The guard step and the two precondition steps run shell that decides whether production may be promoted. Shell cannot
+# be checked reliably by pattern (an early `exit`, `exec`, a dead `if` branch or a command substitution each hide a
+# bypass), so the policy pins each script by the SHA-256 of its text, comments removed and whitespace normalized. A
+# change to one of these scripts is a change to this table, made in the same reviewed commit, by the activation story.
+PROMOTION_PINNED_STEPS = {
+    "activation": (
+        {
+            "id": "guard", "name": "Read the activation switch",
+            "env": {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"},
+            "digest": "9c0e4f40e28ce2d604861fc418db62a5b8f3b3952919b68df3aa4db0688f3bb0",
+        },
+    ),
+    "preconditions": (
+        {
+            "name": PROMOTION_PRECONDITION_STEPS[0],
+            "env": {"GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}"},
+            "digest": "cb1784091627a0038c477a67076d2d4b440a09a3d496a765b7b16f5cd8afbb0b",
+        },
+        {
+            "name": PROMOTION_PRECONDITION_STEPS[1],
+            "env": {
+                "GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}",
+                "IMAGE_DIGEST": "${{ inputs.image_digest }}",
+            },
+            "digest": "fdadb5746ab83b220e7becefc568176ec09a129ff809d637dabfe08f98ee65ea",
+        },
+    ),
+}
+# A pinned step may carry only these keys: `shell`, `working-directory`, `if` or `continue-on-error` could change how
+# the pinned script runs without changing its text.
+PROMOTION_STEP_KEYS = {"id", "name", "env", "run"}
+# Workflow-level and job-level keys: `defaults.run.shell` and `env` (BASH_ENV) are inherited by every step and change how
+# a pinned script runs, and `container`, `services` or `strategy` change where it runs. Anything outside these lists is
+# refused.
+PROMOTION_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
+PROMOTION_JOB_KEYS = {
+    "name", "needs", "if", "environment", "permissions", "runs-on", "timeout-minutes", "outputs", "steps",
+}
+
+
+def promotion_script_digest(script):
+    code = " ".join(re.sub(r"(?m)^\s*#.*$", "", script).split())
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
+# Conditions that let a job run after a failed or skipped barrier.
+BARRIER_BYPASS = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(")
 MAX_TIMEOUT_MINUTES = 30
 MAX_ARTIFACT_RETENTION_DAYS = 30
 FORBIDDEN_TRIGGERS = {"pull_request_target", "workflow_run"}
@@ -106,6 +164,60 @@ def _static_scope_calls(script):
                 yield next(arguments, "")
 
 
+def _check_promotion_job(fail, where, job_id, job):
+    """Structural rules of one job of promote-prod.yml; the shell of its pinned steps is pinned by digest."""
+    if set(job) - PROMOTION_JOB_KEYS:
+        fail(f"{where} uses a key outside the approved ones: {sorted(set(job) - PROMOTION_JOB_KEYS)}")
+    if BARRIER_BYPASS.search(str(job.get("if") or "")):
+        fail(f"{where} must not use always(), failure(), cancelled() or success() in its condition: "
+             "a job could run after a failed or skipped barrier")
+    if job.get("permissions") and _elevated(job.get("permissions")):
+        fail(f"{where} must stay read-only: production promotion holds no federation or write scope")
+    if job_id == "activation":
+        if job.get("if") != RELEASE_REF_GUARD:
+            fail(f"{where} must only run on protected main and without an environment")
+        if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
+            fail(f"{where} must publish the output of its guard step, not a value of its own")
+    else:
+        if job.get("if") != PROMOTION_ACTIVATED_GUARD:
+            fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
+        needed = job.get("needs")
+        needed = {needed} if isinstance(needed, str) else set(needed or [])
+        if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
+            fail(f"{where} must depend on the activation job (and promote on the preconditions)")
+        if "vars.PROD_ACTIVATED" in str(job):
+            fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
+    if job_id == "promote":
+        if job.get("environment") != "production":
+            fail(f"{where}: only the promote job may use the production environment, and it must")
+    elif "environment" in job:
+        fail(f"{where}: only the promote job may use the production environment, and it must")
+    pinned = PROMOTION_PINNED_STEPS.get(job_id)
+    if pinned is None:
+        return
+    steps = [step for step in job.get("steps", []) if isinstance(step, dict)]
+    names = [step.get("name") for step in steps]
+    for expected in pinned:
+        if expected["name"] not in names:
+            fail(f"{where} lost the precondition step {expected['name']!r}")
+    if len(steps) != len(pinned) or names != [expected["name"] for expected in pinned]:
+        fail(f"{where} must contain exactly the approved steps, in order: no step may be added, removed or moved")
+    for step, expected in zip(steps, pinned):
+        label = f"{where} step {expected['name']!r}"
+        if "if" in step:
+            fail(f"{label} must not be conditional: a skipped precondition passes")
+        if set(step) - PROMOTION_STEP_KEYS:
+            fail(f"{label} uses an option outside the approved ones: {sorted(set(step) - PROMOTION_STEP_KEYS)}")
+        if step.get("id") != expected.get("id"):
+            fail(f"{label} must keep its approved id")
+        if step.get("env") != expected["env"]:
+            fail(f"{label} must read the repository variable PROD_ACTIVATED and the approved inputs only"
+                 if job_id == "activation" else f"{label} must keep the approved environment")
+        script = step.get("run") if isinstance(step.get("run"), str) else ""
+        if promotion_script_digest(script) != expected["digest"]:
+            fail(f"{label} script differs from the approved script pinned by this policy")
+
+
 def check_workflow(name, text):
     """Return the invariant violations of one workflow, each as a readable line."""
     problems = []
@@ -158,6 +270,25 @@ def check_workflow(name, text):
         if set(workflow["jobs"]) != {"verify", "azure"}:
             fail("demo delivery must isolate release verification and Azure federation")
 
+    promotion = name == "promote-prod.yml"
+    if promotion:
+        dispatch = triggers.get("workflow_dispatch") or {}
+        inputs = dispatch.get("inputs", {}) if isinstance(dispatch, dict) else {}
+        input_contract = {
+            key: {field: value for field, value in spec.items() if field != "description"}
+            for key, spec in inputs.items() if isinstance(spec, dict)
+        }
+        if set(triggers) != {"workflow_dispatch"} or input_contract != PROMOTION_INPUTS:
+            fail("production promotion must be manual with an exact SHA and an image digest")
+        if set(workflow["jobs"]) != PROMOTION_JOBS:
+            fail("production promotion must have exactly the activation, preconditions and promote jobs")
+        if workflow.get("concurrency") != {"group": "etaye-prod-promotion", "cancel-in-progress": "false"}:
+            fail("production promotion must be serialized without cancelling an active run")
+        if workflow.get("permissions") != {"contents": "read"}:
+            fail("production promotion requires top-level contents read")
+        if set(workflow) - PROMOTION_WORKFLOW_KEYS:
+            fail(f"production promotion uses a top-level key outside the approved ones: "
+                 f"{sorted(set(workflow) - PROMOTION_WORKFLOW_KEYS)}")
     permissions = workflow.get("permissions")
     if demo_delivery and permissions != {"contents": "read"}:
         fail("demo delivery requires top-level contents read")
@@ -235,6 +366,8 @@ def check_workflow(name, text):
                     fail(f"{where} must scope OIDC to the verified demo job")
             elif job.get("permissions") != {"contents": "read", "actions": "read", "attestations": "read"} or "environment" in job:
                 fail(f"{where} must be read-only without an environment")
+        if promotion:
+            _check_promotion_job(fail, where, job_id, job)
         steps = job.get("steps", [])
         for index, step in enumerate(steps if isinstance(steps, list) else []):
             if not isinstance(step, dict):
@@ -278,6 +411,12 @@ def check_workflow(name, text):
                 fail(f"line {number}: {reference} has no version comment such as '# v1.2.3'")
 
     declared_refs = _restricted_context_refs(text)
+    if promotion:
+        if declared_refs:
+            fail("production promotion must not read repository secrets")
+        executable = re.sub(r"(?m)^\s*#.*$", "", text)
+        if re.search(r"azure/|\baz\s+(?:login|deployment|containerapp|group)\b|id-token", executable):
+            fail("production promotion must hold no federation and no Azure step until the activation story")
     if declared_refs and demo_delivery:
         fail("demo delivery uses OIDC and must not read repository secrets")
     if declared_refs and release_rehearsal:

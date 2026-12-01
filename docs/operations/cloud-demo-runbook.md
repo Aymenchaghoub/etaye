@@ -25,6 +25,10 @@ The owner authorized the remaining deployment operations within the existing sco
 | Cloud Web | `ghcr.io/aymenchaghoub/etaye-web@sha256:0647dded658e2c996f9193388b2b000466eaa59b43580f27c30a139cf47d3043` |
 | Migrator | `ghcr.io/aymenchaghoub/etaye-migrate@sha256:855912c4d1e6fac69427afd711127293c24466191f17e8cecc959dc8f91798e9` |
 
+## Environments
+
+The demonstration is now the **staging** environment of a three-environment model ([ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md)). Dev is the local stack. Prod is a skeleton: `infra/azure/prod.bicepparam` and the `rg-etaye-prod` names exist, and no template, script or workflow deploys them. Staging keeps the Azure names of the demo (`rg-etaye-demo`, `cae-etaye-demo`, `ca-etaye-demo`) because Azure cannot rename them; the sections below keep saying "demo" for those resources and for the `demo` GitHub environment until the later stories of epic 11 rename the environment and automate the deployment. Every setting and its home is listed in the [configuration reference](configuration-reference.md). A command that takes a parameter file uses `infra/azure/staging.bicepparam`.
+
 ## Neon provisioning and credentials
 
 Use Neon CLI with the existing authenticated profile and PostgreSQL 18 client tools. Resolve the target by explicit project and branch IDs on every management command. Check the scope and the endpoint returned for that branch before PostgreSQL operations. The protected `production` branch and other Neon projects are outside the deployment scope.
@@ -71,12 +75,13 @@ The subscription and region must match the approved deployment scope. Bicep desc
 Build and lint Bicep locally. Before creation, confirm the subscription offer and spending limit, approved region, applicable inventory and current quota, and perform a provider-level what-if for this exact commit:
 
 ```bash
-az bicep build --file infra/azure/foundation.bicep --stdout > /dev/null
-az bicep lint --file infra/azure/foundation.bicep
+bash tools/run_bicep_check.sh
 az deployment sub what-if --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --location belgiumcentral --template-file infra/azure/foundation.bicep \
-  --parameters location=belgiumcentral --validation-level Provider
+  --parameters infra/azure/staging.bicepparam --validation-level Provider
 ```
+
+The what-if is read-only. Run against the live staging resources at `5a71c40` on 2026-12-01 it showed one new difference: the `Environment` tag of the resource group and the Container Apps environment going from `demo` to `staging`, the change story 11.3 applies. It also lists three properties of `cae-etaye-demo` (`peerAuthentication`, `peerTrafficConfiguration`, `publicNetworkAccess`) as deleted; these are provider defaults the template does not set, and the same lines appear with the templates of the previous commit, so they are what-if noise, not a change.
 
 For a new authorized foundation, use subscription-scope deployment with the same parameters and incremental mode. Confirm the two expected resources, the Consumption profile, and absence of any workspace or unrelated resource. Record the complete deployed inventory from Azure. Use the application and identity configuration approved under UD-77.
 

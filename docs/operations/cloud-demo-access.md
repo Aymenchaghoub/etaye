@@ -1,5 +1,7 @@
 # Cloud demo access and custom HTTPS domain
 
+> **Environment naming.** The cloud demonstration is the **staging** environment of the three-environment model ([ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-018](../decisions/ADR-018-access-and-domain.md)). Staging stays private to the operator and no domain is bound now. The resource names below keep "demo" because Azure cannot rename them.
+
 ## Live private profile and pre-cutover baseline
 
 The generated Azure hostname serves `5a71c40` in IP-restricted mode. The authorized network opens the demonstration notice and Étaye sign-in directly. Azure blocks the independent network before Nginx. The active revision, V15 schema and retained rollback are recorded in the [operator runbook](cloud-demo-runbook.md#private-cutover-and-rollback).
