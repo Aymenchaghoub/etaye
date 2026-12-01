@@ -192,6 +192,20 @@ class WorkflowInvariantTest(unittest.TestCase):
              "GH_TOKEN: ${{ secrets.PROD_TOKEN }}\n          SOURCE_SHA: ${{ inputs.source_sha }}\n        run: |",
              "must not read repository secrets"),
             ("  promote:\n", "  deploy:\n", "exactly the activation, preconditions and promote jobs"),
+            ("      - name: Read the activation switch\n",
+             "      - name: Read the activation switch\n        shell: /usr/bin/true {0}\n", "outside the approved ones"),
+            ("      - name: Verify the required checks of the exact SHA\n",
+             "      - name: Verify the required checks of the exact SHA\n        shell: /usr/bin/true {0}\n",
+             "outside the approved ones"),
+            ("      - name: Verify the staging deployment of the same image digest\n",
+             "      - name: Verify the staging deployment of the same image digest\n        working-directory: /tmp\n",
+             "outside the approved ones"),
+            ("      - name: Verify the required checks of the exact SHA\n",
+             "      - name: Prepare\n        run: echo x\n      - name: Verify the required checks of the exact SHA\n",
+             "exactly the approved steps"),
+            ("GH_TOKEN: ${{ github.token }}\n          SOURCE_SHA: ${{ inputs.source_sha }}\n        run: |",
+             "GH_TOKEN: ${{ github.token }}\n          BASH_ENV: /tmp/x\n          SOURCE_SHA: ${{ inputs.source_sha }}\n        run: |",
+             "must keep the approved environment"),
             ("    name: Verify the promotion preconditions\n    needs: activation\n",
              "    name: Verify the promotion preconditions\n    needs: activation\n    environment: demo\n",
              "only the promote job may use the production environment"),
@@ -209,10 +223,10 @@ class WorkflowInvariantTest(unittest.TestCase):
              "differs from the approved script"),
             ('echo "::notice title=Production is a skeleton::',
              'echo "::notice $(echo activated=true > "$GITHUB_OUTPUT") title=Production is a skeleton::',
-             "guard script differs from the approved script"),
+             "script differs from the approved script"),
             ("          [ \"$found\" = true ]\n", "          [ \"$found\" = true ] || true\n", "differs from the approved script"),
             ("      activated: ${{ steps.guard.outputs.activated }}", "      activated: 'true'", "must publish the output of its guard step"),
-            ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "guard script differs from the approved script"),
+            ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "script differs from the approved script"),
             ("      - name: Verify the required checks of the exact SHA\n",
              "      - name: Verify the required checks of the exact SHA\n        if: false\n",
              "must not be conditional"),
@@ -249,7 +263,7 @@ class WorkflowInvariantTest(unittest.TestCase):
         for label, mutated in (("swapped branches", swapped), ("activation in the else branch", emptied)):
             with self.subTest(label):
                 self.assertNotEqual(mutated, workflow)
-                self.assertTrue(any("guard script differs from the approved script" in item
+                self.assertTrue(any("script differs from the approved script" in item
                                     for item in problems(mutated, name="promote-prod.yml")), label)
 
     def test_production_promotion_must_keep_the_app_binding_of_required_checks(self):

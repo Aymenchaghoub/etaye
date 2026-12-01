@@ -58,11 +58,33 @@ PROMOTION_PRECONDITION_STEPS = (
 # be checked reliably by pattern (an early `exit`, `exec`, a dead `if` branch or a command substitution each hide a
 # bypass), so the policy pins each script by the SHA-256 of its text, comments removed and whitespace normalized. A
 # change to one of these scripts is a change to this table, made in the same reviewed commit, by the activation story.
-PROMOTION_SCRIPT_DIGESTS = {
-    "guard": "9c0e4f40e28ce2d604861fc418db62a5b8f3b3952919b68df3aa4db0688f3bb0",
-    PROMOTION_PRECONDITION_STEPS[0]: "cb1784091627a0038c477a67076d2d4b440a09a3d496a765b7b16f5cd8afbb0b",
-    PROMOTION_PRECONDITION_STEPS[1]: "fdadb5746ab83b220e7becefc568176ec09a129ff809d637dabfe08f98ee65ea",
+PROMOTION_PINNED_STEPS = {
+    "activation": (
+        {
+            "id": "guard", "name": "Read the activation switch",
+            "env": {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"},
+            "digest": "9c0e4f40e28ce2d604861fc418db62a5b8f3b3952919b68df3aa4db0688f3bb0",
+        },
+    ),
+    "preconditions": (
+        {
+            "name": PROMOTION_PRECONDITION_STEPS[0],
+            "env": {"GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}"},
+            "digest": "cb1784091627a0038c477a67076d2d4b440a09a3d496a765b7b16f5cd8afbb0b",
+        },
+        {
+            "name": PROMOTION_PRECONDITION_STEPS[1],
+            "env": {
+                "GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}",
+                "IMAGE_DIGEST": "${{ inputs.image_digest }}",
+            },
+            "digest": "fdadb5746ab83b220e7becefc568176ec09a129ff809d637dabfe08f98ee65ea",
+        },
+    ),
 }
+# A pinned step may carry only these keys: `shell`, `working-directory`, `if` or `continue-on-error` could change how
+# the pinned script runs without changing its text.
+PROMOTION_STEP_KEYS = {"id", "name", "env", "run"}
 
 
 def promotion_script_digest(script):
@@ -133,6 +155,58 @@ def _static_scope_calls(script):
         for argument in arguments:
             if argument == "--scope":
                 yield next(arguments, "")
+
+
+def _check_promotion_job(fail, where, job_id, job):
+    """Structural rules of one job of promote-prod.yml; the shell of its pinned steps is pinned by digest."""
+    if BARRIER_BYPASS.search(str(job.get("if") or "")):
+        fail(f"{where} must not use always(), failure(), cancelled() or success() in its condition: "
+             "a job could run after a failed or skipped barrier")
+    if job.get("permissions") and _elevated(job.get("permissions")):
+        fail(f"{where} must stay read-only: production promotion holds no federation or write scope")
+    if job_id == "activation":
+        if job.get("if") != RELEASE_REF_GUARD:
+            fail(f"{where} must only run on protected main and without an environment")
+        if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
+            fail(f"{where} must publish the output of its guard step, not a value of its own")
+    else:
+        if job.get("if") != PROMOTION_ACTIVATED_GUARD:
+            fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
+        needed = job.get("needs")
+        needed = {needed} if isinstance(needed, str) else set(needed or [])
+        if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
+            fail(f"{where} must depend on the activation job (and promote on the preconditions)")
+        if "vars.PROD_ACTIVATED" in str(job):
+            fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
+    if job_id == "promote":
+        if job.get("environment") != "production":
+            fail(f"{where}: only the promote job may use the production environment, and it must")
+    elif "environment" in job:
+        fail(f"{where}: only the promote job may use the production environment, and it must")
+    pinned = PROMOTION_PINNED_STEPS.get(job_id)
+    if pinned is None:
+        return
+    steps = [step for step in job.get("steps", []) if isinstance(step, dict)]
+    names = [step.get("name") for step in steps]
+    for expected in pinned:
+        if expected["name"] not in names:
+            fail(f"{where} lost the precondition step {expected['name']!r}")
+    if len(steps) != len(pinned) or names != [expected["name"] for expected in pinned]:
+        fail(f"{where} must contain exactly the approved steps, in order: no step may be added, removed or moved")
+    for step, expected in zip(steps, pinned):
+        label = f"{where} step {expected['name']!r}"
+        if "if" in step:
+            fail(f"{label} must not be conditional: a skipped precondition passes")
+        if set(step) - PROMOTION_STEP_KEYS:
+            fail(f"{label} uses an option outside the approved ones: {sorted(set(step) - PROMOTION_STEP_KEYS)}")
+        if step.get("id") != expected.get("id"):
+            fail(f"{label} must keep its approved id")
+        if step.get("env") != expected["env"]:
+            fail(f"{label} must read the repository variable PROD_ACTIVATED and the approved inputs only"
+                 if job_id == "activation" else f"{label} must keep the approved environment")
+        script = step.get("run") if isinstance(step.get("run"), str) else ""
+        if promotion_script_digest(script) != expected["digest"]:
+            fail(f"{label} script differs from the approved script pinned by this policy")
 
 
 def check_workflow(name, text):
@@ -281,80 +355,7 @@ def check_workflow(name, text):
             elif job.get("permissions") != {"contents": "read", "actions": "read", "attestations": "read"} or "environment" in job:
                 fail(f"{where} must be read-only without an environment")
         if promotion:
-            job_if = str(job.get("if") or "")
-            if BARRIER_BYPASS.search(job_if):
-                fail(f"{where} must not use always(), failure(), cancelled() or success() in its condition: "
-                     "a job could run after a failed or skipped barrier")
-            if job.get("permissions", {}) and _elevated(job.get("permissions")):
-                fail(f"{where} must stay read-only: production promotion holds no federation or write scope")
-            if job_id == "activation":
-                if job.get("if") != RELEASE_REF_GUARD or "environment" in job:
-                    fail(f"{where} must only run on protected main and without an environment")
-            else:
-                if job.get("if") != PROMOTION_ACTIVATED_GUARD:
-                    fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
-                needed = job.get("needs")
-                needed = {needed} if isinstance(needed, str) else set(needed or [])
-                if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
-                    fail(f"{where} must depend on the activation job (and promote on the preconditions)")
-            if job_id == "promote":
-                if job.get("environment") != "production":
-                    fail(f"{where}: only the promote job may use the production environment, and it must")
-            elif "environment" in job:
-                fail(f"{where}: only the promote job may use the production environment, and it must")
-            if job_id == "preconditions":
-                step_names = [step.get("name") for step in job.get("steps", []) if isinstance(step, dict)]
-                for required_step in PROMOTION_PRECONDITION_STEPS:
-                    if required_step not in step_names:
-                        fail(f"{where} lost the precondition step {required_step!r}")
-                for step in job.get("steps", []):
-                    if not isinstance(step, dict) or step.get("name") not in PROMOTION_PRECONDITION_STEPS:
-                        continue
-                    if "if" in step:
-                        fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
-                    script = step.get("run") if isinstance(step.get("run"), str) else ""
-                    if promotion_script_digest(script) != PROMOTION_SCRIPT_DIGESTS[step["name"]]:
-                        fail(f"{where} step {step['name']!r} differs from the approved script pinned by this policy")
-            if job_id == "activation":
-                if job.get("if") != RELEASE_REF_GUARD or "environment" in job:
-                    fail(f"{where} must only run on protected main and without an environment")
-            else:
-                if job.get("if") != PROMOTION_ACTIVATED_GUARD:
-                    fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
-                needed = job.get("needs")
-                needed = {needed} if isinstance(needed, str) else set(needed or [])
-                if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
-                    fail(f"{where} must depend on the activation job (and promote on the preconditions)")
-            if job_id == "promote":
-                if job.get("environment") != "production":
-                    fail(f"{where}: only the promote job may use the production environment, and it must")
-            elif "environment" in job:
-                fail(f"{where}: only the promote job may use the production environment, and it must")
-            if job_id == "preconditions":
-                step_names = [step.get("name") for step in job.get("steps", []) if isinstance(step, dict)]
-                for required_step in PROMOTION_PRECONDITION_STEPS:
-                    if required_step not in step_names:
-                        fail(f"{where} lost the precondition step {required_step!r}")
-                for step in job.get("steps", []):
-                    if not isinstance(step, dict) or step.get("name") not in PROMOTION_PRECONDITION_STEPS:
-                        continue
-                    if "if" in step:
-                        fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
-                    script = step.get("run") if isinstance(step.get("run"), str) else ""
-                    if promotion_script_digest(script) != PROMOTION_SCRIPT_DIGESTS[step["name"]]:
-                        fail(f"{where} step {step['name']!r} differs from the approved script pinned by this policy")
-            if job_id == "activation":
-                guard_steps = [step for step in job.get("steps", []) if isinstance(step, dict) and step.get("id") == "guard"]
-                guard = guard_steps[0] if len(guard_steps) == 1 else {}
-                guard_script = guard.get("run") if isinstance(guard.get("run"), str) else ""
-                if promotion_script_digest(guard_script) != PROMOTION_SCRIPT_DIGESTS["guard"]:
-                    fail(f"{where} guard script differs from the approved script pinned by this policy")
-                if guard.get("env") != {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"}:
-                    fail(f"{where} must read the repository variable PROD_ACTIVATED in the guard step")
-                if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
-                    fail(f"{where} must publish the output of its guard step, not a value of its own")
-            if job_id != "activation" and "vars.PROD_ACTIVATED" in str(job):
-                fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
+            _check_promotion_job(fail, where, job_id, job)
         steps = job.get("steps", [])
         for index, step in enumerate(steps if isinstance(steps, list) else []):
             if not isinstance(step, dict):
