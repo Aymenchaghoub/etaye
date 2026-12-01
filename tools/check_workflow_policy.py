@@ -9,6 +9,7 @@ the current YAML: a workflow may change freely while it keeps the invariants.
 `zizmor` and `actionlint` run beside this check for the deeper security and syntax analysis.
 """
 import argparse
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -53,27 +54,22 @@ PROMOTION_PRECONDITION_STEPS = (
     "Verify the required checks of the exact SHA",
     "Verify the staging deployment of the same image digest",
 )
-# What each precondition step must still do, in this order, so a rewrite that returns early or only mentions the
-# evidence is caught. Comments are removed before the check.
-PROMOTION_PRECONDITION_SEQUENCE = {
-    PROMOTION_PRECONDITION_STEPS[0]: (
-        "set -euo pipefail", "rules/branches/main", "jq -e 'length > 0'", "check-runs", "jq -e -s", "integration_id",
-    ),
-    PROMOTION_PRECONDITION_STEPS[1]: (
-        "set -euo pipefail", "deployments?environment=staging", "statuses", "jq -e", 'IMAGE_DIGEST', '[ "$found" = true ]',
-    ),
+# The guard step and the two precondition steps run shell that decides whether production may be promoted. Shell cannot
+# be checked reliably by pattern (an early `exit`, `exec`, a dead `if` branch or a command substitution each hide a
+# bypass), so the policy pins each script by the SHA-256 of its text, comments removed and whitespace normalized. A
+# change to one of these scripts is a change to this table, made in the same reviewed commit, by the activation story.
+PROMOTION_SCRIPT_DIGESTS = {
+    "guard": "9c0e4f40e28ce2d604861fc418db62a5b8f3b3952919b68df3aa4db0688f3bb0",
+    PROMOTION_PRECONDITION_STEPS[0]: "cb1784091627a0038c477a67076d2d4b440a09a3d496a765b7b16f5cd8afbb0b",
+    PROMOTION_PRECONDITION_STEPS[1]: "fdadb5746ab83b220e7becefc568176ec09a129ff809d637dabfe08f98ee65ea",
 }
-# A statement that can end or neutralize a precondition script before its last check.
-PROMOTION_EARLY_SUCCESS = re.compile(
-    r"\b(?:exit|exec|return|trap)\b|\|\|\s*true\b|^\s*(?:true|:)\s*$|\bif\s+false\b", re.MULTILINE
-)
-# The whole approved guard script, whitespace-normalized: the branch that sets activated=true must be the one taken
-# when PROD_ACTIVATED equals true, and the other branch must set activated=false.
-PROMOTION_ACTIVATION_SCRIPT = re.compile(
-    r'set -euo pipefail if \[ "\$PROD_ACTIVATED" = "true" \]; then '
-    r'echo "activated=true" >> "\$GITHUB_OUTPUT" '
-    r'else echo "activated=false" >> "\$GITHUB_OUTPUT" echo "::notice [^"\n]*" fi'
-)
+
+
+def promotion_script_digest(script):
+    code = " ".join(re.sub(r"(?m)^\s*#.*$", "", script).split())
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
 # Conditions that let a job run after a failed or skipped barrier.
 BARRIER_BYPASS = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(")
 MAX_TIMEOUT_MINUTES = 30
@@ -317,27 +313,46 @@ def check_workflow(name, text):
                     if "if" in step:
                         fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
                     script = step.get("run") if isinstance(step.get("run"), str) else ""
-                    code = re.sub(r"(?m)^\s*#.*$", "", script)
-                    if PROMOTION_EARLY_SUCCESS.search(code):
-                        fail(f"{where} step {step['name']!r} must not end or neutralize itself before its last check")
-                    position = 0
-                    for fragment in PROMOTION_PRECONDITION_SEQUENCE[step["name"]]:
-                        found_at = code.find(fragment, position)
-                        if found_at < 0:
-                            fail(f"{where} step {step['name']!r} no longer reads {fragment!r} in the approved order")
-                            break
-                        position = found_at + len(fragment)
+                    if promotion_script_digest(script) != PROMOTION_SCRIPT_DIGESTS[step["name"]]:
+                        fail(f"{where} step {step['name']!r} differs from the approved script pinned by this policy")
+            if job_id == "activation":
+                if job.get("if") != RELEASE_REF_GUARD or "environment" in job:
+                    fail(f"{where} must only run on protected main and without an environment")
+            else:
+                if job.get("if") != PROMOTION_ACTIVATED_GUARD:
+                    fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
+                needed = job.get("needs")
+                needed = {needed} if isinstance(needed, str) else set(needed or [])
+                if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
+                    fail(f"{where} must depend on the activation job (and promote on the preconditions)")
+            if job_id == "promote":
+                if job.get("environment") != "production":
+                    fail(f"{where}: only the promote job may use the production environment, and it must")
+            elif "environment" in job:
+                fail(f"{where}: only the promote job may use the production environment, and it must")
+            if job_id == "preconditions":
+                step_names = [step.get("name") for step in job.get("steps", []) if isinstance(step, dict)]
+                for required_step in PROMOTION_PRECONDITION_STEPS:
+                    if required_step not in step_names:
+                        fail(f"{where} lost the precondition step {required_step!r}")
+                for step in job.get("steps", []):
+                    if not isinstance(step, dict) or step.get("name") not in PROMOTION_PRECONDITION_STEPS:
+                        continue
+                    if "if" in step:
+                        fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
+                    script = step.get("run") if isinstance(step.get("run"), str) else ""
+                    if promotion_script_digest(script) != PROMOTION_SCRIPT_DIGESTS[step["name"]]:
+                        fail(f"{where} step {step['name']!r} differs from the approved script pinned by this policy")
             if job_id == "activation":
                 guard_steps = [step for step in job.get("steps", []) if isinstance(step, dict) and step.get("id") == "guard"]
                 guard = guard_steps[0] if len(guard_steps) == 1 else {}
                 guard_script = guard.get("run") if isinstance(guard.get("run"), str) else ""
+                if promotion_script_digest(guard_script) != PROMOTION_SCRIPT_DIGESTS["guard"]:
+                    fail(f"{where} guard script differs from the approved script pinned by this policy")
                 if guard.get("env") != {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"}:
                     fail(f"{where} must read the repository variable PROD_ACTIVATED in the guard step")
                 if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
                     fail(f"{where} must publish the output of its guard step, not a value of its own")
-                guard_code = " ".join(re.sub(r"(?m)^\s*#.*$", "", guard_script).split())
-                if not PROMOTION_ACTIVATION_SCRIPT.fullmatch(guard_code):
-                    fail(f"{where} guard script must set activated=true only when PROD_ACTIVATED equals true")
             if job_id != "activation" and "vars.PROD_ACTIVATED" in str(job):
                 fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
         steps = job.get("steps", [])

@@ -197,15 +197,22 @@ class WorkflowInvariantTest(unittest.TestCase):
              "only the promote job may use the production environment"),
             ("          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
              "          exit 0\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
-             "must not end or neutralize itself"),
-            ("          found=false\n", "          exit 0\n          found=false\n", "must not end or neutralize itself"),
+             "differs from the approved script"),
+            ("          found=false\n", "          exit 0\n          found=false\n", "differs from the approved script"),
             ("          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
              "          exec true\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
-             "must not end or neutralize itself"),
-            ("          found=false\n", "          exec true\n          found=false\n", "must not end or neutralize itself"),
-            ("          [ \"$found\" = true ]\n", "          [ \"$found\" = true ] || true\n", "must not end or neutralize itself"),
+             "differs from the approved script"),
+            ("          found=false\n", "          exec true\n          found=false\n", "differs from the approved script"),
+            ("          found=false\n", "          if ! true; then\n          found=false\n", "differs from the approved script"),
+            ("          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "          if ! true; then\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "differs from the approved script"),
+            ('echo "::notice title=Production is a skeleton::',
+             'echo "::notice $(echo activated=true > "$GITHUB_OUTPUT") title=Production is a skeleton::',
+             "guard script differs from the approved script"),
+            ("          [ \"$found\" = true ]\n", "          [ \"$found\" = true ] || true\n", "differs from the approved script"),
             ("      activated: ${{ steps.guard.outputs.activated }}", "      activated: 'true'", "must publish the output of its guard step"),
-            ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "guard script must set activated=true"),
+            ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "guard script differs from the approved script"),
             ("      - name: Verify the required checks of the exact SHA\n",
              "      - name: Verify the required checks of the exact SHA\n        if: false\n",
              "must not be conditional"),
@@ -225,7 +232,7 @@ class WorkflowInvariantTest(unittest.TestCase):
         for evidence in ("rules/branches/main", "deployments?environment=staging"):
             with self.subTest(evidence=evidence):
                 self.assertIn(evidence, workflow)
-                self.assertTrue(any("no longer reads" in item for item in problems(
+                self.assertTrue(any("differs from the approved script" in item for item in problems(
                     workflow.replace(evidence, "nothing", 1), name="promote-prod.yml")))
 
     def test_production_promotion_guard_must_activate_only_when_the_variable_is_true(self):
@@ -242,14 +249,14 @@ class WorkflowInvariantTest(unittest.TestCase):
         for label, mutated in (("swapped branches", swapped), ("activation in the else branch", emptied)):
             with self.subTest(label):
                 self.assertNotEqual(mutated, workflow)
-                self.assertTrue(any("guard script must set activated=true" in item
+                self.assertTrue(any("guard script differs from the approved script" in item
                                     for item in problems(mutated, name="promote-prod.yml")), label)
 
     def test_production_promotion_must_keep_the_app_binding_of_required_checks(self):
         workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
         self.assertIn("integration_id", workflow)
         found = problems(workflow.replace("integration_id", "ignored"), name="promote-prod.yml")
-        self.assertTrue(any("'integration_id'" in item for item in found), found)
+        self.assertTrue(any("differs from the approved script" in item for item in found), found)
 
     def test_production_promotion_preconditions_must_run_in_the_guarded_job(self):
         workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
