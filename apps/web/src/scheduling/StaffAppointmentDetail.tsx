@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { parseDate } from '@internationalized/date';
 import { accountApi, type AttendanceAttempt } from '../api/browser';
 import type { Appointment, AppointmentAttendanceOutcome } from '../api/generated/types.gen';
@@ -6,7 +6,7 @@ import { FocusedHeading } from '../auth/AuthComponents';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { Skeleton } from '../patients/patient-ui';
 import { useShell } from '../patients/PractitionerShell';
-import { attendanceTime, bookingStatus, dayLabel, localDay, readAttendance, saveAttendance, timeRange } from './scheduling';
+import { attendanceTime, bookingStatus, canCancel, dayLabel, localDay, readAttendance, saveAttendance, timeRange } from './scheduling';
 
 type Feedback = 'idle' | 'stale' | 'partial' | 'refreshed' | 'failed' | 'limited' | 'too-early';
 type Detail = { appointment: Appointment; version?: number; clockOffset: number };
@@ -21,15 +21,19 @@ function Action({ children, primary, busy, onClick, submit, focusId }: {
     data-focus={focusId} aria-disabled={busy || undefined} onClick={onClick}>{children}</button>;
 }
 
-function Notice({ title, children, warning = true }: { title: string; children: ReactNode; warning?: boolean }) {
-  return <div className={`schedule-notice${warning ? ' schedule-warning' : ''}`} role="status">
-    <strong>{title}</strong><p>{children}</p>
+function Notice({ title, children, action, warning = true }: { title: string; children?: ReactNode; action?: ReactNode; warning?: boolean }) {
+  return <div className={`schedule-notice${warning ? ' schedule-warning' : ''}`}>
+    <div role="status"><strong>{title}</strong>{children && <p>{children}</p>}</div>{action && <div>{action}</div>}
   </div>;
 }
 
-export default function StaffAppointmentDetail({ practice, grant, scope, id, confirmed, back, expire, accessChanged, changed }: {
-  practice: string; grant: string; scope: string; id: string; confirmed?: boolean; back: () => void;
-  expire: () => void; accessChanged: () => void; changed: () => void;
+export default function StaffAppointmentDetail({ practice, grant, scope, id, confirmed, externalAppointment, cancelNotice,
+  onVerifyCancel, onCancel, cancelTrigger, cancelling, back, expire, accessChanged, changed }: {
+  practice: string; grant: string; scope: string; id: string; confirmed?: 'booked' | 'cancelled';
+  externalAppointment?: Appointment; cancelNotice?: 'unverified' | 'stale' | 'partial';
+  onVerifyCancel?: () => void; onCancel?: (appointment: Appointment) => void;
+  cancelTrigger?: RefObject<HTMLButtonElement | null>; cancelling?: boolean;
+  back: () => void; expire: () => void; accessChanged: () => void; changed: () => void;
 }) {
   const [detail, setDetail] = useState<Detail>();
   const [access, setAccess] = useState<Access>('loading');
@@ -60,10 +64,22 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
     back();
   }, [back, scope]);
   useEffect(() => {
+    if (cancelling) return;
     setDirty(attempt || checked || pending ? { label: 'Présence au rendez-vous', crumb: 'Rendez-vous',
       onDiscard: discard, exitWarning: attempt ? leaveWarning : undefined, pending: Boolean(pending) } : null);
-  }, [attempt, checked, discard, pending, setDirty]);
+  }, [attempt, cancelling, checked, discard, pending, setDirty]);
   useEffect(() => () => setDirty(null), [setDirty]);
+  useEffect(() => {
+    if (!externalAppointment || externalAppointment.id !== id) return;
+    setDetail((current) => ({
+      appointment: externalAppointment,
+      version: Number.isSafeInteger(externalAppointment.version) ? externalAppointment.version : current?.version,
+      clockOffset: current?.clockOffset ?? 0,
+    }));
+    setAccess('ready');
+    setForm(false);
+    setChecked(false);
+  }, [externalAppointment, id]);
 
   const read = useCallback(async (signal: AbortSignal, minimumVersion = 0): Promise<'loaded' | 'failed' | 'hidden'> => {
     const result = await accountApi.appointment(practice, id, signal);
@@ -220,6 +236,9 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
   }
 
   const early = localStart > now;
+  const serverNow = now + (detail?.clockOffset ?? 0);
+  const cancelable = Boolean(appointment && onCancel && canCancel(appointment, serverNow) && !attempt && !form && !pending && !cancelNotice);
+  const title = confirmed === 'cancelled' ? 'Rendez-vous annulé' : confirmed === 'booked' ? 'Rendez-vous confirmé' : 'Rendez-vous';
   const eligible = appointment?.state === 'BOOKED' || appointment?.state === 'CHECKED_IN';
   const limited = retryAt > now;
   const reload = feedback === 'stale' || feedback === 'partial' || eligible && detail?.version === undefined;
@@ -245,9 +264,24 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
     <div><button type="button" className="attendance-back" aria-disabled={Boolean(pending) || undefined}
       onClick={() => leave()}>Retour à l’agenda</button></div>
     <header className="attendance-title">
-      <FocusedHeading>{confirmed ? 'Rendez-vous confirmé' : 'Rendez-vous'}</FocusedHeading>
+      <FocusedHeading focusKey={title}>{title}</FocusedHeading>
       {meta && <p>{meta}</p>}
     </header>
+    {confirmed === 'cancelled' && <Notice title="Votre annulation est confirmée." warning={false} />}
+    {cancelNotice === 'unverified' && <Notice title="État du rendez-vous à vérifier"
+      action={<Action onClick={onVerifyCancel}>Vérifier l’état du rendez-vous</Action>}>
+      L’annulation a pu être enregistrée.</Notice>}
+    {cancelNotice === 'stale' && <Notice title="Ce rendez-vous a été modifié"
+      action={<Action onClick={onVerifyCancel}>Actualiser le rendez-vous</Action>}>
+      Actualisez le détail avant de poursuivre.</Notice>}
+    {cancelNotice === 'partial' && <Notice title="Le détail n’a pas pu être actualisé"
+      action={<Action onClick={onVerifyCancel}>Réessayer</Action>}>
+      Le dernier détail chargé est affiché.</Notice>}
+    {appointment && appointment.state === 'BOOKED' && !canCancel(appointment, serverNow)
+      && <Notice title="Le rendez-vous ne peut plus être annulé en ligne">L’heure de début est atteinte.</Notice>}
+    {appointment && appointment.state === 'CHECKED_IN' && !outcome
+      && <Notice title="Arrivée enregistrée — annulation indisponible" warning={false}>
+        Ce rendez-vous ne peut plus être annulé en ligne.</Notice>}
     {!appointment && (access === 'loading' || pending === 'refresh' ? <div className="schedule-box">
       <Skeleton label={pending === 'refresh' ? 'Actualisation du rendez-vous…' : 'Chargement du rendez-vous…'} />
     </div>
@@ -267,9 +301,14 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
           {appointment.checkedInAt && <div><dt>Arrivée</dt><dd><time dateTime={appointment.checkedInAt}>{attendanceTime(appointment.checkedInAt, zone)}</time></dd></div>}
           {appointment.attendanceCompletedAt && <div><dt>Fin enregistrée</dt><dd><time dateTime={appointment.attendanceCompletedAt}>{attendanceTime(appointment.attendanceCompletedAt, zone)}</time></dd></div>}
           {appointment.schedulingReason && <div><dt>Motif du rendez-vous</dt><dd>{appointment.schedulingReason}</dd></div>}
+          {appointment.cancellationReason && <div><dt>Motif d’annulation</dt><dd>{appointment.cancellationReason}</dd></div>}
         </dl>
+        {cancelable && <div className="schedule-detail-actions">
+          <button ref={cancelTrigger} type="button" className="etaye-bouton etaye-bouton--secondaire"
+            onClick={() => onCancel?.(appointment)}>Annuler le rendez-vous</button>
+        </div>}
       </section>
-      {(eligible || attempt || outcome || reload || feedback === 'refreshed') && <section className="schedule-box" aria-labelledby="presence-title">
+      {!cancelNotice && (eligible || attempt || outcome || reload || feedback === 'refreshed') && <section className="schedule-box" aria-labelledby="presence-title">
         <h2 id="presence-title" tabIndex={-1} data-focus="presence">Présence au rendez-vous</h2>
         {outcome && <Notice title={arrived ? (outcome.verified ? 'Votre demande d’arrivée a été confirmée' : 'Arrivée enregistrée')
           : (outcome.verified ? 'Fin du rendez-vous confirmée' : 'Fin du rendez-vous enregistrée')} warning={false}>

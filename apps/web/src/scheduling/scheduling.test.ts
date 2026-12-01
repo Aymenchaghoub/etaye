@@ -1,9 +1,9 @@
 import { parseDate } from '@internationalized/date';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SchedulingPatient, Slot } from '../api/generated/types.gen';
+import type { Appointment, SchedulingPatient, Slot } from '../api/generated/types.gen';
 import type { AttendanceAttempt } from '../api/browser';
-import { appointmentBody, attendanceTime, collectPages, dayLabel, keepSchedulingScope, localDay, range,
-  readAttendance, readBooking, saveAttendance, saveBooking, slotKey, timeRange } from './scheduling';
+import { appointmentBody, attendanceTime, canCancel, collectPages, dayLabel, isUpcoming, keepSchedulingScope, localDay, range,
+  readAttendance, readBooking, reasonProblem, saveAttendance, saveBooking, slotKey, timeRange } from './scheduling';
 import { schedulingPath, schedulingRoute } from './routes';
 
 const record = '12345678-1234-1234-1234-123456789abc';
@@ -85,5 +85,43 @@ describe('scheduling date and transport values', () => {
       .toMatchObject({ ok: false, status: 0 });
     signal.abort();
     expect(await collectPages(() => Promise.resolve(failure), signal.signal)).toMatchObject({ ok: false, status: 0 });
+  });
+});
+
+describe('cancellation rules', () => {
+  const now = Date.parse('2026-11-30T07:00:00Z');
+  const booked = { ...slot, id: record, version: 0, state: 'BOOKED', startAt: '2026-11-30T08:00:00Z' } as Appointment;
+
+  it('validates the reason like the server: required, 1000 UTF-16 units and no control characters', () => {
+    expect(reasonProblem('')).toBe('required');
+    expect(reasonProblem(' \n\t ')).toBe('required');
+    expect(reasonProblem('A'.repeat(1000))).toBeUndefined();
+    expect(reasonProblem('A'.repeat(1001))).toBe('too-long');
+    expect(reasonProblem('😀'.repeat(501))).toBe('too-long');
+    expect(reasonProblem(`  ${'A'.repeat(1000)}  `)).toBeUndefined();
+    expect(reasonProblem('Ligne 1\r\nLigne\t2')).toBeUndefined();
+    for (const code of [0, 8, 11, 31, 127, 159]) expect(reasonProblem(`a${String.fromCharCode(code)}b`)).toBe('unreadable');
+    expect(reasonProblem('\u00a0\u200b\u200d\ufeff')).toBe('required');
+    expect(reasonProblem('👩\u200d⚕️ suivi')).toBeUndefined();
+    expect(reasonProblem('a\ud800b')).toBe('unreadable');
+    expect(reasonProblem('a\udc00')).toBe('unreadable');
+    expect(reasonProblem('😀')).toBeUndefined();
+    expect(reasonProblem(`a${String.fromCharCode(160)}b`)).toBeUndefined();
+  });
+
+  it('allows cancelling only a BOOKED appointment strictly before its start', () => {
+    expect(canCancel(booked, now)).toBe(true);
+    expect(canCancel({ ...booked, startAt: new Date(now).toISOString() }, now)).toBe(false);
+    expect(canCancel({ ...booked, startAt: new Date(now - 1).toISOString() }, now)).toBe(false);
+    for (const state of ['CHECKED_IN', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const) {
+      expect(canCancel({ ...booked, state }, now)).toBe(false);
+    }
+  });
+
+  it('keeps a future cancelled appointment in the history, not among the upcoming ones', () => {
+    expect(isUpcoming(booked, now)).toBe(true);
+    expect(isUpcoming({ ...booked, state: 'CANCELLED' }, now)).toBe(false);
+    expect(isUpcoming({ ...booked, state: 'COMPLETED', startAt: '2026-11-29T08:00:00Z' }, now)).toBe(false);
+    expect(isUpcoming({ ...booked, startAt: new Date(now).toISOString() }, now)).toBe(true);
   });
 });

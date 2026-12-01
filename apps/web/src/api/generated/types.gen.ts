@@ -521,6 +521,10 @@ export type Appointment = {
     endAt: string;
     timezone: string;
     schedulingReason?: string;
+    /**
+     * Staff appointment detail and the staff cancellation response only. Agendas, the own-patient projection and the own cancellation response omit it.
+     */
+    cancellationReason?: string;
     state: 'BOOKED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
     practitionerDisplayName?: string;
     /**

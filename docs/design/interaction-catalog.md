@@ -227,7 +227,7 @@ Disable duplicate submits while pending, keep a stable idempotency key, and do n
 - **Acceptance:** keyboard completion and error recovery work; result follows the exact allowed lifecycle, no duplicate side effect, no premature visibility. Capture opened desktop/tablet/mobile review evidence under I-13.
 
 
-**Story 4.4 increment-1 review (UD-97).** The prepared variant records arrival and explicitly confirmed completion with server event times in the appointment zone. It has no free-text attendance reason, backdating or no-show choice. Staff with current SCHEDULE_MANAGE may record arrival from BOOKED and confirm completion from BOOKED or CHECKED_IN at or after the scheduled start. Keep I-13 inline in S-16, with date, identity and scope visible in the review. D-22 owns the no-show controls and reason. [Scope decision](../planning-artifacts/decisions-assumptions.md#story-44-scope-arbitration--2026-11-30) · [Design review](reviews/2026-11-30-story-4-4-design-review.md)
+**Story 4.4 increment-1 review (UD-99).** The prepared variant records arrival and explicitly confirmed completion with server event times in the appointment zone. It has no free-text attendance reason, backdating or no-show choice. Staff with current SCHEDULE_MANAGE may record arrival from BOOKED and confirm completion from BOOKED or CHECKED_IN at or after the scheduled start. Keep I-13 inline in S-16, with date, identity and scope visible in the review. D-22 owns the no-show controls and reason. [Scope decision](../planning-artifacts/decisions-assumptions.md#story-44-scope-arbitration--2026-11-30) · [Design review](reviews/2026-11-30-story-4-4-design-review.md)
 
 <a id="i-14"></a>
 ## I-14 — Generate or regenerate draft

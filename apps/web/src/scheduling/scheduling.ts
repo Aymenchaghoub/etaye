@@ -1,5 +1,5 @@
 import { type CalendarDate, parseDate } from '@internationalized/date';
-import type { AppointmentCreate, PatientRegistration, SchedulingPatient, Slot } from '../api/generated/types.gen';
+import type { Appointment, AppointmentCreate, PatientRegistration, SchedulingPatient, Slot } from '../api/generated/types.gen';
 import type { AccountResult, AttendanceAttempt } from '../api/browser';
 import type { AttemptSnapshot } from '../patients/attempt-key';
 
@@ -81,6 +81,38 @@ export function appointmentBody(draft: Draft, ownRecord?: string): AppointmentCr
   const { practitionerId, startAt, endAt, timezone } = draft.slot;
   return { recordId, practitionerId, startAt, endAt, timezone,
     schedulingReason: draft.reason.trim() || undefined };
+}
+
+/** The server bounds the reason in UTF-16 units and refuses control characters other than line breaks and tabs. */
+export const CANCELLATION_REASON_LIMIT = 1000;
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
+/** Mirrors the server: C0 and C1 control characters are refused except tab, line feed and carriage return. */
+function hasUnreadable(text: string) {
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    if ((code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 127 && code <= 159)) return true;
+  }
+  return false;
+}
+export type ReasonProblem = 'required' | 'too-long' | 'unreadable';
+
+export function reasonProblem(reason: string): ReasonProblem | undefined {
+  const text = reason.trim();
+  // Text made only of separators or invisible format characters carries no reason.
+  if (!text || /^[\p{Z}\p{Cf}\s]*$/u.test(text)) return 'required';
+  if (text.length > CANCELLATION_REASON_LIMIT) return 'too-long';
+  return hasUnreadable(text) || LONE_SURROGATE.test(text) ? 'unreadable' : undefined;
+}
+
+/** A BOOKED appointment can be cancelled only strictly before its start; the server re-checks at commit. */
+export function canCancel(appointment: Appointment, now = Date.now()) {
+  return appointment.state === 'BOOKED' && Date.parse(appointment.startAt) > now;
+}
+
+/** Future cancelled appointments belong to the history, not to the upcoming list (UD-92 E1). */
+export function isUpcoming(appointment: Appointment, now = Date.now()) {
+  return appointment.state !== 'CANCELLED' && Date.parse(appointment.startAt) >= now;
 }
 
 export type DataPage<T> = { items: T[]; nextCursor: string | null };

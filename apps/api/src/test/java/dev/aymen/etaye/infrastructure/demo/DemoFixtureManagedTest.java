@@ -121,8 +121,9 @@ class DemoFixtureManagedTest {
                     .locations("classpath:db/migration").target("15").load();
             assertThat(throughCarrier.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
+            // Booking (V16), cancellation (V18) and attendance (V19) are pending after the carrier migration.
             var schedulingMigrations = flyway.info().pending();
-            assertThat(schedulingMigrations).extracting(info -> info.getVersion().getVersion()).contains("16", "19");
+            assertThat(schedulingMigrations).extracting(info -> info.getVersion().getVersion()).containsExactly("16", "18", "19");
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(schedulingMigrations.length);
             flyway.validate();
             assertSuccess(seed(pg, DEMO_DATABASE));
@@ -151,7 +152,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(flyway.info().applied().length);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(13);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");

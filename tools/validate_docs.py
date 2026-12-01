@@ -114,7 +114,7 @@ def check_application_scope(root, errors):
     }
     decision_ids = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56",
                     "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80", "4.2": "UD-88", "4.3": "UD-95",
-                    "4.4": "UD-99"}
+                    "4.4": "UD-101"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
         config = tomllib.loads((root / "_bmad/custom/config.toml").read_text(encoding="utf-8"))

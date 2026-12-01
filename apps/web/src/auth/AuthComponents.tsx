@@ -29,11 +29,12 @@ export function AuthShell({ children, patient = false, wide = false }: {
   );
 }
 
-export function FocusedHeading({ children }: { children: ReactNode }) {
+export function FocusedHeading({ children, focusKey }: { children: ReactNode; focusKey?: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  // A new focusKey moves focus again when the same page replaces its result without remounting.
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, []);
+  }, [focusKey]);
   return <h1 ref={heading} tabIndex={-1}>{children}</h1>;
 }
 

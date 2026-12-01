@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 public final class IfMatchHeader {
 
-    private static final Pattern STRONG_VERSION = Pattern.compile("\"(\\d{1,18})\"");
+    private static final Pattern STRONG_VERSION = Pattern.compile("\"(\\d+)\"");
 
     private IfMatchHeader() {}
 
@@ -24,7 +24,8 @@ public final class IfMatchHeader {
         try {
             return Long.parseLong(matcher.group(1));
         } catch (NumberFormatException tooLarge) {
-            throw new InvalidParameterException("If-Match must hold one quoted version");
+            // A well-formed but oversized version cannot match any stored version.
+            throw new InvalidParameterException("If-Match must hold one quoted version", tooLarge);
         }
     }
 }

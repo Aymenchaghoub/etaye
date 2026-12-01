@@ -235,31 +235,49 @@ Aymen replied “Oui je valide et j’autorise la développement et tu peux la c
 |---|---|---|
 | UD-95 | Aymen answered “Oui, autorise 4.3” to the request to authorize development. Authorized for **story 4.3 only**, within the cancellation scope of UD-92 and the exact specimens approved under UD-93. | Add the story to the allowlist with the global flag false and lift the hold of UD-94. Settle the two cancellation contracts and the generated client first, then deliver staff and linked-patient cancellation with AT-016-A–C evidence. Rescheduling and patient move stay with D-22, staff cancellation after check-in with D-71, and receipt retention with D-34. The installed BMAD readiness gate, running-UI approval and merge authorization remain separate decisions. [Context packet](../implementation-artifacts/story-4-3-context-packet.md) |
 
+## Story 4.3 end-of-story review method — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-96 | Asked how to run the end-of-story review for story 4.3, Aymen answered “Revue Zcode GLM-5.4”. | Run one guarded Zcode review with model GLM-5.4 over the complete diff since baseline `3f2322f341236ebaa7488b9de720fcece28149df`, the story excerpt, the spec and the executed checks, without Codex subagents. The primary agent verifies and triages each finding. [Delivery rules](../operations/delivery-rules.md) |
+
+## Story 4.3 running interface approval — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-97 | After the 48 comparisons, captured before the review fixes, and the local application rebuilt from the post-review code, Aymen replied “Oui, je valide” to the request to approve the running interface of story 4.3. | Approval covers the cancellation interface as presented: S-16, S-26 and I-12 for both audiences, the 48 matched comparisons and the disclosed differences from the specimens. The approved tree is the working tree on `feat/4.3-cancel-appointment` over baseline `3f2322f341236ebaa7488b9de720fcece28149df`; the SHA-256 of its diff of `apps`, `infra` and `docs/contracts` is `8c603eaeb55b1876ed4497b6e5795d223a112e235fff39eef79580461ac31bca`. The review page `../etaye-design-receipts/2026-11-30-story-4-3-runtime/index.html` has SHA-256 `56508fc40408033bc711084d66efb913350be304de646a2b4826d468123b8d8e`. The D-49 screen-reader check, commit, pull request, CodeRabbit review and merge are separate decisions. [Implementation and approval record](../implementation-artifacts/story-4-3-implementation-record.md#running-ui-approval) |
+
+## Story 4.3 final approval and merge — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-98 | After the pull request review fixes and the green checks on its updated head, Aymen replied “Oui, fusionne #121”. | [PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) was squash-merged into `main` as `6ccc29fd5feee1abd97c267c6dcab08caae0dc9a` from head `032c6050ead9cc2b074a3ab268df462114b3638c`, with 15 passing checks, 2 inapplicable ones and all nine review threads resolved. D-22, D-34, D-49 and D-71 stay open. No deployment was requested. [Final evidence](../implementation-artifacts/story-4-3-implementation-record.md#final-approval-and-merge) |
+
 ## Story 4.4 scope arbitration — 2026-11-30
 
 | ID | User decision | Consequence |
 |---|---|---|
-| UD-97 | Aymen replied “oui je valide tout tes recommendations” to the recommendation A1–G1 on the Story 4.4 arbitration page. | Approval of scope for preparing the attendance design. A1 explicit completion from BOOKED or CHECKED_IN, with no invented arrival. B1 current SCHEDULE_MANAGE for both commands. C1 server event time, originating appointment zone and no free-text attendance reason. D1 actual early arrival permitted, completion no earlier than the scheduled start. E1 D-71 stays pending for review with 6.1 or an explicit later decision. F1 verify the original attempt under current access with the same key and distinguish its outcome from current detail; D-34 remains open. G1 prepare offline S-16 and I-13 attendance specimens for desktop, tablet and mobile. D-22 still allocates no-show marking to Increment 2. Design approval and development authorization are recorded separately. [Arbitration page](../design/reviews/2026-11-30-story-4-4-phase0-arbitration.html) · [Context packet](../implementation-artifacts/story-4-4-context-packet.md#arbitration-outcome-ud-97) |
+| UD-99 | Aymen replied “oui je valide tout tes recommendations” to the recommendation A1–G1 on the Story 4.4 arbitration page. | Approval of scope for preparing the attendance design. A1 explicit completion from BOOKED or CHECKED_IN, with no invented arrival. B1 current SCHEDULE_MANAGE for both commands. C1 server event time, originating appointment zone and no free-text attendance reason. D1 actual early arrival permitted, completion no earlier than the scheduled start. E1 D-71 stays pending for review with 6.1 or an explicit later decision. F1 verify the original attempt under current access with the same key and distinguish its outcome from current detail; D-34 remains open. G1 prepare offline S-16 and I-13 attendance specimens for desktop, tablet and mobile. D-22 still allocates no-show marking to Increment 2. Design approval and development authorization are recorded separately. [Arbitration page](../design/reviews/2026-11-30-story-4-4-phase0-arbitration.html) · [Context packet](../implementation-artifacts/story-4-4-context-packet.md#arbitration-outcome-ud-99) |
 
 ## Story 4.4 design approval — 2026-12-01
 
 | ID | User decision | Consequence |
 |---|---|---|
-| UD-98 | Aymen wrote “je valide le design” in response to the request to approve the exact v1 S-16 and I-13 attendance specimens. | Approves the 38 offline variants prepared under UD-97, including the ink keyboard focus and the blue outline during actual mouse hover. The verified v1 manifest SHA-256 is `e8e7e4f5bb2bd79b68ba495d3b9ef71e2837414ad7894b5ea4d90d90252ec7bc`. The 2026-11-18 offline exception applies. D-22 retains no-show marking and D-71 retains cancellation after check-in. Development requires written story authorization. Running-UI and merge approvals remain separate. [Review and scope](../design/reviews/2026-11-30-story-4-4-design-review.md#design-approval) · [Manifest](../design/reviews/2026-11-30-story-4-4-specimens/manifest.sha256) |
+| UD-100 | Aymen wrote “je valide le design” in response to the request to approve the exact v1 S-16 and I-13 attendance specimens. | Approves the 38 offline variants prepared under UD-99, including the ink keyboard focus and the blue outline during actual mouse hover. The verified v1 manifest SHA-256 is `e8e7e4f5bb2bd79b68ba495d3b9ef71e2837414ad7894b5ea4d90d90252ec7bc`. The 2026-11-18 offline exception applies. D-22 retains no-show marking and D-71 retains cancellation after check-in. Development requires written story authorization. Running-UI and merge approvals remain separate. [Review and scope](../design/reviews/2026-11-30-story-4-4-design-review.md#design-approval) · [Manifest](../design/reviews/2026-11-30-story-4-4-specimens/manifest.sha256) |
 
 ## Story 4.4 development authorization — 2026-12-01
 
 | ID | User decision | Consequence |
 |---|---|---|
-| UD-99 | Aymen wrote “je te donne mon autorisation ecrite pour la dev de la 4.4”. Authorized for **story 4.4 only**, within UD-97 and the exact offline v1 attendance specimens approved under UD-98. | Add the story to the ordered allowlist with the global flag false. Review the arrival and completion contracts before changing runtime behavior, then produce AT-017-A/B/C evidence. D-22 retains no-show marking, D-71 retains cancellation after check-in and D-34 retains receipt policy. Running-UI approval and merge authorization are separate. [Context packet](../implementation-artifacts/story-4-4-context-packet.md#development-authorization-and-readiness) |
+| UD-101 | Aymen wrote “je te donne mon autorisation ecrite pour la dev de la 4.4”. Authorized for **story 4.4 only**, within UD-99 and the exact offline v1 attendance specimens approved under UD-100. | Add the story to the ordered allowlist with the global flag false. Review the arrival and completion contracts before changing runtime behavior, then produce AT-017-A/B/C evidence. D-22 retains no-show marking, D-71 retains cancellation after check-in and D-34 retains receipt policy. Running-UI approval and merge authorization are separate. [Context packet](../implementation-artifacts/story-4-4-context-packet.md#development-authorization-and-readiness) |
 
-The two phase-0 decisions originally used UD-96 and UD-97 in the local 4.4 worktree. The parallel 4.3 review record already uses UD-96. The 4.4 scope is now UD-97 and design approval is UD-98. The approved v1 gallery retains its original link label and bytes.
+The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-0 worktree and UD-97–UD-100 on the draft branch while Story 4.3 ran in parallel; after Story 4.3 merged with UD-96–UD-98, Story 4.4 decisions were renumbered in order to UD-99–UD-102 (and running-UI approval to UD-103). The approved v1 gallery retains its original link label and bytes.
 
 ## Story 4.4 end-of-story review method — 2026-12-01
 
 | ID | User decision | Consequence |
 |---|---|---|
-| UD-100 | Aymen wrote “pour le revue utilise pas codex CLI utilise zcode avec GLM 5.4 en CLI”. | Run one guarded Zcode CLI review with GLM-5.4 after implementing and verifying Story 4.4. Use the exact revision and complete diff with the story and actual evidence. Keep execution, editing and delegation disabled in the review. The primary agent triages the three-lens report. [Delivery rules](../operations/delivery-rules.md) |
+| UD-102 | Aymen wrote “pour le revue utilise pas codex CLI utilise zcode avec GLM 5.4 en CLI”. | Run one guarded Zcode CLI review with GLM-5.4 after implementing and verifying Story 4.4. Use the exact revision and complete diff with the story and actual evidence. Keep execution, editing and delegation disabled in the review. The primary agent triages the three-lens report. [Delivery rules](../operations/delivery-rules.md) |
 
 ## Working assumptions and decisions to revisit
 

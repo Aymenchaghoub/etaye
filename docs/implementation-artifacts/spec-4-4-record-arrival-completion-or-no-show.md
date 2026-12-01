@@ -15,7 +15,7 @@ context:
 
 ## Intent
 
-The staff detail has no attendance commands. Deliver check-in and explicit completion on S-16/I-13 under UD-97, the exact approved offline v1 specimens under UD-98, and written development authorization under UD-99.
+The staff detail has no attendance commands. Deliver check-in and explicit completion on S-16/I-13 under UD-99, the exact approved offline v1 specimens under UD-100, and written development authorization under UD-101.
 
 ## Boundaries & Constraints
 
@@ -48,7 +48,7 @@ The staff detail has no attendance commands. Deliver check-in and explicit compl
 - [x] Add constrained persistence and implement both atomic commands, minimal staff-only timestamps, current authorization and no-store versioned responses. Exercise HTTP with PostgreSQL for A/B, including replay after a newer version and rollback.
 - [x] Add attendance to staff S-16 with I-13 inline confirmation and scoped recovery. Match the approved shell, tokens and French labels. Preserve focus and guard duplicate and uncertain work.
 - [x] For C, cover applicable states with browser assertions and axe. Open 8–10 sampled desktop/mobile states in both themes and targeted tablet comparisons. Run an isolated real browser journey including lost reply and the existing outage test. Record executed verification separately.
-- [x] Run the one Zcode CLI GLM-5.4 review under UD-100, verify findings and prepare the PR.
+- [x] Run the one Zcode CLI GLM-5.4 review under UD-102, verify findings and prepare the PR.
 - [ ] Obtain running-UI approval and independent merge authorization.
 
 Given an eligible staff appointment and current version, when either attendance command commits, then only scheduling state advances. Given a refusal or a lost response, when the client refreshes or verifies, then the original appointment and authorization boundary hold, and recovery never assumes success. Given long, loading, restricted or failed states, when staff operates by keyboard at a supported viewport, then appointment identity, date, zone, status and actions stay readable with correct focus and recovery.
