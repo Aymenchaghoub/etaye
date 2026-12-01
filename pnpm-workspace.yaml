@@ -7,3 +7,6 @@ overrides:
   # minimatch: denial of service through globparts amplification (affects >=7.0.0 <11.0.1, fixed in 11.0.1).
   # Reached only through the lint toolchain (eslint, typescript-eslint); remove when they depend on a patched range.
   'minimatch@>=7.0.0 <11.0.1': 11.0.9
+  # cross-spawn: command injection when spawning batch files on Windows (GHSA-ghv9-86vm-4v8m, affects >=7.0.0 <7.1.0, fixed in 7.1.0).
+  # Reached only through the lint and SDK-generation toolchain; remove when they depend on a patched range.
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
