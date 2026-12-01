@@ -326,7 +326,11 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertProblem(attendanceRequest(scheduler, pathFor(foreign, id) + "/check-in", key, "\"0\"", null, csrf(scheduler)), 404, "NOT_FOUND");
         var noCsrf = attendanceRequest(scheduler, pathFor(practice, id) + "/check-in", key, "\"0\"", null, null);
         assertProblem(noCsrf, 403, "CSRF_REJECTED");
-        assertThat(code(attendanceRequest(null, pathFor(practice, id) + "/check-in", key, "\"0\"", null, null))).isEqualTo(401);
+        assertProblem(attendanceRequest(null, pathFor(practice, id) + "/check-in", key, "\"0\"", null, null), 403, "CSRF_REJECTED");
+        var anonymous = client().get().uri("/api/v1/csrf").retrieve().toEntity(Map.class);
+        String anonymousCookie = anonymous.getHeaders().getFirst(HttpHeaders.SET_COOKIE).split(";", 2)[0];
+        assertThat(code(attendanceRequest(anonymousCookie, pathFor(practice, id) + "/check-in", key, "\"0\"", null,
+                (String) body(anonymous).get("token")))).isEqualTo(401);
         assertOutcome(attendance(scheduler, id, "/check-in", key, "\"0\"", null), id, "CHECKED_IN", 1);
         assertProblem(attendance(scheduler, UUID.randomUUID().toString(), "/check-in", key, "\"0\"", null), 404, "NOT_FOUND");
         assertProblem(attendance(scheduler, second, "/check-in", key, "\"0\"", null), 409, "IDEMPOTENCY_CONFLICT");
