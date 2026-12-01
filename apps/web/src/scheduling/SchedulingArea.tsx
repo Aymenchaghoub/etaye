@@ -324,9 +324,10 @@ function ScheduleWorkspace(props: AreaProps & {
     setRegistration(undefined);
   }, [scope]);
   const hasUnconfirmedRequest = pending || uncertain !== undefined;
+  const staffDetail = !patient && !invalidAccess && staffAllowed && !exit && view === 'detail' && Boolean(detailId);
   useEffect(() => {
-    guard?.(hasDraft, discard, hasUnconfirmedRequest);
-  }, [guard, hasDraft, discard, hasUnconfirmedRequest]);
+    if (!staffDetail) guard?.(hasDraft, discard, hasUnconfirmedRequest);
+  }, [guard, hasDraft, discard, hasUnconfirmedRequest, staffDetail]);
   useEffect(() => () => guard?.(false, discard, false), [guard, discard]);
 
   useEffect(() => {
@@ -398,6 +399,7 @@ function ScheduleWorkspace(props: AreaProps & {
   }, [attemptExit, hasDraft, invalidAccess, patient, pending, select]);
 
   const backToList = useCallback(() => {
+    setConfirmed(false);
     setView('list');
     window.requestAnimationFrame(() => opening.current?.focus());
   }, []);
@@ -445,7 +447,8 @@ function ScheduleWorkspace(props: AreaProps & {
     setPending(false);
     if (result.ok) {
       discard();
-      setOwnDetail(result.data);
+      setDetailId(result.data.id);
+      setOwnDetail(patient ? result.data : undefined);
       setConfirmed(true);
       setView('detail');
       slots.refresh();
@@ -502,9 +505,9 @@ function ScheduleWorkspace(props: AreaProps & {
       <Secondary onClick={() => { discard(); setExit(undefined); exit(); }}>Quitter sans enregistrer</Secondary>
     </div>;
   } else if (view === 'detail') {
-    content = ownDetail ? <AppointmentDetail appointment={ownDetail} confirmed={confirmed} back={backToList} />
+    content = patient && ownDetail ? <AppointmentDetail appointment={ownDetail} confirmed={confirmed} back={backToList} />
       : detailId && <StaffAppointmentDetail key={`${scope}/${detailId}`} practice={practice} grant={context.grantId}
-        scope={scope} id={detailId} back={backToList} expire={expire} accessChanged={props.accessChanged}
+        scope={scope} id={detailId} confirmed={confirmed} back={backToList} expire={expire} accessChanged={props.accessChanged}
         changed={() => { appointments.refresh(); slots.refresh(); }} />;
   } else if (view === 'directory') {
     content = <SchedulingDirectory practiceId={practice} expire={expire} choose={choose}

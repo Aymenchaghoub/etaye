@@ -27,8 +27,8 @@ function Notice({ title, children, warning = true }: { title: string; children: 
   </div>;
 }
 
-export default function StaffAppointmentDetail({ practice, grant, scope, id, back, expire, accessChanged, changed }: {
-  practice: string; grant: string; scope: string; id: string; back: () => void;
+export default function StaffAppointmentDetail({ practice, grant, scope, id, confirmed, back, expire, accessChanged, changed }: {
+  practice: string; grant: string; scope: string; id: string; confirmed?: boolean; back: () => void;
   expire: () => void; accessChanged: () => void; changed: () => void;
 }) {
   const [detail, setDetail] = useState<Detail>();
@@ -152,7 +152,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     const result = await accountApi.recordAttendance(practice, exact, active.signal);
     if (active.signal.aborted) return;
     if (!result.ok && result.status === 401) { expire(); return; }
-    if (!result.ok && (result.status === 0 || result.status >= 500 || replay && result.status === 429)) {
+    if (!result.ok && (result.status === 0 || result.status >= 500 || replay && (result.status === 429 || result.code === 'CSRF_REJECTED'))) {
       setAttempt(exact);
       if (result.retryAfter) { setRetryAt(Date.now() + result.retryAfter * 1000); setNow(Date.now()); }
       focus('verify');
@@ -245,7 +245,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     <div><button type="button" className="attendance-back" aria-disabled={Boolean(pending) || undefined}
       onClick={() => leave()}>Retour à l’agenda</button></div>
     <header className="attendance-title">
-      <FocusedHeading>Rendez-vous</FocusedHeading>
+      <FocusedHeading>{confirmed ? 'Rendez-vous confirmé' : 'Rendez-vous'}</FocusedHeading>
       {meta && <p>{meta}</p>}
     </header>
     {!appointment && (access === 'loading' || pending === 'refresh' ? <div className="schedule-box">
