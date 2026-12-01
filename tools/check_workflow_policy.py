@@ -85,6 +85,13 @@ PROMOTION_PINNED_STEPS = {
 # A pinned step may carry only these keys: `shell`, `working-directory`, `if` or `continue-on-error` could change how
 # the pinned script runs without changing its text.
 PROMOTION_STEP_KEYS = {"id", "name", "env", "run"}
+# Workflow-level and job-level keys: `defaults.run.shell` and `env` (BASH_ENV) are inherited by every step and change how
+# a pinned script runs, and `container`, `services` or `strategy` change where it runs. Anything outside these lists is
+# refused.
+PROMOTION_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
+PROMOTION_JOB_KEYS = {
+    "name", "needs", "if", "environment", "permissions", "runs-on", "timeout-minutes", "outputs", "steps",
+}
 
 
 def promotion_script_digest(script):
@@ -159,6 +166,8 @@ def _static_scope_calls(script):
 
 def _check_promotion_job(fail, where, job_id, job):
     """Structural rules of one job of promote-prod.yml; the shell of its pinned steps is pinned by digest."""
+    if set(job) - PROMOTION_JOB_KEYS:
+        fail(f"{where} uses a key outside the approved ones: {sorted(set(job) - PROMOTION_JOB_KEYS)}")
     if BARRIER_BYPASS.search(str(job.get("if") or "")):
         fail(f"{where} must not use always(), failure(), cancelled() or success() in its condition: "
              "a job could run after a failed or skipped barrier")
@@ -277,6 +286,9 @@ def check_workflow(name, text):
             fail("production promotion must be serialized without cancelling an active run")
         if workflow.get("permissions") != {"contents": "read"}:
             fail("production promotion requires top-level contents read")
+        if set(workflow) - PROMOTION_WORKFLOW_KEYS:
+            fail(f"production promotion uses a top-level key outside the approved ones: "
+                 f"{sorted(set(workflow) - PROMOTION_WORKFLOW_KEYS)}")
     permissions = workflow.get("permissions")
     if demo_delivery and permissions != {"contents": "read"}:
         fail("demo delivery requires top-level contents read")
