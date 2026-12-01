@@ -18,5 +18,6 @@ Date: 2026-11-02. Status: Draft / internally reviewed when recorded in the revie
 | [012](ADR-012-functional-motion.md) | Functional motion for state feedback |
 | [013](ADR-013-web-component-behaviour-layer.md) | Web component behaviour layer: React Aria Components |
 | [014](ADR-014-design-system-closure.md) | Design-system closure: type roles, web theme, tokens and CSS corrections |
+| [015](ADR-015-idempotency-receipt-lifecycle.md) | Idempotency receipt lifecycle: expiry, replay and purge |
 
 The [architecture spine](../planning-artifacts/architecture/ARCHITECTURE-SPINE.md) owns cross-domain constraints; ADRs explain the tradeoffs. Update both when an invariant changes, preserving IDs and supersession history.

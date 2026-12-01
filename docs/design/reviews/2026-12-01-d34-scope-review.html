@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Revue de périmètre D-34</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.bad { background: var(--critique-fond); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Registre des reports · D-34 · 1er décembre 2026 · préalable à M3 décidé par UD-105 (C1) · état de <code>main</code> au commit <code>abb0c56</code></p>
+    <h1>Revue de périmètre D-34 : reçus d’idempotence</h1>
+    <p class="intro">Quand un écran renvoie la même demande après une réponse perdue (une réservation, une annulation, une arrivée), le serveur reconnaît la clé de la demande et rend le résultat déjà enregistré au lieu de recommencer. Il garde pour cela un <strong>reçu</strong> par demande. Personne n’a encore décidé combien de temps ce reçu vit, ce qui arrive quand la même clé revient trop tard, ni qui le supprime. Cette page expose les faits vérifiés dans le code, les options et une recommandation par groupe. Aucun code n’est écrit et aucune story n’est autorisée.</p>
+    <p class="notice">Toutes les données sont synthétiques. Les règles de conservation de ce projet sont des hypothèses de démonstration, pas des règles légales de conservation de données de santé : avant toute donnée réelle, une évaluation juridique et de confidentialité distincte devra les remplacer.</p>
+    <p><a href="../../planning-artifacts/deferred-work.md">Registre des reports (ligne D-34)</a> · <a href="../../planning-artifacts/security-privacy.md">Sécurité et confidentialité</a> · <a href="../../contracts/README.md">Contrat d’API</a> · <a href="../../decisions/ADR-001-modular-monolith.md">ADR-001</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">Ce que le code fait aujourd’hui</h2>
+      <p>Chaque ligne a été lue dans les fichiers cités, sur <code>main</code>.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Détail</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Un reçu ne périme jamais</th><td>Chaque reçu reçoit une date d’expiration à 24 heures, mais la lecture ne la regarde jamais : un reçu est rejoué quel que soit son âge. Même clé et même corps : même résultat. Même clé et corps différent : 409.</td><td><code>IdempotencyService.java</code></td></tr>
+          <tr><th scope="row">Qui crée des reçus</th><td>L’enregistrement d’un patient (cabinet et planification), la réservation, l’annulation (personnel et patient lié) et les deux commandes de présence (arrivée, fin). La connexion, la récupération de compte, les invitations et la réinitialisation de la démo acceptent une clé mais n’utilisent pas ce service.</td><td><code>PatientService</code>, <code>SchedulingService</code></td></tr>
+          <tr><th scope="row">Ce que contient un reçu</th><td>Un condensé SHA-256 de la clé, un condensé SHA-256 non salé du corps, l’identifiant du résultat, la version et l’horodatage. Aucun texte libre. Mais le condensé du corps couvre, pour l’enregistrement, le prénom, le nom, la date de naissance, le téléphone et le courriel, et, pour la réservation, le motif libre.</td><td><code>PatientService.java</code>, <code>SchedulingService.java</code></td></tr>
+          <tr><th scope="row">Droits et sécurité de la table</th><td>Sécurité par cabinet forcée. Le rôle d’exécution ne peut que lire et insérer : ni suppression ni mise à jour. Aucun index sur la date d’expiration.</td><td>migrations V1, V16, V18, V19</td></tr>
+          <tr><th scope="row">Verrou des suppressions</th><td>Les reçus référencent le patient et le rendez-vous sans suppression en cascade : tant qu’un reçu existe, la ligne qu’il cite ne peut pas être supprimée. Toute future suppression ou tout effacement de dossier devra purger les reçus d’abord. La réinitialisation de la démo les vide déjà.</td><td>V1, V16, <code>V5__local_synthetic_demo.sql</code></td></tr>
+          <tr><th scope="row">Pas de tâche planifiée</th><td>Aucune tâche planifiée n’existe dans l’API. L’ADR-001 prévoit un exécuteur planifié avec baux et <code>SKIP LOCKED</code>, mais il n’est pas construit. La ligne D-34 cite l’ADR-004 pour cet exécuteur : l’ADR-004 traite de l’authentification, la source correcte est l’ADR-001.</td><td>recherche dans <code>apps/api/src/main</code>, ADR-001</td></tr>
+          <tr><th scope="row">Règle documentée</th><td>La proposition « reçus d’idempotence après 24 h » existe dans le document de sécurité comme hypothèse de démonstration. Le contrat dit qu’un rejeu revérifie l’accès courant.</td><td><code>security-privacy.md</code>, <code>contracts/README.md</code></td></tr>
+          <tr><th scope="row">Côté navigateur</th><td>L’écran garde la demande non confirmée (clé et corps exact) en mémoire de page : elle disparaît au rechargement. Les clients mobiles de l’incrément 3 n’existent pas encore et pourraient garder une clé plus longtemps.</td><td><code>scheduling.ts</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · un reçu vit pour toujours</h3>
+          <ul class="references">
+            <li>Une clé qui revient après des jours rend encore le résultat d’origine, tant que la ligne existe.</li>
+            <li>La table ne fait que grandir, sans suppression ni index d’expiration.</li>
+            <li>Le condensé non salé d’identités reste en base aussi longtemps que le reçu.</li>
+            <li>Aucune règle écrite ne dit ce qui doit se passer à l’expiration.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · une fenêtre de 24 h, appliquée à la lecture</h3>
+          <ul class="references">
+            <li>Passé 24 h, une clé est traitée comme une nouvelle demande : le reçu expiré est supprimé dans la même transaction et les règles métier décident.</li>
+            <li>Une tâche de purge par lots nettoie le reste dès que l’exécuteur planifié existe.</li>
+            <li>La règle est écrite dans une ADR et dans le contrat ; le client apprend à vérifier l’état courant plutôt qu’à renvoyer une vieille demande.</li>
+            <li>Aucun effet sur l’interface de M2 ; aucune story n’est autorisée par cette revue.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="scenarios">
+      <h2 id="scenarios">Ce que verrait une personne qui renvoie une clé expirée (option B1)</h2>
+      <p>Si le reçu est supprimé à l’expiration et que la même demande revient, aucune double action ne se produit : les gardes métier existantes refusent. Mais le message peut être trompeur sans règle côté client.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Demande renvoyée après 24 h</th><th scope="col">Réponse du serveur</th><th scope="col">Risque de confusion</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Réservation déjà faite</th><td>409 <code>SLOT_CONFLICT</code> : le créneau est pris par la réservation d’origine (ou un refus de créneau périmé si l’offre a disparu entre-temps)</td><td><span class="pill warn">La personne croit que sa réservation a échoué</span></td></tr>
+          <tr><th scope="row">Annulation déjà faite</th><td>422 <code>APPOINTMENT_NOT_CANCELLABLE</code> : le rendez-vous est déjà annulé</td><td><span class="pill warn">Refus alors que le résultat voulu est atteint</span></td></tr>
+          <tr><th scope="row">Arrivée ou fin déjà enregistrée</th><td>412 <code>STALE_VERSION</code></td><td><span class="pill ok">Déjà géré : l’écran recharge l’état courant</span></td></tr>
+          <tr><th scope="row">Enregistrement d’un patient</th><td>409 <code>DUPLICATE_PATIENT</code> avec la liste des candidats, dont le patient créé</td><td><span class="pill ok">La confirmation de doublon existe déjà</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">La règle recommandée côté client : après 24 h, ne jamais renvoyer l’ancienne demande, relire l’état courant. Le navigateur actuel ne garde la demande qu’en mémoire de page, donc le cas ne se produit pas de lui-même aujourd’hui.</p>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations quand l’ordre le permet ; les groupes A, B et C se lisent ensemble. Estimation non mesurée : à 1 000 écritures idempotentes par jour, la table gagne environ 365 000 lignes par an, de l’ordre de quelques centaines de Mo avec ses index. Ce n’est pas un risque de capacité ; les vrais enjeux sont le sens du rejeu et la confidentialité.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Durée de conservation d’un reçu</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> Fenêtre de 24 heures, déjà inscrite dans la date d’expiration et dans la proposition de sécurité. Elle sera revue quand les clients mobiles de l’incrément 3 existeront.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Sept jours, alignés sur les tâches opérationnelles proposées. Couvre un week-end, au prix d’une conservation plus longue du condensé d’identités.</span></label>
+          <label class="option"><input type="radio" name="a" value="A3"><span><strong>A3.</strong> Pas de fenêtre : le reçu vit autant que le patient ou le rendez-vous qu’il cite. Le rejeu reste exact, mais la table grandit sans borne et chaque effacement devra purger les reçus.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Clé renvoyée après expiration</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> La traiter comme une nouvelle demande : le reçu expiré est supprimé dans la même transaction et les règles métier décident, comme dans le tableau ci-dessus. Le contrat et le client disent de relire l’état courant.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Répondre par un refus dédié (nouveau code, par exemple « clé expirée ») tant que la ligne existe encore. Après la purge, la clé redevient indiscernable d’une nouvelle : le comportement dépendrait de l’heure de la purge.</span></label>
+          <label class="option"><input type="radio" name="b" value="B3"><span><strong>B3.</strong> Garder le comportement actuel (rejeu tant que la ligne existe) : le résultat dépend du moment où la purge passe.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Mécanisme d’application et de purge</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Les deux : suppression au moment de la lecture, pour un sens exact dès maintenant, et tâche de purge par lots quand l’exécuteur planifié de l’ADR-001 existera. Jusqu’alors, les reçus jamais relus s’accumulent sans effet sur le sens.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Suppression à la lecture seulement : plus simple, mais les reçus jamais relus restent pour toujours.</span></label>
+          <label class="option"><input type="radio" name="c" value="C3"><span><strong>C3.</strong> Tâche de purge seulement : demande de construire l’exécuteur planifié d’abord, et le sens reste indéfini entre deux passages.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Droits de suppression</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Donner au rôle d’exécution le droit de suppression sur la table des reçus pour la suppression à la lecture (limitée à son cabinet par la sécurité par ligne). Le rôle de la tâche de purge est décidé dans la story de l’exécuteur planifié.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Ne rien donner au rôle d’exécution : un rôle de maintenance dédié fait toute suppression. Plus strict, mais il faut le provisionner partout (démo locale, démo gérée, déploiement) avant même la première suppression.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Confidentialité du condensé du corps</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Garder SHA-256 non salé pour les données synthétiques, borné par la fenêtre de A1, et inscrire au registre une condition avant toute donnée réelle : condensé avec secret serveur.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Passer dès maintenant à un condensé avec secret serveur. Demande de gérer un secret et sa rotation, et fait échouer en 409 les rejeux en cours au déploiement.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Où livrer la décision</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Une courte ADR pour la règle, un paragraphe du contrat et une petite story technique de plateforme avant la première story de M3 qui ajoute une écriture idempotente (accusés, demandes d’IA). La story aura sa propre autorisation écrite de ta part.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Intégrer le travail à la première story de M3 concernée, qui hérite de la règle et du risque.</span></label>
+          <label class="option"><input type="radio" name="f" value="F3"><span><strong>F3.</strong> Reporter au jalon M6 et garder le comportement actuel jusque-là.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1, B1, C1, D1, E1 et F1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="open">
+      <h2 id="open">Ce qui reste hors de cette revue</h2>
+      <ul class="references">
+        <li>Aucune story n’est autorisée. Chaque story de M3 passe par sa phase 0, sa revue de design et ton autorisation écrite.</li>
+        <li>La décision écrite sera enregistrée au registre, avec une correction de la source citée (ADR-001 au lieu d’ADR-004) et une nouvelle ligne de report pour la condition « données réelles » si tu choisis E1.</li>
+        <li>L’effacement de dossier et la suppression de patient n’existent pas : tout futur effacement devra purger les reçus d’abord.</li>
+        <li>L’exécuteur planifié de l’ADR-001 n’est pas construit. La purge par lots dépend de lui ; son rôle de base de données se décide dans sa propre story.</li>
+      </ul>
+      <h3>Second avis</h3>
+      <p id="second" class="muted">Une relecture indépendante par Zcode GLM-5.4 en lecture seule a été demandée. Son rapport n’était pas arrivé quand Aymen a décidé (UD-106, A1, B1, C1, D1, E1, F1). Toute correction qu’il apportera sera traitée dans une PR de suivi.</p>
+    </section>
+
+    <section aria-labelledby="approvals">
+      <h2 id="approvals">Ce que ta décision permet, et ce qu’elle ne permet pas</h2>
+      <ol>
+        <li><strong>Périmètre.</strong> Ta réponse est enregistrée au registre comme décision sur D-34, puis traduite en ADR et en paragraphe de contrat dans une PR documentaire que tu autorises séparément.</li>
+        <li><strong>Développement.</strong> Rien ne démarre. Une story de plateforme, si tu retiens F1, aura sa phase 0 et ton autorisation écrite.</li>
+        <li><strong>M3.</strong> Cette décision ne démarre aucune story de M3.</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.setAttribute('aria-pressed', String(dark));
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 6
+        ? `D-34 — ${choices.join(', ')}. Je confirme ces choix pour la décision de périmètre de D-34. Aucune story n’est autorisée.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

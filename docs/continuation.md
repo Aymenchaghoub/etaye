@@ -2,6 +2,12 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## D-34 decided — 2026-12-01
+
+Aymen decided the idempotency receipt lifecycle under [UD-106](planning-artifacts/decisions-assumptions.md#d-34-idempotency-receipt-lifecycle--2026-12-01) after the [D-34 scope review](design/reviews/2026-12-01-d34-scope-review.html): 24-hour window, a key reused after expiry is a new request, lazy deletion now and a batch purge with the future scheduled executor, DELETE for the runtime role, a keyed body digest before any real data, and a small platform story before the first M3 story that adds an idempotent write. [ADR-015](decisions/ADR-015-idempotency-receipt-lifecycle.md) records the rule. Nothing is implemented and no story is authorized. D-34 is updated and D-72 and D-73 are added.
+
+**Next action.** Aymen wants to discuss a further subject before M3 starts. The platform story for D-34 needs an id, a phase 0 packet and written authorization, and the M3 stories (4.5, 5.2, 5.3, 5.4, 5.1) each need their own design review and authorization. A guarded Zcode GLM-5.4 read-only review of the D-34 analysis was requested; any correction it returns is handled in a follow-up pull request. Nothing was deployed.
+
 ## Milestone M2 closed — 2026-12-01
 
 Aymen decided the closure of M2 under [UD-105](planning-artifacts/decisions-assumptions.md#milestone-m2-closure--2026-12-01) after the [closure review](design/reviews/2026-12-01-m2-closure-review.html). The seven stories (3.1 to 3.4 and 4.2 to 4.4) are merged and their real-stack journeys passed on `main` at `574f442` (21 tests across seven files). Measured effort is 14 sessions against 11 assumed. Named exceptions: D-22, D-24 with D-65 and D-66, D-49, D-71 and the scripted continuous journey, which moves to M6. Stale documents were refreshed in the same pull request. No story of M3 is authorized.
