@@ -92,4 +92,47 @@ describe('scheduling transport', () => {
     expect(await api.ownAppointments(practice, record, {})).toEqual(uncertain);
     expect(await api.book(practice, record, body, 'synthetic-booking-key')).toEqual(uncertain);
   });
+
+  it('sends the exact cancellation route, quoted version, reason, key and CSRF header', async () => {
+    const cancelled = { ...body, id: appointment, state: 'CANCELLED', version: 4 };
+    const { api, requests } = browser((req) => new URL(req.url).pathname === '/api/v1/csrf'
+      ? Response.json({ token: 'synthetic-token' })
+      : Response.json(cancelled, { headers: { ETag: '"4"' } }));
+    for (const [selector, route] of [
+      [undefined, `${staff}/appointments/${appointment}/cancel`], [record, `${own}/${appointment}/cancel`],
+    ] as const) {
+      const result = await api.cancelAppointment(practice, selector, appointment, 3, 'Motif fictif', 'synthetic-cancel-key');
+      expect(result).toEqual({ ok: true, data: cancelled, etag: '"4"' });
+      const request = requests.at(-1)!;
+      expect(request.url).toBe(origin + route);
+      expect(request.method).toBe('POST');
+      expect(request.headers.get('If-Match')).toBe('"3"');
+      expect(request.headers.get('Idempotency-Key')).toBe('synthetic-cancel-key');
+      expect(request.headers.get('X-CSRF-TOKEN')).toBe('synthetic-token');
+      expect(await request.json()).toEqual({ reason: 'Motif fictif' });
+    }
+  });
+
+  it('keeps typed cancellation refusals, the retry delay and an unknown outcome distinct', async () => {
+    const refusal = (status: number, code: string, headers: Record<string, string> = {}) =>
+      browser((req) => new URL(req.url).pathname === '/api/v1/csrf'
+        ? Response.json({ token: 'synthetic-token' }) : Response.json({ code }, { status, headers }));
+    for (const [status, code] of [[412, 'STALE_VERSION'], [422, 'APPOINTMENT_NOT_CANCELLABLE'],
+      [422, 'CANCELLATION_CUTOFF'], [404, 'NOT_FOUND']] as const) {
+      expect(await refusal(status, code).api.cancelAppointment(practice, undefined, appointment, 0, 'x', 'synthetic-cancel-key'))
+        .toMatchObject({ ok: false, status, code });
+    }
+    expect(await refusal(429, 'RATE_LIMITED', { 'Retry-After': '7' }).api
+      .cancelAppointment(practice, record, appointment, 0, 'x', 'synthetic-cancel-key'))
+      .toMatchObject({ ok: false, status: 429, retryAfter: 7 });
+    const lost = browser((req) => new URL(req.url).pathname === '/api/v1/csrf'
+      ? Response.json({ token: 'synthetic-token' })
+      : new Response('{', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    expect(await lost.api.cancelAppointment(practice, record, appointment, 0, 'x', 'synthetic-cancel-key'))
+      .toEqual({ ok: false, status: 0, retryAfter: 0 });
+    const closed = browser(() => Response.json({ code: 'CSRF_REJECTED' }, { status: 403 }));
+    expect(await closed.api.cancelAppointment(practice, undefined, appointment, 0, 'x', 'synthetic-cancel-key'))
+      .toMatchObject({ ok: false, status: 403 });
+    expect(closed.requests).toHaveLength(1);
+  });
 });

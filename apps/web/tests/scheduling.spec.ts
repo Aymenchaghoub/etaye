@@ -346,11 +346,11 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
     await open.click();
     await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
     await expect(page.getByText(person, { exact: true })).toBeVisible();
-    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByRole('definition').getByText(label, { exact: true })).toBeVisible();
     await expect(page.getByText(/30 novembre 2026.*09 h 30.*Europe\/Paris/)).toBeVisible();
     await noOverflow(page);
     await accessible(page);
-    await page.getByRole('button', { name: 'Retour aux rendez-vous' }).click();
+    await page.getByRole('button', { name: 'Retour à l’agenda' }).click();
   }
   let releaseSecond = () => {};
   const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });

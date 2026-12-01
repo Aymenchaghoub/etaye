@@ -1,6 +1,12 @@
 # Session continuation
 
-Updated: 2026-11-30. Owner: Aymen Chaghoub.
+Updated: 2026-12-01. Owner: Aymen Chaghoub.
+
+## Story 4.3 running UI approved · Delivery pending — 2026-12-01
+
+Increment 1 cancellation is implemented on the local branch `feat/4.3-cancel-appointment` (baseline `3f2322f341236ebaa7488b9de720fcece28149df`, nothing committed or pushed). The BMAD spec, contract, migration V18, API, Web, tests, real-stack journeys and 48 matched visual pairs are recorded in the [implementation record](implementation-artifacts/story-4-3-implementation-record.md). The Zcode GLM-5.4 review (UD-96) is triaged: 10 fixes, 5 rejections. After the fixes Java 25 verify passed 326 tests, Node 26 verify and build passed, the smoke passed 269 tests, and the real booking and cancellation journeys passed on a package rebuilt from the final code at port 4197.
+
+Aymen approved the running interface under [UD-97](planning-artifacts/decisions-assumptions.md#story-43-running-interface-approval--2026-12-01). **Next action.** Await his decision to commit and open the pull request, where the changed-line coverage gates, the compiler and ESLint debt checks and the CodeRabbit review run. Merge and deployment are separate decisions. D-22, D-34, D-49, D-71 and the measured M2 budget stay open.
 
 ## Story 4.3 authorized · Contract-first delivery next — 2026-11-30
 

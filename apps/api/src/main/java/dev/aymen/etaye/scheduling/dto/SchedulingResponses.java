@@ -22,7 +22,7 @@ public final class SchedulingResponses {
     @JsonInclude(value = JsonInclude.Include.NON_NULL)
     public record Appointment(UUID id, long version, Instant createdAt, Instant updatedAt, UUID practiceId,
                               UUID recordId, UUID practitionerId, Instant startAt, Instant endAt, String timezone,
-                              String state, String schedulingReason, String practitionerDisplayName,
-                              String patientDisplayName) {}
+                              String state, String schedulingReason, String cancellationReason,
+                              String practitionerDisplayName, String patientDisplayName) {}
 
 }

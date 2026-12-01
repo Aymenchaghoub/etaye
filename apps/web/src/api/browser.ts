@@ -1,7 +1,7 @@
 import { version } from '../../package.json';
 import { createClient } from './generated/client';
 import { acceptInvitation, completeRecovery, createPatient, editPatient, getApiMeta, getCsrfToken, getHistorySummary, getPatientRecord, getReadiness, getSession, getSourceRevision, getTimeline, inspectInvitation, listDemoScenarios, listLabAnalytes, listLabResultRevisions, listLabResults, listMeasurementRevisions, listMeasurements, requestRecovery, resetSyntheticDemo, searchPatients, signIn, signOut } from './generated/sdk.gen';
-import { bookAppointment, bookOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
+import { bookAppointment, bookOwnAppointment, cancelAppointment, cancelOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
   listOwnPortalLinks, listPractitioners, registerSchedulingPatient, searchSchedulingPatients } from './generated/sdk.gen';
 import type { AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
 import type { ActivationWritable, CredentialsWritable, PatientEdit, PatientRegistration, Problem, SourceKind, ListLabResultsData, ListLabAnalytesData } from './generated/types.gen';
@@ -174,6 +174,16 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
         return ownRecord
           ? bookOwnAppointment({ ...options, path: { practiceId, recordId: ownRecord } })
           : bookAppointment({ ...options, path: { practiceId } });
+      }, signal);
+    },
+    cancelAppointment(practiceId: string, ownRecord: string | undefined, appointmentId: string, version: number,
+      reason: string, key: string, signal?: AbortSignal) {
+      return withCsrf((csrf, deadline) => {
+        const options = { client, body: { reason }, headers: { ...csrf, 'Idempotency-Key': key, 'If-Match': `"${version}"` },
+          signal: deadline, cache: 'no-store' as const };
+        return ownRecord
+          ? cancelOwnAppointment({ ...options, path: { practiceId, recordId: ownRecord, appointmentId } })
+          : cancelAppointment({ ...options, path: { practiceId, appointmentId } });
       }, signal);
     },
     lookupSchedulingPatient(practiceId: string, q: string, cursor?: string, signal?: AbortSignal) {
