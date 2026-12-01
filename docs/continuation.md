@@ -2,6 +2,12 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Milestone M2 closed — 2026-12-01
+
+Aymen decided the closure of M2 under [UD-105](planning-artifacts/decisions-assumptions.md#milestone-m2-closure--2026-12-01) after the [closure review](design/reviews/2026-12-01-m2-closure-review.html). The seven stories (3.1 to 3.4 and 4.2 to 4.4) are merged and their real-stack journeys passed on `main` at `574f442` (21 tests across seven files). Measured effort is 14 sessions against 11 assumed. Named exceptions: D-22, D-24 with D-65 and D-66, D-49, D-71 and the scripted continuous journey, which moves to M6. Stale documents were refreshed in the same pull request. No story of M3 is authorized.
+
+**Next action.** Open the dedicated D-34 scope review before M3 starts (UD-105 C1). Each M3 story (4.5, 5.2, 5.3, 5.4, 5.1) then needs its own phase-0 packet, design review and written authorization, with its budget revisited from the 2.0 sessions per story measured on M2. Open follow-ups: add the `cancellation` journeys to `tools/run_package_smoke.sh`, run the D-49 screen-reader pass at its registered trigger, and keep the AT-010-C tablet captures and AT-015-D/E evidence gaps in view. Nothing was deployed.
+
 ## Story 4.4 merged — 2026-12-01
 
 Aymen approved the running interface of the merged tree and authorized the merge under [UD-104](planning-artifacts/decisions-assumptions.md#story-44-final-interface-approval-and-merge--2026-12-01). [PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) is squash-merged on `main` as `a194d8efe831a845b91c8a73ebc087fda5a19591` with 15 passing checks and its five review threads resolved. The attendance, cancellation and booking journeys also passed on a real package built from the merged tree. The decision UD-103 (running-UI approval of revision `2f42d412e581`) is now recorded in the register. [Final evidence](implementation-artifacts/story-4-4-implementation-record.md#final-approval-and-merge)
