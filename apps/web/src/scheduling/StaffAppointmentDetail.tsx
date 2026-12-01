@@ -125,7 +125,10 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
       changed();
     } else if (result === 'failed') {
       if (detail) setFeedback('partial');
-      else setAccess('failed');
+      else {
+        setAccess('failed');
+        focus('retry-detail');
+      }
     }
   }
 
@@ -247,7 +250,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, bac
     </div>
       : access === 'failed' ? <>
         <Notice title="Le détail est indisponible">Le rendez-vous n’a pas pu être chargé.</Notice>
-        <div><Action onClick={() => { void refresh(); }} busy={Boolean(pending)}>Réessayer</Action></div>
+        <div><Action onClick={() => { void refresh(); }} focusId="retry-detail">Réessayer</Action></div>
       </> : access === 'restricted'
         ? <Notice title="Vous ne pouvez pas consulter ce rendez-vous">Le droit de gestion de l’agenda est requis.</Notice>
         : <Notice title="Rendez-vous introuvable">Vérifiez votre sélection dans l’agenda.</Notice>)}

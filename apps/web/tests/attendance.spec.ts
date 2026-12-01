@@ -282,8 +282,12 @@ test('loading and a recoverable detail failure keep the agenda shell at 320 pixe
   release();
   await expect(page.getByText('Le détail est indisponible')).toBeVisible();
   await accessible(page);
+  const retry = page.getByRole('button', { name: 'Réessayer' });
+  await retry.press('Enter');
+  await expect.poll(data.reads).toBe(2);
+  await expect(retry).toBeFocused();
   data.setStatus(200);
-  await page.getByRole('button', { name: 'Réessayer' }).press('Enter');
+  await retry.press('Enter');
   await expect(page.getByRole('heading', { name: 'Détail', exact: true })).toBeFocused();
   await expect(page.getByText(visit.schedulingReason!)).toBeVisible();
   await expect(page.getByText(/09 h 30.*Europe\/Paris/)).toBeVisible();
