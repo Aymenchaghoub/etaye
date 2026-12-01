@@ -279,6 +279,18 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-102 | Aymen wrote “pour le revue utilise pas codex CLI utilise zcode avec GLM 5.4 en CLI”. | Run one guarded Zcode CLI review with GLM-5.4 after implementing and verifying Story 4.4. Use the exact revision and complete diff with the story and actual evidence. Keep execution, editing and delegation disabled in the review. The primary agent triages the three-lens report. [Delivery rules](../operations/delivery-rules.md) |
 
+## Story 4.4 running UI approval — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-103 | Aymen replied “oui je te valide” to the explicit request to approve the running Story 4.4 interface. | Approves S-16 and I-13 for application revision `2f42d412e581198faf683e6ab0a0555bbcc7aa4f`, as presented in the local app and the 44 matched comparisons on draft PR #122 at `68a17a3c16dc4c27ddd30c3fde386dbeb48bdc86`. The scope covers the attendance actions, recovery and keyboard and pointer behavior presented for review. This record was drafted in a parallel worktree as UD-101 and renumbered after Story 4.3 took UD-95 to UD-98. [Opened comparisons](../test-artifacts/story-4-4-runtime/README.md) · [Implementation record](../implementation-artifacts/story-4-4-implementation-record.md) · [PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) |
+
+## Story 4.4 final interface approval and merge — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-104 | After the six CodeRabbit fixes and the merge of `main`, Aymen answered “Oui” to confirming that the pull request would be merged once green, then “Oui, je valide” to the running interface of the merged tree and “jsute tu dois resoudre les conversations” to the unresolved review threads. | Approves the staff `S-16` interface as running on the merged tree (revision `18a57d1`, package at port 4199): the confirmation after a staff booking shows the attendance actions, a CSRF rejection during a replayed verification keeps the attempt, a restored uncertain attendance keeps the exit warning, and Story 4.3's staff cancellation shares the detail with the attendance actions. [PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) was squash-merged as `a194d8efe831a845b91c8a73ebc087fda5a19591` after 15 passing checks and five resolved threads. The combined screen was shown as running only; it has no matched specimen pair and D-49 stays open. No deployment was requested. [Final evidence](../implementation-artifacts/story-4-4-implementation-record.md#final-approval-and-merge) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

@@ -2,7 +2,13 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
-## Story 4.4 draft PR · CodeRabbit fixes and main merge — 2026-12-01
+## Story 4.4 merged — 2026-12-01
+
+Aymen approved the running interface of the merged tree and authorized the merge under [UD-104](planning-artifacts/decisions-assumptions.md#story-44-final-interface-approval-and-merge--2026-12-01). [PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) is squash-merged on `main` as `a194d8efe831a845b91c8a73ebc087fda5a19591` with 15 passing checks and its five review threads resolved. The attendance, cancellation and booking journeys also passed on a real package built from the merged tree. The decision UD-103 (running-UI approval of revision `2f42d412e581`) is now recorded in the register. [Final evidence](implementation-artifacts/story-4-4-implementation-record.md#final-approval-and-merge)
+
+**Next action.** The next increment is the story after 4.4 in the roadmap, subject to its own design review and written authorization. Open follow-ups: add the `cancellation` journeys to the list in `tools/run_package_smoke.sh`, run the D-49 screen-reader pass on S-16, and decide whether the combined staff screen needs matched specimens. Codex's local worktrees `etaye-story-4-4` and `etaye-story-4-4-api` hold uncommitted changes that predate the merge and were left untouched. Nothing was deployed.
+
+## Story 4.4 pre-merge state — 2026-12-01
 
 [Draft PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) targets `main`. The contract-first commit is `688d8d4`. The two attendance commands enforce the exact current scheduling grant, appointment and version. The immutable receipt supports recovery after a lost response. S-16/I-13 leave clinical lifecycle independent. D-22 retains the no-show command for Increment 2. [Implementation record](implementation-artifacts/story-4-4-implementation-record.md)
 
