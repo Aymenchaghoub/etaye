@@ -2,13 +2,15 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
-## Story 4.4 implemented · Local verification — 2026-12-01
+## Story 4.4 draft PR · Running UI approval pending — 2026-12-01
 
-The attendance feature is on `feat/4.4-record-arrival-completion-or-no-show` in `../etaye-story-4-4`. The contract-first commit is `688d8d4`. The API implements exact-version check-in and explicit completion with current scheduling access and an immutable same-attempt receipt. The staff detail uses those commands and keeps attendance separate from clinical activity. D-22 retains no-show marking for Increment 2. [Implementation record](implementation-artifacts/story-4-4-implementation-record.md) · [Verification plan and review triage](implementation-artifacts/spec-4-4-record-arrival-completion-or-no-show.md)
+[Draft PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) targets `main`. The contract-first commit is `688d8d4`. The two attendance commands enforce the exact current scheduling grant, appointment and version. The immutable receipt supports recovery after a lost response. S-16/I-13 leave clinical lifecycle independent. D-22 retains the no-show command for Increment 2. [Implementation record](implementation-artifacts/story-4-4-implementation-record.md)
 
-**Running UI.** The disposable `etaye-story44-check` package serves `http://127.0.0.1:4198/connexion`. The local comparison page at `../etaye-design-receipts/2026-12-01-story-4-4-runtime/index.html` opens the approved specimens and the running S-16/I-13. Opened 44 comparisons on both themes at matched desktop, mobile and selected tablet viewports. [Published capture set](test-artifacts/story-4-4-runtime/README.md)
+**Review and verification.** The single Zcode CLI GLM-5.4 report covered `916d533`. After triage the implementation uses the HTTP server clock for availability, exposes pending navigation and restores failed retry focus. PostgreSQL verifies interval release and the refusal for an active practitioner without scheduling authority. The implementation record pins the tests and the local report digest. [Triage](implementation-artifacts/spec-4-4-record-arrival-completion-or-no-show.md#review-triage-log)
 
-**Next action.** Complete the local and GitHub checks and collect the running-UI decision from Aymen. UD-100 specifies the single guarded review with Zcode GLM-5.4. Merge requires a distinct authorization and verified checks. Coordinate V18 (Story 4.3) and V19 (Story 4.4) before applying them to a persistent database.
+**Running UI.** The disposable `etaye-story44-check` package serves `http://127.0.0.1:4198/connexion`. The local review gallery at `../etaye-design-receipts/2026-12-01-story-4-4-runtime/index.html` compares 44 opened specimen and running UI pairs at matched desktop, mobile and selected tablet viewports. [Published captures](test-artifacts/story-4-4-runtime/README.md)
+
+**Next action.** Record Aymen's explicit approval of the running UI, check the CodeRabbit thread and required GitHub checks on the final head, then obtain a separate merge decision. Review the overlap with [cancellation PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) and verify V18 then V19 before applying migrations to a persistent database. The approved offline design reference remains in force under UD-98. D-49 screen-reader verification and live Figma reconciliation remain open.
 
 ## Story 4.4 authorized · Contract-first delivery — 2026-12-01
 

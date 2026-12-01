@@ -1,6 +1,6 @@
 # Story 4.4 running UI captures
 
-Application revision `9575e766b6fc45ba9363280616953017fb5ddd1d`. All displayed people and appointments are synthetic. Chromium captured the staff package at 1440 × 1024 and 390 × 844 in both themes. Each contact sheet puts the desktop view next to the mobile view. The approved offline specimens and full-resolution pairs are available in the local review gallery.
+Application revision `2f42d412e581198faf683e6ab0a0555bbcc7aa4f`. All displayed people and appointments are synthetic. Chromium captured the staff package at 1440 × 1024 and 390 × 844 in both themes. Each contact sheet puts the desktop view next to the mobile view. The approved offline specimens and full-resolution pairs are available in the local review gallery.
 
 | Sample | Light | Dark |
 |---|---|---|
