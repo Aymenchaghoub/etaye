@@ -53,11 +53,19 @@ PROMOTION_PRECONDITION_STEPS = (
     "Verify the required checks of the exact SHA",
     "Verify the staging deployment of the same image digest",
 )
-# What each precondition step must still read, so a rewrite to `true` is caught.
-PROMOTION_PRECONDITION_EVIDENCE = {
-    PROMOTION_PRECONDITION_STEPS[0]: ("rules/branches/main", "check-runs", "conclusion"),
-    PROMOTION_PRECONDITION_STEPS[1]: ("deployments?environment=staging", "statuses", "IMAGE_DIGEST"),
+# What each precondition step must still do, in this order, so a rewrite that returns early or only mentions the
+# evidence is caught. Comments are removed before the check.
+PROMOTION_PRECONDITION_SEQUENCE = {
+    PROMOTION_PRECONDITION_STEPS[0]: (
+        "set -euo pipefail", "rules/branches/main", "jq -e 'length > 0'", "check-runs", "jq -e -s", "integration_id",
+    ),
+    PROMOTION_PRECONDITION_STEPS[1]: (
+        "set -euo pipefail", "deployments?environment=staging", "statuses", "jq -e", 'IMAGE_DIGEST', '[ "$found" = true ]',
+    ),
 }
+# A statement that can end or neutralize a precondition script before its last check.
+PROMOTION_EARLY_SUCCESS = re.compile(r"\bexit\b|\|\|\s*true\b|^\s*(?:true|:)\s*$|\bif\s+false\b", re.MULTILINE)
+PROMOTION_ACTIVATION_SCRIPT = ('if [ "$PROD_ACTIVATED" = "true" ]; then', 'echo "activated=true" >> "$GITHUB_OUTPUT"')
 # Conditions that let a job run after a failed or skipped barrier.
 BARRIER_BYPASS = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(")
 MAX_TIMEOUT_MINUTES = 30
@@ -301,11 +309,26 @@ def check_workflow(name, text):
                     if "if" in step:
                         fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
                     script = step.get("run") if isinstance(step.get("run"), str) else ""
-                    for evidence in PROMOTION_PRECONDITION_EVIDENCE[step["name"]]:
-                        if evidence not in script:
-                            fail(f"{where} step {step['name']!r} no longer reads {evidence!r}")
-            if job_id == "activation" and "vars.PROD_ACTIVATED" not in str(job.get("steps")):
-                fail(f"{where} must read the repository variable PROD_ACTIVATED")
+                    code = re.sub(r"(?m)^\s*#.*$", "", script)
+                    if PROMOTION_EARLY_SUCCESS.search(code):
+                        fail(f"{where} step {step['name']!r} must not end or neutralize itself before its last check")
+                    position = 0
+                    for fragment in PROMOTION_PRECONDITION_SEQUENCE[step["name"]]:
+                        found_at = code.find(fragment, position)
+                        if found_at < 0:
+                            fail(f"{where} step {step['name']!r} no longer reads {fragment!r} in the approved order")
+                            break
+                        position = found_at + len(fragment)
+            if job_id == "activation":
+                guard_steps = [step for step in job.get("steps", []) if isinstance(step, dict) and step.get("id") == "guard"]
+                guard = guard_steps[0] if len(guard_steps) == 1 else {}
+                guard_script = guard.get("run") if isinstance(guard.get("run"), str) else ""
+                if guard.get("env") != {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"}:
+                    fail(f"{where} must read the repository variable PROD_ACTIVATED in the guard step")
+                if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
+                    fail(f"{where} must publish the output of its guard step, not a value of its own")
+                if any(part not in guard_script for part in PROMOTION_ACTIVATION_SCRIPT) or guard_script.count("activated=true") != 1:
+                    fail(f"{where} guard script must set activated=true only when PROD_ACTIVATED equals true")
             if job_id != "activation" and "vars.PROD_ACTIVATED" in str(job):
                 fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
         steps = job.get("steps", [])

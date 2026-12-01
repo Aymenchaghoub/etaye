@@ -5,7 +5,7 @@ Status: first version, story 11.1 (2026-12-01). Names only: this file never hold
 ## Rules
 
 1. **One home per setting.** A setting is defined in exactly one place, chosen from the table below. Every other place reads it. A second copy is a drift waiting to happen.
-2. **Names here, values there.** This file lists the name, the home and the reason. The value lives in its home and nowhere else, never in Git, in a log, in a workflow summary or in a chat.
+2. **Names here, values there.** This file lists the name, the home and the reason. A non-secret value may live in a committed file that is its home (a Bicep parameter file, the names map). A secret value lives in its home and nowhere else, never in Git, in a log, in a workflow summary or in a chat.
 3. **Missing means refused.** A required setting that is absent stops the deployment or the start-up. No default stands in for a secret.
 4. **Two environments, same keys.** `infra/azure/staging.bicepparam` and `infra/azure/prod.bicepparam` carry the same keys; `tools/test_environment_parameters.py` fails when they drift apart. Prod is a skeleton, so its values exist only to prove the parameterization.
 5. **A new setting is added here in the same change that introduces it.** The review of a story lists any setting used by a template, a workflow or the application and absent from this file.
@@ -94,6 +94,6 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 
 ## Known gaps (listed, not fixed here)
 
-- The identity datasource password has an empty default (`${ETAYE_IDENTITY_PASSWORD:}`) in the application properties: a missing secret does not stop start-up. Rule 3 requires a fail-fast; [To verify] the property default first (F-8 of the 11.1 context packet), then fix it in the delivery-guard story 11.6 if confirmed.
+- The identity datasource password has an empty default (`${ETAYE_IDENTITY_PASSWORD:}`) in the application properties. [To verify] whether a missing secret stops start-up or only the first identity query (F-8 of the 11.1 context packet); rule 3 requires a fail-fast either way. Fix it in the delivery-guard story 11.6 if confirmed; this documentation change is not evidence of the application's behavior.
 - No manifest yet lists the secrets each environment must define, and no drift check compares it with the pipeline. [Proposal] story 11.2 (staging identity) or 11.6 (delivery guard) adds it; the phase 0 packet of that story decides.
 - Application properties are listed from `app.bicep`; the full property set of the Spring profiles is not inventoried here.

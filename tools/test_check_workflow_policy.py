@@ -195,6 +195,13 @@ class WorkflowInvariantTest(unittest.TestCase):
             ("    name: Verify the promotion preconditions\n    needs: activation\n",
              "    name: Verify the promotion preconditions\n    needs: activation\n    environment: demo\n",
              "only the promote job may use the production environment"),
+            ("          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "          exit 0\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "must not end or neutralize itself"),
+            ("          found=false\n", "          exit 0\n          found=false\n", "must not end or neutralize itself"),
+            ("          [ \"$found\" = true ]\n", "          [ \"$found\" = true ] || true\n", "must not end or neutralize itself"),
+            ("      activated: ${{ steps.guard.outputs.activated }}", "      activated: 'true'", "must publish the output of its guard step"),
+            ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "guard script must set activated=true"),
             ("      - name: Verify the required checks of the exact SHA\n",
              "      - name: Verify the required checks of the exact SHA\n        if: false\n",
              "must not be conditional"),
@@ -216,6 +223,12 @@ class WorkflowInvariantTest(unittest.TestCase):
                 self.assertIn(evidence, workflow)
                 self.assertTrue(any("no longer reads" in item for item in problems(
                     workflow.replace(evidence, "nothing", 1), name="promote-prod.yml")))
+
+    def test_production_promotion_must_keep_the_app_binding_of_required_checks(self):
+        workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
+        self.assertIn("integration_id", workflow)
+        found = problems(workflow.replace("integration_id", "ignored"), name="promote-prod.yml")
+        self.assertTrue(any("'integration_id'" in item for item in found), found)
 
     def test_production_promotion_preconditions_must_run_in_the_guarded_job(self):
         workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")

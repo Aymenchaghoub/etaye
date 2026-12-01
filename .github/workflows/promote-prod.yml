@@ -68,13 +68,16 @@ jobs:
           # The required contexts come from the ruleset of main, the single home of that list. A list read from
           # the stages of a run is not enough: a job can skip a stage barrier and still look finished.
           required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq \
-            '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | unique')
+            '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
+              | {context, integration_id}] | unique')
           jq -e 'length > 0' <<<"$required" > /dev/null
           # Only the latest attempt of a check counts: an older success must not hide a failed or running re-run.
+          # A check bound to a GitHub App by the ruleset counts only when that app reported it.
           gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SOURCE_SHA/check-runs" --jq '.check_runs[]' |
             jq -e -s --argjson required "$required" '
-              . as $runs | all($required[]; . as $name
-                | [$runs[] | select(.name == $name)] | length > 0 and (max_by(.id) | .conclusion == "success"))'
+              . as $runs | all($required[]; . as $rule
+                | [$runs[] | select(.name == $rule.context and ($rule.integration_id == null or .app.id == $rule.integration_id))]
+                | length > 0 and (max_by(.id) | .conclusion == "success"))'
       - name: Verify the staging deployment of the same image digest
         env:
           GH_TOKEN: ${{ github.token }}
