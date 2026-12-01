@@ -199,6 +199,10 @@ class WorkflowInvariantTest(unittest.TestCase):
              "          exit 0\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
              "must not end or neutralize itself"),
             ("          found=false\n", "          exit 0\n          found=false\n", "must not end or neutralize itself"),
+            ("          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "          exec true\n          jq -e 'length > 0' <<<\"$required\" > /dev/null\n",
+             "must not end or neutralize itself"),
+            ("          found=false\n", "          exec true\n          found=false\n", "must not end or neutralize itself"),
             ("          [ \"$found\" = true ]\n", "          [ \"$found\" = true ] || true\n", "must not end or neutralize itself"),
             ("      activated: ${{ steps.guard.outputs.activated }}", "      activated: 'true'", "must publish the output of its guard step"),
             ('if [ "$PROD_ACTIVATED" = "true" ]; then', "if true; then", "guard script must set activated=true"),
@@ -223,6 +227,23 @@ class WorkflowInvariantTest(unittest.TestCase):
                 self.assertIn(evidence, workflow)
                 self.assertTrue(any("no longer reads" in item for item in problems(
                     workflow.replace(evidence, "nothing", 1), name="promote-prod.yml")))
+
+    def test_production_promotion_guard_must_activate_only_when_the_variable_is_true(self):
+        workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
+        activate = 'echo "activated=true" >> "$GITHUB_OUTPUT"'
+        deactivate = 'echo "activated=false" >> "$GITHUB_OUTPUT"'
+        self.assertIn(activate, workflow)
+        self.assertIn(deactivate, workflow)
+        swapped = workflow.replace(activate, "@@").replace(deactivate, activate).replace("@@", deactivate)
+        emptied = workflow.replace(
+            'if [ "$PROD_ACTIVATED" = "true" ]; then\n            ' + activate + "\n          else",
+            'if [ "$PROD_ACTIVATED" = "true" ]; then\n          :\n          else', 1,
+        ).replace(deactivate, activate, 1)
+        for label, mutated in (("swapped branches", swapped), ("activation in the else branch", emptied)):
+            with self.subTest(label):
+                self.assertNotEqual(mutated, workflow)
+                self.assertTrue(any("guard script must set activated=true" in item
+                                    for item in problems(mutated, name="promote-prod.yml")), label)
 
     def test_production_promotion_must_keep_the_app_binding_of_required_checks(self):
         workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")

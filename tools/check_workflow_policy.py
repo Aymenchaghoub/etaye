@@ -64,8 +64,16 @@ PROMOTION_PRECONDITION_SEQUENCE = {
     ),
 }
 # A statement that can end or neutralize a precondition script before its last check.
-PROMOTION_EARLY_SUCCESS = re.compile(r"\bexit\b|\|\|\s*true\b|^\s*(?:true|:)\s*$|\bif\s+false\b", re.MULTILINE)
-PROMOTION_ACTIVATION_SCRIPT = ('if [ "$PROD_ACTIVATED" = "true" ]; then', 'echo "activated=true" >> "$GITHUB_OUTPUT"')
+PROMOTION_EARLY_SUCCESS = re.compile(
+    r"\b(?:exit|exec|return|trap)\b|\|\|\s*true\b|^\s*(?:true|:)\s*$|\bif\s+false\b", re.MULTILINE
+)
+# The whole approved guard script, whitespace-normalized: the branch that sets activated=true must be the one taken
+# when PROD_ACTIVATED equals true, and the other branch must set activated=false.
+PROMOTION_ACTIVATION_SCRIPT = re.compile(
+    r'set -euo pipefail if \[ "\$PROD_ACTIVATED" = "true" \]; then '
+    r'echo "activated=true" >> "\$GITHUB_OUTPUT" '
+    r'else echo "activated=false" >> "\$GITHUB_OUTPUT" echo "::notice [^"\n]*" fi'
+)
 # Conditions that let a job run after a failed or skipped barrier.
 BARRIER_BYPASS = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(")
 MAX_TIMEOUT_MINUTES = 30
@@ -327,7 +335,8 @@ def check_workflow(name, text):
                     fail(f"{where} must read the repository variable PROD_ACTIVATED in the guard step")
                 if (job.get("outputs") or {}) != {"activated": "${{ steps.guard.outputs.activated }}"}:
                     fail(f"{where} must publish the output of its guard step, not a value of its own")
-                if any(part not in guard_script for part in PROMOTION_ACTIVATION_SCRIPT) or guard_script.count("activated=true") != 1:
+                guard_code = " ".join(re.sub(r"(?m)^\s*#.*$", "", guard_script).split())
+                if not PROMOTION_ACTIVATION_SCRIPT.fullmatch(guard_code):
                     fail(f"{where} guard script must set activated=true only when PROD_ACTIVATED equals true")
             if job_id != "activation" and "vars.PROD_ACTIVATED" in str(job):
                 fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")

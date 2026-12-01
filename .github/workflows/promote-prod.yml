@@ -1,8 +1,9 @@
 name: Promote to production (dormant skeleton)
 
 # Production is a skeleton (UD-107, ADR-016): no real production release is planned, so this workflow deploys
-# nothing. Until the repository variable PROD_ACTIVATED equals `true` (it does not exist) every run ends in the
-# no-op of the first job. Even when activated it holds no `id-token` permission and no Azure step: a later
+# nothing. Dispatched from protected `main` while the repository variable PROD_ACTIVATED does not equal `true` (it
+# does not exist), the run ends in the no-op notice of the first job. Dispatched from any other ref, no job runs and
+# no notice is emitted. Even when activated it holds no `id-token` permission and no Azure step: a later
 # activation story adds federation and the deployment, and changes tools/check_workflow_policy.py with it.
 
 on:
