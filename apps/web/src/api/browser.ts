@@ -1,9 +1,9 @@
 import { version } from '../../package.json';
 import { createClient } from './generated/client';
 import { acceptInvitation, completeRecovery, createPatient, editPatient, getApiMeta, getCsrfToken, getHistorySummary, getPatientRecord, getReadiness, getSession, getSourceRevision, getTimeline, inspectInvitation, listDemoScenarios, listLabAnalytes, listLabResultRevisions, listLabResults, listMeasurementRevisions, listMeasurements, requestRecovery, resetSyntheticDemo, searchPatients, signIn, signOut } from './generated/sdk.gen';
-import { bookAppointment, bookOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
+import { appointmentCheckIn, appointmentComplete, bookAppointment, bookOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
   listOwnPortalLinks, listPractitioners, registerSchedulingPatient, searchSchedulingPatients } from './generated/sdk.gen';
-import type { AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
+import type { AppointmentAttendanceOutcome, AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
 import type { ActivationWritable, CredentialsWritable, PatientEdit, PatientRegistration, Problem, SourceKind, ListLabResultsData, ListLabAnalytesData } from './generated/types.gen';
 
 export type AccountResult<T> =
@@ -11,6 +11,13 @@ export type AccountResult<T> =
   | { ok: false; status: number; code?: string; retryAfter: number; problem?: Problem };
 
 type AccountResponse<T> = { data?: T; error?: unknown; response?: Response };
+
+export type AttendanceAttempt = {
+  appointmentId: string;
+  action: 'check-in' | 'complete';
+  version: number;
+  key: string;
+};
 
 function accountResult<T>(result: AccountResponse<T>): AccountResult<T> {
   if (result.response?.ok) {
@@ -157,6 +164,23 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
       return accountRequest((deadline) => getAppointment({
         client, path: { practiceId, appointmentId }, signal: deadline, cache: 'no-store',
       }), signal);
+    },
+    async recordAttendance(practiceId: string, attempt: AttendanceAttempt, signal?: AbortSignal): Promise<AccountResult<AppointmentAttendanceOutcome>> {
+      const { action, appointmentId, key, version } = attempt;
+      const result = await withCsrf<AppointmentAttendanceOutcome>((csrf, deadline) => {
+        const options = { client, path: { practiceId, appointmentId },
+          headers: { ...csrf, 'Idempotency-Key': key, 'If-Match': `"${version}"` }, signal: deadline, cache: 'no-store' as const };
+        return action === 'check-in' ? appointmentCheckIn(options)
+          : appointmentComplete({ ...options, body: { attendanceConfirmed: true } });
+      }, signal);
+      if (!result.ok) return result;
+      const outcome = result.data;
+      if (outcome?.appointmentId !== appointmentId || outcome.version !== version + 1
+        || result.etag !== `"${outcome.version}"` || outcome.state !== (action === 'check-in' ? 'CHECKED_IN' : 'COMPLETED')
+        || typeof outcome.recordedAt !== 'string' || !Number.isFinite(Date.parse(outcome.recordedAt))) {
+        return { ok: false, status: 0, retryAfter: 0 };
+      }
+      return result;
     },
     ownPortalLinks(cursor?: string, signal?: AbortSignal) {
       return accountRequest((deadline) => listOwnPortalLinks({

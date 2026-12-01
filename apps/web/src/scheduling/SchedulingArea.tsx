@@ -10,12 +10,13 @@ import { PractitionerShell, useShell } from '../patients/PractitionerShell';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
 import { SchedulingCombobox, SchedulingDirectory, SchedulingRegistration } from './SchedulingIdentity';
-import { appointmentBody, bookingStatus, collectPages, dayLabel, localDay, range, readBooking, saveBooking,
+import StaffAppointmentDetail from './StaffAppointmentDetail';
+import { appointmentBody, bookingStatus, collectPages, dayLabel, localDay, range, readAttendance, readBooking, saveAttendance, saveBooking,
   slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
 import './scheduling.css';
 
 type AreaProps = { session: Session; context: AccessContext; contexts: AccessContext[];
-  select: (path: string) => void; signOut: () => void; expire: () => void };
+  select: (path: string) => void; signOut: () => void; expire: () => void; accessChanged: () => void };
 
 type QueryState<T> = { data?: T; issue?: 'failed' | 'restricted'; pending: boolean; key?: string };
 type View = 'list' | 'offers' | 'booking' | 'directory' | 'registration' | 'detail';
@@ -249,17 +250,18 @@ function ScheduleWorkspace(props: AreaProps & {
   const patient = context.kind === 'PORTAL';
   const scope = `${session.account.id}/${context.grantId}`;
   const [restored] = useState(() => readBooking(scope));
+  const [restoredAttendance] = useState(() => patient ? undefined : readAttendance(scope));
   const [draft, setDraft] = useState<Draft>(restored?.draft ?? blankDraft);
   const [uncertain, setUncertain] = useState<BookingAttempt | undefined>(restored?.attempt);
   const [view, setView] = useState<View>(() => {
-    if (!restored) return 'list';
+    if (!restored) return restoredAttendance ? 'detail' : 'list';
     if (restored.registration) return 'registration';
     return restored.choosingOffer ? 'offers' : 'booking';
   });
   const [pending, setPending] = useState(false);
   const [registration, setRegistration] = useState(restored?.registration);
   const [exit, setExit] = useState<(() => void) | undefined>();
-  const [detailId, setDetailId] = useState<string>();
+  const [detailId, setDetailId] = useState(restoredAttendance?.appointmentId);
   const [ownDetail, setOwnDetail] = useState<Appointment>();
   const [confirmed, setConfirmed] = useState(false);
   const [failure, setFailure] = useState('');
@@ -308,8 +310,6 @@ function ScheduleWorkspace(props: AreaProps & {
       ? accountApi.ownAppointments(practice, ownRecord, { cursor }, signal)
       : accountApi.appointments(practice, { from, to, practitionerId, cursor }, signal), signal);
   }, [from, ownRecord, patient, practice, practitionerId, to]), allowed, expire, appointmentKey);
-  const staffDetail = useRead(useCallback((signal) => accountApi.appointment(practice, detailId!, signal),
-    [detailId, practice]), allowed && !patient && view === 'detail' && !confirmed && Boolean(detailId), expire, detailId);
   const invalidAccess = denied || links.issue === 'restricted' || slots.issue === 'restricted' || appointments.issue === 'restricted'
     || Boolean(patient && restored?.ownRecord && ownRecord && restored.ownRecord !== ownRecord);
 
@@ -333,6 +333,7 @@ function ScheduleWorkspace(props: AreaProps & {
     if (invalidAccess) {
       if (hasDraft) setInputCleared(true);
       discard();
+      saveAttendance(scope, undefined);
     }
     else if (allowed && dirty) {
       const attempt = request.current ? readBooking(scope)?.attempt : uncertain;
@@ -396,10 +397,10 @@ function ScheduleWorkspace(props: AreaProps & {
     };
   }, [attemptExit, hasDraft, invalidAccess, patient, pending, select]);
 
-  function backToList() {
+  const backToList = useCallback(() => {
     setView('list');
     window.requestAnimationFrame(() => opening.current?.focus());
-  }
+  }, []);
 
   function closeBooking() { attemptExit(() => { discard(); backToList(); }); }
 
@@ -501,16 +502,10 @@ function ScheduleWorkspace(props: AreaProps & {
       <Secondary onClick={() => { discard(); setExit(undefined); exit(); }}>Quitter sans enregistrer</Secondary>
     </div>;
   } else if (view === 'detail') {
-    const detail = ownDetail ?? staffDetail.data;
-    content = detail ? <AppointmentDetail appointment={detail} confirmed={confirmed} back={backToList} />
-      : <div className="etaye-pile">
-        <div><Secondary onClick={backToList}>Retour à l’agenda</Secondary></div>
-        <FocusedHeading>Rendez-vous</FocusedHeading>
-        {staffDetail.issue
-          ? <Notice title={staffDetail.issue === 'restricted' ? 'Rendez-vous introuvable' : 'Impossible de charger le rendez-vous'}
-              action={staffDetail.issue === 'failed' ? <Secondary onClick={staffDetail.refresh}>Réessayer</Secondary> : undefined} />
-          : <Skeleton label="Chargement du rendez-vous…" />}
-      </div>;
+    content = ownDetail ? <AppointmentDetail appointment={ownDetail} confirmed={confirmed} back={backToList} />
+      : detailId && <StaffAppointmentDetail key={`${scope}/${detailId}`} practice={practice} grant={context.grantId}
+        scope={scope} id={detailId} back={backToList} expire={expire} accessChanged={props.accessChanged}
+        changed={() => { appointments.refresh(); slots.refresh(); }} />;
   } else if (view === 'directory') {
     content = <SchedulingDirectory practiceId={practice} expire={expire} choose={choose}
       register={() => setView('registration')} back={backToBooking} retained={retained} />;

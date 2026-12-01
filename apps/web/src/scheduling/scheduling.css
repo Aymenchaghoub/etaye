@@ -89,6 +89,32 @@
   .schedule-dialog > header { background: var(--fond); border-bottom: var(--trait-filet) solid var(--filet); }
   .schedule-dialog > header, .schedule-dialog > footer, .schedule-dialog-body { padding-inline: var(--espace-4); }
 }
+
+.schedule-shell.etaye-app, .schedule-shell .etaye-main { background: var(--fond); }
+.attendance-page .etaye-bouton, .attendance-back { min-block-size: var(--cible-patient); }
+.attendance-page .etaye-bouton { max-inline-size: 100%; white-space: normal; text-align: start; }
+.attendance-back { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit;
+  text-align: start; text-decoration: underline; text-underline-offset: var(--espace-1); cursor: pointer; }
+.attendance-title { display: grid; gap: var(--espace-1); }
+.attendance-title h1 { font: 500 22px/28px var(--font-texte); }
+.attendance-title p, .attendance-page dt { color: var(--encre-2); }
+.attendance-page h2 { font: 500 16px/24px var(--font-texte); }
+.attendance-page dl { display: grid; gap: var(--espace-2); }
+.attendance-page dd { margin: 0; }
+.attendance-page .etaye-statut { white-space: normal; }
+.attendance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-2); }
+.attendance-form { margin: 0; display: grid; gap: var(--espace-3); }
+.attendance-confirmation { display: flex; align-items: center; gap: var(--espace-2); min-block-size: var(--cible-patient); }
+.attendance-confirmation input { accent-color: var(--encre); }
+.attendance-error { background: var(--surface-2); padding: var(--espace-3); border-radius: var(--rayon-1); }
+.attendance-page [aria-disabled='true'] { opacity: .6; cursor: default; }
+.schedule-workspace .attendance-page :is(a, button, input, [tabindex]):focus-visible,
+.attendance-page[data-keyboard] :is(h1, h2)[tabindex]:focus {
+  outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus);
+}
+@media (hover: hover) and (pointer: fine) {
+  .schedule-workspace .attendance-page[data-mouse-hover] :is(a, button, input):focus-visible:hover { outline-color: var(--accent); }
+}
 @media (max-width: 359px) {
   .schedule-identity-pair { grid-template-columns: minmax(0, 1fr); }
 }

@@ -10,7 +10,7 @@ import { schedulingPath } from '../scheduling/routes';
 import '../auth/practice-context.css';
 import './patients.css';
 
-export type DirtyWork = { label: string; crumb: string; onDiscard: () => void; exitWarning?: string };
+export type DirtyWork = { label: string; crumb: string; onDiscard: () => void; exitWarning?: string; pending?: boolean };
 
 type ShellApi = {
   /** Navigation that goes through the unsaved-changes guard (I-20) when a form holds unsaved input. */
@@ -67,6 +67,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     setPending(() => action);
   }, []);
   const request = useCallback((action: () => void) => {
+    if (dirty.current?.pending) return;
     if (dirty.current) hold(action);
     else action();
   }, [hold]);
@@ -134,7 +135,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     // Back and Forward with unsaved input ask first, like every other way of leaving the form (BR-015).
     setLeaveGuard((target) => {
       if (!dirty.current) return false;
-      hold(() => selectRef.current(target));
+      if (!dirty.current.pending) hold(() => selectRef.current(target));
       return true;
     });
     return () => setLeaveGuard(undefined);
@@ -171,7 +172,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
           </button>
           <a className="etaye-top__logo" href={home} onClick={go(home)}><AuthLogo /></a>
           {contexts.length > 1 ? (
-            <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)}
+            <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)} aria-disabled={work?.pending || undefined}
               aria-label={`${practice} ${role} · ${session.account.displayName} — Changer de contexte`}>
               {label}
               <span className="etaye-icone etaye-icone--deplier" aria-hidden="true" />
@@ -180,7 +181,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
           <div className="etaye-top__droite">
             <span className="etaye-demo">Démonstration — personnes et données fictives</span>
             <span className="etaye-compte__nom">{session.account.displayName}</span>
-            <button className="etaye-bouton etaye-bouton--discret" type="button"
+            <button className="etaye-bouton etaye-bouton--discret" type="button" aria-disabled={work?.pending || undefined}
               onClick={() => request(signOut)}>Se déconnecter</button>
           </div>
         </header>
@@ -202,7 +203,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
         {/* While the menu covers the page, nothing behind it can take focus (focus not obscured). */}
         <main className="etaye-main" id="contenu" inert={menuOpen}>
           <div ref={setBannerSlot} />
-          <div className="etaye-page">
+          <div className={`etaye-page${area === 'schedule' ? ' etaye-page--large' : ''}`}>
             {pending && work && (
               <div>
                 <div className="etaye-entete">

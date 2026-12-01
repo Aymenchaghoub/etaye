@@ -480,8 +480,12 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
       }} />
   );
   if (scheduleOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de vos rendez-vous…</p></AuthShell>}>
-    <SchedulingArea key={scheduleOwner.grantId} session={session} context={scheduleOwner}
-      contexts={contexts} select={select} signOut={signOut} expire={() => {
+    <SchedulingArea key={`${session.account.id}/${scheduleOwner.grantId}`} session={session} context={scheduleOwner}
+      contexts={contexts} select={select} signOut={signOut} accessChanged={() => {
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('grant-changed', target, undefined);
+      }} expire={() => {
         const previous = verifiedAccount.current;
         verifiedAccount.current = undefined;
         setView(undefined);

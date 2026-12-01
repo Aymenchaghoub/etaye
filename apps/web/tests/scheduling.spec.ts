@@ -320,7 +320,8 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await page.route(`**${path}/appointments/${row.id}`, async (route) => {
     await gate;
-    return route.fulfill({ status: detailStatus, json: detailStatus === 200 ? { ...row, state } : problem(detailStatus, 'NOT_FOUND') });
+    return route.fulfill({ status: detailStatus, json: detailStatus === 200 ? { ...row, state } : problem(detailStatus, 'NOT_FOUND'),
+      headers: detailStatus === 200 ? { ETag: '"0"' } : undefined });
   });
   await page.goto(`${base}/agenda`);
   const open = page.getByRole('listitem').filter({ hasText: person }).getByRole('button', { name: 'Voir le rendez-vous' });
@@ -328,7 +329,7 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
   await expect(page.getByText('Chargement du rendez-vous…')).toBeVisible();
   await accessible(page);
   release();
-  await expect(page.getByText('Impossible de charger le rendez-vous')).toBeVisible();
+  await expect(page.getByText('Le détail est indisponible')).toBeVisible();
   await accessible(page);
   detailStatus = 404;
   await page.getByRole('button', { name: 'Réessayer' }).click();
@@ -344,19 +345,19 @@ test('staff detail distinguishes loading, failure, hidden data and each read-onl
   for (const [code, label] of states) {
     state = code;
     await open.click();
-    await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeFocused();
     await expect(page.getByText(person, { exact: true })).toBeVisible();
     await expect(page.getByText(label, { exact: true })).toBeVisible();
     await expect(page.getByText(/30 novembre 2026.*09 h 30.*Europe\/Paris/)).toBeVisible();
     await noOverflow(page);
     await accessible(page);
-    await page.getByRole('button', { name: 'Retour aux rendez-vous' }).click();
+    await page.getByRole('button', { name: 'Retour à l’agenda' }).click();
   }
   let releaseSecond = () => {};
   const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
   await page.route(`**${path}/appointments/${second.id}`, async (route) => {
     await secondGate;
-    return route.fulfill({ json: second });
+    return route.fulfill({ json: second, headers: { ETag: '"0"' } });
   });
   await page.getByRole('listitem').filter({ hasText: second.patientDisplayName })
     .getByRole('button', { name: 'Voir le rendez-vous' }).click();
