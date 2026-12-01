@@ -6,7 +6,9 @@ Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
 Before authorizing story 11.1, Aymen asked for a review of how an earlier project of his handled secrets, configuration and deployment, for ideas only. Seven practices were attached to the stories ([milestone](planning-artifacts/continuous-delivery-milestone.md#practices-adopted-on-2026-12-01-ideas-only)): twin parameter sets with a parity test, a configuration reference, a promotion that requires every blocking check and a staging deployment of the same digest (all in the [11.1 packet](implementation-artifacts/story-11-1-context-packet.md)), a dry-run first migration step (11.4), a secret-name manifest with a drift check and required secrets that fail the startup (11.6, with a point To verify on the identity datasource password). Nothing was copied. The pull requests #129 and #130 are merged.
 
-**Next action.** Aymen writes the authorization of story 11.1 alone; its authorization record is then added (allowlist, decision id, validator and test). No story is authorized.
+Aymen authorized the development of story 11.1 alone under [UD-112](planning-artifacts/decisions-assumptions.md#story-111-development-authorization--2026-12-01), after merging the authorization record (allowlist, decision id, validator). `development_authorized` stays false and no other story is authorized.
+
+**Next action.** Develop story 11.1 on `feat/11-1-environment-parameters` from the merged record: infrastructure parameters by environment, the prod skeleton, the dormant promotion, the Bicep check and the configuration reference, then the gates, a guarded Zcode review and CodeRabbit. Approvals needed from Aymen on the way: the GitHub environment `production`, and any Azure change beyond a read-only what-if.
 
 ## Environments model decided — 2026-12-01
 
