@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Livraison vers staging</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 1er décembre 2026 · phase 0 de la story 11.3 · état de <code>main</code> au commit <code>032964e</code></p>
+    <h1>Livraison automatique vers staging</h1>
+    <p class="intro">Les stories 11.1 et 11.2 sont fusionnées : staging a son environnement, son identité et sa preuve. La 11.3 doit faire <strong>suivre staging à <code>main</code> toute seule</strong> : construire une livraison une fois, la publier par digest, puis la déposer sur l’application. J’ai inventorié l’existant avec deux sessions ZCode en lecture seule, puis vérifié moi-même les points qui orientent les choix. Rien n’est créé ni changé. Six décisions te reviennent.</p>
+    <p class="notice">Trois choses différentes. <strong>Cette page</strong> : choix de conception, sans effet. <strong>L’autorisation de la 11.3</strong> : un écrit séparé de toi, qui n’existe pas encore. <strong>Chaque changement GitHub ou Azure</strong> : je te le redemande au moment de le faire.</p>
+    <p><a href="../../implementation-artifacts/story-11-3-context-packet.md">Packet de la story 11.3</a> · <a href="../../decisions/ADR-016-environments-and-continuous-delivery.md">ADR-016</a> · <a href="../../decisions/ADR-017-secrets-identities-and-migrations.md">ADR-017</a> · <a href="../../operations/cicd-deployment-strategy.md">Stratégie CI/CD</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">Ce qui compte dans l’existant</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Pourquoi cela pèse</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">La publication des images exige ton clic</th><td>Le job de publication de <code>release.yml</code> est lié à <code>ghcr-release</code> et vérifie qu’il a un relecteur. Une chaîne automatique ne peut pas passer par là sans choix (groupe 2).</td></tr>
+          <tr><th scope="row">Rien ne se déclenche sur une fusion</th><td><code>release.yml</code> et <code>deploy-demo.yml</code> sont manuels, et la politique du dépôt l’impose. Le nouveau workflow aura ses propres règles, comme <code>promote-prod.yml</code>.</td></tr>
+          <tr><th scope="row">Aucun périmètre « livraison »</th><td><code>ci_scope.py</code> sait choisir les contrôles d’une PR, pas ce qui mérite une livraison (groupe 3). Documentation et outillage ne déclenchent rien aujourd’hui.</td></tr>
+          <tr><th scope="row">Le script de staging est strict</th><td>Il exige le mode de révisions <code>Multiple</code> avec une révision épinglée, alors que l’application est en mode <code>Single</code> : un changement ponctuel de l’application sera nécessaire (accord demandé à ce moment-là).</td></tr>
+          <tr><th scope="row">Les migrations bloquent toute livraison</th><td>L’application active est à <code>5a71c40</code> (base en V15), <code>main</code> est en V19. Tant que la story 11.4 n’existe pas, le script exige un reçu signé : aucune livraison automatique ne peut passer (groupe 6).</td></tr>
+          <tr><th scope="row">Un lien manque</th><td>Rien ne compare le digest de la révision créée dans Azure avec celui du manifeste publié. La 11.3 l’ajoute : c’est ce que demande « le digest publié est celui déposé ».</td></tr>
+          <tr><th scope="row">« Signé » veut dire attesté</th><td>Les images portent des attestations GitHub (provenance et inventaire), pas une signature d’image. Je lis l’AT-048 dans ce sens.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · tout est manuel</h3>
+          <ul class="references">
+            <li>Tu lances la publication, tu cliques pour l’approuver, puis tu lances le dépôt sur l’environnement <code>demo</code>.</li>
+            <li>Les numéros de run et le SHA se tapent à la main.</li>
+            <li>Une fusion de documentation ou d’outillage ne fait rien, mais une fusion de code non plus.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · une fusion utile, une livraison</h3>
+          <ul class="references">
+            <li>Un workflow déclenché par la fusion décide d’abord si le changement mérite une livraison.</li>
+            <li>Il construit et publie une fois, vérifie que le digest déposé est celui publié, et dépose sans trafic.</li>
+            <li>Il s’arrête, sans rien changer, si une vérification échoue ou si les migrations diffèrent.</li>
+            <li>Les workflows manuels existants restent là jusqu’à la story 11.7.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="warning">La première exécution réelle aura lieu à la fusion de la PR de la story elle-même : elle publiera des images sur le registre public, puis s’arrêtera à la porte des migrations (groupe 6). Je te la redemanderai explicitement.</p>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont mes recommandations. Six groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>1 · Structure du workflow</legend>
+          <label class="option"><input type="radio" name="q1" value="S1"><span><strong>S1.</strong> Un nouveau workflow <code>deliver-staging.yml</code>, déclenché par un <code>push</code> sur <code>main</code>. Il réutilise les scripts de <code>release.yml</code> (construction, publication, staging) et laisse <code>release.yml</code> et <code>deploy-demo.yml</code> manuels et intacts.</span></label>
+          <label class="option"><input type="radio" name="q1" value="S2"><span><strong>S2.</strong> Rendre <code>release.yml</code> appelable et le faire appeler par le nouveau workflow : pas de duplication, mais la politique très stricte de <code>release.yml</code> (manuel seulement, un environnement avec relecteur) devrait être assouplie.</span></label>
+          <label class="option"><input type="radio" name="q1" value="S3"><span><strong>S3.</strong> Garder tout en manuel. Cela ne répond pas à l’ADR-016.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>2 · Publication sans clic</legend>
+          <label class="option"><input type="radio" name="q2" value="P1"><span><strong>P1.</strong> Un nouvel environnement GitHub <code>ghcr-staging</code> (branche <code>main</code> seule, aucun relecteur) pour le job de publication du nouveau workflow. <code>ghcr-release</code> garde ton relecteur pour les publications manuelles.</span></label>
+          <label class="option"><input type="radio" name="q2" value="P2"><span><strong>P2.</strong> Retirer le relecteur de <code>ghcr-release</code> et la vérification de <code>release.yml</code> : un seul environnement, mais toute publication manuelle perd aussi son clic.</span></label>
+          <label class="option"><input type="radio" name="q2" value="P3"><span><strong>P3.</strong> Garder un relecteur : chaque fusion attendrait ton clic, donc plus rien d’automatique.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>3 · Qu’est-ce qu’une fusion utile ?</legend>
+          <label class="option"><input type="radio" name="q3" value="U1"><span><strong>U1.</strong> Un nouveau périmètre <code>delivery</code> dans <code>ci_scope.py</code>, fait des règles qui déclenchent déjà la construction des images : <code>apps/**</code>, les fichiers de workspace et de verrou, la configuration d’images et du cloud sous <code>infra/</code>, les scripts et workflows de construction et de publication. Documentation, outillage qui ne construit pas d’image et autres workflows ne lancent rien.</span></label>
+          <label class="option"><input type="radio" name="q3" value="U2"><span><strong>U2.</strong> Tout ce qui n’est pas de la documentation déploie : plus de publications et plus de stockage sur le registre.</span></label>
+          <label class="option"><input type="radio" name="q3" value="U3"><span><strong>U3.</strong> Un filtre de chemins écrit dans le workflow : une seconde liste à tenir en phase avec <code>ci_scope.py</code>.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>4 · Le trafic</legend>
+          <label class="option"><input type="radio" name="q4" value="R1"><span><strong>R1.</strong> La chaîne dépose la révision candidate <strong>sans trafic</strong>, comme le script existant. Le basculement de trafic arrive avec les tests de fumée et le retour arrière de la story 11.5.</span></label>
+          <label class="option"><input type="radio" name="q4" value="R2"><span><strong>R2.</strong> La chaîne bascule le trafic après la sonde de disponibilité : staging suit <code>main</code> tout de suite, sans test de fumée avant la 11.5.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>5 · Une seconde fusion pendant un déploiement</legend>
+          <label class="option"><input type="radio" name="q5" value="K1"><span><strong>K1.</strong> Un seul déploiement à la fois, jamais interrompu. GitHub ne garde qu’un déploiement en attente par groupe : le plus récent l’emporte, une fusion intermédiaire peut être sautée, et staging finit sur le <code>main</code> le plus récent.</span></label>
+          <label class="option"><input type="radio" name="q5" value="K2"><span><strong>K2.</strong> Annuler le déploiement en cours quand une fusion plus récente arrive : risqué au milieu d’un déploiement.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>6 · Les migrations avant la story 11.4</legend>
+          <label class="option"><input type="radio" name="q6" value="M1"><span><strong>M1.</strong> Échec fermé : la chaîne s’arrête avant staging, avec un message enregistré, quand le dossier de migrations diffère de la version active. La preuve qu’un digest est vraiment déposé se complète avec la première livraison réussie après la 11.4, notée comme report.</span></label>
+          <label class="option"><input type="radio" name="q6" value="M2"><span><strong>M2.</strong> Migrer la base de staging à la main d’abord (la procédure du runbook et un reçu signé, avec tes accords) pour que la 11.3 puisse déposer pour de vrai maintenant.</span></label>
+          <label class="option"><input type="radio" name="q6" value="M3"><span><strong>M3.</strong> Intervertir l’ordre des stories 11.3 et 11.4 : cela modifie la décision UD-110.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner S1, P1, U1, R1, K1 et M1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>Je consigne tes choix au registre des décisions, dans la même PR documentaire que ce packet.</li>
+        <li>Tu écris ensuite l’autorisation de la story 11.3, seule. Je l’enregistre dans une PR séparée, puis le développement commence sur sa branche.</li>
+        <li>Avant chaque création ou changement côté GitHub ou Azure (environnement <code>ghcr-staging</code>, passage de l’application en mode <code>Multiple</code>, première exécution réelle), je te redemande ton accord avec son périmètre exact.</li>
+        <li>Les stories 11.4 à 11.7 et M3 restent non autorisées.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 6
+        ? `Livraison vers staging — ${choices.join(', ')}. Je confirme ces choix pour la story 11.3. Je n’autorise pas encore son développement.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
