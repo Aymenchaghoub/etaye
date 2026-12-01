@@ -123,7 +123,7 @@
         <thead><tr><th scope="col">Demande renvoyée après 24 h</th><th scope="col">Réponse du serveur</th><th scope="col">Risque de confusion</th></tr></thead>
         <tbody>
           <tr><th scope="row">Réservation déjà faite</th><td>409 <code>SLOT_CONFLICT</code> : le créneau est pris par la réservation d’origine (ou un refus de créneau périmé si l’offre a disparu entre-temps)</td><td><span class="pill warn">La personne croit que sa réservation a échoué</span></td></tr>
-          <tr><th scope="row">Annulation déjà faite</th><td>422 <code>APPOINTMENT_NOT_CANCELLABLE</code> : le rendez-vous est déjà annulé</td><td><span class="pill warn">Refus alors que le résultat voulu est atteint</span></td></tr>
+          <tr><th scope="row">Annulation déjà faite</th><td>412 <code>STALE_VERSION</code> : la première annulation a déjà changé la version (correction après relecture indépendante ; avec une version à jour, ce serait 422 <code>APPOINTMENT_NOT_CANCELLABLE</code>)</td><td><span class="pill warn">Refus alors que le résultat voulu est atteint</span></td></tr>
           <tr><th scope="row">Arrivée ou fin déjà enregistrée</th><td>412 <code>STALE_VERSION</code></td><td><span class="pill ok">Déjà géré : l’écran recharge l’état courant</span></td></tr>
           <tr><th scope="row">Enregistrement d’un patient</th><td>409 <code>DUPLICATE_PATIENT</code> avec la liste des candidats, dont le patient créé</td><td><span class="pill ok">La confirmation de doublon existe déjà</span></td></tr>
         </tbody>
