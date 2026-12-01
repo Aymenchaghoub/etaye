@@ -8,7 +8,9 @@ Aymen decided the environments model under [UD-107](planning-artifacts/decisions
 
 Secrets and migrations were decided under [UD-108](planning-artifacts/decisions-assumptions.md#secrets-and-migrations--2026-12-01) and recorded in [ADR-017](decisions/ADR-017-secrets-identities-and-migrations.md): pipeline secrets in the `staging` environment, application secrets in Azure, migration in the runner with a backup restored on failure, a compatibility proof instead of a receipt for staging, one federated credential per environment and secret detection. The repository is public, so no backup or log may leave the runner.
 
-**Next action.** One decision page remains before stories can be cut: access and domain. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+Access and domain were decided under [UD-109](planning-artifacts/decisions-assumptions.md#access-and-domain--2026-12-01) and recorded in [ADR-018](decisions/ADR-018-access-and-domain.md): staging stays private to Aymen with the smoke checks adding and always removing their runner address, a public synthetic prod showcase only on a later decision, no domain until then, the Basic fallback removed once the chain is proven, and CI guard rails.
+
+**Next action.** The three decision pages are closed. The continuous-delivery milestone is framed next: its stories, order, estimate and acceptance criteria, then Aymen's decision on the breakdown and his written authorization of each story. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
 
 ## D-34 decided — 2026-12-01
 
