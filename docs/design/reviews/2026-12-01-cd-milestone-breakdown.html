@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Découpage du jalon de livraison continue</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 1er décembre 2026 · suite de l’<a href="2026-12-01-access-domain-review.html">ADR-018 (accès et domaine)</a> · état de <code>main</code> au commit <code>94bf826</code></p>
+    <h1>Découpage du jalon de livraison continue</h1>
+    <p class="intro">Les trois pages de décision sont fermées (ADR-016, ADR-017, ADR-018). Voici le jalon à découper : sept stories proposées, leur ordre, leur estimation et les preuves attendues. Tu décides du <strong>découpage</strong> ; chaque story reçoit ensuite sa phase 0 et ton autorisation écrite, une à la fois. M3 reste tenu jusqu’à la clôture du jalon, comme tu l’as demandé. Rien n’est autorisé par cette page.</p>
+    <p class="notice">Données synthétiques uniquement. Les estimations sont des hypothèses fondées sur la mesure de M2 (2,0 sessions par story), pas des mesures.</p>
+    <p><a href="../../planning-artifacts/continuous-delivery-milestone.md">Proposition complète du jalon</a> · <a href="../../decisions/ADR-016-environments-and-continuous-delivery.md">ADR-016</a> · <a href="../../decisions/ADR-017-secrets-identities-and-migrations.md">ADR-017</a> · <a href="../../decisions/ADR-018-access-and-domain.md">ADR-018</a></p>
+
+    <section aria-labelledby="goal">
+      <h2 id="goal">L’objectif</h2>
+      <p>Chaque fusion sur <code>main</code> qui change l’application, l’infrastructure, les migrations ou les images arrive seule sur staging, avec sauvegarde, preuve de compatibilité, tests de fumée et retour arrière, dans les règles des trois ADR. Prod reste un squelette dormant. En chemin, la démo cloud passe de V15 à V19 et rattrape les stories 4.2, 4.3 et 4.4.</p>
+    </section>
+
+    <section aria-labelledby="stories">
+      <h2 id="stories">Les sept stories proposées</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Id</th><th scope="col">Story</th><th scope="col">Dépend de</th><th scope="col">Estimation</th><th scope="col">Ce que tu approuves en route</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">CD-1</th><td>Infrastructure paramétrée par environnement, ressources existantes étiquetées, squelette de prod (environnement GitHub <code>production</code>, promotion dormante). Aucune ressource de prod.</td><td>rien</td><td>2 sessions</td><td>Création de l’environnement GitHub et de sa règle de relecteur</td></tr>
+          <tr><th scope="row">CD-2</th><td>Identité de staging : environnement <code>staging</code>, identifiant fédéré et rôle minimal pour modifier l’application et ses restrictions d’entrée.</td><td>CD-1</td><td>2 sessions</td><td>Chaque changement de permission Azure et GitHub, avec sa portée exacte</td></tr>
+          <tr><th scope="row">CD-3</th><td>Chaîne automatique vers staging : déclencheurs avec filtres de chemins, construction unique, signature, publication par empreinte, déploiement, un job par lancement.</td><td>CD-2</td><td>2 à 3 sessions</td><td>—</td></tr>
+          <tr><th scope="row">CD-4</th><td>Migration et filet dans la chaîne : migrateur signé, sauvegarde gardée sur l’exécuteur, validation Flyway, preuve de compatibilité en CI, restauration en cas d’échec. Amène staging de V15 à V19.</td><td>CD-3</td><td>2 à 3 sessions</td><td>Le secret propriétaire de la base de staging ; la première migration en ligne</td></tr>
+          <tr><th scope="row">CD-5</th><td>Tests de fumée et retour arrière : ajout puis retrait toujours exécuté de l’adresse de l’exécuteur, nettoyage des règles oubliées, contrôles de SHA, connexion, lecture, refus inter-cabinet, refus depuis un réseau non autorisé.</td><td>CD-4</td><td>2 sessions</td><td>—</td></tr>
+          <tr><th scope="row">CD-6</th><td>Garde-fous et hygiène : contrôles CI d’accès, détection de secrets, protection à l’envoi, journaux sans valeur, rotation écrite.</td><td>CD-5</td><td>2 sessions</td><td>L’activation d’un réglage de sécurité GitHub s’il n’est pas déjà actif</td></tr>
+          <tr><th scope="row">CD-7</th><td>Clôture : stratégie CI/CD et runbooks à jour, environnement <code>demo</code> et accès de repli retirés après une exécution éprouvée, effort mesuré et rapport.</td><td>CD-6</td><td>1 à 2 sessions</td><td>Le retrait de <code>demo</code> et de <code>visitor-auth</code></td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Total estimé :</strong> environ 14 sessions, dans une fourchette de 13 à 16, soit 2,0 par story d’après M2. La règle d’arrêt de l’ADR-011 s’appliquerait à 150 %, c’est-à-dire 21 sessions.</p>
+      <p class="warning"><strong>Frontière avec M6.</strong> Les stories 9.2 (preuves de qualité sur pile réelle) et 9.3 (reprise après indisponibilité) restent dans M6. Ce jalon construit la chaîne et ses garde-fous, pas le parcours scripté en CI ni les démonstrations de panne.</p>
+      <h3>Preuves exigées pour chaque story</h3>
+      <ul class="references">
+        <li>Les contrôles du dépôt exécutés (documents, suites API et web si du code change) et les identifiants des runs de workflows.</li>
+        <li><strong>CD-4 :</strong> une répétition locale de la montée V15 vers V19 sur une copie restaurée de la base de staging avant le premier passage en ligne, et une migration volontairement fautive qui prouve la restauration.</li>
+        <li><strong>CD-5 :</strong> un test de fumée volontairement échoué qui prouve le retour arrière, et un run interrompu qui prouve que le suivant nettoie la règle d’adresse restante.</li>
+        <li><strong>CD-6 :</strong> les contrôles de garde-fous qui échouent sur un changement fautif. Aucune valeur de secret dans un journal, un document ou une capture : le dépôt est public.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · une démo à V15, des étapes manuelles</h3>
+          <ul class="references">
+            <li>Publication et déploiement lancés à la main avec des SHA saisis ; migration depuis ton poste avec un reçu signé.</li>
+            <li>La démo cloud n’a pas les migrations V16, V18 et V19 ni les écrans de réservation, d’annulation et de présence.</li>
+            <li>Un seul environnement GitHub et une seule identité Azure, tous deux nommés <code>demo</code>.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · sept stories, une à la fois</h3>
+          <ul class="references">
+            <li>Chaque story est cadrée, autorisée par écrit, développée, relue (Zcode GLM-5.4 si tu le retiens) et fusionnée avant la suivante.</li>
+            <li>À la fin, staging se met à jour tout seul et prod existe en squelette.</li>
+            <li>Les changements de permission passent chacun par ton accord explicite.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations. Six groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Découpage</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> Les sept stories proposées. Chacune est assez petite pour être relue et vérifiée en entier, et les permissions et le premier passage en ligne sont isolés dans des stories à part.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Quatre stories plus grosses (infrastructure et identité, chaîne, migration et tests de fumée, garde-fous et clôture). Moins de cérémonie, mais des relectures plus lourdes et des risques mêlés.</span></label>
+          <label class="option"><input type="radio" name="a" value="A3"><span><strong>A3.</strong> Neuf stories ou plus, avec une séparation de plus entre le squelette de prod et l’environnement de staging, et entre la migration et la sauvegarde. Plus fin, plus de coordination.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Place de la story des reçus d’idempotence (D-34)</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> Une piste séparée, après la clôture de ce jalon et avant la première écriture idempotente de M3. Ce jalon reste purement infrastructure.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Intégrée comme huitième story (CD-8), pour tout fermer avant M3. Le jalon mêle alors l’infrastructure et du code applicatif.</span></label>
+          <label class="option"><input type="radio" name="b" value="B3"><span><strong>B3.</strong> Avant ce jalon : elle ne touche pas la chaîne et se fait en premier.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Comment tu autorises</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Une autorisation écrite par story, dans l’ordre, en commençant par CD-1 (règle du projet). Chaque autorisation nomme la story seule.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Par vagues : une autorisation écrite qui liste plusieurs stories (par exemple CD-1 à CD-3), chacune nommée. Moins d’allers-retours, des changements de permission regroupés.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Budget</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Environ 14 sessions, à partir des 2,0 mesurées sur M2, avec la règle d’arrêt à 21. La mesure remplace l’hypothèse à la clôture.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Environ 11 sessions, selon l’hypothèse initiale de 1,5 par story. M2 a dépassé cette hypothèse de 27 %.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Preuves exigées</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Les preuves ci-dessus : un passage réel sur staging de bout en bout, la répétition locale V15 vers V19, des échecs volontaires pour la restauration, le retour arrière et le nettoyage, et les tests de garde-fous.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Seulement un passage réel sur staging et les contrôles du dépôt, sans échecs volontaires.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Relecture de fin de story</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Comme pour 4.3 et 4.4 : une relecture guidée en lecture seule par Zcode GLM-5.4 à la fin de chaque story qui touche les workflows ou l’infrastructure, puis CodeRabbit sur la PR.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Une relecture Zcode seulement à la fin du jalon, CodeRabbit sur chaque PR.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1, B1, C1, D1, E1 et F1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>Je l’enregistre au registre et je rattache le jalon à l’ordre de livraison, dans la même PR documentaire que les trois ADR.</li>
+        <li>Je prépare la phase 0 de CD-1 : lecture complète des documents exigés, paquet de contexte, critères d’acceptation et liste exacte de ce que la story changerait.</li>
+        <li>Tu écris ensuite l’autorisation de CD-1, seule. Rien ne démarre avant. M3 reste tenu jusqu’à la clôture du jalon.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.setAttribute('aria-pressed', String(dark));
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 6
+        ? `Découpage du jalon de livraison continue — ${choices.join(', ')}. Je confirme ces choix pour le découpage. Aucune story n’est autorisée.`
+        : `${choices.length} choix sur 6. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

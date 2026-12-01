@@ -10,7 +10,7 @@ Secrets and migrations were decided under [UD-108](planning-artifacts/decisions-
 
 Access and domain were decided under [UD-109](planning-artifacts/decisions-assumptions.md#access-and-domain--2026-12-01) and recorded in [ADR-018](decisions/ADR-018-access-and-domain.md): staging stays private to Aymen with the smoke checks adding and always removing their runner address, a public synthetic prod showcase only on a later decision, no domain until then, the Basic fallback removed once the chain is proven, and CI guard rails.
 
-**Next action.** The three decision pages are closed. The continuous-delivery milestone is framed next: its stories, order, estimate and acceptance criteria, then Aymen's decision on the breakdown and his written authorization of each story. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+**Next action.** The three decision pages are closed and the [continuous-delivery milestone proposal](planning-artifacts/continuous-delivery-milestone.md) is written (seven provisional stories CD-1 to CD-7, about 14 sessions, unmeasured). Aymen decides the breakdown on the [breakdown page](design/reviews/2026-12-01-cd-milestone-breakdown.html), then the phase 0 of CD-1 is prepared and he authorizes each story in writing, one at a time. No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
 
 ## D-34 decided — 2026-12-01
 
