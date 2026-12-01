@@ -40,7 +40,7 @@ async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
   });
   await page.goto(`${base}/agenda`);
   await page.getByRole('button', { name: 'Voir le rendez-vous' }).click();
-  await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeVisible();
+  if (initial.status !== 401) await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeVisible();
   return {
     setDetail: (value: Appointment) => { detail = value; }, setStatus: (value: number) => { status = value; },
     reads: () => detailReads, revoke: () => { contexts = []; status = 404; },
