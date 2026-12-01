@@ -4,7 +4,7 @@
   "ok": true,
   "checks": {
     "markdownFiles": 184,
-    "localLinks": 3121,
+    "localLinks": 3120,
     "apiOperations": 103,
     "apiSchemas": 106,
     "planningStories": 52,
