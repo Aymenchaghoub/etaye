@@ -1,6 +1,6 @@
 # Story 11.2 context packet — Issue the staging environment and its identity
 
-**Phase 0, 2026-12-01. Not authorized.** Milestone: continuous delivery ([milestone](../planning-artifacts/continuous-delivery-milestone.md), [UD-110](../planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01)). Registered as story 11.2 in [epic 11](../planning-artifacts/epics/epic-11.md) (formerly CD-2) under [UD-111](../planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01). Scope source: [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) (choice 5, identities and rotation), [ADR-018](../decisions/ADR-018-access-and-domain.md) (consequences: the deployment identity may edit the ingress restrictions and nothing wider). Acceptance design: AT-047 in the [acceptance scenarios](../test-artifacts/acceptance-scenarios.md). Requirements: FR-019, FR-020; rule BR-018; journey J-08 (operations). No visual surface.
+**Phase 0, 2026-12-01. Not authorized.** Design choices Q1 to Q5 decided under [UD-113](../planning-artifacts/decisions-assumptions.md#staging-identity-choices--2026-12-01). Milestone: continuous delivery ([milestone](../planning-artifacts/continuous-delivery-milestone.md), [UD-110](../planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01)). Registered as story 11.2 in [epic 11](../planning-artifacts/epics/epic-11.md) (formerly CD-2) under [UD-111](../planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01). Scope source: [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) (choice 5, identities and rotation), [ADR-018](../decisions/ADR-018-access-and-domain.md) (consequences: the deployment identity may edit the ingress restrictions and nothing wider). Acceptance design: AT-047 in the [acceptance scenarios](../test-artifacts/acceptance-scenarios.md). Requirements: FR-019, FR-020; rule BR-018; journey J-08 (operations). No visual surface.
 
 ## Baseline and gate
 
@@ -24,12 +24,12 @@ Read in full: the three ADRs; the [milestone proposal](../planning-artifacts/con
 ## What the story changes (proposal)
 
 1. **GitHub environment `staging`.** Created through the API with Aymen's approval. Deployment limited to `main`; no required reviewer (the deployment is automatic after a useful merge, ADR-016 choice 3 — decision Q4); three variables (the Azure client, tenant and subscription identifiers, none secret); no secret yet (the database owner secret arrives in 11.4).
-2. **Azure identity for staging.** Per decision Q1: a new user-assigned identity `id-etaye-staging-delivery` in `rg-etaye-demo`, or a second credential on the existing identity.
+2. **Azure identity for staging.** Per I1: a new user-assigned identity `id-etaye-staging-delivery` in `rg-etaye-demo`.
 3. **One federated credential** for the environment `staging`, with the immutable subject `repo:Aymenchaghoub@169604218/etaye@1443297766:environment:staging`, the exact issuer and audience. No wildcard and no credential for a branch or a pull request.
-4. **One role assignment** at the scope of `ca-etaye-demo`: the existing custom role, a copy named for staging, or a wider built-in role — decision Q3. Nothing is assigned at the resource group or subscription.
-5. **A manual verification workflow** `verify-staging-identity.yml` (workflow policy rules and violating-example tests, as for `promote-prod.yml` in 11.1): a job bound to `staging` federates and proves what the identity may do; a second job with no environment asks for a token and must fail. Decision Q5.
+4. **One role assignment** at the scope of `ca-etaye-demo`: the existing custom role (R1). Nothing is assigned at the resource group or subscription.
+5. **A manual verification workflow** `verify-staging-identity.yml`, kept (P1), with workflow policy rules and violating-example tests as for `promote-prod.yml` in 11.1: a job bound to `staging` federates and proves what the identity may do; a second job with no environment asks for a token and must fail.
 6. **Records.** The runbook (creation steps, revocation, a written rotation note for the federated trust), the configuration reference (staging variables, names only), [github-security.md](../operations/github-security.md) (the environment `staging`, dated, with its read-back), the CI/CD strategy and the deferred register if a point is postponed.
-7. **How it is created** (decision Q2): the CLI with commands documented in the runbook and a read-back as evidence, or Bicep that adopts the identity.
+7. **How it is created** (C1): the CLI, with commands documented in the runbook and a read-back as evidence; the Bicep is not changed.
 
 ## Out of scope
 
@@ -62,17 +62,17 @@ Read-backs of the GitHub environment and of the Azure identity, credential and r
 
 ## Approvals the story needs from Aymen
 
-1. Creating the GitHub environment `staging` and its three variables (a persistent repository configuration change), with the exact settings of AC-1.
+1. Creating the GitHub environment `staging` (no reviewer, per V1) and its three variables (a persistent repository configuration change), with the exact settings of AC-1.
 2. Creating the Azure identity, the federated credential and the role assignment, each with its exact scope (decisions Q1 to Q3). These are changes to the Azure subscription beyond a read-only call.
 3. Running the verification workflow from `main` and from the story branch (it signs in to Azure with the new identity, read-only).
 
-## Decisions to take before authorization
+## Decisions taken under UD-113 (all recommendations: I1, C1, R1, V1, P1)
 
-- **Q1 · Which identity.** **I1 (recommended)** a new identity `id-etaye-staging-delivery`: one identity per environment, so that retiring `demo` (11.7) deletes an identity and cannot touch staging, and prod later gets its own. **I2** a second credential `github-staging` on the existing `id-etaye-demo-delivery`: one resource less, but one identity serves two environments, its name and tag say "demo", and retiring the demo credential in 11.7 leaves a "demo" identity serving staging.
-- **Q2 · How it is created.** **C1 (recommended)** the CLI, with the exact commands in the runbook and the read-back as evidence, which is how the demo identity was made. **C2** Bicep: adopt the new identity, its credential and its role assignment in `infra/azure`, with a what-if proving nothing else changes. It gives a single description of the infrastructure, but it adds a role assignment at subscription-visible scope to the templates, and the existing demo identity (not adopted) would stay outside it.
-- **Q3 · Which role.** **R1 (recommended)** assign the existing custom role at the app scope, and rename it in 11.7. **R2** create a role named for staging with the same three actions (a second definition to keep in step). **R3** the built-in `Container Apps Contributor` role (wider: it covers the whole app family and more than the story needs; not recommended).
-- **Q4 · Reviewer on `staging`.** **V1 (recommended)** none: the deployment is automatic (ADR-016), and the `main` restriction and the repository ruleset are the controls. **V2** Aymen as required reviewer: every merge would wait for a click, which contradicts the automatic staging of ADR-016 and breaks the milestone goal.
-- **Q5 · The proof.** **P1 (recommended)** keep a manual verification workflow `verify-staging-identity.yml`, which 11.5 and 11.6 can reuse as the identity read-back. **P2** add it for the evidence only and remove it in 11.7. **P3** a one-off run from a throwaway branch, deleted afterwards (the evidence stays in the run logs, but the next change has nothing to re-run).
+- **Q1 · Which identity.** **I1 (decided)** a new identity `id-etaye-staging-delivery`: one identity per environment, so that retiring `demo` (11.7) deletes an identity and cannot touch staging, and prod later gets its own. **I2** a second credential `github-staging` on the existing `id-etaye-demo-delivery`: one resource less, but one identity serves two environments, its name and tag say "demo", and retiring the demo credential in 11.7 leaves a "demo" identity serving staging.
+- **Q2 · How it is created.** **C1 (decided)** the CLI, with the exact commands in the runbook and the read-back as evidence, which is how the demo identity was made. **C2** Bicep: adopt the new identity, its credential and its role assignment in `infra/azure`, with a what-if proving nothing else changes. It gives a single description of the infrastructure, but it adds a role assignment at subscription-visible scope to the templates, and the existing demo identity (not adopted) would stay outside it.
+- **Q3 · Which role.** **R1 (decided)** assign the existing custom role at the app scope, and rename it in 11.7. **R2** create a role named for staging with the same three actions (a second definition to keep in step). **R3** the built-in `Container Apps Contributor` role (wider: it covers the whole app family and more than the story needs; not recommended).
+- **Q4 · Reviewer on `staging`.** **V1 (decided)** none: the deployment is automatic (ADR-016), and the `main` restriction and the repository ruleset are the controls. **V2** Aymen as required reviewer: every merge would wait for a click, which contradicts the automatic staging of ADR-016 and breaks the milestone goal.
+- **Q5 · The proof.** **P1 (decided)** keep a manual verification workflow `verify-staging-identity.yml`, which 11.5 and 11.6 can reuse as the identity read-back. **P2** add it for the evidence only and remove it in 11.7. **P3** a one-off run from a throwaway branch, deleted afterwards (the evidence stays in the run logs, but the next change has nothing to re-run).
 
 ## Risks and unverified points
 
@@ -80,4 +80,4 @@ The effective-permissions call (`Microsoft.Authorization/permissions`) is the pl
 
 ## Handoff
 
-Aymen decides Q1 to Q5 on the [review page](../design/reviews/2026-12-01-staging-identity-review.html), then writes the authorization of 11.2 alone. Then the allowlist, the sequence and the decision id are recorded in one documentation pull request, and development starts on its own branch. Nothing in this packet is applied: no GitHub setting, Azure resource, permission or workflow was changed while writing it.
+Aymen decided Q1 to Q5 on the [review page](../design/reviews/2026-12-01-staging-identity-review.html) (UD-113); he then writes the authorization of 11.2 alone. Then the allowlist, the sequence and the decision id are recorded in one documentation pull request, and development starts on its own branch. Nothing in this packet is applied: no GitHub setting, Azure resource, permission or workflow was changed while writing it.

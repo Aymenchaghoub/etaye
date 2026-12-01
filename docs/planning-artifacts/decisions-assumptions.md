@@ -339,6 +339,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-112 | Aymen wrote “J'autorise le développement de la story 11.1”. Authorized for **story 11.1 only**, within the phase 0 packet of the story and the decisions UD-107, UD-108, UD-109, UD-110 and UD-111 (R2, P1, T1). | Add the story to the ordered allowlist with the global flag false. The story changes the infrastructure templates, adds the prod skeleton and its dormant promotion, the Bicep check and the configuration reference. It needs Aymen's approval for the GitHub environment `production`, and for any change in Azure beyond a read-only what-if; the live tag update waits for story 11.3 (T1). Stories 11.2 to 11.7, the D-34 platform story and every M3 story stay unauthorized. The workflow list expected by the documentation validator is widened by the story itself. [Context packet](../implementation-artifacts/story-11-1-context-packet.md) |
 
+## Staging identity choices — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-113 | After the [staging identity review page](../design/reviews/2026-12-01-staging-identity-review.html), Aymen wrote “Toutes les recos”, that is I1, C1, R1, V1 and P1. | **I1** Story 11.2 gives staging a new user-assigned identity `id-etaye-staging-delivery`, one identity per environment; the demo identity is left as it is until story 11.7. **C1** It is created with the CLI by commands written in the runbook, with a read-back as evidence, not by the Bicep. **R1** The existing custom role is reused, assigned at the scope of `ca-etaye-demo` only, and renamed in story 11.7. **V1** The GitHub environment `staging` has no required reviewer, is limited to `main`, and its limits (administrators can bypass an environment) are stated in the security record. **P1** A manual workflow `verify-staging-identity.yml` is kept as the identity read-back, with workflow policy rules and violating-example tests. This records design choices only: it does not authorize story 11.2, and each GitHub or Azure change still needs Aymen's approval at the moment it is made. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
