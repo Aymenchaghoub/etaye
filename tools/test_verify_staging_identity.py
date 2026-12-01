@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "verify_staging_identity.sh"
-STAGING = "11111111-1111-1111-1111-111111111111"
+STAGING = "abcdef01-1111-1111-1111-11111111abcd"  # hexadecimal letters, so that the case-insensitive test is real
 DEMO = "22222222-2222-2222-2222-222222222222"
 TENANT = "33333333-3333-3333-3333-333333333333"
 SUBSCRIPTION = "44444444-4444-4444-4444-444444444444"
@@ -165,6 +165,7 @@ class PositiveModeTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("not the one of the environment", result.stderr)
         # The comparison ignores case, since GUIDs are written both ways.
+        self.assertNotEqual(STAGING, STAGING.upper())
         self.assertEqual(run("positive", INPUT_CLIENT_ID=STAGING.upper()).returncode, 0)
 
     def test_every_page_of_the_permissions_list_is_read(self):
