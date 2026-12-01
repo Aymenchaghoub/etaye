@@ -1,6 +1,6 @@
 # Continuous-delivery milestone (proposal)
 
-Status: **Breakdown decided by Aymen on 2026-12-01 ([UD-110](decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01), A1 to F1)**. It authorizes no story: he writes a separate authorization for each one, in order, starting with CD-1. Identifiers CD-1 to CD-7 are not epic story numbers; each becomes a story after its phase 0 packet.
+Status: **Breakdown decided by Aymen on 2026-12-01 ([UD-110](decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01), A1 to F1)**. It authorizes no story: he writes a separate authorization for each one, in order, starting with 11.1. The stories are registered as 11.1 to 11.7 in [epic 11](epics/epic-11.md) ([UD-111](decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01)); the review pages of 2026-12-01 call them CD-1 to CD-7.
 
 Sources: [UD-107](decisions-assumptions.md#environments-model--2026-12-01), [UD-108](decisions-assumptions.md#secrets-and-migrations--2026-12-01) and [UD-109](decisions-assumptions.md#access-and-domain--2026-12-01) with [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) and [ADR-018](../decisions/ADR-018-access-and-domain.md); [ADR-007](../decisions/ADR-007-delivery-and-hosting.md); [CI/CD strategy](../operations/cicd-deployment-strategy.md); [cloud demo runbook](../operations/cloud-demo-runbook.md); [UD-105](decisions-assumptions.md#milestone-m2-closure--2026-12-01) for the measured effort. Each story's phase 0 re-reads the documents that the project policy requires before a story is written.
 
@@ -16,22 +16,22 @@ Story 9.2 (real-stack quality and release evidence) and story 9.3 (recover unava
 
 | Id | Story | Depends on | Estimate | Approvals it needs from Aymen |
 |---|---|---|---|---|
-| CD-1 | Parameterize the infrastructure code by environment, tag the existing resources, add the prod skeleton (GitHub environment `production`, dormant promotion). No prod resource. | none | 2 sessions | Creating the GitHub environment and its reviewer rule |
-| CD-2 | Staging identity: the `staging` GitHub environment, its federated credential and the minimal role to edit the staging app and its ingress restrictions. | CD-1 | 2 sessions | Each Azure and GitHub permission change, with its exact scope |
-| CD-3 | Automatic release-to-staging chain: triggers with path filters, build once, sign, publish by digest, deploy the digest, one job per run, concurrency control. | CD-2 | 2 to 3 sessions | None beyond CD-2 |
-| CD-4 | Migration and safety net in the chain: the signed migrator in the runner with the staging owner secret, a backup kept on the runner, Flyway validation, the CI proof that the previous release runs on the candidate schema, restore on failure. It also brings staging from V15 to V19. | CD-3 | 2 to 3 sessions | The staging database owner secret in the `staging` environment; the first live migration |
-| CD-5 | Smoke checks and rollback: add and always remove the runner address, clear forgotten rules, readiness and exact-SHA checks, sign-in and a record read, a cross-practice denial, a refusal from a network that is not allowed, return to the previous revision on failure. | CD-4 | 2 sessions | The ingress-restriction permission of CD-2 |
-| CD-6 | Guard rails and hygiene: the CI checks of ADR-018 (one replica at most, no public ingress without an approved profile, no address rule left open), secret detection and push protection checks, logs without values, the written rotation. | CD-5 | 2 sessions | Enabling a GitHub security setting, if it is not already on |
-| CD-7 | Close-out: update the CI/CD strategy and the runbooks, retire the `demo` environment and the Basic fallback after a proven run, record the measured effort and the milestone report. | CD-6 | 1 to 2 sessions | Retiring `demo` and `visitor-auth` |
+| 11.1 | Parameterize the infrastructure code by environment, tag the existing resources, add the prod skeleton (GitHub environment `production`, dormant promotion). No prod resource. | none | 2 sessions | Creating the GitHub environment and its reviewer rule |
+| 11.2 | Staging identity: the `staging` GitHub environment, its federated credential and the minimal role to edit the staging app and its ingress restrictions. | 11.1 | 2 sessions | Each Azure and GitHub permission change, with its exact scope |
+| 11.3 | Automatic release-to-staging chain: triggers with path filters, build once, sign, publish by digest, deploy the digest, one job per run, concurrency control. | 11.2 | 2 to 3 sessions | None beyond 11.2 |
+| 11.4 | Migration and safety net in the chain: the signed migrator in the runner with the staging owner secret, a backup kept on the runner, Flyway validation, the CI proof that the previous release runs on the candidate schema, restore on failure. It also brings staging from V15 to V19. | 11.3 | 2 to 3 sessions | The staging database owner secret in the `staging` environment; the first live migration |
+| 11.5 | Smoke checks and rollback: add and always remove the runner address, clear forgotten rules, readiness and exact-SHA checks, sign-in and a record read, a cross-practice denial, a refusal from a network that is not allowed, return to the previous revision on failure. | 11.4 | 2 sessions | The ingress-restriction permission of 11.2 |
+| 11.6 | Guard rails and hygiene: the CI checks of ADR-018 (one replica at most, no public ingress without an approved profile, no address rule left open), secret detection and push protection checks, logs without values, the written rotation. | 11.5 | 2 sessions | Enabling a GitHub security setting, if it is not already on |
+| 11.7 | Close-out: update the CI/CD strategy and the runbooks, retire the `demo` environment and the Basic fallback after a proven run, record the measured effort and the milestone report. | 11.6 | 1 to 2 sessions | Retiring `demo` and `visitor-auth` |
 
 Estimate: seven stories at the 2.0 sessions per story measured on M2 give about 14 sessions, within a range of 13 to 16. The cut rule of ADR-011 stops the milestone at 150 % of the budget, 21 sessions. These are unmeasured estimates [ASSUMPTION].
 
 ## Evidence expected for every story
 
 - Executed gates of the repository (documents, the API and web suites when code changes) and the workflow runs, with their identifiers.
-- For CD-4: a local rehearsal of the V15 to V19 upgrade on a restored dump of the staging database before the first live run, and a deliberately failing migration that proves the backup is restored.
-- For CD-5: a deliberately failing smoke check that proves the rollback, and a killed run that proves the next run clears the leftover address rule.
-- For CD-6: the guard-rail tests failing on a violating change.
+- For 11.4: a local rehearsal of the V15 to V19 upgrade on a restored dump of the staging database before the first live run, and a deliberately failing migration that proves the backup is restored.
+- For 11.5: a deliberately failing smoke check that proves the rollback, and a killed run that proves the next run clears the leftover address rule.
+- For 11.6: the guard-rail tests failing on a violating change.
 - No secret value in any log, document or screenshot; the repository is public.
 
 ## Risks

@@ -327,6 +327,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-110 | After the [breakdown review page](../design/reviews/2026-12-01-cd-milestone-breakdown.html), Aymen chose “Toutes les reco”, that is A1, B1, C1, D1, E1 and F1. | **A1** The milestone has the seven stories CD-1 to CD-7 of the [proposal](continuous-delivery-milestone.md). **B1** The D-34 platform story is a separate track after the milestone closes and before the first M3 idempotent write. **C1** One written authorization per story, in order, starting with CD-1. **D1** About 14 sessions, from the 2.0 sessions per story measured on M2, with the 150 % cut rule at 21. **E1** The full evidence: a live staging run, the local V15 to V19 rehearsal, deliberate failures for the restore, the rollback and the cleanup, and the guard-rail tests. **F1** A guarded read-only Zcode GLM-5.4 review at the end of each story that touches workflows or infrastructure, then CodeRabbit. No story is authorized by this decision; the phase 0 of CD-1 is prepared next. M3 stays held until the milestone closes. |
 
+## Continuous-delivery story registry — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-111 | Asked the three choices of the phase 0 packet of story 11.1, Aymen wrote “Oui, R2, P1, T1”. | **R2** The seven stories are registered as an epic 11 "Continuous delivery to staging" with the stories 11.1 to 11.7 (formerly CD-1 to CD-7), their entries in the story index and the roadmap assignments, the acceptance scenarios AT-046 to AT-052 and a continuous-delivery milestone before M3 in the delivery order. **P1** The infrastructure template accepts `staging` only; the prod names and a prod parameter set exist and are built by the CI, and an activation story widens the allowed values. **T1** Story 11.1 prepares the tag change and proves it by a provider what-if; the live tag update goes with the first deployment of story 11.3, with Aymen's approval then. The registry is planning only: no story is authorized, and 11.1 waits for its written authorization. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

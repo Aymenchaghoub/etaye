@@ -1,11 +1,11 @@
-# Story CD-1 context packet — Parameterize the infrastructure and add the prod skeleton
+# Story 11.1 context packet — Parameterize the infrastructure and add the prod skeleton
 
-**Phase 0, 2026-12-01. Not authorized.** Milestone: continuous delivery ([milestone](../planning-artifacts/continuous-delivery-milestone.md), [UD-110](../planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01)). Provisional identifier CD-1; it is not yet in the story registry (see gap G-1). Scope source: [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) (UD-107), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) (UD-108), [ADR-018](../decisions/ADR-018-access-and-domain.md) (UD-109). The story changes no screen and no application code.
+**Phase 0, 2026-12-01. Not authorized.** Milestone: continuous delivery ([milestone](../planning-artifacts/continuous-delivery-milestone.md), [UD-110](../planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01)). Registered as story 11.1 in [epic 11](../planning-artifacts/epics/epic-11.md) (formerly CD-1) under [UD-111](../planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01). Scope source: [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) (UD-107), [ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md) (UD-108), [ADR-018](../decisions/ADR-018-access-and-domain.md) (UD-109). The story changes no screen and no application code.
 
 ## Baseline and gate
 
 - **Verified observation.** `origin/main` is `94bf826` on 2026-12-01. ADR-016 to ADR-018 and UD-107 to UD-110 are in the open documentation pull request #130, which is not yet merged: merge it before this story starts, since the story cites them.
-- **Gate (UD-110 C1).** One written authorization for CD-1 alone, with `development_authorized` left false. Authorizing a story needs the allowlist in `_bmad/custom/config.toml`, the recorded sequence and decision id in `tools/validate_docs.py` and its test (gap G-1).
+- **Gate (UD-110 C1).** One written authorization for 11.1 alone, with `development_authorized` left false. Authorizing a story needs the allowlist in `_bmad/custom/config.toml`, the recorded sequence and decision id in `tools/validate_docs.py` and its test (gap G-1).
 - **Review (UD-110 F1).** One guarded read-only Zcode GLM-5.4 review at the end of the story, then CodeRabbit on the pull request. Branch: `feat/cd-1-environment-parameters` (name to confirm at authorization).
 
 ## Sources read for this packet
@@ -24,17 +24,17 @@ Read in full: `infra/azure/foundation.bicep`, `environment.bicep` and `app.bicep
 
 ## Out of scope
 
-Any prod resource, any federated credential or role (CD-2), any automatic trigger (CD-3), the switch of the live app to Multiple revision mode (CD-3), migrations (CD-4), the smoke checks and the runner address rule (CD-5), the CI guard-rail checks of ADR-018 and secret detection (CD-6), retiring `demo` (CD-7), and the D-34 platform story.
+Any prod resource, any federated credential or role (11.2), any automatic trigger (11.3), the switch of the live app to Multiple revision mode (11.3), migrations (11.4), the smoke checks and the runner address rule (11.5), the CI guard-rail checks of ADR-018 and secret detection (11.6), retiring `demo` (11.7), and the D-34 platform story.
 
 ## Findings that affect the later stories
 
-- **F-1.** `check_workflow_policy.py` requires `release.yml` and `deploy-demo.yml` to use only `workflow_dispatch` with exact inputs, a serialized concurrency group, and the environment `demo`. Automatic deployment (CD-3) is forbidden by that policy today: CD-3 amends the policy and its tests deliberately.
-- **F-2.** The live app is in **Single** revision mode, while `stage_azure_demo.sh` requires **Multiple** mode, a traffic pin on a named revision, and stages a candidate revision with **no traffic**; the operator tests it, then promotes traffic separately. An automatic chain can keep this safer shape: stage the candidate, smoke it on its own revision address, then switch the traffic, so a failed candidate never receives traffic. That refines the "restore the previous revision" wording of ADR-016 and is for CD-3 and CD-5 to settle.
-- **F-3.** `deploy-demo.yml` checks that its environment has at least one required reviewer. A staging environment without reviewers (automatic deployment) breaks that check: CD-3 changes it.
-- **F-4.** Repository Actions are limited to GitHub-owned actions and `astral-sh/setup-uv`, with SHA pinning. No third-party Azure login action is possible; the existing script exchanges the OIDC token with `curl` and `az`, and CD-2 and CD-5 do the same.
-- **F-5.** The live ingress rule is named `demo-operator`. CD-5 names its temporary runner rules with a distinct prefix so that the cleanup step can find and remove only them.
+- **F-1.** `check_workflow_policy.py` requires `release.yml` and `deploy-demo.yml` to use only `workflow_dispatch` with exact inputs, a serialized concurrency group, and the environment `demo`. Automatic deployment (11.3) is forbidden by that policy today: 11.3 amends the policy and its tests deliberately.
+- **F-2.** The live app is in **Single** revision mode, while `stage_azure_demo.sh` requires **Multiple** mode, a traffic pin on a named revision, and stages a candidate revision with **no traffic**; the operator tests it, then promotes traffic separately. An automatic chain can keep this safer shape: stage the candidate, smoke it on its own revision address, then switch the traffic, so a failed candidate never receives traffic. That refines the "restore the previous revision" wording of ADR-016 and is for 11.3 and 11.5 to settle.
+- **F-3.** `deploy-demo.yml` checks that its environment has at least one required reviewer. A staging environment without reviewers (automatic deployment) breaks that check: 11.3 changes it.
+- **F-4.** Repository Actions are limited to GitHub-owned actions and `astral-sh/setup-uv`, with SHA pinning. No third-party Azure login action is possible; the existing script exchanges the OIDC token with `curl` and `az`, and 11.2 and 11.5 do the same.
+- **F-5.** The live ingress rule is named `demo-operator`. 11.5 names its temporary runner rules with a distinct prefix so that the cleanup step can find and remove only them.
 - **F-6.** The cloud app runs with `ETAYE_DEMO_ENABLED=false`; the word "demo" also names that application feature flag, the local demonstration package and the database. It keeps naming the synthetic dataset and the package, as ADR-016 says.
-- **F-7.** Neon keeps a `production` default branch in the project `etaye`, which the runbook puts out of the deployment scope. CD-1 does not touch it.
+- **F-7.** Neon keeps a `production` default branch in the project `etaye`, which the runbook puts out of the deployment scope. 11.1 does not touch it.
 
 ## Draft acceptance criteria
 
@@ -54,16 +54,16 @@ The repository gates for the documents and the workflow tools (`validate_docs`, 
 1. Creating the GitHub environment `production` (a persistent repository configuration change).
 2. Applying the tag change to the live resources, if Q3 chooses to do it in this story.
 
-## Choices to confirm before development
+## Choices decided under UD-111
 
-- **Q1 · Story registry (gap G-1).** The registry has no CD identifier: `story-index.json` lists 45 stories and `validate_docs.py` hard-codes the authorization sequences and decision ids. **R1** keep CD-1 to CD-7 and teach the validator to accept them. **R2 (recommended)** create an epic 11 "Continuous delivery" with stories 11.1 to 11.7, the story index entries, their acceptance scenarios (AT-046 onward), the milestone row in the delivery order, and the validator sequences. R2 keeps one numbering scheme, and the cockpit reads the same index.
-- **Q2 · How the prod skeleton is held in the template.** **P1 (recommended)** `environmentName` allows `staging` only; the prod names live in the names map and a prod parameter file that the CI builds, and the template refuses `prod` until an activation story widens the allowed values. **P2** both values are allowed with an `prodActivated` boolean that makes a prod deployment create nothing.
-- **Q3 · The tag change.** **T1 (recommended)** the story prepares the change and proves it by what-if, and the live tag update rides on the first deployment of CD-3, with your approval then. **T2** apply it in this story, by a subscription-scope deployment of the foundation under your approval.
+- **Q1 · Story registry (gap G-1), decided R2.** The registry had no continuous-delivery identifier: `story-index.json` lists 45 stories and `validate_docs.py` hard-codes the authorization sequences and decision ids. **R1** keep 11.1 to 11.7 and teach the validator to accept them. **R2 (decided)** create an epic 11 "Continuous delivery" with stories 11.1 to 11.7, the story index entries, their acceptance scenarios (AT-046 onward), the milestone row in the delivery order, and the validator sequences. R2 keeps one numbering scheme, and the cockpit reads the same index.
+- **Q2 · Decided P1.** How the prod skeleton is held in the template.** **P1 (decided)** `environmentName` allows `staging` only; the prod names live in the names map and a prod parameter file that the CI builds, and the template refuses `prod` until an activation story widens the allowed values. **P2** both values are allowed with an `prodActivated` boolean that makes a prod deployment create nothing.
+- **Q3 · Decided T1.** The tag change. **T1 (decided)** the story prepares the change and proves it by what-if, and the live tag update rides on the first deployment of 11.3, with your approval then. **T2** apply it in this story, by a subscription-scope deployment of the foundation under your approval.
 
 ## Risks and unverified points
 
-The what-if has not been run for this packet. Whether GitHub can rename an existing environment is unverified; the plan creates `staging` in CD-2 and retires `demo` in CD-7 either way. A dormant workflow named `promote-prod.yml` is visible in the Actions tab and must say plainly that prod is a skeleton. The Bicep pinned-release check adds a download to the planning job, with a checksum like the existing linter.
+The what-if has not been run for this packet. Whether GitHub can rename an existing environment is unverified; the plan creates `staging` in 11.2 and retires `demo` in 11.7 either way. A dormant workflow named `promote-prod.yml` is visible in the Actions tab and must say plainly that prod is a skeleton. The Bicep pinned-release check adds a download to the planning job, with a checksum like the existing linter.
 
 ## Handoff
 
-Aymen answers Q1 to Q3. The pull request #130 is merged. The registry work of R2, if chosen, and the authorization record (the allowlist, the decision id, the validator and its test) are one documentation pull request. Then Aymen writes the authorization of CD-1, alone, and development starts on its own branch.
+Aymen decided Q1 to Q3 (R2, P1, T1) on 2026-12-01. The pull request #130 is merged first. The authorization record (the allowlist, the decision id, the validator and its test) are one documentation pull request. Then Aymen writes the authorization of 11.1, alone, and development starts on its own branch.

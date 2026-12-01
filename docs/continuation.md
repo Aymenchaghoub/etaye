@@ -12,7 +12,9 @@ Access and domain were decided under [UD-109](planning-artifacts/decisions-assum
 
 The breakdown was decided under [UD-110](planning-artifacts/decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01) (A1 to F1): seven stories CD-1 to CD-7, about 14 sessions, the D-34 platform story as a separate track after the milestone, one written authorization per story, the full evidence and a Zcode review per infrastructure story. See the [milestone](planning-artifacts/continuous-delivery-milestone.md).
 
-**Next action.** The phase 0 packet of CD-1 is prepared; Aymen then writes the authorization of CD-1 alone. No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
+The three choices of the first packet were decided under [UD-111](planning-artifacts/decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01) (R2, P1, T1): the seven stories are registered as [epic 11](planning-artifacts/epics/epic-11.md) (11.1 to 11.7, formerly CD-1 to CD-7), the template accepts staging only, and the live tag update waits for the first deployment of story 11.3.
+
+**Next action.** Merge the pull request #130, then Aymen writes the authorization of story 11.1 alone and its authorization record is added (allowlist, decision id, validator and its test). No story is authorized. Then the milestone is framed (ADR amendments, stories, budget) and each story gets its phase 0 and Aymen's written authorization. The D-34 platform story still needs its own cutting; whether it runs inside this milestone is open. Nothing was deployed.
 
 ## D-34 decided — 2026-12-01
 
