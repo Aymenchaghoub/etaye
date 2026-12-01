@@ -5963,7 +5963,7 @@
       "post": {
         "operationId": "appointmentCheckIn",
         "summary": "appointmentCheckIn",
-        "description": "Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires current SCHEDULE_MANAGE for the exact appointment. Records actual arrival from BOOKED using server time. Attendance is independent of consultations and reports. An identical request under current access replays the original outcome.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE"
         ],
@@ -5998,19 +5998,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Immutable committed attendance outcome, including on an authorized retry. Read staff detail for the current state.",
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^\"[0-9]+\"$"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted version of this committed outcome. Staff detail supplies the current precondition."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/AppointmentAttendanceOutcome"
                 }
               }
             }
@@ -6044,16 +6045,6 @@
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Reason"
-              }
-            }
           }
         }
       }
@@ -6062,7 +6053,7 @@
       "post": {
         "operationId": "appointmentComplete",
         "summary": "appointmentComplete",
-        "description": "Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires current SCHEDULE_MANAGE for the exact appointment. Records explicitly confirmed attendance from BOOKED or CHECKED_IN at or after scheduled start using server time. A direct completion leaves arrival absent. An identical request under current access replays the original outcome.",
         "x-required-permissions": [
           "SCHEDULE_MANAGE"
         ],
@@ -6097,19 +6088,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Immutable committed attendance outcome, including on an authorized retry. Read staff detail for the current state.",
             "headers": {
               "ETag": {
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^\"[0-9]+\"$"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted version of this committed outcome. Staff detail supplies the current precondition."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/AppointmentAttendanceOutcome"
                 }
               }
             }
@@ -6150,7 +6142,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Reason"
+                "$ref": "#/components/schemas/AppointmentAttendanceConfirmation"
               }
             }
           }
@@ -10408,6 +10400,16 @@
             "minLength": 1,
             "maxLength": 201,
             "description": "Staff agenda and detail only. The own-patient projection omits this field."
+          },
+          "checkedInAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server arrival time when recorded. Present only in the authorized staff appointment detail."
+          },
+          "attendanceCompletedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server attendance completion time when recorded. Present only in the authorized staff appointment detail."
           }
         },
         "required": [
@@ -12647,6 +12649,52 @@
           "items",
           "nextCursor"
         ]
+      },
+      "AppointmentAttendanceConfirmation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attendanceConfirmed"
+        ],
+        "properties": {
+          "attendanceConfirmed": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "AppointmentAttendanceOutcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "appointmentId",
+          "state",
+          "version",
+          "recordedAt"
+        ],
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CHECKED_IN",
+              "COMPLETED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Aggregate version at this command commit."
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server time of the attendance transition."
+          }
+        }
       }
     },
     "responses": {

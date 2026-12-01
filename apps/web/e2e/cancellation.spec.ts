@@ -70,7 +70,7 @@ async function openOnAgenda(page: Page, appointment: { startAt: string }, name: 
   }
   await expect(booked.first()).toBeVisible();
   await booked.first().click();
-  await expect(heading(page, 'Détail du rendez-vous')).toBeFocused();
+  await expect(heading(page, 'Rendez-vous')).toBeFocused();
 }
 
 // One sign-in per actor for the whole file keeps the journeys under the sign-in rate limit.

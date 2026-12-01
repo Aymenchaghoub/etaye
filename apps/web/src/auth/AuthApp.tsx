@@ -189,7 +189,8 @@ export function AuthApp() {
     : <IsolationChanged />;
 
   if (notice) return (
-    <SessionNotice reason={notice} standalone={path === ACCOUNT_PATH} reconnect={() => {
+    <SessionNotice reason={notice} standalone={path === ACCOUNT_PATH}
+      staffScheduling={schedulingRoute(path)?.kind === 'MEMBERSHIP'} reconnect={() => {
       setNotice(undefined);
       setReturning(true);
     }} leave={leave} continueToAccount={() => {
@@ -221,8 +222,9 @@ export function AuthApp() {
     enter={navigateContext} demo={demo} askToSignIn={() => setReturning(true)} reconnected={reconnected} />;
 }
 
-function SessionNotice({ reason, standalone, reconnect, leave, continueToAccount }: {
-  reason: Exclude<Notice, 'demo-reset'>; standalone: boolean; reconnect: () => void; leave: () => void; continueToAccount: () => void;
+function SessionNotice({ reason, standalone, staffScheduling, reconnect, leave, continueToAccount }: {
+  reason: Exclude<Notice, 'demo-reset'>; standalone: boolean; staffScheduling: boolean;
+  reconnect: () => void; leave: () => void; continueToAccount: () => void;
 }) {
   const descriptions = {
     expired: {
@@ -242,6 +244,16 @@ function SessionNotice({ reason, standalone, reconnect, leave, continueToAccount
   </> : <button type="button" className="etaye-bouton etaye-bouton--principal" onClick={continueToAccount}>
     Continuer
   </button>;
+
+  if (staffScheduling && reason === 'grant-changed') return <AuthShell>
+    <FocusedHeading>Votre accès au cabinet a changé</FocusedHeading>
+    <div className="etaye-auth__carte">
+      <p>Revenez au choix d’accès pour retrouver les espaces autorisés.</p>
+      <div className="etaye-auth__actions">
+        <button type="button" className="etaye-bouton etaye-bouton--principal" onClick={continueToAccount}>Revenir au choix d’accès</button>
+      </div>
+    </div>
+  </AuthShell>;
 
   if (standalone && reason === 'expired') return (
     <AuthShell>
@@ -480,8 +492,12 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
       }} />
   );
   if (scheduleOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de vos rendez-vous…</p></AuthShell>}>
-    <SchedulingArea key={scheduleOwner.grantId} session={session} context={scheduleOwner}
-      contexts={contexts} select={select} signOut={signOut} expire={() => {
+    <SchedulingArea key={`${session.account.id}/${scheduleOwner.grantId}`} session={session} context={scheduleOwner}
+      contexts={contexts} select={select} signOut={signOut} accessChanged={() => {
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('grant-changed', target, undefined);
+      }} expire={() => {
         const previous = verifiedAccount.current;
         verifiedAccount.current = undefined;
         setView(undefined);

@@ -1265,7 +1265,7 @@ export const listScopedAudit = <ThrowOnError extends boolean = false>(options: O
 /**
  * appointmentCheckIn
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires current SCHEDULE_MANAGE for the exact appointment. Records actual arrival from BOOKED using server time. Attendance is independent of consultations and reports. An identical request under current access replays the original outcome.
  */
 export const appointmentCheckIn = <ThrowOnError extends boolean = false>(options: Options<AppointmentCheckInData, ThrowOnError>): RequestResult<AppointmentCheckInResponses, AppointmentCheckInErrors, ThrowOnError> => (options.client ?? client).post<AppointmentCheckInResponses, AppointmentCheckInErrors, ThrowOnError>({
     security: [{
@@ -1274,17 +1274,13 @@ export const appointmentCheckIn = <ThrowOnError extends boolean = false>(options
             type: 'apiKey'
         }],
     url: '/practices/{practiceId}/appointments/{appointmentId}/check-in',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    ...options
 });
 
 /**
  * appointmentComplete
  *
- * Requires SCHEDULE_MANAGE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires current SCHEDULE_MANAGE for the exact appointment. Records explicitly confirmed attendance from BOOKED or CHECKED_IN at or after scheduled start using server time. A direct completion leaves arrival absent. An identical request under current access replays the original outcome.
  */
 export const appointmentComplete = <ThrowOnError extends boolean = false>(options: Options<AppointmentCompleteData, ThrowOnError>): RequestResult<AppointmentCompleteResponses, AppointmentCompleteErrors, ThrowOnError> => (options.client ?? client).post<AppointmentCompleteResponses, AppointmentCompleteErrors, ThrowOnError>({
     security: [{

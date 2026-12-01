@@ -10,7 +10,7 @@ import { schedulingPath } from '../scheduling/routes';
 import '../auth/practice-context.css';
 import './patients.css';
 
-export type DirtyWork = { label: string; crumb: string; onDiscard: () => void; exitWarning?: string };
+export type DirtyWork = { label: string; crumb: string; onDiscard: () => void; exitWarning?: string; pending?: boolean };
 
 type ShellApi = {
   /** Navigation that goes through the unsaved-changes guard (I-20) when a form holds unsaved input. */
@@ -67,6 +67,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     setPending(() => action);
   }, []);
   const request = useCallback((action: () => void) => {
+    if (dirty.current?.pending) return;
     if (dirty.current) hold(action);
     else action();
   }, [hold]);
@@ -134,7 +135,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
     // Back and Forward with unsaved input ask first, like every other way of leaving the form (BR-015).
     setLeaveGuard((target) => {
       if (!dirty.current) return false;
-      hold(() => selectRef.current(target));
+      if (!dirty.current.pending) hold(() => selectRef.current(target));
       return true;
     });
     return () => setLeaveGuard(undefined);
@@ -142,6 +143,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
 
   const go = (path: string) => (event: { preventDefault: () => void }) => {
     event.preventDefault();
+    if (dirty.current?.pending) return;
     setMenuOpen(false);
     navigate(path);
   };
@@ -169,9 +171,9 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
             aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setMenuOpen((open) => !open)}>
             <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--menu" />
           </button>
-          <a className="etaye-top__logo" href={home} onClick={go(home)}><AuthLogo /></a>
+          <a className="etaye-top__logo" href={home} onClick={go(home)} aria-disabled={work?.pending || undefined}><AuthLogo /></a>
           {contexts.length > 1 ? (
-            <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)}
+            <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)} aria-disabled={work?.pending || undefined}
               aria-label={`${practice} ${role} · ${session.account.displayName} — Changer de contexte`}>
               {label}
               <span className="etaye-icone etaye-icone--deplier" aria-hidden="true" />
@@ -180,7 +182,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
           <div className="etaye-top__droite">
             <span className="etaye-demo">Démonstration — personnes et données fictives</span>
             <span className="etaye-compte__nom">{session.account.displayName}</span>
-            <button className="etaye-bouton etaye-bouton--discret" type="button"
+            <button className="etaye-bouton etaye-bouton--discret" type="button" aria-disabled={work?.pending || undefined}
               onClick={() => request(signOut)}>Se déconnecter</button>
           </div>
         </header>
@@ -188,12 +190,12 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
           data-open={menuOpen ? 'true' : undefined}>
           <ul className="etaye-nav__liste">
             {context.scheduling && <li>
-              <a aria-current={area === 'schedule' ? 'page' : undefined} className="etaye-nav__rangee" href={agenda} onClick={go(agenda)}>
+              <a aria-current={area === 'schedule' ? 'page' : undefined} className="etaye-nav__rangee" href={agenda} onClick={go(agenda)} aria-disabled={work?.pending || undefined}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--agenda" />Agenda
               </a>
             </li>}
             {showPatients && <li>
-              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)}>
+              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)} aria-disabled={work?.pending || undefined}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--patients" />Patients
               </a>
             </li>}
@@ -202,7 +204,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
         {/* While the menu covers the page, nothing behind it can take focus (focus not obscured). */}
         <main className="etaye-main" id="contenu" inert={menuOpen}>
           <div ref={setBannerSlot} />
-          <div className="etaye-page">
+          <div className={`etaye-page${area === 'schedule' ? ' etaye-page--large' : ''}`}>
             {pending && work && (
               <div>
                 <div className="etaye-entete">

@@ -1,0 +1,30 @@
+#shell.etaye-app, #shell .etaye-main { background: var(--fond); }
+#shell { min-height: 100dvh; }
+.attendance-page .etaye-vide { margin: 0; }
+.attendance-page .etaye-bouton, .review-approval .etaye-bouton { min-block-size: var(--cible-patient); }
+.attendance-page .etaye-statut { white-space: normal; }
+.attendance-page form { margin: 0; }
+.attendance-panel { display: grid; gap: var(--espace-3); }
+.attendance-check { display: flex; align-items: center; gap: var(--espace-2); min-block-size: var(--cible-patient); }
+.attendance-check input, .review-approval input { accent-color: var(--encre); }
+.attendance-error { background: var(--surface-2); padding: var(--espace-3); border-radius: var(--rayon-1); }
+.attendance-page .spec-link { display: inline-flex; align-items: center; min-block-size: var(--cible-patient); }
+:is(#shell, body.gallery) :is(a, button, input, select, textarea, h1, h2):focus-visible {
+  outline-color: var(--encre);
+}
+#shell[data-keyboard] :is(h1, h2, [tabindex="-1"]):focus {
+  outline: var(--trait-focus) solid var(--encre);
+  outline-offset: var(--trait-focus);
+}
+@media (hover: hover) and (pointer: fine) {
+  #shell[data-mouse-hover] :is(a, button, input):focus-visible:hover { outline-color: var(--accent); }
+}
+#gallery-controls select { width: min(100%, 48ch); }
+.review-approval fieldset { min-inline-size: 0; border: var(--trait-filet) solid var(--filet); }
+.review-approval label { display: block; min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+.review-approval textarea { width: 100%; resize: vertical; }
+.review-sample { display: flex; flex-wrap: wrap; padding-inline-start: var(--espace-6); gap: var(--espace-2) var(--espace-6); }
+.review-sample li { flex: 1 1 18rem; }
+@media (max-width: 760px) {
+  .attendance-page { gap: var(--espace-4); }
+}

@@ -121,15 +121,19 @@ class DemoFixtureManagedTest {
                     .locations("classpath:db/migration").target("15").load();
             assertThat(throughCarrier.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
-            // Booking (V16) and cancellation (V18) are both pending after the carrier migration.
-            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+            // Booking (V16), cancellation (V18) and attendance (V19) are pending after the carrier migration.
+            var schedulingMigrations = flyway.info().pending();
+            assertThat(schedulingMigrations).extracting(info -> info.getVersion().getVersion()).containsExactly("16", "18", "19");
+            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(schedulingMigrations.length);
             flyway.validate();
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(1L);
             assertIsolation(pg, DEMO_DATABASE, true);
 
+            seedAttendance(owner);
             reset(runtime, managed);
+            assertIsolation(pg, DEMO_DATABASE, true);
             assertThat(managed.version()).isEqualTo(new DemoFixture.Version("etaye-design-v1", 2L));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(2L);
@@ -148,7 +152,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(12);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(13);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");
@@ -259,9 +263,39 @@ class DemoFixtureManagedTest {
                     assertThat(labs.next()).isTrue();
                     assertThat(labs.getInt(1)).isEqualTo(alias.equals(PRACTICE_A) ? 9 : 0);
                 }
+                if (scheduling) {
+                    try (var rows = statement.executeQuery("""
+                            SELECT (SELECT count(*) FROM appointment), (SELECT count(*) FROM idempotency_receipt)
+                            """)) {
+                        assertThat(rows.next()).isTrue();
+                        assertThat(rows.getInt(1)).isZero();
+                        assertThat(rows.getInt(2)).isZero();
+                    }
+                }
                 connection.commit();
             }
         }
+    }
+
+    private static void seedAttendance(JdbcTemplate owner) {
+        owner.execute("""
+                BEGIN;
+                SELECT set_config('etaye.practice_id', etaye_demo.fixture_id('PRA-A')::text, true);
+                WITH appointment_fixture AS (
+                    INSERT INTO appointment (practice_id, record_id, practitioner_id, start_at, end_at,
+                        timezone, state, version, checked_in_at)
+                    VALUES (etaye_demo.fixture_id('PRA-A'), etaye_demo.fixture_id('R-A-001'),
+                        etaye_demo.fixture_id('PRAC/MEM-NORA-A'), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + interval '30 minutes',
+                        'Europe/Paris', 'CHECKED_IN', 1, CURRENT_TIMESTAMP)
+                    RETURNING id, practice_id, version, checked_in_at
+                )
+                INSERT INTO idempotency_receipt (practice_id, actor_id, operation, key_digest, body_hash,
+                    response_appointment, response_version, response_recorded_at, outcome, expires_at)
+                SELECT practice_id, etaye_demo.fixture_id('ACC-NORA'), 'appointmentCheckIn', 'test-key', 'test-body',
+                    id, version, checked_in_at, 'COMMITTED', CURRENT_TIMESTAMP + interval '24 hours'
+                FROM appointment_fixture;
+                COMMIT;
+                """);
     }
 
     private static void reset(JdbcTemplate runtime, DemoFixture fixture) throws InterruptedException {

@@ -3,7 +3,6 @@ package dev.aymen.etaye.records.web;
 import dev.aymen.etaye.identity.dto.AuthenticatedAccount;
 import dev.aymen.etaye.infrastructure.error.InvalidIdempotencyKeyException;
 import dev.aymen.etaye.infrastructure.http.IfMatchHeader;
-import dev.aymen.etaye.infrastructure.error.InvalidParameterException;
 import dev.aymen.etaye.infrastructure.security.CorrelationIdFilter;
 import dev.aymen.etaye.infrastructure.security.PracticeSecurityService;
 import dev.aymen.etaye.records.dto.PatientEdit;

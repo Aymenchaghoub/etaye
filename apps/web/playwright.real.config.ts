@@ -13,4 +13,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  projects: [
+    { name: 'outage', testMatch: /outage\.spec\.ts$/ },
+    { name: 'package', testIgnore: /outage\.spec\.ts$/ },
+  ],
 });

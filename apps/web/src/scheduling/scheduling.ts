@@ -1,6 +1,6 @@
 import { type CalendarDate, parseDate } from '@internationalized/date';
 import type { Appointment, AppointmentCreate, PatientRegistration, SchedulingPatient, Slot } from '../api/generated/types.gen';
-import type { AccountResult } from '../api/browser';
+import type { AccountResult, AttendanceAttempt } from '../api/browser';
 import type { AttemptSnapshot } from '../patients/attempt-key';
 
 export const bookingStatus: Readonly<Record<string, string>> = {
@@ -16,11 +16,13 @@ export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?:
 
 let activeScope: string | undefined;
 let booking: SavedBooking | undefined;
+let attendance: AttendanceAttempt | undefined;
 
 export function keepSchedulingScope(scope: string | undefined) {
   if (activeScope !== scope) {
     activeScope = scope;
     booking = undefined;
+    attendance = undefined;
   }
 }
 
@@ -30,6 +32,14 @@ export function readBooking(scope: string) {
 
 export function saveBooking(scope: string, value: SavedBooking | undefined) {
   if (activeScope === scope) booking = value;
+}
+
+export function readAttendance(scope: string) {
+  return activeScope === scope ? attendance : undefined;
+}
+
+export function saveAttendance(scope: string, value: AttendanceAttempt | undefined) {
+  if (activeScope === scope) attendance = value;
 }
 
 export function slotKey(slot: Slot) {
@@ -58,6 +68,11 @@ export function range(day: string, days: number, zone: string) {
 export function timeRange(slot: { startAt: string; endAt: string; timezone: string }) {
   const format = new Intl.DateTimeFormat('fr-FR', { timeZone: slot.timezone, hour: '2-digit', minute: '2-digit' });
   return `${format.format(new Date(slot.startAt)).replace(':', ' h ')} – ${format.format(new Date(slot.endAt)).replace(':', ' h ')}`;
+}
+
+export function attendanceTime(instant: string, zone: string) {
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: zone, hour: '2-digit', minute: '2-digit' })
+    .format(new Date(instant)).replace(':', ' h ');
 }
 
 export function appointmentBody(draft: Draft, ownRecord?: string): AppointmentCreate | undefined {

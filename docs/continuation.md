@@ -2,11 +2,29 @@
 
 Updated: 2026-12-01. Owner: Aymen Chaghoub.
 
+## Story 4.4 draft PR · CodeRabbit fixes and main merge — 2026-12-01
+
+[Draft PR #122](https://github.com/Aymenchaghoub/etaye/pull/122) targets `main`. The contract-first commit is `688d8d4`. The two attendance commands enforce the exact current scheduling grant, appointment and version. The immutable receipt supports recovery after a lost response. S-16/I-13 leave clinical lifecycle independent. D-22 retains the no-show command for Increment 2. [Implementation record](implementation-artifacts/story-4-4-implementation-record.md)
+
+**Review, CodeRabbit fixes and `main` integration.** The single Zcode CLI GLM-5.4 report covered `916d533`. After Zcode triage, CodeRabbit reviewed `68a17a3` and all six findings (five inline plus the outside-diff restored exit warning) were fixed and pushed (`a045967..1e177a4`). `origin/main` (`5f5b61e`, containing Story 4.3 PR #121 with V18 cancellation and the subsequent dependency bumps including TypeScript 6.0.3 PR #120) was merged into `feat/4.4-record-arrival-completion-or-no-show`. Story 4.4 decision identifiers were renumbered in order from UD-97–UD-101 to UD-99–UD-103 while preserving Story 4.3's UD-95–UD-98 verbatim. Flyway migration order is V18 (`V18__appointment_cancellation.sql`) then V19 (`V19__appointment_attendance.sql`). [Triage](implementation-artifacts/spec-4-4-record-arrival-completion-or-no-show.md#review-triage-log)
+
+**Running UI.** The disposable `etaye-story44-check` package served `http://127.0.0.1:4198/connexion` for the earlier running-UI captures, with 44 opened specimen and running-UI pairs at matched desktop, mobile and selected tablet viewports. The CodeRabbit fixes and 4.3 staff cancellation integration change visible behavior on staff `S-16` after the UD-103 (`2f42d412e581`) baseline and are listed in the implementation record. [Published captures](test-artifacts/story-4-4-runtime/README.md)
+
+**Next action.** Verify the combined real-stack package e2e and GitHub required checks on the merged PR #122 head, confirm the visible staff detail changes from the CodeRabbit fixes and Story 4.3 integration with Aymen, resolve CodeRabbit threads once reviewed, and obtain a separate merge decision. The approved offline design reference remains in force under UD-100. D-34 receipt retention, D-49 screen-reader verification, D-22, D-71 and live Figma reconciliation remain open. Nothing was deployed.
+
 ## Story 4.3 merged — 2026-12-01
 
 Aymen authorized merging [PR #121](https://github.com/Aymenchaghoub/etaye/pull/121) under UD-98. The squash commit `6ccc29fd5feee1abd97c267c6dcab08caae0dc9a` is on `main`, local `main` was fast-forwarded and the feature branch is gone. The pull request carried the review fixes, a new CodeQL thread resolved, 15 passing checks and all nine threads resolved. Two repository fixes preceded it: the `cross-spawn` override ([#123](https://github.com/Aymenchaghoub/etaye/pull/123)) and the grouped CodeQL bump ([#124](https://github.com/Aymenchaghoub/etaye/pull/124)). The Dependabot bumps #117 to #119 were merged and #115 and #116 were closed in favor of #124. [Implementation and merge record](implementation-artifacts/story-4-3-implementation-record.md#final-approval-and-merge)
 
-**Next action.** Story 4.4 has a draft pull request ([#122](https://github.com/Aymenchaghoub/etaye/pull/122)) and its own worktrees, preserved as they are. Its CodeRabbit review was triggered at 11:02 and is pending. D-34 (receipt retention), D-49 (screen-reader pass), D-22 and D-71 stay open. Nothing was deployed.
+## Story 4.4 authorized · Contract-first delivery — 2026-12-01
+
+Aymen accepted recommendations A1–G1 under [UD-99](planning-artifacts/decisions-assumptions.md#story-44-scope-arbitration--2026-11-30). The documentation worktree `../etaye-story-4-4-phase-0` on `docs/story-4-4-phase-0` used fetched `origin/main` at `3f2322f341236ebaa7488b9de720fcece28149df`. Story 4.2 is integrated via PR #111. D-22 keeps no-show marking in Increment 2 and D-71 stays pending for 6.1 or explicit later decision. [Context packet](implementation-artifacts/story-4-4-context-packet.md)
+
+**Design.** Aymen approved the exact 38 offline v1 S-16/I-13 attendance variants under [UD-100](planning-artifacts/decisions-assumptions.md#story-44-design-approval--2026-12-01). The manifest verified on 2026-12-01. Follow-up feedback reserves the blue outline for actual mouse hover and retains the visible ink keyboard focus. Earlier S-16 approvals keep their own scope. Figma metadata was accessible during phase 0 before the Starter MCP limit prevented detailed properties and comments. Those properties, new live renders and comments remain to reconcile. [Gallery](design/reviews/2026-11-30-story-4-4-specimens/index.html) · [Design review](design/reviews/2026-11-30-story-4-4-design-review.md)
+
+**Verification.** Chromium rendered 380 combinations with 160 clean axe-core specimen scans. Inspected 44 matched desktop, tablet and mobile comparisons in both themes. Exercised keyboard, actual hover, touch, both completion paths and ambiguous-response recovery. The gallery had four clean violation scans with the dropdown contrast resolved by direct measurement. Documentary validation, token consistency and manifest verification passed.
+
+**Development.** Aymen gave written authorization under [UD-101](planning-artifacts/decisions-assumptions.md#story-44-development-authorization--2026-12-01). BMAD readiness passed for this attendance slice. Effective configuration includes 4.4 while the global flag is false. [UD-102](planning-artifacts/decisions-assumptions.md#story-44-end-of-story-review-method--2026-12-01) selects Zcode CLI with GLM-5.4 for the single final three-lens review.
 
 ## Story 4.3 running UI approved · Delivery pending — 2026-12-01
 

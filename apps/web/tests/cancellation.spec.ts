@@ -38,7 +38,9 @@ async function staffFixture(page: Page, rows: () => Appointment[], failDetail: (
   await page.route(`**${practice}/appointments/${booked.id}`, (route) => {
     reads.detail += 1;
     const status = failDetail();
-    return status ? route.fulfill({ status, json: problem(status, 'UNAVAILABLE') }) : route.fulfill({ json: rows()[0] });
+    const row = rows()[0];
+    return status ? route.fulfill({ status, json: problem(status, 'UNAVAILABLE') })
+      : route.fulfill({ json: row, headers: { ETag: `"${row.version}"` } });
   });
   return reads;
 }
@@ -58,7 +60,7 @@ async function openStaffDetail(page: Page) {
   await page.goto(`${base}/agenda`);
   // The wide agenda opens a booked cell and the narrow one lists the appointment with a button.
   await page.locator('.schedule-grid-booked:visible, .schedule-list li button:visible').first().click();
-  await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeFocused();
 }
 
 async function openDialog(page: Page) {
@@ -468,7 +470,7 @@ test('a 503 may have reached the server: leaving offers an explicit re-read of t
   await page.keyboard.press('Escape');
   await dialog.getByRole('button', { name: 'Effacer la saisie' }).click();
   // The committed cancellation is found again without a new request.
-  await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeFocused();
   await expect(page.getByText('Annulé', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Annuler le rendez-vous' })).toHaveCount(0);
 });
@@ -639,13 +641,13 @@ test('a late re-read of one appointment never replaces the appointment that is n
   await page.route(`**${practice}/slots?*`, (route) => route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
   await page.route(`**${practice}/practitioners`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route(`**${practice}/appointments?*`, (route) => route.fulfill({ json: { items: [booked, other], nextCursor: null } }));
-  await page.route(`**${practice}/appointments/${booked.id}`, (route) => route.fulfill({ json: booked }));
-  await page.route(`**${practice}/appointments/${other.id}`, (route) => route.fulfill({ json: other }));
+  await page.route(`**${practice}/appointments/${booked.id}`, (route) => route.fulfill({ json: booked, headers: { ETag: `"${booked.version}"` } }));
+  await page.route(`**${practice}/appointments/${other.id}`, (route) => route.fulfill({ json: other, headers: { ETag: `"${other.version}"` } }));
   await cancelRoute(page, (_call, route) => route.abort('failed'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/agenda`);
   await page.getByRole('listitem').filter({ hasText: person }).getByRole('button', { name: 'Voir le rendez-vous' }).click();
-  await expect(page.getByRole('heading', { name: 'Détail du rendez-vous' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeFocused();
   await expect(page.getByText(person, { exact: true })).toBeVisible();
   const dialog = await openDialog(page);
   await dialog.getByLabel(/Motif d’annulation/).fill(reason);

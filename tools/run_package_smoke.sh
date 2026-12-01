@@ -70,7 +70,7 @@ PY
 }
 
 # spec name and the number of tests it must run: a spec that runs fewer is a failure, not a pass.
-specs=("record:3" "measurements:3" "laboratory:3" "patients:5" "booking:2")
+specs=("record:3" "measurements:3" "laboratory:3" "patients:5" "booking:2" "attendance:2")
 wait_ready
 verify_security_headers
 for entry in "${specs[@]}"; do
@@ -84,7 +84,7 @@ for entry in "${specs[@]}"; do
     cd "$repo/apps/web"
     ETAYE_E2E_BASE_URL="$base" ETAYE_E2E_DB_CONTAINER="${project}-postgres-1" ETAYE_E2E_DB_NAME=etaye_demo \
       PLAYWRIGHT_JSON_OUTPUT_FILE="$reports/real-${spec}.json" \
-      pnpm exec playwright test --config=playwright.real.config.ts "e2e/${spec}.spec.ts" \
+      pnpm exec playwright test --config=playwright.real.config.ts --project=package "e2e/${spec}.spec.ts" \
       --reporter=json --output "test-results/real-${spec}" > /dev/null
   )
   python3 "$repo/tools/assert_test_reports.py" playwright "$reports/real-${spec}.json" \

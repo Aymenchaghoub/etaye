@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Présence au rendez-vous · Revue design · Étaye</title>
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/tokens/tokens.css">
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/css/etaye.css">
+  <link rel="stylesheet" href="../../../../design/offline-reference/site/css/review-corrections.css">
+  <link rel="stylesheet" href="../2026-11-28-story-4-2-specimens/review.css">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="states.js"></script>
+  <script defer src="../2026-11-28-story-4-2-specimens/index.js"></script>
+  <script defer src="approval.js"></script>
+</head>
+<body class="etaye-root gallery">
+  <header class="gallery-header" aria-label="Revue design Étaye">
+    <div class="gallery-wrap">
+      <img class="etaye-logo-c" alt="Étaye" src="../../../../design/offline-reference/site/logos/etaye-logo.svg">
+      <img class="etaye-logo-s" alt="Étaye" src="../../../../design/offline-reference/site/logos/etaye-logo-sombre.svg">
+      <span>Story 4.4 · Revue design · Version 1</span>
+    </div>
+  </header>
+  <main class="gallery-wrap" aria-label="Galerie des variantes de présence">
+    <h1>Présence au rendez-vous</h1>
+    <p>Sélectionne un état de S-16 ou d’I-13. Pour essayer le parcours, pars d’un rendez-vous réservé et enregistre l’arrivée, puis confirme la fin. Les données et les réponses du serveur sont simulées.</p>
+    <p class="gallery-links">
+      <a href="../2026-11-30-story-4-4-design-review.md">Périmètre de revue et vérifications</a>
+      <a href="../2026-11-30-story-4-4-phase0-arbitration.html">Arbitrage UD-96</a>
+      <a href="../2026-11-28-story-4-2-specimens/index.html">Référence de réservation approuvée</a>
+    </p>
+    <form id="gallery-controls" aria-label="Choisir un état de la maquette">
+      <label class="etaye-champ"><span class="etaye-champ__libelle">État</span><select class="etaye-champ__saisie" id="state"></select></label>
+      <label class="etaye-champ"><span class="etaye-champ__libelle">Format</span>
+        <select class="etaye-champ__saisie" id="size">
+          <option value="1440,1024">Bureau · 1440 × 1024</option>
+          <option value="1024,768">Tablette · 1024 × 768</option>
+          <option value="768,1024">Tablette · 768 × 1024</option>
+          <option value="390,844">Mobile · 390 × 844</option>
+          <option value="320,844">Mobile · 320 × 844</option>
+        </select>
+      </label>
+      <label class="etaye-champ"><span class="etaye-champ__libelle">Thème</span>
+        <select class="etaye-champ__saisie" id="theme"><option value="clair">Clair</option><option value="sombre">Sombre</option></select>
+      </label>
+      <a class="etaye-bouton etaye-bouton--secondaire wrap" id="open" href="specimen.html">Ouvrir à part</a>
+    </form>
+    <div id="preview"><iframe id="frame" title="Maquette Étaye du rendez-vous"></iframe></div>
+    <details>
+      <summary>Comparaisons et états à risque</summary>
+      <p class="gallery-links">
+        <a href="evidence/bureau-clair.png">Bureau clair</a>
+        <a href="evidence/bureau-sombre.png">Bureau sombre</a>
+        <a href="evidence/mobile-clair.png">Mobile clair</a>
+        <a href="evidence/mobile-sombre.png">Mobile sombre</a>
+        <a href="evidence/tablettes.png">Comparaisons sur tablette</a>
+      </p>
+      <ul class="review-sample" id="review-sample"></ul>
+    </details>
+    <section class="gallery-approval review-approval" aria-labelledby="approval">
+      <h2 id="approval">Décision sur les maquettes</h2>
+      <p>L’approbation porte sur les variantes de présence S-16 et I-13 de cette version. L’autorisation écrite de développement fera l’objet d’une décision séparée.</p>
+      <form id="design-decision">
+        <fieldset>
+          <legend>Ton choix</legend>
+          <label><input type="radio" name="decision" value="approve" required> J’approuve les maquettes présentées</label>
+          <label><input type="radio" name="decision" value="revise"> Je demande des modifications</label>
+          <label><input type="radio" name="decision" value="hold"> Je reporte l’approbation</label>
+        </fieldset>
+        <label for="notes">États concernés et remarques</label>
+        <textarea class="etaye-champ__saisie" id="notes" rows="3"></textarea>
+        <button class="etaye-bouton etaye-bouton--principal" type="submit">Préparer ma réponse</button>
+        <div id="answer-block" hidden>
+          <label for="answer">Réponse à copier dans notre échange</label>
+          <textarea class="etaye-champ__saisie" id="answer" rows="4" readonly></textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

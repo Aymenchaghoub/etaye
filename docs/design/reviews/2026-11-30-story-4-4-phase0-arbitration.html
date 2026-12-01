@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Présence au rendez-vous · Story 4.4</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: 0 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    p:last-child, ul:last-child, ol:last-child { margin-bottom: 0; }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .primary { background: var(--encre); color: var(--encre-inverse); }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 74ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    legend { padding-inline: var(--espace-1); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .references, ol { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) {
+      .wrap, .panel, fieldset { padding-inline: var(--espace-3); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Story 4.4 · M2 Dossier et agenda · 30 novembre 2026</p>
+    <h1>Enregistrer la présence au rendez-vous</h1>
+    <p class="intro">Le cabinet enregistre l’arrivée puis, quand il l’a confirmé, la fin du rendez-vous. Une fin peut aussi être confirmée directement depuis « Réservé ». La consultation et son compte rendu suivent leurs propres étapes. Le marquage d’une absence relève de l’incrément 2 (D-22).</p>
+    <p class="notice">Choisis les règles et les variantes à maqueter. L’approbation de S-16 pour la présence et d’I-13, puis l’autorisation de développement, feront chacune l’objet d’une décision écrite.</p>
+    <p><a href="../../implementation-artifacts/story-4-4-context-packet.md">Context packet, contrat et preuves attendues</a></p>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">Détail actuel et proposition pour le cabinet</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · S-16 et archive I-13</h3>
+          <div class="example">
+            <p><strong>Rendez-vous confirmé</strong><br>Claire Martin · Dr Nora Lefebvre<br>Jeudi 3 décembre 2026 · 10 h 30 – 11 h 00 · Europe/Paris<br>Statut · Réservé</p>
+          </div>
+          <p>La 4.2 affiche les informations du rendez-vous. La maquette archivée d’I-13 propose l’arrivée, une heure modifiable et « Non honoré ». Les maquettes d’annulation de la 4.3 ont leur propre approbation.</p>
+          <ul class="references">
+            <li><a href="2026-11-28-story-4-2-specimens/specimen.html?state=detail-planification">Détail S-16 approuvé pour la 4.2</a></li>
+            <li><a href="2026-11-18-native-corrections/I-13-contact.png">Comparaison HTML et Figma archivée d’I-13</a></li>
+            <li><a href="2026-11-29-story-4-3-specimens/index.html">Maquettes d’annulation approuvées pour la 4.3</a></li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposition · S-16 avec I-13 intégré</h3>
+          <div class="example">
+            <p><strong>Rendez-vous</strong><br>Claire Martin · Dr Nora Lefebvre<br>Jeudi 3 décembre 2026 · 10 h 30 – 11 h 00 · Europe/Paris<br>Statut · Arrivée enregistrée à 10 h 27</p>
+            <p><strong>Présence au rendez-vous</strong><br>Je confirme que le rendez-vous a eu lieu.<br>Action proposée · Confirmer la fin du rendez-vous</p>
+          </div>
+          <p>Le cabinet voit le résultat après confirmation du serveur. Si la réponse se perd, « Vérifier l’enregistrement » retrouve le résultat de la demande initiale. Si le rendez-vous change entre-temps, le cabinet actualise le détail avant de décider à nouveau.</p>
+          <p class="muted">Aperçu d’arbitrage sur données fictives. Les maquettes complètes et leurs états de récupération restent à revoir.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decisions">
+      <h2 id="decisions">Arbitrages de périmètre</h2>
+      <p>Les options A1 à G1 sont les recommandations de préparation.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Quand enregistrer la fin</legend>
+          <label class="option"><input type="radio" name="a" value="A1"><span><strong>A1.</strong> Confirmer explicitement la présence depuis « Réservé » ou « Arrivée enregistrée ». En cas de complétion directe, l’heure d’arrivée reste vide.</span></label>
+          <label class="option"><input type="radio" name="a" value="A2"><span><strong>A2.</strong> Revoir le prérequis de fin. Préciser si une arrivée préalable ou une consultation terminée doit être exigée.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>B · Qui peut enregistrer</legend>
+          <label class="option"><input type="radio" name="b" value="B1"><span><strong>B1.</strong> Exiger le droit de gestion de l’agenda en cours de validité pour l’arrivée et la fin, y compris chez un praticien.</span></label>
+          <label class="option"><input type="radio" name="b" value="B2"><span><strong>B2.</strong> Définir une autorisation spécifique pour un praticien sans droit de gestion de l’agenda.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>C · Heure et motif</legend>
+          <label class="option"><input type="radio" name="c" value="C1"><span><strong>C1.</strong> Enregistrer l’heure du serveur pour l’événement et l’afficher dans le fuseau du rendez-vous. Utiliser une confirmation explicite pour la fin, sans motif libre.</span></label>
+          <label class="option"><input type="radio" name="c" value="C2"><span><strong>C2.</strong> Conserver le motif obligatoire prévu par le contrat actuel, puis décider qui peut le consulter et combien de temps le conserver.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>D · Rendez-vous à venir</legend>
+          <label class="option"><input type="radio" name="d" value="D1"><span><strong>D1.</strong> Autoriser une arrivée anticipée et permettre la fin dès l’heure de début planifiée.</span></label>
+          <label class="option"><input type="radio" name="d" value="D2"><span><strong>D2.</strong> Garder les états et la confirmation comme seuls prérequis métier. Vérifier l’effet d’une fin anticipée sur le créneau.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>E · Annulation après l’arrivée</legend>
+          <label class="option"><input type="radio" name="e" value="E1"><span><strong>E1.</strong> Garder D-71 en attente jusqu’à la revue de la consultation avec la 6.1, ou jusqu’à une décision ultérieure explicite.</span></label>
+          <label class="option"><input type="radio" name="e" value="E2"><span><strong>E2.</strong> Ouvrir une revue de périmètre dédiée à D-71 avec une preuve du contrôle de l’état de la consultation.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>F · Réponse perdue</legend>
+          <label class="option"><input type="radio" name="f" value="F1"><span><strong>F1.</strong> Vérifier la demande d’origine avec la même clé. Le résultat enregistré et l’état actuel du rendez-vous restent distincts. La décision de conservation reste dans D-34.</span></label>
+          <label class="option"><input type="radio" name="f" value="F2"><span><strong>F2.</strong> Attendre une décision dédiée sur le résultat des demandes avant de finaliser la récupération.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>G · Références de revue</legend>
+          <label class="option"><input type="radio" name="g" value="G1"><span><strong>G1.</strong> Préparer les variantes de présence S-16 et I-13 sur les références Étaye conservées localement, avec revue sur ordinateur, tablette et mobile.</span></label>
+          <label class="option"><input type="radio" name="g" value="G2"><span><strong>G2.</strong> Indiquer les variantes à revoir ou les éléments Figma à obtenir avant la revue.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner A1 à G1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="approvals">
+      <h2 id="approvals">Validation des maquettes, puis autorisation écrite</h2>
+      <ol>
+        <li><strong>Périmètre.</strong> Réponds avec tes choix A à G et les précisions souhaitées.</li>
+        <li><strong>Design.</strong> Après avoir ouvert les variantes versionnées, indique « J’approuve les variantes de présence S-16 et I-13, version … » ou les corrections attendues. La revue couvre les deux thèmes, le clavier, l’affichage des horaires et la récupération après erreur.</li>
+        <li><strong>Développement.</strong> Après l’accord design, écris séparément « J’autorise le développement de la story 4.4 uniquement dans le périmètre approuvé. » La décision sera inscrite au registre et seule l’entrée 4.4 sera ajoutée à la liste d’autorisation. Le drapeau global reste désactivé.</li>
+      </ol>
+      <p>La validation de l’interface en fonctionnement et l’autorisation de fusion interviendront séparément.</p>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.setAttribute('aria-pressed', String(dark));
+    }
+
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 7
+        ? `Arbitrage Story 4.4 — ${choices.join(', ')}. Je confirme ces choix pour préparer les maquettes. Je déciderai séparément du design puis du développement.`
+        : `${choices.length} choix sur 7. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

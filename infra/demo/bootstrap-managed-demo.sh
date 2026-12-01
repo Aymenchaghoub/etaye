@@ -78,9 +78,9 @@ BEGIN
            HAVING array_agg(version::integer ORDER BY version::integer)
                IN (ARRAY[1, 2, 3, 4, 7, 8, 9, 11], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13],
                    ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16],
-                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18])
+                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19])
        ) THEN
-        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13, 15, 16 or 18';
+        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13, 15, 16, 18 or 19';
     END IF;
 END
 $managed_guard$;

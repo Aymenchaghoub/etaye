@@ -10,13 +10,14 @@ import { PractitionerShell, useShell } from '../patients/PractitionerShell';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
 import { SchedulingCombobox, SchedulingDirectory, SchedulingRegistration } from './SchedulingIdentity';
-import { appointmentBody, bookingStatus, canCancel, collectPages, dayLabel, isUpcoming, localDay, range, readBooking, saveBooking,
-  slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
+import StaffAppointmentDetail from './StaffAppointmentDetail';
+import { appointmentBody, bookingStatus, canCancel, collectPages, dayLabel, isUpcoming, localDay, range, readAttendance, readBooking,
+  saveAttendance, saveBooking, slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
 import { CancelDialog, fetchLatest, focusResultHeading, useCancellation } from './cancellation';
 import './scheduling.css';
 
 type AreaProps = { session: Session; context: AccessContext; contexts: AccessContext[];
-  select: (path: string) => void; signOut: () => void; expire: () => void };
+  select: (path: string) => void; signOut: () => void; expire: () => void; accessChanged: () => void };
 
 type QueryState<T> = { data?: T; issue?: 'failed' | 'restricted'; pending: boolean; key?: string };
 type Confirmed = 'booked' | 'cancelled';
@@ -278,17 +279,18 @@ function ScheduleWorkspace(props: AreaProps & {
   const patient = context.kind === 'PORTAL';
   const scope = `${session.account.id}/${context.grantId}`;
   const [restored] = useState(() => readBooking(scope));
+  const [restoredAttendance] = useState(() => patient ? undefined : readAttendance(scope));
   const [draft, setDraft] = useState<Draft>(restored?.draft ?? blankDraft);
   const [uncertain, setUncertain] = useState<BookingAttempt | undefined>(restored?.attempt);
   const [view, setView] = useState<View>(() => {
-    if (!restored) return 'list';
+    if (!restored) return restoredAttendance ? 'detail' : 'list';
     if (restored.registration) return 'registration';
     return restored.choosingOffer ? 'offers' : 'booking';
   });
   const [pending, setPending] = useState(false);
   const [registration, setRegistration] = useState(restored?.registration);
   const [exit, setExit] = useState<(() => void) | undefined>();
-  const [detailId, setDetailId] = useState<string>();
+  const [detailId, setDetailId] = useState(restoredAttendance?.appointmentId);
   const [ownDetail, setOwnDetail] = useState<Appointment>();
   const [confirmed, setConfirmed] = useState<Confirmed>();
   const [fresh, setFresh] = useState<Appointment>();
@@ -341,8 +343,6 @@ function ScheduleWorkspace(props: AreaProps & {
       ? accountApi.ownAppointments(practice, ownRecord, { cursor }, signal)
       : accountApi.appointments(practice, { from, to, practitionerId, cursor }, signal), signal);
   }, [from, ownRecord, patient, practice, practitionerId, to]), allowed, expire, appointmentKey);
-  const staffDetail = useRead(useCallback((signal) => accountApi.appointment(practice, detailId!, signal),
-    [detailId, practice]), allowed && !patient && view === 'detail' && !confirmed && Boolean(detailId), expire, detailId);
   const invalidAccess = denied || links.issue === 'restricted' || slots.issue === 'restricted' || appointments.issue === 'restricted'
     || Boolean(patient && restored?.ownRecord && ownRecord && restored.ownRecord !== ownRecord);
 
@@ -389,15 +389,17 @@ function ScheduleWorkspace(props: AreaProps & {
     resetCancellation();
   }, [resetCancellation, scope]);
   const hasUnconfirmedRequest = pending || uncertain !== undefined || cancelUnconfirmed;
+  const staffDetail = !patient && !invalidAccess && staffAllowed && !exit && view === 'detail' && Boolean(detailId);
   useEffect(() => {
-    guard?.(hasDraft, discard, hasUnconfirmedRequest, cancelling);
-  }, [guard, hasDraft, discard, hasUnconfirmedRequest, cancelling]);
+    if (!staffDetail || cancelling) guard?.(hasDraft, discard, hasUnconfirmedRequest, cancelling);
+  }, [guard, hasDraft, discard, hasUnconfirmedRequest, cancelling, staffDetail]);
   useEffect(() => () => guard?.(false, discard, false), [guard, discard]);
 
   useEffect(() => {
     if (invalidAccess) {
       if (hasDraft) setInputCleared(true);
       discard();
+      saveAttendance(scope, undefined);
     }
     else if (allowed && dirty) {
       const attempt = request.current ? readBooking(scope)?.attempt : uncertain;
@@ -462,10 +464,15 @@ function ScheduleWorkspace(props: AreaProps & {
     };
   }, [attemptExit, hasDraft, invalidAccess, patient, pending, select]);
 
-  function backToList() {
+  const backToList = useCallback(() => {
+    selectedId.current = undefined;
+    setConfirmed(undefined);
+    setFresh(undefined);
+    setPageNotice(undefined);
+    resetCancellation();
     setView('list');
     window.requestAnimationFrame(() => opening.current?.focus());
-  }
+  }, [resetCancellation]);
 
   function closeBooking() { attemptExit(() => { discard(); backToList(); }); }
 
@@ -533,8 +540,10 @@ function ScheduleWorkspace(props: AreaProps & {
     if (result.ok) {
       discard();
       selectedId.current = result.data.id;
-      setOwnDetail(result.data);
+      setDetailId(result.data.id);
+      setOwnDetail(patient ? result.data : undefined);
       setFresh(undefined);
+      setPageNotice(undefined);
       // A replayed booking receipt can return a row that is no longer BOOKED: show it as terminal, never as new.
       setConfirmed(result.data.state === 'BOOKED' ? 'booked' : undefined);
       setView('detail');
@@ -592,23 +601,25 @@ function ScheduleWorkspace(props: AreaProps & {
       <Secondary onClick={() => { discard(); setExit(undefined); exit(); }}>Quitter sans enregistrer</Secondary>
     </div>;
   } else if (view === 'detail') {
-    const detail = fresh ?? ownDetail ?? staffDetail.data;
-    content = detail ? <>
-      <AppointmentDetail appointment={detail} confirmed={confirmed} patient={patient} back={backToList}
-        cancelable={canCancel(detail) && (patient || staffAllowed)} trigger={cancelTrigger}
+    const detail = patient ? (fresh ?? ownDetail) : undefined;
+    content = patient ? detail && <>
+      <AppointmentDetail appointment={detail} confirmed={confirmed} patient back={backToList}
+        cancelable={canCancel(detail)} trigger={cancelTrigger}
         onCancel={() => cancellation.open(detail)} notice={pageNotice}
         onVerify={() => void verifyDetail(detail.id)} />
-      <CancelDialog state={cancellation} patient={patient} patientName={detail.patientDisplayName}
+      <CancelDialog state={cancellation} patient patientName={detail.patientDisplayName}
         practiceName={context.practiceName} accountName={session.account.displayName} visible={!leavePromptOpen} />
     </>
-      : <div className="etaye-pile">
-        <div><Secondary onClick={backToList}>Retour à l’agenda</Secondary></div>
-        <FocusedHeading>Rendez-vous</FocusedHeading>
-        {staffDetail.issue
-          ? <Notice title={staffDetail.issue === 'restricted' ? 'Rendez-vous introuvable' : 'Impossible de charger le rendez-vous'}
-              action={staffDetail.issue === 'failed' ? <Secondary onClick={staffDetail.refresh}>Réessayer</Secondary> : undefined} />
-          : <Skeleton label="Chargement du rendez-vous…" />}
-      </div>;
+      : detailId && <>
+        <StaffAppointmentDetail key={`${scope}/${detailId}`} practice={practice} grant={context.grantId}
+          scope={scope} id={detailId} confirmed={confirmed} externalAppointment={fresh}
+          cancelNotice={pageNotice} onVerifyCancel={() => void verifyDetail(detailId)}
+          onCancel={(appointment) => cancellation.open(appointment)} cancelTrigger={cancelTrigger}
+          cancelling={cancelling} back={backToList} expire={expire} accessChanged={props.accessChanged}
+          changed={() => { appointments.refresh(); slots.refresh(); }} />
+        <CancelDialog state={cancellation} patient={false} patientName={cancelDraft?.appointment.patientDisplayName}
+          practiceName={context.practiceName} accountName={session.account.displayName} visible={!leavePromptOpen} />
+      </>;
   } else if (view === 'directory') {
     content = <SchedulingDirectory practiceId={practice} expire={expire} choose={choose}
       register={() => setView('registration')} back={backToBooking} retained={retained} />;
