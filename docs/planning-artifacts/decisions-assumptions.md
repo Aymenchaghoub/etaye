@@ -345,6 +345,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-113 | After the [staging identity review page](../design/reviews/2026-12-01-staging-identity-review.html), Aymen wrote “Toutes les recos”, that is I1, C1, R1, V1 and P1. | **I1** Story 11.2 gives staging a new user-assigned identity `id-etaye-staging-delivery`, one identity per environment; the demo identity is left as it is until story 11.7. **C1** It is created with the CLI by commands written in the runbook, with a read-back as evidence, not by the Bicep. **R1** The existing custom role is reused, assigned at the scope of `ca-etaye-demo` only, and renamed in story 11.7. **V1** The GitHub environment `staging` has no required reviewer, is limited to `main`, and its limits (administrators can bypass an environment) are stated in the security record. **P1** A manual workflow `verify-staging-identity.yml` is kept as the identity read-back, with workflow policy rules and violating-example tests. This records design choices only: it does not authorize story 11.2, and each GitHub or Azure change still needs Aymen's approval at the moment it is made. |
 
+## Story 11.2 development authorization — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-114 | Aymen wrote “J'autorise le développement de la story 11.2”. Authorized for **story 11.2 only**, within the phase 0 packet of the story and the decisions UD-107, UD-108, UD-109, UD-110, UD-111 and UD-113 (I1, C1, R1, V1, P1). | Add the story to the ordered allowlist with the global flag false. The story creates the GitHub environment `staging`, a new Azure identity with one federated credential and one role assignment on `ca-etaye-demo`, and the verification workflow `verify-staging-identity.yml` with its policy rules and tests. Each GitHub or Azure change still needs Aymen's approval at the moment it is made, with its exact scope; this authorization does not stand for them. The live app, the demo identity and `deploy-demo.yml` are not changed. Stories 11.3 to 11.7, the D-34 platform story and every M3 story stay unauthorized. [Context packet](../implementation-artifacts/story-11-2-context-packet.md) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
