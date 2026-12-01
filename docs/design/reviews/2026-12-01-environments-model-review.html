@@ -64,13 +64,13 @@
         <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
         <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
       </div>
-      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+      <button type="button" id="theme">Passer au thème sombre</button>
     </div>
   </header>
   <main class="wrap">
     <p class="muted">Livraison et hébergement · 1er décembre 2026 · état de <code>main</code> au commit <code>94bf826</code></p>
     <h1>Modèle des environnements : dev, staging et prod</h1>
-    <p class="intro">Tu veux remplacer l’idée d’une « démo » unique par trois environnements, faire de l’actuelle démo le staging, garder les secrets dans GitHub et déployer automatiquement à chaque fusion sur <code>main</code>. Tu as précisé que <strong>prod reste un squelette</strong> pour l’instant, parce qu’aucune mise en production réelle n’est planifiée. Cette page compare l’état actuel et le modèle proposé, puis te laisse décider du <strong>modèle</strong> seulement. Les secrets, les migrations et l’accès public ont leur propre page ensuite. Aucun service n’est créé, aucune dépense n’est engagée et aucune story n’est autorisée.</p>
+    <p class="intro">Tu veux remplacer l’idée d’une « démo » unique par trois environnements, faire de l’actuelle démo le staging et déployer automatiquement à chaque fusion sur <code>main</code>. Tu as aussi évoqué les secrets dans GitHub : leur emplacement et les migrations font l’objet d’une page séparée, après celle-ci. Tu as précisé que <strong>prod reste un squelette</strong> pour l’instant, parce qu’aucune mise en production réelle n’est planifiée. Cette page compare l’état actuel et le modèle proposé, puis te laisse décider du <strong>modèle</strong> seulement. Les secrets, les migrations et l’accès public ont leur propre page ensuite. Aucun service n’est créé, aucune dépense n’est engagée et aucune story n’est autorisée.</p>
     <p class="notice">Toutes les données restent synthétiques. Aucun environnement, y compris « prod », ne revendique une validation clinique, une certification ou une préparation à des données de patients réels.</p>
     <p><a href="../../decisions/ADR-007-delivery-and-hosting.md">ADR-007 · livraison immuable et hébergement</a> (statut : proposée) · <a href="../../operations/cicd-deployment-strategy.md">Stratégie CI/CD</a> · <a href="../../operations/cloud-demo-runbook.md">Runbook de la démo cloud</a> · <a href="../../operations/cloud-demo-access.md">Accès à la démo</a></p>
 
@@ -92,9 +92,9 @@
           <ul class="references">
             <li>Une image construite une fois par fusion utile, scannée, signée et publiée par empreinte, puis promue sans reconstruction.</li>
             <li><strong>staging</strong> se met à jour tout seul après la fusion. <strong>prod</strong> est un squelette : défini, documenté et relié à la même chaîne, mais sans aucune ressource déployée.</li>
-            <li>Chaque environnement actif a ses ressources, ses secrets GitHub et son identité OIDC, sur <code>main</code> uniquement. Le squelette de prod ne crée que l’environnement GitHub et ses règles.</li>
+            <li>Chaque environnement actif a ses propres ressources et sa propre identité, sur <code>main</code> uniquement ; l’emplacement des secrets est décidé sur une page séparée. Le squelette de prod ne crée que l’environnement GitHub et ses règles.</li>
             <li>Chaque déploiement est suivi d’un test de fumée, avec retour arrière sur la révision précédente en cas d’échec.</li>
-            <li>La règle est écrite dans une ADR qui remplace l’ADR-007 proposée, et la démo actuelle devient le staging.</li>
+            <li>La règle est écrite dans une ADR qui complète l’ADR-007 (qui reste proposée : sa règle de livraison immuable est la base), et la démo actuelle devient le staging.</li>
           </ul>
         </article>
       </div>
@@ -106,7 +106,7 @@
         <thead><tr><th scope="col">Environnement</th><th scope="col">Rôle</th><th scope="col">Où</th><th scope="col">Déclenchement</th><th scope="col">Approbation</th></tr></thead>
         <tbody>
           <tr><th scope="row">dev</th><td>Développement et tests par PR</td><td>Docker local (<code>infra/local</code>, <code>infra/demo</code>), Testcontainers et pile isolée de la CI</td><td>À la main ou à chaque PR</td><td>Aucune</td></tr>
-          <tr><th scope="row">staging</th><td>L’actuelle démo : la dernière version fusionnée, pour recette</td><td>Container App et base Neon existants, étiquetés staging</td><td>Automatique après une fusion qui change l’application, l’infrastructure ou la base</td><td>Aucune ; test de fumée obligatoire</td></tr>
+          <tr><th scope="row">staging</th><td>L’actuelle démo : la dernière version fusionnée, pour recette</td><td>Container App et base Neon existants, étiquetés staging</td><td>Automatique après une fusion qui change l’application, l’infrastructure, les migrations ou les images</td><td>Aucune ; test de fumée obligatoire</td></tr>
           <tr><th scope="row">prod</th><td>Squelette : prêt à être activé le jour où une vitrine publique sera voulue</td><td>Rien dans le cloud. Seulement : l’environnement GitHub <code>production</code> (ta revue obligatoire, <code>main</code> uniquement), le Bicep paramétré par environnement et la promotion écrite mais désactivée</td><td>Aucun : la promotion de l’empreinte validée en staging ne s’exécute pas tant que prod n’est pas activée</td><td>Ta revue le jour de l’activation</td></tr>
         </tbody>
       </table></div>
@@ -123,7 +123,7 @@
           <tr><th scope="row">Test de fumée et retour arrière automatique</th><td><span class="pill warn">À relier</span></td><td>La campagne d’acceptation existe pour l’opérateur ; elle doit devenir une étape qui bloque la promotion.</td></tr>
         </tbody>
       </table></div>
-      <p class="muted">Effort estimé, non mesuré : de l’ordre de 5 à 7 sessions pour un staging automatique, puis 1 à 2 pour le squelette de prod (l’activation réelle en demandera 3 à 4 de plus, le jour venu). C’est un petit jalon distinct, qui remplace la mise à jour manuelle de la démo en V19. Il demande une ADR, un cadrage et ton autorisation écrite, et ne bloque pas M3.</p>
+      <p class="muted">Effort estimé, non mesuré : de l’ordre de 5 à 7 sessions pour un staging automatique, puis 1 à 2 pour le squelette de prod (l’activation réelle en demandera 3 à 4 de plus, le jour venu). C’est un petit jalon distinct, qui remplace la mise à jour manuelle de la démo en V19. Il demande une ADR, un cadrage et ton autorisation écrite, et, par ton instruction (UD-107), M3 reste tenu jusqu’à sa clôture.</p>
       <h3>Vérifié aujourd’hui avec les CLI, en lecture seule</h3>
       <div class="scroll"><table>
         <thead><tr><th scope="col">Constat</th><th scope="col">Valeur lue</th><th scope="col">Ce que cela change</th></tr></thead>
@@ -202,7 +202,7 @@
     const recap = document.querySelector('#recap');
     function setTheme(dark) {
       root.dataset.theme = dark ? 'sombre' : 'clair';
-      theme.setAttribute('aria-pressed', String(dark));
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
     }
     function updateRecap() {
       const choices = [...new FormData(form).values()];

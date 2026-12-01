@@ -64,7 +64,7 @@
         <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
         <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
       </div>
-      <button type="button" id="theme" aria-pressed="false">Thème sombre</button>
+      <button type="button" id="theme">Passer au thème sombre</button>
     </div>
   </header>
   <main class="wrap">
@@ -186,7 +186,7 @@
     const recap = document.querySelector('#recap');
     function setTheme(dark) {
       root.dataset.theme = dark ? 'sombre' : 'clair';
-      theme.setAttribute('aria-pressed', String(dark));
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
     }
     function updateRecap() {
       const choices = [...new FormData(form).values()];
