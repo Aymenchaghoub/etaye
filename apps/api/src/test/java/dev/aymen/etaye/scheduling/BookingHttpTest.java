@@ -251,7 +251,7 @@ class BookingHttpTest extends AbstractPostgresTest {
         moveToPast(id);
         String sameInterval = "INSERT INTO appointment (practice_id, record_id, practitioner_id, start_at, end_at, timezone) "
                 + "SELECT practice_id, record_id, practitioner_id, start_at, end_at, timezone FROM appointment WHERE id='" + id + "'";
-        assertThatThrownBy(() -> inPractice(sameInterval)).hasRootCauseMessageContaining("exclusion constraint");
+        assertThatThrownBy(() -> inPractice(sameInterval)).rootCause().hasMessageContaining("exclusion constraint");
         String practitioner = sessions.createSessionCookie(noraAccount);
         String completionKey = key();
         var completion = attendance(practitioner, id, "/complete", completionKey, "\"1\"", CONFIRMED);
