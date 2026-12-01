@@ -73,6 +73,13 @@ class EnvironmentParameterParity(unittest.TestCase):
         for name, entry in environment_map().items():
             self.assertEqual(entry["tag"], name)
 
+    def test_the_identity_proof_script_names_the_staging_app(self):
+        # verify_staging_identity.sh keeps the app names as constants; the names map is their single home.
+        script = (ROOT / "tools" / "verify_staging_identity.sh").read_text(encoding="utf-8")
+        staging = environment_map()["staging"]
+        self.assertIn(f"resource_group={staging['resourceGroup']}\n", script)
+        self.assertIn(f"app={staging['containerApp']}\n", script)
+
     def test_prod_is_not_deployable_yet(self):
         # P1 (UD-111): the allowed list holds only staging until the prod activation story.
         for template in ("foundation.bicep", "app.bicep"):

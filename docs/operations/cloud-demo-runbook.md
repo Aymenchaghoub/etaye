@@ -29,6 +29,63 @@ The owner authorized the remaining deployment operations within the existing sco
 
 The demonstration is now the **staging** environment of a three-environment model ([ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md)). Dev is the local stack. Prod is a skeleton: `infra/azure/prod.bicepparam` and the `rg-etaye-prod` names exist, and no template, script or workflow deploys them. Staging keeps the Azure names of the demo (`rg-etaye-demo`, `cae-etaye-demo`, `ca-etaye-demo`) because Azure cannot rename them; the sections below keep saying "demo" for those resources and for the `demo` GitHub environment until the later stories of epic 11 rename the environment and automate the deployment. Every setting and its home is listed in the [configuration reference](configuration-reference.md). A command that takes a parameter file uses `infra/azure/staging.bicepparam`.
 
+## Staging deployment identity (story 11.2)
+
+The environment `staging` signs in to Azure with its own user-assigned identity, one per environment ([ADR-017](../decisions/ADR-017-secrets-identities-and-migrations.md), choice 5; UD-113). The commands below are the creation steps. Each is run by the operator, or by an agent with the operator's approval for that command and its scope. Nothing is a secret: the identifiers are public. Never paste a token.
+
+Variables for the commands (resolved, not stored): `SUB` the subscription, `TENANT` the tenant, `RG=rg-etaye-demo`, `APP=ca-etaye-demo`.
+
+1. **GitHub environment.** No required reviewer (the deployment is automatic), deployment limited to `main`:
+
+   ```bash
+   gh api -X PUT repos/Aymenchaghoub/etaye/environments/staging --input - <<< \
+     '{"prevent_self_review": false, "reviewers": [], "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}'
+   gh api -X POST repos/Aymenchaghoub/etaye/environments/staging/deployment-branch-policies -f name=main -f type=branch
+   ```
+
+2. **Identity**, in the resource group of the staging app, tagged by environment:
+
+   ```bash
+   az identity create -g "$RG" -n id-etaye-staging-delivery -l belgiumcentral \
+     --tags Environment=staging Project=etaye Purpose=synthetic-portfolio ManagedBy=azure-cli-runbook
+   ```
+
+3. **Federated credential**, for the one environment subject. The subject is the repository's immutable `sub_claim_prefix` followed by `:environment:staging`; the name-only form is refused (`AADSTS700213`):
+
+   ```bash
+   set -euo pipefail
+   prefix=$(gh api repos/Aymenchaghoub/etaye/actions/oidc/customization/sub --jq .sub_claim_prefix)
+   az identity federated-credential create -g "$RG" --identity-name id-etaye-staging-delivery -n github-staging \
+     --issuer https://token.actions.githubusercontent.com --subject "$prefix:environment:staging" \
+     --audiences api://AzureADTokenExchange
+   ```
+
+4. **Role assignment**: the existing custom role, at the scope of the app only, never at the resource group or the subscription:
+
+   ```bash
+   principal=$(az identity show -g "$RG" -n id-etaye-staging-delivery --query principalId -o tsv)
+   az role assignment create --assignee-object-id "$principal" --assignee-principal-type ServicePrincipal \
+     --role "Etaye Demo Revision Publisher" \
+     --scope "/subscriptions/$SUB/resourceGroups/$RG/providers/Microsoft.App/containerApps/$APP"
+   ```
+
+5. **Variables of the environment** (identifiers only, no secret): `AZURE_CLIENT_ID` (the identity's client identifier), `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`, with `gh variable set NAME --env staging --body VALUE`.
+
+6. **Proof.** Dispatch [`verify-staging-identity.yml`](../../.github/workflows/verify-staging-identity.yml) from `main` with the tenant, the staging client and the demo client identifiers as inputs (`gh workflow run`). The `staging` job must pass: the demo identity is refused, the staging identity signs in, its effective permissions on the app are exactly `containerApps/read`, `containerApps/write` and `containerApps/revisions/read`, the app can be read and the resource group cannot. The `no_environment` job must pass (the identity is refused for a job without an environment). Dispatched from another branch (with `include_other_environment` left false), `staging` is refused by the environment's branch policy, whose message is recorded as evidence, and `no_environment` still passes. `include_other_environment` adds the same refusal from `ghcr-release`, which needs Aymen's approval there.
+
+7. **Read-backs**, kept as evidence (identifiers only):
+
+   ```bash
+   gh api repos/Aymenchaghoub/etaye/environments/staging --jq '{rules: [.protection_rules[].type], policy: .deployment_branch_policy}'
+   gh api repos/Aymenchaghoub/etaye/environments/staging/deployment-branch-policies --jq '[.branch_policies[] | {name, type}]'
+   gh variable list --env staging
+   az identity show -g "$RG" -n id-etaye-staging-delivery --query '{name:name, clientId:clientId, tags:tags}'
+   az identity federated-credential list -g "$RG" --identity-name id-etaye-staging-delivery --query '[].{name:name, issuer:issuer, subject:subject, audiences:audiences}'
+   az role assignment list --assignee-object-id "$principal" --all --query '[].{role:roleDefinitionName, scope:scope}'
+   ```
+
+**Revocation**, without touching `demo`: remove the role assignment of step 4, then the credential `github-staging`, then the identity, then the environment `staging` and its variables. A rotation of the trust is a new credential with the same subject followed by the removal of the old one; there is no secret to rotate. The first sign-in after a creation can fail for a short time while the credential propagates.
+
 ## Neon provisioning and credentials
 
 Use Neon CLI with the existing authenticated profile and PostgreSQL 18 client tools. Resolve the target by explicit project and branch IDs on every management command. Check the scope and the endpoint returned for that branch before PostgreSQL operations. The protected `production` branch and other Neon projects are outside the deployment scope.

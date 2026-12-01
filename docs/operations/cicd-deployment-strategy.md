@@ -93,6 +93,10 @@ The Azure templates take an `environmentName`; its allowed list holds only `stag
 
 Two points are left to the activation story [To verify]: the required checks of a pull request are reported on its head commit, so the precondition reads the checks of the exact merge commit and may need the head commit or a push-triggered equivalent; and the staging delivery must record the image digest as the description of its deployment status, which the second precondition expects.
 
+## The identity of the staging environment
+
+Each environment signs in to Azure with its own identity and one federated credential for its GitHub environment (ADR-017, choice 5; UD-113). The role is the custom revision publisher at the scope of the app only. [`verify-staging-identity.yml`](../../.github/workflows/verify-staging-identity.yml) is the manual read-only proof: the staging job shows what the identity may do and that the demo identity is refused, and a job without an environment, from another ref or from another environment must be refused. Its policy rules pin the three jobs, and the exact `run` text of their steps by digest, like the promotion workflow; the script file they call is reviewed as code and exercised by `tools/test_verify_staging_identity.py` against stand-ins for every outcome it must refuse. The federated credential binds the GitHub environment, not the workflow or the branch: the restriction to `main` is the deployment branch policy of the environment, and ADR-017's wording "restricted to the deployment workflow" is met by that policy and the policy tests, not by the Azure credential. The creation steps and the revocation are in the [runbook](cloud-demo-runbook.md#staging-deployment-identity-story-112).
+
 ## Validation and promotion graph
 
 1. Untrusted PR validation: checkout exact SHA with read-only token; pinned tool/action versions; dependency lockfile install; secret detection (Gitleaks candidate), lint/type checks/compile; dependency/SBOM/container scan (Trivy candidate); no deployment secrets. No `pull_request_target` execution of contributor code with secrets.

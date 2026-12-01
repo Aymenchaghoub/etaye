@@ -181,6 +181,8 @@ def check_application_scope(root, errors):
             workflows.add("deploy-demo.yml")
         if "11.1" in authorized_stories and (root / ".github/workflows/promote-prod.yml").is_file():
             workflows.add("promote-prod.yml")
+        if "11.2" in authorized_stories and (root / ".github/workflows/verify-staging-identity.yml").is_file():
+            workflows.add("verify-staging-identity.yml")
     else:
         forbidden += ("package.json", "apps", "infra")
     workflow_dir = root / ".github/workflows"
