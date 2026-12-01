@@ -143,6 +143,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
 
   const go = (path: string) => (event: { preventDefault: () => void }) => {
     event.preventDefault();
+    if (dirty.current?.pending) return;
     setMenuOpen(false);
     navigate(path);
   };
@@ -170,7 +171,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
             aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} onClick={() => setMenuOpen((open) => !open)}>
             <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--menu" />
           </button>
-          <a className="etaye-top__logo" href={home} onClick={go(home)}><AuthLogo /></a>
+          <a className="etaye-top__logo" href={home} onClick={go(home)} aria-disabled={work?.pending || undefined}><AuthLogo /></a>
           {contexts.length > 1 ? (
             <button className="etaye-contexte" type="button" inert={menuOpen} onClick={() => navigate(ACCOUNT_PATH)} aria-disabled={work?.pending || undefined}
               aria-label={`${practice} ${role} · ${session.account.displayName} — Changer de contexte`}>
