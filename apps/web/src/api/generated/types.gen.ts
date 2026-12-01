@@ -527,6 +527,14 @@ export type Appointment = {
      * Staff agenda and detail only. The own-patient projection omits this field.
      */
     patientDisplayName?: string;
+    /**
+     * Server arrival time when recorded. Present only in the authorized staff appointment detail.
+     */
+    checkedInAt?: string;
+    /**
+     * Server attendance completion time when recorded. Present only in the authorized staff appointment detail.
+     */
+    attendanceCompletedAt?: string;
 };
 
 export type PreparationInput = {
@@ -1076,6 +1084,23 @@ export type LabAnalytePage = {
         label: string;
     }>;
     nextCursor: string | null;
+};
+
+export type AppointmentAttendanceConfirmation = {
+    attendanceConfirmed: true;
+};
+
+export type AppointmentAttendanceOutcome = {
+    appointmentId: string;
+    state: 'CHECKED_IN' | 'COMPLETED';
+    /**
+     * Aggregate version at this command commit.
+     */
+    version: number;
+    /**
+     * Server time of the attendance transition.
+     */
+    recordedAt: string;
 };
 
 export type CredentialsWritable = {
@@ -5723,7 +5748,7 @@ export type ListScopedAuditResponses = {
 export type ListScopedAuditResponse = ListScopedAuditResponses[keyof ListScopedAuditResponses];
 
 export type AppointmentCheckInData = {
-    body: Reason;
+    body?: never;
     headers: {
         'X-CSRF-TOKEN': string;
         /**
@@ -5790,15 +5815,15 @@ export type AppointmentCheckInError = AppointmentCheckInErrors[keyof Appointment
 
 export type AppointmentCheckInResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Immutable committed attendance outcome, including on an authorized retry. Read staff detail for the current state.
      */
-    200: Appointment;
+    200: AppointmentAttendanceOutcome;
 };
 
 export type AppointmentCheckInResponse = AppointmentCheckInResponses[keyof AppointmentCheckInResponses];
 
 export type AppointmentCompleteData = {
-    body: Reason;
+    body: AppointmentAttendanceConfirmation;
     headers: {
         'X-CSRF-TOKEN': string;
         /**
@@ -5865,9 +5890,9 @@ export type AppointmentCompleteError = AppointmentCompleteErrors[keyof Appointme
 
 export type AppointmentCompleteResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Immutable committed attendance outcome, including on an authorized retry. Read staff detail for the current state.
      */
-    200: Appointment;
+    200: AppointmentAttendanceOutcome;
 };
 
 export type AppointmentCompleteResponse = AppointmentCompleteResponses[keyof AppointmentCompleteResponses];

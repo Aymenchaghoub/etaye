@@ -181,6 +181,14 @@ List date ranges use inclusive `from` and exclusive `to` against the appointment
 
 A committed create returns 201 and an ETag. Appointment, audit, outbox and receipt commit together. Verify an ambiguous response with the original body and idempotency key under current access. An identical replay returns the committed result. A changed body with the same key returns 409 `IDEMPOTENCY_CONFLICT`.
 
+## Appointment attendance (story 4.4)
+
+The existing staff `appointmentCheckIn` and `appointmentComplete` routes were planning placeholders with an unserved generic reason input. The first served contract follows UD-97. Check-in has no request body. Completion requires an explicit `{"attendanceConfirmed": true}`. Neither command accepts a free-text reason or an editable event time. The owned portal projection and `appointmentNoShow` planning contract keep their existing scope.
+
+Each command requires the session, CSRF, current SCHEDULE_MANAGE, the exact scoped appointment, an idempotency key and quoted numeric `If-Match`. Unknown or foreign appointments return 404 without a resource projection. Malformed input or a malformed version returns 400. A missing version returns 428. After current access and target checks, same-key identical replay is evaluated before the current-version and transition guards. The key binds the command, actor, practice, exact appointment, expected version and validated input. A mismatched replay returns 409 `IDEMPOTENCY_CONFLICT`. A stale version for a new attempt returns 412 `STALE_VERSION`. An explicit false confirmation returns 422 `ATTENDANCE_NOT_CONFIRMED`. A disallowed transition or a completion before scheduled start returns 422 `ATTENDANCE_NOT_ALLOWED` or `ATTENDANCE_TOO_EARLY`, respectively.
+
+A successful command returns 200 with a no-store `AppointmentAttendanceOutcome` and the quoted ETag of that committed version. It contains the appointment ID, resulting state, version and server event time. Authorized replay returns this same outcome even if a later command advanced the appointment. Use a separate `getAppointment` to obtain the current detail and ETag. Staff detail can include `checkedInAt` and `attendanceCompletedAt`, omitted where no such event was recorded. No new timestamp is exposed through the portal or agenda list projection. The original slot time and zone remain intact. Attendance changes do not create or change consultations or reports.
+
 ## Validation beyond shape
 
 | Group | Required semantic checks |
