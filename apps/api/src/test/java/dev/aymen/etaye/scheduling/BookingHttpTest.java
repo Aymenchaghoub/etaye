@@ -330,7 +330,7 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertOutcome(attendance(scheduler, id, "/check-in", key, "\"0\"", null), id, "CHECKED_IN", 1);
         assertProblem(attendance(scheduler, UUID.randomUUID().toString(), "/check-in", key, "\"0\"", null), 404, "NOT_FOUND");
         assertProblem(attendance(scheduler, second, "/check-in", key, "\"0\"", null), 409, "IDEMPOTENCY_CONFLICT");
-        executeAsOwner("UPDATE membership SET capabilities = ARRAY['RECORD_ADMIN'] WHERE account_id = '%s' AND practice_id = '%s'"
+        executeAsOwner("UPDATE membership SET capabilities = ARRAY['CLINICAL_READ'] WHERE account_id = '%s' AND practice_id = '%s'"
                 .formatted(schedulerAccount, practice));
         assertProblem(attendance(scheduler, id, "/check-in", key, "\"0\"", null), 403, "FORBIDDEN");
         assertAttendanceEffects(1);
