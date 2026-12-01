@@ -1,0 +1,102 @@
+name: Verify the staging identity
+
+# Read-only proof of AT-047 (story 11.2, ADR-017 choice 5): what the Azure identity of the GitHub environment `staging`
+# may do, and that no other job gets it. Manual dispatch only; it changes nothing in Azure.
+#
+# - `staging` is bound to the environment `staging`: the identity signs in, may do exactly the approved actions on the
+#   staging app, cannot read the resource group, and the demo identity is refused. It has no `if`: dispatched from a
+#   branch, GitHub's own deployment branch policy refuses it, which is part of the evidence.
+# - `no_environment` has no environment: whatever the ref, the staging identity must be refused.
+# - `other_environment` is bound to `ghcr-release` and runs only when asked, because that environment needs Aymen's
+#   approval: the staging identity must be refused there too.
+#
+# The identifiers passed as inputs are not secrets. Jobs without the environment cannot read its variables.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenant_id:
+        description: Azure tenant identifier
+        required: true
+        type: string
+      staging_client_id:
+        description: Client identifier of the staging identity
+        required: true
+        type: string
+      demo_client_id:
+        description: Client identifier of the demo identity, which a staging job must not be able to use
+        required: true
+        type: string
+      include_other_environment:
+        description: Also try from the environment ghcr-release (needs Aymen's approval there)
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etaye-staging-identity
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    name: Federate as the staging identity
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write # the OIDC token of this job is what the proof exchanges with Azure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the staging identity and refuse the demo identity
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          DEMO_CLIENT_ID: ${{ inputs.demo_client_id }}
+          INPUT_CLIENT_ID: ${{ inputs.staging_client_id }}
+          INPUT_TENANT_ID: ${{ inputs.tenant_id }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+        run: bash tools/verify_staging_identity.sh positive
+
+  no_environment:
+    name: Refuse a job without an environment
+    permissions:
+      contents: read
+      id-token: write # the OIDC token of this job is what the proof asks Azure to refuse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse the staging identity
+        env:
+          AZURE_CLIENT_ID: ${{ inputs.staging_client_id }}
+          AZURE_TENANT_ID: ${{ inputs.tenant_id }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+        run: bash tools/verify_staging_identity.sh refused
+
+  other_environment:
+    name: Refuse a job of another environment
+    if: inputs.include_other_environment
+    environment: ghcr-release
+    permissions:
+      contents: read
+      id-token: write # the OIDC token of this job is what the proof asks Azure to refuse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse the staging identity
+        env:
+          AZURE_CLIENT_ID: ${{ inputs.staging_client_id }}
+          AZURE_TENANT_ID: ${{ inputs.tenant_id }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+        run: bash tools/verify_staging_identity.sh refused

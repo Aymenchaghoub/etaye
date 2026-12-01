@@ -9,7 +9,6 @@ the current YAML: a workflow may change freely while it keeps the invariants.
 `zizmor` and `actionlint` run beside this check for the deeper security and syntax analysis.
 """
 import argparse
-import hashlib
 import re
 import sys
 from pathlib import Path
@@ -17,6 +16,8 @@ from pathlib import Path
 import yaml
 
 import ci_scope
+from identity_workflow_policy import IDENTITY_WORKFLOW, check_identity_workflow, check_staging_reserved
+from workflow_pinned_steps import check_pinned_steps
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -63,14 +64,14 @@ PROMOTION_PINNED_STEPS = {
         {
             "id": "guard", "name": "Read the activation switch",
             "env": {"PROD_ACTIVATED": "${{ vars.PROD_ACTIVATED }}"},
-            "digest": "9c0e4f40e28ce2d604861fc418db62a5b8f3b3952919b68df3aa4db0688f3bb0",
+            "digest": "c4dc0aab5135af647070b06b4a4773b3c57000e3f27af9deec59b2433dc3b1a5",
         },
     ),
     "preconditions": (
         {
             "name": PROMOTION_PRECONDITION_STEPS[0],
             "env": {"GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}"},
-            "digest": "cb1784091627a0038c477a67076d2d4b440a09a3d496a765b7b16f5cd8afbb0b",
+            "digest": "c74245c7d678928120281442e9748df54f106f0ddf9b682a57c0bc161a248081",
         },
         {
             "name": PROMOTION_PRECONDITION_STEPS[1],
@@ -78,13 +79,10 @@ PROMOTION_PINNED_STEPS = {
                 "GH_TOKEN": "${{ github.token }}", "SOURCE_SHA": "${{ inputs.source_sha }}",
                 "IMAGE_DIGEST": "${{ inputs.image_digest }}",
             },
-            "digest": "fdadb5746ab83b220e7becefc568176ec09a129ff809d637dabfe08f98ee65ea",
+            "digest": "d94584a26e9edfb7b7735b634deff716078ca2c07a901f0cd9a4047d5d681094",
         },
     ),
 }
-# A pinned step may carry only these keys: `shell`, `working-directory`, `if` or `continue-on-error` could change how
-# the pinned script runs without changing its text.
-PROMOTION_STEP_KEYS = {"id", "name", "env", "run"}
 # Workflow-level and job-level keys: `defaults.run.shell` and `env` (BASH_ENV) are inherited by every step and change how
 # a pinned script runs, and `container`, `services` or `strategy` change where it runs. Anything outside these lists is
 # refused.
@@ -92,11 +90,6 @@ PROMOTION_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
 PROMOTION_JOB_KEYS = {
     "name", "needs", "if", "environment", "permissions", "runs-on", "timeout-minutes", "outputs", "steps",
 }
-
-
-def promotion_script_digest(script):
-    code = " ".join(re.sub(r"(?m)^\s*#.*$", "", script).split())
-    return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
 
 # Conditions that let a job run after a failed or skipped barrier.
@@ -113,9 +106,20 @@ PINNED_USE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}")
 VERSION_COMMENT = re.compile(r"v?\d+(?:\.\d+){1,2}\b")
 
 
+class _StrictLoader(yaml.BaseLoader):
+    """BaseLoader that refuses a duplicated key instead of keeping the last one silently."""
+
+    def construct_mapping(self, node, deep=False):
+        keys = [self.construct_object(key, deep=True) for key, _ in node.value]
+        duplicated = sorted({key for key in keys if keys.count(key) > 1})
+        if duplicated:
+            raise yaml.constructor.ConstructorError(None, None, f"duplicate keys {duplicated}", node.start_mark)
+        return super().construct_mapping(node, deep=deep)
+
+
 def _load(text):
     # BaseLoader keeps the GitHub key `on` from YAML 1.1 boolean coercion; every scalar stays a string.
-    return yaml.load(text, Loader=yaml.BaseLoader)
+    return yaml.load(text, Loader=_StrictLoader)
 
 
 def _triggers(workflow):
@@ -193,29 +197,12 @@ def _check_promotion_job(fail, where, job_id, job):
     elif "environment" in job:
         fail(f"{where}: only the promote job may use the production environment, and it must")
     pinned = PROMOTION_PINNED_STEPS.get(job_id)
-    if pinned is None:
-        return
-    steps = [step for step in job.get("steps", []) if isinstance(step, dict)]
-    names = [step.get("name") for step in steps]
-    for expected in pinned:
-        if expected["name"] not in names:
-            fail(f"{where} lost the precondition step {expected['name']!r}")
-    if len(steps) != len(pinned) or names != [expected["name"] for expected in pinned]:
-        fail(f"{where} must contain exactly the approved steps, in order: no step may be added, removed or moved")
-    for step, expected in zip(steps, pinned):
-        label = f"{where} step {expected['name']!r}"
-        if "if" in step:
-            fail(f"{label} must not be conditional: a skipped precondition passes")
-        if set(step) - PROMOTION_STEP_KEYS:
-            fail(f"{label} uses an option outside the approved ones: {sorted(set(step) - PROMOTION_STEP_KEYS)}")
-        if step.get("id") != expected.get("id"):
-            fail(f"{label} must keep its approved id")
-        if step.get("env") != expected["env"]:
-            fail(f"{label} must read the repository variable PROD_ACTIVATED and the approved inputs only"
-                 if job_id == "activation" else f"{label} must keep the approved environment")
-        script = step.get("run") if isinstance(step.get("run"), str) else ""
-        if promotion_script_digest(script) != expected["digest"]:
-            fail(f"{label} script differs from the approved script pinned by this policy")
+    if pinned is not None:
+        check_pinned_steps(
+            fail, where, job.get("steps", []), pinned,
+            "must read the repository variable PROD_ACTIVATED and the approved inputs only"
+            if job_id == "activation" else "must keep the approved environment",
+        )
 
 
 def check_workflow(name, text):
@@ -411,6 +398,9 @@ def check_workflow(name, text):
                 fail(f"line {number}: {reference} has no version comment such as '# v1.2.3'")
 
     declared_refs = _restricted_context_refs(text)
+    check_staging_reserved(fail, name, workflow)
+    if name == IDENTITY_WORKFLOW:
+        check_identity_workflow(fail, workflow, triggers, declared_refs)
     if promotion:
         if declared_refs:
             fail("production promotion must not read repository secrets")
