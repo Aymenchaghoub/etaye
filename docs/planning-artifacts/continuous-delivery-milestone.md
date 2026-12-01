@@ -16,7 +16,7 @@ Story 9.2 (real-stack quality and release evidence) and story 9.3 (recover unava
 
 | Id | Story | Depends on | Estimate | Approvals it needs from Aymen |
 |---|---|---|---|---|
-| 11.1 | Parameterize the infrastructure code by environment, tag the existing resources, add the prod skeleton (GitHub environment `production`, dormant promotion). No prod resource. | none | 2 sessions | Creating the GitHub environment and its reviewer rule |
+| 11.1 | Parameterize the infrastructure code by environment, tag the existing resources, add the prod skeleton (GitHub environment `production`, dormant promotion with its two preconditions), twin parameter sets with a parity test, a first configuration reference. No prod resource. | none | 2 to 3 sessions | Creating the GitHub environment and its reviewer rule |
 | 11.2 | Staging identity: the `staging` GitHub environment, its federated credential and the minimal role to edit the staging app and its ingress restrictions. | 11.1 | 2 sessions | Each Azure and GitHub permission change, with its exact scope |
 | 11.3 | Automatic release-to-staging chain: triggers with path filters, build once, sign, publish by digest, deploy the digest, one job per run, concurrency control. | 11.2 | 2 to 3 sessions | None beyond 11.2 |
 | 11.4 | Migration and safety net in the chain: the signed migrator in the runner with the staging owner secret, a backup kept on the runner, Flyway validation, the CI proof that the previous release runs on the candidate schema, restore on failure. It also brings staging from V15 to V19. | 11.3 | 2 to 3 sessions | The staging database owner secret in the `staging` environment; the first live migration |
@@ -24,7 +24,7 @@ Story 9.2 (real-stack quality and release evidence) and story 9.3 (recover unava
 | 11.6 | Guard rails and hygiene: the CI checks of ADR-018 (one replica at most, no public ingress without an approved profile, no address rule left open), secret detection and push protection checks, logs without values, the written rotation. | 11.5 | 2 sessions | Enabling a GitHub security setting, if it is not already on |
 | 11.7 | Close-out: update the CI/CD strategy and the runbooks, retire the `demo` environment and the Basic fallback after a proven run, record the measured effort and the milestone report. | 11.6 | 1 to 2 sessions | Retiring `demo` and `visitor-auth` |
 
-Estimate: seven stories at the 2.0 sessions per story measured on M2 give about 14 sessions, within a range of 13 to 16. The cut rule of ADR-011 stops the milestone at 150 % of the budget, 21 sessions. These are unmeasured estimates [ASSUMPTION].
+Estimate: seven stories at the 2.0 sessions per story measured on M2 give about 14 sessions, within a range of 13 to 17 after the additions of 2026-12-01 below. The cut rule of ADR-011 stops the milestone at 150 % of the budget, 21 sessions. These are unmeasured estimates [ASSUMPTION].
 
 ## Evidence expected for every story
 
@@ -41,3 +41,7 @@ The first live migration of staging runs from the chain and must have been rehea
 ## Not in this milestone
 
 The idempotency receipt platform story of D-34 (ADR-015) is a separate track and its placement is a decision of the breakdown page. Prod resources, a domain and a public showcase are not part of it (UD-107, UD-109).
+
+## Practices adopted on 2026-12-01 (ideas only)
+
+Aymen asked for a review of how a separate earlier project of his handled secrets, configuration and deployment, to take ideas and no content. Seven ideas were kept and attached to the stories: one home per setting and a configuration reference (11.1); twin parameter sets for staging and prod with a parity test (11.1); a promotion that requires every blocking check green for the exact SHA and a staging deployment of the same digest (11.1); a dry-run first and idempotent migration step (11.4); a per-environment manifest of secret names with a drift check, and required secrets that fail the startup (11.6); runbooks that orchestrate without reinventing; comments that give the reason of a constraint (already the project rule). Nothing of that project is copied, and its platform choices (Kubernetes, SSH deployment, token refresh) are not adopted: the OIDC chain of ADR-017 and ADR-018 is stronger.

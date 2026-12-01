@@ -20,7 +20,10 @@ Read in full: `infra/azure/foundation.bicep`, `environment.bicep` and `app.bicep
 4. **Dormant promotion.** A workflow `promote-prod.yml` that runs only by manual dispatch, only on protected `main`, only when the repository variable `PROD_ACTIVATED` equals `true` (it does not exist), holds no `id-token` permission and no Azure step. Until activation it ends in a no-op that says so.
 5. **Policy and tests.** `tools/check_workflow_policy.py` gains rules for `promote-prod.yml` (manual only, `contents: read`, environment `production`, the activation guard, no federation) and `tools/test_check_workflow_policy.py` gains the matching cases, with violating examples that must fail.
 6. **Bicep verification.** No workflow builds Bicep today. A `tools/run_bicep_check.sh` in the style of `run_actionlint.sh` (pinned release, checksum verified) builds and lints every template and parameter set, and runs in `Planning package checks`.
-7. **Documents.** The runbook and the CI/CD strategy describe the model and the skeleton; `github-security.md` records the new GitHub environment with its date; the access document uses staging for the former demo.
+7. **Twin parameter sets.** The staging and prod parameter files carry the same keys in the same order, and only their values differ; any structural difference (the prod entries that stay inactive) is named in a comment. A test fails when the key sets drift apart.
+8. **Configuration reference.** A first `docs/operations/configuration-reference.md` gives every setting a single home (a Bicep parameter, a GitHub environment variable, a GitHub environment secret, an Azure secret, or an application property), per environment, names only, with the reason in prose and one-line headers in the files themselves.
+9. **Promotion checks written, dormant.** The dormant promotion states its two preconditions: the exact SHA has every required status check green (read from the GitHub API), and a successful staging deployment record exists for the same image digest. A check that only lists the stages is not enough, because a job can skip a stage barrier. The policy tests assert that the steps exist and stay behind the activation guard.
+10. **Documents.** The runbook and the CI/CD strategy describe the model and the skeleton; `github-security.md` records the new GitHub environment with its date; the access document uses staging for the former demo, and the configuration reference of item 8 is added.
 
 ## Out of scope
 
@@ -35,6 +38,7 @@ Any prod resource, any federated credential or role (11.2), any automatic trigge
 - **F-5.** The live ingress rule is named `demo-operator`. 11.5 names its temporary runner rules with a distinct prefix so that the cleanup step can find and remove only them.
 - **F-6.** The cloud app runs with `ETAYE_DEMO_ENABLED=false`; the word "demo" also names that application feature flag, the local demonstration package and the database. It keeps naming the synthetic dataset and the package, as ADR-016 says.
 - **F-7.** Neon keeps a `production` default branch in the project `etaye`, which the runbook puts out of the deployment scope. 11.1 does not touch it.
+- **F-8.** `application.yml` declares the identity datasource password as `${ETAYE_IDENTITY_PASSWORD:}`, an empty default. Whether a missing secret fails the startup or only the first identity query is **To verify**. A required secret without a default fails fast and keeps a misconfigured environment from starting; if the check shows the empty default, the fix is a small application change that belongs to story 11.6 or its own story, not to this one.
 
 ## Draft acceptance criteria
 
@@ -44,6 +48,9 @@ Any prod resource, any federated credential or role (11.2), any automatic trigge
 - **AC-4.** Given GitHub, when the environment `production` is read back, then it has one required reviewer, a branch policy limited to `main`, and no secret or variable.
 - **AC-5.** Given every template, when the Bicep check runs in `Planning package checks`, then it builds and lints them and fails on a deliberate error.
 - **AC-6.** Given the documents, when they are validated, then they describe dev, staging and the prod skeleton consistently with the three ADRs.
+- **AC-7.** Given the staging and prod parameter files, when one key is added to or removed from only one of them, then the parity test fails with the key named.
+- **AC-8.** Given the configuration reference, when a setting used by a template, a workflow or the application is missing from it, then the review of the story lists it; and no secret value appears in the reference.
+- **AC-9.** Given the dormant promotion, when its policy tests run, then they fail on a version that loses the required-checks precondition or the staging-deployment precondition, or that runs either outside the activation guard.
 
 ## Evidence plan
 
