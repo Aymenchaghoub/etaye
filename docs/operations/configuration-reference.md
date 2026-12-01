@@ -63,7 +63,7 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `demo` (replaced by a new `staging` environment in story 11.2, then retired) | `deploy-demo.yml`, job `azure` | Identifiers of the federated identity, not secrets |
 | `DEMO_MIGRATION_PUBLIC_KEY` | Environment variable | `demo` | `deploy-demo.yml` | Public key that verifies a migration receipt |
 | `SONAR_TOKEN` | Repository secret | Repository | `sonarqube.yml` | Read only after the trust preflight |
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `staging` (defined by story 11.2) | `verify-staging-identity.yml`, job `staging`; the staging delivery of story 11.3 | Identifiers of `id-etaye-staging-delivery`, not secrets |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `staging` (created 2026-12-01, story 11.2) | `verify-staging-identity.yml`, job `staging`; the staging delivery of story 11.3 | Identifiers of `id-etaye-staging-delivery`, not secrets |
 | `PROD_ACTIVATED` | Repository variable | Repository | `promote-prod.yml`, job `activation` | Does not exist. The promotion stays a no-op until it equals `true` |
 | Environment `production` | Environment | Repository | `promote-prod.yml`, job `promote` | One required reviewer, `main` only, no secret, no variable |
 | Environment `ghcr-release` | Environment | Repository | `release.yml` | Publication; no secret |

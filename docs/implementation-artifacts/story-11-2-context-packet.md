@@ -98,3 +98,22 @@ Read-only review of the complete diff; it executed nothing and said so. Findings
 ### CodeRabbit review of the first pull request — 2026-12-01
 
 Four findings on `af52c6e`, all valid and fixed. (1) The refused jobs tested the identifiers typed at dispatch while the `staging` job used the environment variables, so every job could pass for different identities: the staging job now receives the dispatch identifiers and fails unless they equal the environment's (case-insensitive), with tests. (2) The branch policy was described as a workflow restriction, but another workflow on `main` could use `environment: staging`: the policy now reserves that environment to a list of workflows (today only the verification workflow; story 11.3 adds its own), with tests for the plain and the mapping form, and the strategy text states the remaining limit (neither control is enforced by Azure; flexible federated credentials are To verify). (3) The create-before-delete rotation cannot work because Azure requires the issuer and subject pair to be unique on an identity: the runbook now says an unchanged trust needs no rotation and a replacement is a delete and recreate with a short interruption and a read-back. (4) The permissions list can be paged: the script reads every page (up to five, then fails) before comparing, with tests for a complete second page, an extra action on it, and a list that never ends.
+
+## Implementation record — 2026-12-01
+
+First pull request [#137](https://github.com/Aymenchaghoub/etaye/pull/137) merged on `main` as `26d2f5e` (Zcode review, five CodeRabbit passes, nine required checks). Operations on 2026-12-01 with Aymen's approval of each scope; records in the [security record](../operations/github-security.md#the-environment-staging-and-its-azure-identity--2026-12-01-story-112).
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| AC-1 | Met | Environment `staging` read back: no reviewer, branch policy `main`, 3 variables, 0 secrets; `demo` and `production` unchanged. |
+| AC-2 | Met | One credential `github-staging` with the exact issuer, audience and subject; `github-demo` unchanged. |
+| AT-047-A / AC-3 | Met | [Run 46750825729](https://github.com/Aymenchaghoub/etaye/actions/runs/46750825729), job `staging`: effective permissions exactly the three approved actions; the resource group is refused (`AuthorizationFailed`). Only the resource group was tried as "another resource". |
+| AT-047-B / AC-4 | Met, with one case not run | No environment (on `main` and from a branch, [run 46750982814](https://github.com/Aymenchaghoub/etaye/actions/runs/46750982814)): refused, `AADSTS700213`. Another ref: the `staging` job is refused by GitHub's branch policy and the staging identity is refused by Azure for the branch subject. A staging job as the demo identity: refused. Another environment (`ghcr-release`): not run, it needs Aymen's approval; the demo environment was deliberately not used. |
+| AC-5 | Met by read-back, no run | The demo credential `github-demo`, its single role assignment and the four `demo` variables are unchanged. No protected `deploy-demo.yml` run was made: its path is untouched and it needs an approval click; Aymen can ask for one. |
+| AC-6 | Met | 27 mutation cases and the duplicate-key and reserved-environment cases in `tools/test_identity_workflow_policy.py`; 21 script tests in `tools/test_verify_staging_identity.py`. |
+| AC-7 | Met | Runbook, security record, configuration reference and strategy describe the staging environment and identity consistently with ADR-016 to ADR-018; identifiers only. |
+| AT-047-C | Not applicable | Operational evidence only. |
+
+Points marked To verify in this packet and now observed: the identity may call the effective-permissions API on its own app scope and the answer lists the role's actions; the error text is `AADSTS700213` for both the demo identity and a non-environment job; the first sign-in right after the credential was created succeeded (no propagation delay observed); GitHub refuses a branch dispatch to `staging` with the message above. Still To verify: Azure flexible federated credentials that could bind the workflow (D-77); that `containerApps/write` suffices for the ingress restrictions (exercised in 11.5).
+
+Deferred: D-77 (workflow-bound federation) and D-78 (demo identity name, tag and role name cleanup, with the retirement of `demo` in 11.7).
