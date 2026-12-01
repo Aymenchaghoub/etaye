@@ -333,6 +333,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-111 | Asked the three choices of the phase 0 packet of story 11.1, Aymen wrote “Oui, R2, P1, T1”. | **R2** The seven stories are registered as an epic 11 "Continuous delivery to staging" with the stories 11.1 to 11.7 (formerly CD-1 to CD-7), their entries in the story index and the roadmap assignments, the acceptance scenarios AT-046 to AT-052 and a continuous-delivery milestone before M3 in the delivery order. **P1** The infrastructure template accepts `staging` only; the prod names and a prod parameter set exist and are built by the CI, and an activation story widens the allowed values. **T1** Story 11.1 prepares the tag change and proves it by a provider what-if; the live tag update goes with the first deployment of story 11.3, with Aymen's approval then. The registry is planning only: no story is authorized, and 11.1 waits for its written authorization. |
 
+## Story 11.1 development authorization — 2026-12-01
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-112 | Aymen wrote “J'autorise le développement de la story 11.1”. Authorized for **story 11.1 only**, within the phase 0 packet of the story and the decisions UD-107, UD-108, UD-109, UD-110 and UD-111 (R2, P1, T1). | Add the story to the ordered allowlist with the global flag false. The story changes the infrastructure templates, adds the prod skeleton and its dormant promotion, the Bicep check and the configuration reference. It needs Aymen's approval for the GitHub environment `production`, and for any change in Azure beyond a read-only what-if; the live tag update waits for story 11.3 (T1). Stories 11.2 to 11.7, the D-34 platform story and every M3 story stay unauthorized. The workflow list expected by the documentation validator is widened by the story itself. [Context packet](../implementation-artifacts/story-11-1-context-packet.md) |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
