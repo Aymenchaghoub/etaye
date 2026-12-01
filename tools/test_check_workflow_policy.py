@@ -159,6 +159,75 @@ class WorkflowInvariantTest(unittest.TestCase):
                     workflow.replace(original, replacement, 1), name="deploy-demo.yml"
                 )))
 
+    def test_production_promotion_is_a_dormant_skeleton_behind_the_activation_guard(self):
+        workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
+        self.assertEqual(problems(workflow, name="promote-prod.yml"), [])
+        guard = "if: needs.activation.outputs.activated == 'true'"
+        cases = (
+            ("  workflow_dispatch:", "  push:\n  workflow_dispatch:", "must be manual"),
+            ("description: Image digest (sha256:...) that the staging deployment of that SHA recorded\n        required: true",
+             "description: Image digest (sha256:...) that the staging deployment of that SHA recorded\n        required: false",
+             "must be manual"),
+            ("cancel-in-progress: false", "cancel-in-progress: true", "must be serialized"),
+            ("permissions:\n  contents: read", "permissions:\n  contents: read\n  id-token: write", "top-level contents read"),
+            ("      contents: read\n    runs-on: ubuntu-24.04\n    timeout-minutes: 5\n    steps:\n      - name: Stop",
+             "      contents: read\n      id-token: write\n    runs-on: ubuntu-24.04\n    timeout-minutes: 5\n    steps:\n      - name: Stop",
+             "must stay read-only"),
+            ("environment: production", "environment: demo", "only the promote job may use the production environment"),
+            ("environment: production", "environment: staging", "only the promote job may use the production environment"),
+            (policy.RELEASE_REF_GUARD, "github.ref == 'refs/heads/main'", "only run on protected main"),
+            (guard + "\n    permissions:", "permissions:", "behind the PROD_ACTIVATED guard"),
+            (guard + "\n    environment: production", "if: always() && needs.activation.outputs.activated == 'true'\n    environment: production",
+             "always()"),
+            ("needs: [activation, preconditions]", "needs: activation", "must depend on the activation job"),
+            ("PROD_ACTIVATED: ${{ vars.PROD_ACTIVATED }}", "PROD_ACTIVATED: 'true'", "must read the repository variable"),
+            ("name: Verify the required checks of the exact SHA", "name: List the stages", "lost the precondition step"),
+            ("name: Verify the staging deployment of the same image digest", "name: Look at staging",
+             "lost the precondition step"),
+            ("          [[ \"$SOURCE_SHA\" =~ ^[a-f0-9]{40}$ ]]\n",
+             "          [[ \"$SOURCE_SHA\" =~ ^[a-f0-9]{40}$ ]]\n          echo \"${{ vars.PROD_ACTIVATED }}\"\n",
+             "interpolates an expression"),
+            ("          exit 1\n", "          az login --federated-token x\n", "no federation and no Azure step"),
+            ("GH_TOKEN: ${{ github.token }}\n          SOURCE_SHA: ${{ inputs.source_sha }}\n        run: |",
+             "GH_TOKEN: ${{ secrets.PROD_TOKEN }}\n          SOURCE_SHA: ${{ inputs.source_sha }}\n        run: |",
+             "must not read repository secrets"),
+            ("  promote:\n", "  deploy:\n", "exactly the activation, preconditions and promote jobs"),
+            ("    name: Verify the promotion preconditions\n    needs: activation\n",
+             "    name: Verify the promotion preconditions\n    needs: activation\n    environment: demo\n",
+             "only the promote job may use the production environment"),
+            ("      - name: Verify the required checks of the exact SHA\n",
+             "      - name: Verify the required checks of the exact SHA\n        if: false\n",
+             "must not be conditional"),
+            ("      - name: Verify the staging deployment of the same image digest\n        env:",
+             "      - name: Verify the staging deployment of the same image digest\n        if: always()\n        env:",
+             "must not be conditional"),
+        )
+        for original, replacement, expected in cases:
+            with self.subTest(expected=expected, original=original[:40]):
+                self.assertIn(original, workflow)
+                self.assertTrue(any(expected in item for item in problems(
+                    workflow.replace(original, replacement, 1), name="promote-prod.yml"
+                )), expected)
+
+    def test_production_promotion_precondition_steps_must_keep_reading_their_evidence(self):
+        workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
+        for evidence in ("rules/branches/main", "deployments?environment=staging"):
+            with self.subTest(evidence=evidence):
+                self.assertIn(evidence, workflow)
+                self.assertTrue(any("no longer reads" in item for item in problems(
+                    workflow.replace(evidence, "nothing", 1), name="promote-prod.yml")))
+
+    def test_production_promotion_preconditions_must_run_in_the_guarded_job(self):
+        workflow = (ROOT / ".github/workflows/promote-prod.yml").read_text(encoding="utf-8")
+        moved = workflow.replace(
+            "  preconditions:\n    name: Verify the promotion preconditions\n    needs: activation\n"
+            "    if: needs.activation.outputs.activated == 'true'",
+            "  preconditions:\n    name: Verify the promotion preconditions\n    needs: activation",
+            1,
+        )
+        self.assertNotEqual(moved, workflow)
+        self.assertTrue(any("behind the PROD_ACTIVATED guard" in item for item in problems(moved, name="promote-prod.yml")))
+
     def test_checkout_must_not_persist_credentials(self):
         self.assert_flags(mutate("          persist-credentials: false\n", ""), "persist-credentials: false")
         self.assert_flags(mutate("persist-credentials: false", "persist-credentials: true"),

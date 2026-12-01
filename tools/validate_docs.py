@@ -61,6 +61,12 @@ STORY_9_1_TRACKED_PATHS = {
 }
 STORY_1_4_TRACKED_PATHS = {"apps/web/demo-e2e/isolation.spec.ts"}
 AZURE_FOUNDATION_PATHS = {"infra/azure/foundation.bicep", "infra/azure/environment.bicep"}
+# Story 11.1 (UD-112): environment parameterization of the Azure templates. The prod parameter file is a skeleton.
+STORY_11_1_AZURE_PATHS = {
+    "infra/azure/environments.bicep",
+    "infra/azure/staging.bicepparam",
+    "infra/azure/prod.bicepparam",
+}
 AZURE_RUNTIME_PATHS = {
     "infra/azure/app.bicep",
     "infra/azure/cloud-api.conf",
@@ -173,6 +179,8 @@ def check_application_scope(root, errors):
         forbidden += ("packages",)
         if cloud_delivery_authorized and (root / ".github/workflows/deploy-demo.yml").is_file():
             workflows.add("deploy-demo.yml")
+        if "11.1" in authorized_stories and (root / ".github/workflows/promote-prod.yml").is_file():
+            workflows.add("promote-prod.yml")
     else:
         forbidden += ("package.json", "apps", "infra")
     workflow_dir = root / ".github/workflows"
@@ -221,6 +229,8 @@ def check_application_scope(root, errors):
         authorized_azure_paths.update(AZURE_FOUNDATION_PATHS)
     if re.search(r"^\| UD-77 \| Aymen authorized the full cloud demonstration deployment\b", decisions, re.MULTILINE):
         authorized_azure_paths.update(AZURE_RUNTIME_PATHS)
+    if "11.1" in authorized_stories:
+        authorized_azure_paths.update(STORY_11_1_AZURE_PATHS)
     infra = root / "infra"
     if infra.exists() or infra.is_symlink():
         if infra.is_symlink() or not infra.is_dir():

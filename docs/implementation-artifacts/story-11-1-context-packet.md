@@ -74,3 +74,33 @@ The what-if has not been run for this packet. Whether GitHub can rename an exist
 ## Handoff
 
 Aymen decided Q1 to Q3 (R2, P1, T1) on 2026-12-01. The pull request #130 is merged first. The authorization record (the allowlist, the decision id, the validator and its test) are one documentation pull request. Then Aymen writes the authorization of 11.1, alone, and development starts on its own branch.
+
+## Implementation record — 2026-12-01
+
+Branch `feat/11-1-environment-parameters` from `main` at `9320346` (authorization merged, UD-112). Nothing was applied to Azure. The live `Environment` tag stays `demo` until story 11.3 (T1).
+
+| AC | Status | Evidence |
+| --- | --- | --- |
+| AC-1 | Met | Provider-level what-if of `infra/azure/foundation.bicep` with `staging.bicepparam` against the live resources, read-only, 2026-12-01: status Succeeded; the only new difference is `tags.Environment` `demo` to `staging` on `rg-etaye-demo` and `cae-etaye-demo`; no resource created, deleted or recreated. The three property deletions listed on `cae-etaye-demo` (`peerAuthentication`, `peerTrafficConfiguration`, `publicNetworkAccess`) also appear with the templates of `main` (what-if of the previous commit, same command, parameter `location` only): provider defaults, not caused by this change. The container app and the delivery identity show as `Ignore`. |
+| AC-2 | Met | `az bicep build-params` builds `prod.bicepparam` into a refusal (BCP033, `'prod'` is not an allowed value); `tools/run_bicep_check.sh` asserts that refusal. A `grep` of the repository finds no workflow or deployment script that names `prod.bicepparam`; the only script that reads it is the refusal assertion of the Bicep check, and the validator allowlist. |
+| AC-3 | Met | `promote-prod.yml` has manual dispatch only, `contents: read`, no `id-token`, no Azure step; its first job ends in a notice while `PROD_ACTIVATED` is absent and the other jobs are skipped. `tools/test_check_workflow_policy.py` runs 18 violating variants (plus a separate guard-removal test), including an added `push` trigger, `id-token: write`, the environments `demo` and `staging`, and an `az login` step; each is rejected. |
+| AC-4 | Met | `production` created through the GitHub API with Aymen's approval and read back: one required reviewer (`Aymenchaghoub`), custom branch policy `main` only, 0 variables, 0 secrets ([record](../operations/github-security.md#github-environments--2026-12-01-story-111)). |
+| AC-5 | Met locally; CI to be cited | `tools/run_bicep_check.sh` (Bicep 0.49.2, SHA-256 `0ab9de90…` equal to the digest published by the release API and to the local binary) lints and builds the four templates and the staging parameters. It is wired into `Planning package checks`. The deliberate-error case is the prod refusal; a broken template fails `lint`/`build` with a non-zero exit. The pull request run is cited in the pull request. |
+| AC-6 | Met | `python3 tools/validate_docs.py`: no error; runbook, CI/CD strategy, access document, configuration reference and GitHub security record describe dev, staging and the prod skeleton as ADR-016 to ADR-018 do. This is a documentary check only. |
+| AC-7 | Met | `tools/test_environment_parameters.py` (7 tests). Adding `param extra = 'x'` to `prod.bicepparam` made `test_parameter_files_declare_the_same_keys` fail; the file was restored. |
+| AC-8 | Met | `docs/operations/configuration-reference.md` lists names only, one home per setting, per environment. Known gaps are named in it (F-8, the secret manifest, the property inventory). No secret value appears. |
+| AC-9 | Met | The policy rules require the two precondition steps (`Verify the required checks of the exact SHA`, `Verify the staging deployment of the same image digest`) in the guarded `preconditions` job, reject `always()`/`failure()`/`cancelled()`/`success()` in a job condition and reject any other reader of `PROD_ACTIVATED`. The two preconditions read the required contexts of the ruleset and the check-run conclusions, and the staging deployment statuses; they have never run: production is dormant. |
+
+Gates run locally: `python3 -m unittest discover -s tools -p 'test_*.py'` (343 tests, OK), `python3 tools/validate_docs.py` (no error), `python3 tools/check_workflow_policy.py` (11 workflows), `bash tools/run_actionlint.sh`, `zizmor 1.33.1` (no finding, 16 suppressed by the existing configuration), `python3 tools/check_doc_workflow.py`, `bash tools/run_bicep_check.sh`, `git diff --check`. No application suite changed. The pull request checks and the CodeRabbit review are cited in the pull request.
+
+Deferred and to verify: D-74 (which commit the required checks are read from), D-75 (the staging deployment record carries the image digest), D-76 (secret manifest, fail-fast, F-8). The decision on a `staging` GitHub environment stays with story 11.2.
+
+### Guarded Zcode GLM-5.4 review — 2026-12-01
+
+Read-only review of the complete diff against AC-1 to AC-9 (no edit, no build, no network tool). It could not run the gates or read GitHub and Azure, and said so. Findings and handling:
+
+- **Blocking, fixed.** `tools/check_workflow_policy.py` accepted `environment: demo` or `staging` on the `preconditions` job (the comparison `False != False`). It now rejects any environment outside `promote`, with a test.
+- **Blocking, fixed.** The parity test read only single-quoted string parameters and ignored key order. It now compares every declared `param` key in file order.
+- **Should fix, fixed.** The no-op notice pointed to a runbook that does not exist (now `cloud-demo-runbook.md`); the check-run query accepted an older success behind a failed or running re-run (now the latest attempt per check decides, tested with jq on sample data); the policy checked only precondition step names (now it also rejects an `if` on those steps and requires each to keep reading its evidence); `run_bicep_check.sh` now refuses a `.bicepparam` file it does not know.
+- **Nits, fixed.** `demo` is described as replaced and retired by a new `staging` environment (a rename is unverified), as ADR-016 says; the deployments listing is paginated and its exit status is no longer swallowed by a command substitution in a `for` header.
+- **Could not verify by the reviewer, verified here.** AC-1 (what-if), AC-4 (environment read-back), the gates. AC-5 in CI is cited in the pull request.

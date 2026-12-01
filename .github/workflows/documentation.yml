@@ -78,6 +78,8 @@ jobs:
         run: |
           .venv-docs/bin/python tools/check_workflow_policy.py
           bash tools/run_actionlint.sh
+      - name: Build the Azure Bicep templates and per-environment parameter files
+        run: bash tools/run_bicep_check.sh
       - name: Audit GitHub workflows for security findings (zizmor)
         env:
           # The read-only token of the run, for this command only: zizmor checks pinned action references against

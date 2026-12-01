@@ -1,3 +1,11 @@
+import { environments } from './environments.bicep'
+
+@description('Environment to deploy. Only staging is deployable until an activation story widens the list (UD-111 P1).')
+@allowed([
+  'staging'
+])
+param environmentName string = 'staging'
+
 @description('Commit hash of the verified release.')
 @minLength(40)
 @maxLength(40)
@@ -54,17 +62,19 @@ param customDemoDomain CustomDemoDomain?
 @maxLength(20)
 param revisionTag string?
 
+var names = environments[environmentName]
+
 resource environment 'Microsoft.App/managedEnvironments@2025-07-01' existing = {
-  name: 'cae-etaye-demo'
+  name: names.containerAppsEnvironment
 }
 
-var appName = 'ca-etaye-demo'
+var appName = names.containerApp
 var host = '${appName}.${environment.properties.defaultDomain}'
 var customHost = customDemoDomain.?hostname ?? ''
 var browserOrigins = empty(customHost) ? 'https://${host}' : 'https://${host},https://${customHost}'
 var releaseSuffix = 'git-${substring(sourceSha, 0, 12)}'
 var revisionSuffix = empty(revisionTag) ? releaseSuffix : '${releaseSuffix}-${revisionTag}'
-var jdbcUrl = 'jdbc:postgresql://${neonDirectHost}:5432/etaye_demo_cloud?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&channelBinding=require&connectTimeout=8&socketTimeout=10'
+var jdbcUrl = 'jdbc:postgresql://${neonDirectHost}:5432/${names.database}?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory&channelBinding=require&connectTimeout=8&socketTimeout=10'
 var packagePrefix = 'ghcr.io/aymenchaghoub/etaye'
 
 resource application 'Microsoft.App/containerApps@2025-07-01' = {
@@ -98,7 +108,7 @@ resource application 'Microsoft.App/containerApps@2025-07-01' = {
         ]
         ipSecurityRestrictions: [
           {
-            name: 'demo-operator'
+            name: names.operatorRule
             action: 'Allow'
             ipAddressRange: '${operatorIpv4}/32'
           }

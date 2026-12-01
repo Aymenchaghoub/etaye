@@ -1,0 +1,111 @@
+name: Promote to production (dormant skeleton)
+
+# Production is a skeleton (UD-107, ADR-016): no real production release is planned, so this workflow deploys
+# nothing. Until the repository variable PROD_ACTIVATED equals `true` (it does not exist) every run ends in the
+# no-op of the first job. Even when activated it holds no `id-token` permission and no Azure step: a later
+# activation story adds federation and the deployment, and changes tools/check_workflow_policy.py with it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full SHA of the commit to promote, already deployed to staging
+        required: true
+        type: string
+      image_digest:
+        description: Image digest (sha256:...) that the staging deployment of that SHA recorded
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etaye-prod-promotion
+  cancel-in-progress: false
+
+jobs:
+  activation:
+    name: Check the production activation
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      activated: ${{ steps.guard.outputs.activated }}
+    steps:
+      - name: Read the activation switch
+        id: guard
+        env:
+          PROD_ACTIVATED: ${{ vars.PROD_ACTIVATED }}
+        run: |
+          set -euo pipefail
+          if [ "$PROD_ACTIVATED" = "true" ]; then
+            echo "activated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "activated=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Production is a skeleton::PROD_ACTIVATED is not true, so nothing was checked or deployed. See docs/operations/cloud-demo-runbook.md."
+          fi
+
+  preconditions:
+    name: Verify the promotion preconditions
+    needs: activation
+    if: needs.activation.outputs.activated == 'true'
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      deployments: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify the required checks of the exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          # The required contexts come from the ruleset of main, the single home of that list. A list read from
+          # the stages of a run is not enough: a job can skip a stage barrier and still look finished.
+          required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq \
+            '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | unique')
+          jq -e 'length > 0' <<<"$required" > /dev/null
+          # Only the latest attempt of a check counts: an older success must not hide a failed or running re-run.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SOURCE_SHA/check-runs" --jq '.check_runs[]' |
+            jq -e -s --argjson required "$required" '
+              . as $runs | all($required[]; . as $name
+                | [$runs[] | select(.name == $name)] | length > 0 and (max_by(.id) | .conclusion == "success"))'
+      - name: Verify the staging deployment of the same image digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ && "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          # Contract for the staging delivery story: a successful deployment status of the environment `staging`
+          # for this SHA whose description is the image digest it deployed.
+          found=false
+          deployments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/deployments?environment=staging&sha=$SOURCE_SHA" --jq '.[].id')
+          for deployment in $deployments; do
+            if gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment/statuses" --jq '.[0]' |
+              jq -e --arg digest "$IMAGE_DIGEST" '.state == "success" and .description == $digest' > /dev/null; then
+              found=true
+            fi
+          done
+          [ "$found" = true ]
+
+  promote:
+    name: Promote to production
+    needs: [activation, preconditions]
+    if: needs.activation.outputs.activated == 'true'
+    environment: production
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Stop before any deployment
+        run: |
+          echo "::warning title=No production deployment step::This skeleton has no deployment step. The activation story adds it."
+          exit 1

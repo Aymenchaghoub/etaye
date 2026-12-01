@@ -100,3 +100,17 @@ Authorized on 2026-11-27 ([PR #93](https://github.com/Aymenchaghoub/etaye/pull/9
 Generic-pattern and partner-validity options were not enabled: their current individual setup documentation requires organization-owned repositories with Secret Protection. Full-history Gitleaks provides the separate generic-pattern scan without a paid entitlement. [Generic patterns](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/detect-secret-leaks/enabling-secret-scanning-for-generic-patterns), [partner validity checks](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/customize-leak-detection/enable-validity-checks).
 
 This record covers CI checks and repository controls. See the [continuation record](../continuation.md#cicd-audit-two-corrections-in-review--2026-11-25) for the execution scope of the application checks on PR #72.
+
+## GitHub environments — 2026-12-01 (story 11.1)
+
+Aymen approved the creation in chat on 2026-12-01 (UD-112 scope). The environment `production` was created through the GitHub API with Aymen's own authenticated account and read back immediately.
+
+| Environment | Required reviewer | Deployment branches | Variables | Secrets | Role |
+| --- | --- | --- | --- | --- | --- |
+| `demo` | `Aymenchaghoub` (self-review allowed) | `main` only | 4 (Azure identifiers, migration public key) | 0 | Staging in all but name; a later story of epic 11 creates `staging` and retires it (a rename is unverified) |
+| `ghcr-release` | Not re-read on this date | Not re-read on this date | 0 | 0 | Publication of signed release images |
+| `production` | `Aymenchaghoub` (self-review allowed) | `main` only | 0 | 0 | Skeleton: the only environment of the dormant [`promote-prod.yml`](../../.github/workflows/promote-prod.yml) |
+
+**Verified observation.** The read-back of `production` returned one `required_reviewers` rule naming `Aymenchaghoub`, one custom branch policy `main` (type branch), `can_admins_bypass: true` as for `demo`, zero variables and zero secrets. Nothing deploys to it: its single job runs only when the repository variable `PROD_ACTIVATED` equals `true` and that variable does not exist (checked with the repository variables listing, which was empty). No Azure identity, federated credential or secret is attached to it, so approving it would not reach any cloud resource.
+
+**Limits.** `can_admins_bypass` is true and self-review is allowed because the repository has a single maintainer; the approval is a deliberate pause, not a separation of duties. The `demo` identity and credential are unchanged.

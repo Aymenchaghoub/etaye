@@ -43,6 +43,23 @@ RELEASE_INPUTS = {
     "publish": {"type": "boolean", "default": "false"},
 }
 
+PROMOTION_INPUTS = {
+    "source_sha": {"type": "string", "required": "true"},
+    "image_digest": {"type": "string", "required": "true"},
+}
+PROMOTION_JOBS = {"activation", "preconditions", "promote"}
+PROMOTION_ACTIVATED_GUARD = "needs.activation.outputs.activated == 'true'"
+PROMOTION_PRECONDITION_STEPS = (
+    "Verify the required checks of the exact SHA",
+    "Verify the staging deployment of the same image digest",
+)
+# What each precondition step must still read, so a rewrite to `true` is caught.
+PROMOTION_PRECONDITION_EVIDENCE = {
+    PROMOTION_PRECONDITION_STEPS[0]: ("rules/branches/main", "check-runs", "conclusion"),
+    PROMOTION_PRECONDITION_STEPS[1]: ("deployments?environment=staging", "statuses", "IMAGE_DIGEST"),
+}
+# Conditions that let a job run after a failed or skipped barrier.
+BARRIER_BYPASS = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(")
 MAX_TIMEOUT_MINUTES = 30
 MAX_ARTIFACT_RETENTION_DAYS = 30
 FORBIDDEN_TRIGGERS = {"pull_request_target", "workflow_run"}
@@ -158,6 +175,22 @@ def check_workflow(name, text):
         if set(workflow["jobs"]) != {"verify", "azure"}:
             fail("demo delivery must isolate release verification and Azure federation")
 
+    promotion = name == "promote-prod.yml"
+    if promotion:
+        dispatch = triggers.get("workflow_dispatch") or {}
+        inputs = dispatch.get("inputs", {}) if isinstance(dispatch, dict) else {}
+        input_contract = {
+            key: {field: value for field, value in spec.items() if field != "description"}
+            for key, spec in inputs.items() if isinstance(spec, dict)
+        }
+        if set(triggers) != {"workflow_dispatch"} or input_contract != PROMOTION_INPUTS:
+            fail("production promotion must be manual with an exact SHA and an image digest")
+        if set(workflow["jobs"]) != PROMOTION_JOBS:
+            fail("production promotion must have exactly the activation, preconditions and promote jobs")
+        if workflow.get("concurrency") != {"group": "etaye-prod-promotion", "cancel-in-progress": "false"}:
+            fail("production promotion must be serialized without cancelling an active run")
+        if workflow.get("permissions") != {"contents": "read"}:
+            fail("production promotion requires top-level contents read")
     permissions = workflow.get("permissions")
     if demo_delivery and permissions != {"contents": "read"}:
         fail("demo delivery requires top-level contents read")
@@ -235,6 +268,46 @@ def check_workflow(name, text):
                     fail(f"{where} must scope OIDC to the verified demo job")
             elif job.get("permissions") != {"contents": "read", "actions": "read", "attestations": "read"} or "environment" in job:
                 fail(f"{where} must be read-only without an environment")
+        if promotion:
+            job_if = str(job.get("if") or "")
+            if BARRIER_BYPASS.search(job_if):
+                fail(f"{where} must not use always(), failure(), cancelled() or success() in its condition: "
+                     "a job could run after a failed or skipped barrier")
+            if job.get("permissions", {}) and _elevated(job.get("permissions")):
+                fail(f"{where} must stay read-only: production promotion holds no federation or write scope")
+            if job_id == "activation":
+                if job.get("if") != RELEASE_REF_GUARD or "environment" in job:
+                    fail(f"{where} must only run on protected main and without an environment")
+            else:
+                if job.get("if") != PROMOTION_ACTIVATED_GUARD:
+                    fail(f"{where} must run only behind the PROD_ACTIVATED guard of the activation job")
+                needed = job.get("needs")
+                needed = {needed} if isinstance(needed, str) else set(needed or [])
+                if "activation" not in needed or (job_id == "promote" and "preconditions" not in needed):
+                    fail(f"{where} must depend on the activation job (and promote on the preconditions)")
+            if job_id == "promote":
+                if job.get("environment") != "production":
+                    fail(f"{where}: only the promote job may use the production environment, and it must")
+            elif "environment" in job:
+                fail(f"{where}: only the promote job may use the production environment, and it must")
+            if job_id == "preconditions":
+                step_names = [step.get("name") for step in job.get("steps", []) if isinstance(step, dict)]
+                for required_step in PROMOTION_PRECONDITION_STEPS:
+                    if required_step not in step_names:
+                        fail(f"{where} lost the precondition step {required_step!r}")
+                for step in job.get("steps", []):
+                    if not isinstance(step, dict) or step.get("name") not in PROMOTION_PRECONDITION_STEPS:
+                        continue
+                    if "if" in step:
+                        fail(f"{where} step {step['name']!r} must not be conditional: a skipped precondition passes")
+                    script = step.get("run") if isinstance(step.get("run"), str) else ""
+                    for evidence in PROMOTION_PRECONDITION_EVIDENCE[step["name"]]:
+                        if evidence not in script:
+                            fail(f"{where} step {step['name']!r} no longer reads {evidence!r}")
+            if job_id == "activation" and "vars.PROD_ACTIVATED" not in str(job.get("steps")):
+                fail(f"{where} must read the repository variable PROD_ACTIVATED")
+            if job_id != "activation" and "vars.PROD_ACTIVATED" in str(job):
+                fail(f"{where} must not read PROD_ACTIVATED itself; the activation job is its only reader")
         steps = job.get("steps", [])
         for index, step in enumerate(steps if isinstance(steps, list) else []):
             if not isinstance(step, dict):
@@ -278,6 +351,12 @@ def check_workflow(name, text):
                 fail(f"line {number}: {reference} has no version comment such as '# v1.2.3'")
 
     declared_refs = _restricted_context_refs(text)
+    if promotion:
+        if declared_refs:
+            fail("production promotion must not read repository secrets")
+        executable = re.sub(r"(?m)^\s*#.*$", "", text)
+        if re.search(r"azure/|\baz\s+(?:login|deployment|containerapp|group)\b|id-token", executable):
+            fail("production promotion must hold no federation and no Azure step until the activation story")
     if declared_refs and demo_delivery:
         fail("demo delivery uses OIDC and must not read repository secrets")
     if declared_refs and release_rehearsal:

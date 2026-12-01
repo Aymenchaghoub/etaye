@@ -1,8 +1,11 @@
 param location string
 param tags object
 
-resource demo 'Microsoft.App/managedEnvironments@2025-07-01' = {
-  name: 'cae-etaye-demo'
+@description('Name of the Container Apps environment, from environments.bicep.')
+param environmentName string
+
+resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2025-07-01' = {
+  name: environmentName
   location: location
   tags: tags
   properties: {
@@ -20,4 +23,4 @@ resource demo 'Microsoft.App/managedEnvironments@2025-07-01' = {
   }
 }
 
-output resourceId string = demo.id
+output resourceId string = containerAppsEnvironment.id
