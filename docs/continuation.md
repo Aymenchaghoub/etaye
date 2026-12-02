@@ -10,7 +10,7 @@ Phase: stories 11.6 (#161) and 11.7 (#162) are merged and story 11.9 is built on
 
 **Open choices / access.** Aymen's to do, in order: merge pull request #163 once its checks and review are clean (#158, #161 and #162 are merged); set `STAGING_SMOKE_USER` and `STAGING_SMOKE_PASSWORD` in `staging` himself (a practitioner of practice A, runbook section); read the first run (`authenticated: passed`); agree to the drill (manual dispatch, `STAGING_PROMOTE` stays unset); then set `STAGING_PROMOTE`; then confirm each retirement step of the plan of story 11.7. Story 11.8 needs his written authorization and answers to the questions Q1 to Q4 of its packet; stories M3 stay unauthorized.
 
-**Next action.** When #158 is green: merge it, rebase and open the 11.6 pull request (auto-fix on), then 11.7 and 11.9 in turn; do not touch the live app before the first delivery run after the merges is read.
+**Next action.** Merge pull request #163 once its checks and review are clean, then read the first delivery run after it; do not touch the live app before that run is read, and wait for the operator's smoke names before any live proof.
 
 ## Story 11.7 started locally, retirement on hold — 2026-12-02
 
