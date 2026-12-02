@@ -28,7 +28,11 @@ def check_doc_workflows(root: Path | None = None) -> dict:
     assert "${{ secrets." not in doc_text, "Planning CI must not consume secrets"
     assert "persist-credentials: false" in doc_text
     # The commands must sit in active `run` steps: a comment that mentions one, or a step that a condition can skip, does not count.
-    active_runs = "\n".join(str(step["run"]) for step in steps if "run" in step and "if" not in step)
+    def active_lines(script):
+        """The shell lines that run: full-line comments and trailing ` # ...` comments are dropped."""
+        return [re.sub(r"\s#.*$", "", line) for line in str(script).splitlines() if not line.lstrip().startswith("#")]
+
+    active_runs = "\n".join("\n".join(active_lines(step["run"])) for step in steps if "run" in step and "if" not in step)
     required = [
         "tools/validate_docs.py", "tools/check_doc_workflow.py", "openapi_spec_validator",
         "lint_spine.py", "git diff --check HEAD^1 HEAD", "--require-hashes",

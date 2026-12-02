@@ -69,6 +69,15 @@ class CheckDocWorkflowTests(unittest.TestCase):
             doc_yml.write_text(commented, encoding="utf-8")
             with self.assertRaises(AssertionError):
                 check_doc_workflow.check_doc_workflows(root)
+            # the commands only in shell comments inside a run block (full-line and trailing)
+            doc_yml.write_text(original.replace("          .venv-docs/bin/python tools/check_log_hygiene.py\n", "          # .venv-docs/bin/python tools/check_log_hygiene.py\n", 1), encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                check_doc_workflow.check_doc_workflows(root)
+            doc_yml.write_text(original.replace("          .venv-docs/bin/python tools/check_log_hygiene.py\n", "          true # .venv-docs/bin/python tools/check_log_hygiene.py\n", 1), encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                check_doc_workflow.check_doc_workflows(root)
+            doc_yml.write_text(original, encoding="utf-8")
+            self.assertTrue(check_doc_workflow.check_doc_workflows(root)["ok"])
             # the step kept but skippable by a condition
             doc_yml.write_text(original.replace(step, step.replace("      - name:", "      - if: github.event_name == 'never'\n        name:", 1), 1), encoding="utf-8")
             with self.assertRaises(AssertionError):

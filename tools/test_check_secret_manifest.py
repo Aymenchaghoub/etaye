@@ -79,10 +79,26 @@ class SecretManifestTest(unittest.TestCase):
         unreadable = BICEP.replace("name: 'db-runtime', value:", "value: runtimePassword, name_: 'db-runtime', other:")
         unreadable = unreadable.replace("{ name: 'db-identity', value: identityPassword }", "{ value: identityPassword, label: 'db-identity' }")
         unreadable = unreadable.replace("{ name: 'visitor-auth', value: visitorHash }", "{ value: visitorHash, label: 'visitor-auth' }")
-        self.assertFails(self.problems(bicep=unreadable), "none of its entries can be read")
+        self.assertFails(self.problems(bicep=unreadable), "cannot be read by these rules")
 
     def test_a_mounted_path_the_template_does_not_mount_fails(self):
-        self.assertFails(self.problems(bicep=BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere'")), "no volume mount at that path")
+        self.assertFails(self.problems(bicep=BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere'")), "does not put that secret in a volume mounted there")
+
+    def test_a_declaration_with_the_value_first_is_still_read(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        {\n          value: extraValue\n          name: 'extra-key'\n        }")
+        self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
+
+    def test_one_unreadable_entry_among_readable_ones_fails(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { label: 'odd', value: oddValue }")
+        self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
+
+    def test_the_secret_must_be_in_the_volume_that_is_mounted(self):
+        swapped = BICEP.replace("{ secretRef: 'visitor-auth', path: 'visitors' }", "{ secretRef: 'db-runtime', path: 'visitors' }")
+        self.assertNotEqual(swapped, BICEP)
+        self.assertFails(self.problems(bicep=swapped), "does not put that secret in a volume mounted there")
+        renamed = BICEP.replace("volumeName: 'visitor-auth'", "volumeName: 'another-volume'")
+        self.assertNotEqual(renamed, BICEP)
+        self.assertFails(self.problems(bicep=renamed), "does not put that secret in a volume mounted there")
 
     def test_yaml_workflows_are_scanned_too(self):
         with tempfile.TemporaryDirectory() as directory:

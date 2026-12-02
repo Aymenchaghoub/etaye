@@ -20,9 +20,6 @@ NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
 # GitHub reads the contexts and the names without regard to case: the scan does the same and compares the names in upper case.
 REFERENCE = re.compile(r"\b(secrets|vars)(?:\.([A-Z][A-Z0-9_]+)|\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\])", re.I)
 WHOLE_CONTEXT = re.compile(r"\bsecrets\s*:\s*inherit\b|\b(?:toJSON|join)\(\s*(?:secrets|vars)\s*[,)]|\$\{\{\s*(?:secrets|vars)\s*\}\}", re.I)
-# Bicep objects may span several lines, with or without commas between the properties.
-BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'[\s,]+value:")
-BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'[\s,]+secretRef:\s*'([a-z0-9-]+)'[\s,]*\}")
 BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
 ENTRY_FIELDS = {"name", "usedBy", "rotation", "state", "note", "envVar", "mountedAs", "where"}
 IGNORED = {"GITHUB_TOKEN"}
@@ -109,18 +106,93 @@ def check_workflows(manifest, workflows):
     return problems
 
 
+def _list_objects(text, key):
+    """The top-level `{ ... }` objects of the first list that follows `key:`, whatever the order and layout of their properties."""
+    match = re.search(rf"\b{re.escape(key)}\s*:\s*\[", text)
+    if not match:
+        return None
+    objects, depth, start = [], 0, None
+    for index in range(match.end() - 1, len(text)):
+        char = text[index]
+        if char == "[" and depth == 0:
+            depth = 1
+        elif char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth == 0:
+                break
+        elif char == "{" and depth == 1:
+            start, depth = index, depth + 1
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 1 and start is not None:
+                objects.append(text[start:index + 1])
+                start = None
+    return objects
+
+
+def _property(obj, name):
+    match = re.search(rf"\b{name}\s*:\s*'([^']*)'", obj)
+    return match.group(1) if match else None
+
+
+def bicep_secrets(bicep):
+    """(declared names, entries that cannot be read) of the Container App secrets list; None when the template has no such list."""
+    objects = _list_objects(bicep, "secrets")
+    if objects is None:
+        return None
+    declared, unreadable = set(), 0
+    for obj in objects:
+        name = _property(obj, "name")
+        if name and re.search(r"\bvalue\s*:", obj):
+            declared.add(name)
+        else:
+            unreadable += 1
+    return declared, unreadable
+
+
+def bicep_environment(bicep):
+    """{environment variable: secret name} for every innermost object that reads a secret, in any property order."""
+    environment = {}
+    for obj in re.findall(r"\{[^{}]*\}", bicep):
+        env, ref = _property(obj, "name"), _property(obj, "secretRef")
+        if env and ref and re.fullmatch(r"[A-Z][A-Z0-9_]+", env):
+            environment[env] = ref
+    return environment
+
+
+def bicep_mounts(bicep):
+    """{secret name: set of mount paths}: the secret is put in a volume, and the volume is mounted at a path."""
+    volumes = {}
+    for obj in _list_objects(bicep, "volumes") or []:
+        volume = _property(obj, "name")
+        if volume:
+            volumes[volume] = set(re.findall(r"secretRef\s*:\s*'([^']+)'", obj))
+    paths = {}
+    for obj in re.findall(r"\{[^{}]*\}", bicep):
+        volume, path = _property(obj, "volumeName"), _property(obj, "mountPath")
+        if volume and path:
+            for secret in volumes.get(volume, set()):
+                paths.setdefault(secret, set()).add(path)
+    return paths
+
+
 def check_container_app(manifest, bicep):
     problems = []
-    declared = set(BICEP_SECRET.findall(bicep))
-    if re.search(r"\bsecrets\s*:\s*\[", bicep) and not declared:
-        # The template has a secrets list these rules cannot read: that must fail, never pass by finding nothing.
-        problems.append(f"{BICEP}: a secrets list is declared but none of its entries can be read by these rules")
+    parsed = bicep_secrets(bicep)
+    declared = parsed[0] if parsed else set()
+    if parsed is not None and (parsed[1] or not declared):
+        # An entry of the secrets list that these rules cannot read must fail, never pass by being skipped.
+        problems.append(f"{BICEP}: {parsed[1] or 'the'} secrets list entry(ies) cannot be read by these rules (expected name and value)")
     mapped = {secret["name"]: secret for secret in manifest.get("containerApp", {}).get("secrets", [])}
     for name in sorted(declared - set(mapped)):
         problems.append(f"the Container App declares the secret {name} but {MANIFEST} does not list it")
     for name in sorted(set(mapped) - declared):
         problems.append(f"{MANIFEST} lists the Container App secret {name} but {BICEP} does not declare it")
-    environment = {env: ref for env, ref in BICEP_ENV.findall(bicep)}
+    environment = bicep_environment(bicep)
     for env, ref in sorted(environment.items()):
         if ref not in mapped:
             problems.append(f"the environment variable {env} reads the secret {ref}, which the manifest does not list")
@@ -135,8 +207,8 @@ def check_container_app(manifest, bicep):
             problems.append(f"{name} reaches the application neither as an environment variable nor as a mounted file in the manifest")
         if secret.get("mountedAs"):
             mount = secret["mountedAs"]
-            if not re.search(r"\bmountPath\s*:\s*'" + re.escape(mount) + "'", bicep):
-                problems.append(f"the manifest says {name} is mounted at {mount} but {BICEP} has no volume mount at that path")
+            if mount not in bicep_mounts(bicep).get(name, set()):
+                problems.append(f"the manifest says {name} is mounted at {mount} but {BICEP} does not put that secret in a volume mounted there")
     return problems
 
 
