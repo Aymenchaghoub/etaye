@@ -93,3 +93,37 @@ The build of a full release takes the time of the existing release rehearsal and
 ## Handoff
 
 Aymen decided Q1 to Q6 on the [review page](../design/reviews/2026-12-01-staging-delivery-review.html) (UD-115); he then writes the authorization of 11.3 alone. The proof that a digest is staged for real is deferred to the first successful release after 11.4 (D-79). Nothing in this packet is applied: no GitHub setting, Azure resource, permission or workflow was changed while writing it.
+
+## Implementation record — 2026-12-02
+
+Developed on `feat/11-3-staging-delivery` from `main` at `7a1221b`, under [UD-116](../planning-artifacts/decisions-assumptions.md#story-113-development-authorization--2026-12-02). Sources read for the code: the three ADRs, `release.yml`, `deploy-demo.yml`, `verify-staging-identity.yml`, `tools/stage_azure_demo.sh`, `tools/verify_published_demo.sh`, `tools/promote_release.py`, `tools/ci_scope.py`, the identity policy and its tests; the acceptance criteria above were not changed.
+
+| Piece | Files | Acceptance criteria |
+| --- | --- | --- |
+| Delivery scope: `delivery` in the classifier, the classifier and its tests excluded, `infra/local/**` excluded, unknown paths fail closed | `tools/ci_scope.py`, `tools/test_ci_scope.py` | AC-1, AC-2 |
+| The workflow: push to `main`, five jobs, environments `ghcr-staging` and `staging` | `.github/workflows/deliver-staging.yml` | AC-1 to AC-5 |
+| Staging script: assertion that the created revision runs the manifest digests, exit `3` at the migration gate under `ETAYE_MIGRATION_GATE=stop`, the wrapper that writes the evidence for every outcome | `tools/stage_azure_demo.sh`, `tools/deliver_staging.sh`, `tools/test_stage_azure_demo.py` | AC-1, AC-4, AC-5 |
+| Signer workflow chosen from a closed list (`release.yml` default, `deliver-staging.yml`) so the chain's own attestations verify while the manual chain is unchanged | `tools/promote_release.py`, `tools/verify_published_demo.sh`, `tools/test_promote_release.py` | AC-1, AC-7 |
+| Comparison base: the head of the latest evaluated run, so a cancelled pending run never hides a delivered change | `tools/delivery_base.py`, `tools/test_delivery_base.py` | AC-3 |
+| Policy: one trigger, five jobs, every step pinned, the two environments reserved, packages write only for this `publish` job | `tools/delivery_workflow_policy.py`, `tools/identity_workflow_policy.py`, `tools/check_workflow_policy.py`, `tools/test_delivery_workflow_policy.py` | AC-6, AC-7 |
+| Documents | strategy, runbook, configuration reference, GitHub security record | AC-8 |
+
+**Verified observation (local, 2026-12-02).** `python3 -m unittest discover -s tools -p 'test_*.py'` ran 410 tests, all passing; `python3 tools/check_workflow_policy.py` passes for 13 workflows; `bash tools/run_actionlint.sh` exits 0; zizmor 1.33.1 (default persona) reports no finding; `python3 tools/validate_docs.py` reports no error (documentary checks only); `git diff --check` is clean. The stand-in tests of the staging script cover the digest assertion (another digest, an extra container), the migration stop with and without the flag, an unpinned app, and the three outcomes of the wrapper. The mutation tests of the policy cover 42 breakages, each rejected with its reason.
+
+**Decision during development (not in UD-115).** The scope job compares with the latest *evaluated* run (success or failure) instead of the `before` revision of the push. Reason: with K1 GitHub keeps one pending run and cancels older pending ones; with `before`, a documentation-only merge after a cancelled delivery merge would hide the changes that run never delivered, and AC-3 (staging ends on the newest `main`) would fail. A failed run counts as evaluated, so a red run at the migration gate does not make every later merge rebuild. [Proposal: Aymen may prefer the `before` comparison; it removes one API call and one script but accepts the gap.]
+
+**Not verified.** No live run: no GitHub environment was created, no Azure setting changed, nothing published or staged. The duration of a full run on a shared runner and the GHCR storage per release stay unmeasured. The first live run is asked separately.
+
+**Guarded review — 2026-12-02.** One read-only ZCode GLM-5.4 session through `zcode-task review` (Bubblewrap read-only mount, no shell, no web; effort max; record directory private and outside the checkout), on the uncommitted tree of this branch, with a brief naming the scope and seven questions. It reported no blocking defect and checked the relevance gate, the digest chain, the trigger isolation, the injection safety of the base, the policy completeness, the migration gate and the acceptance criteria as sound (it ran no code and could not recompute the digests; a test does that against the live file). I verified each finding against the files and acted:
+
+| Finding | Verdict | Action |
+| --- | --- | --- |
+| I-1 When the thirty newest runs contain none that was evaluated, the base fell back to the push's `before` | Confirmed | `tools/delivery_base.py` now returns a word no revision resolves to, so the classifier fails closed and delivers; tests added in `test_delivery_base.py` and `test_ci_scope.py` |
+| M-4 A re-run reused the revision suffix | Confirmed | The suffix carries `GITHUB_RUN_ATTEMPT`; test added |
+| M-5 No read-back evidence for a failed staging (AC-4) | Confirmed | The staging script records `digest-assertion-failed` or `not-ready` evidence with the traffic and the `SourceSha` tag; tests assert it |
+| M-6 The policy did not pin runner and timeout | Confirmed | Pinned per job; three mutation tests |
+| M-1 `uses` compared by action name, not by commit | Accepted | Documented tradeoff: the generic rule requires a full commit SHA; which commit is a review matter, and a bump needs no policy change |
+| M-2 A run that failed before classification counts as evaluated | Accepted | Documented model (a red run is retried by re-running it, and the next relevant merge carries the change anyway); [Proposal] a later refinement can read the jobs of the run |
+| M-3 The files that decide a delivery do not trigger one | Accepted | Deliberate (the classifier and the policy are verified by tests, not shipped); recorded here as a residual |
+
+CodeRabbit: pending the pull request.
