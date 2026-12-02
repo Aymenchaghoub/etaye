@@ -100,6 +100,7 @@ RULES = (
     ("tools/verify_staging_database.sh", frozenset({"sonar-tooling"})),
     ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
+    ("tools/redact_diagnostic.py", frozenset({"sonar-tooling", "delivery"})),
     # The local rehearsal of the staging migration is run by hand, not by the chain.
     ("tools/rehearse_staging_migration.sh", VERIFICATION),
     # Remaining first-party Python tooling and design correction scripts analyzed by SonarQube Tooling.
