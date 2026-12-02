@@ -68,6 +68,21 @@ arm_get() { # url
 read_app() {
     arm_get "$url?$version"
 }
+# A PATCH of the app can be accepted (202) while Azure is still applying it: wait, within the poll budget, for provisioningState to
+# be Succeeded before a read-back is trusted. Failed or Canceled, or a state that never settles, is a failed read, never a verified one.
+read_app_settled() {
+    local attempt out state
+    for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
+        out=$(read_app) || return 1
+        state=$(jq -r '.properties.provisioningState // "Succeeded"' <<<"$out") || return 1
+        case "$state" in
+            Succeeded) printf '%s\n' "$out"; return 0 ;;
+            Failed|Canceled) return 1 ;;
+        esac
+        sleep "${ETAYE_STAGE_POLL_SECONDS:-5}"
+    done
+    return 1
+}
 before=$(read_app)
 jq -e '
     .name == "ca-etaye-demo" and
@@ -232,7 +247,7 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                 switch_traffic "ca-etaye-demo--$revision" "$source" ||
                     { echo 'The traffic switch was refused.' >&2; switch_traffic_retry "$traffic_pin" "$active_source" || true; record_failure promotion-failed "$result" null; exit 1; }
                 # A failed read-back must not empty `result`: the last good read is what the failure evidence reports.
-                observed=$(read_app) ||
+                observed=$(read_app_settled) ||
                     { switch_traffic_retry "$traffic_pin" "$active_source" || true; record_failure promotion-unreadable "$result" null; exit 1; }
                 result=$observed
                 jq -e --arg revision "ca-etaye-demo--$revision" --arg sha "$source" '
@@ -247,7 +262,7 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                     # Deliberate failure after the switch: put the traffic and the tag back and prove it from a read-back.
                     echo 'Rollback drill: the switch is undone on purpose.' >&2
                     switch_traffic_retry "$traffic_pin" "$active_source" || { record_failure drill-restore-refused "$result" null; exit 1; }
-                    observed=$(read_app) || { record_failure drill-restore-unreadable "$result" null; exit 1; }
+                    observed=$(read_app_settled) || { record_failure drill-restore-unreadable "$result" null; exit 1; }
                     result=$observed
                     jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
                         .tags.SourceSha == $sha and (.properties.configuration.ingress.traffic | length) == 1 and

@@ -50,7 +50,12 @@ case "$method:$url" in
   get:*) switches=$(wc -l < "$AZ_LOG.switches" 2>/dev/null || echo 0)
          if [ "$switches" -ge 2 ] && [ "${RESTORE_READ_FAILS:-0}" = 1 ]; then echo "503" >&2; exit 1; fi
          if [ "$switches" -ge 1 ] && [ "${PROMOTED_READ_FAILS:-0}" = 1 ]; then echo "503" >&2; exit 1; fi
-         if [ "$switches" -ge 2 ] && [ -s "$RESTORED_JSON" ]; then cat "$RESTORED_JSON"; exit 0; fi
+         if [ "$switches" -ge 2 ] && [ -s "$RESTORED_JSON" ]; then
+           waited=$(cat "$AZ_LOG.inprogress" 2>/dev/null || echo 0)
+           if [ "${RESTORE_INPROGRESS_TIMES:-0}" -gt "$waited" ]; then echo $((waited + 1)) > "$AZ_LOG.inprogress"; jq '.properties.provisioningState = "InProgress"' "$PROMOTED_JSON"; exit 0; fi
+           if [ -n "${RESTORE_STATE:-}" ]; then jq --arg state "$RESTORE_STATE" '.properties.provisioningState = $state' "$RESTORED_JSON"; exit 0; fi
+           cat "$RESTORED_JSON"; exit 0
+         fi
          if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
          if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
          seen=$(cat "$AZ_LOG.reads" 2>/dev/null || echo 0)
@@ -506,6 +511,21 @@ class RollbackDrillTest(unittest.TestCase):
         result, files = stage(gate="migrate", promoted=promoted_state(), ETAYE_STAGING_PROMOTE="true", PROMOTED_READ_FAILS="1")
         self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promotion-unreadable")
         self.assertTrue(files["demo-revision-evidence.json"]["traffic"])
+
+    def test_the_restore_is_not_verified_before_azure_has_finished_applying_it(self):
+        result, files = self.drill(RESTORE_INPROGRESS_TIMES="1")
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertTrue(files["demo-revision-evidence.json"]["switchVerified"])
+        reads = [call for call in files["calls"] if call.startswith("get ") and "/revisions/" not in call]
+        self.assertGreaterEqual(len(reads), 2, "the read-back waited for the provisioning state to settle")
+
+    def test_a_restore_that_never_settles_or_fails_is_never_reported_as_verified(self):
+        for scenario in ({"RESTORE_INPROGRESS_TIMES": "9"}, {"RESTORE_STATE": "Failed"}, {"RESTORE_STATE": "Canceled"}):
+            result, files = self.drill(**scenario)
+            self.assertEqual(result.returncode, 1, scenario)
+            evidence = files["demo-revision-evidence.json"]
+            self.assertEqual(evidence["mode"], "drill-restore-unreadable", scenario)
+            self.assertNotIn("switchVerified", evidence)
 
     def test_a_drill_that_cannot_restore_the_traffic_is_a_real_failure(self):
         result, files = self.drill(restored=promoted_state())

@@ -28,8 +28,8 @@ UD-122 and UD-123, ADR-018 and its amendment, `infra/azure/app.bicep`, `tools/co
 1. **Template and parameters.** Set `customDemoDomain` in the staging parameter file only (hostname `staging.etaye.app`, certificate resource identifier), keep prod untouched; the infrastructure guard rails of 11.6 stay green (no wider ingress, no runner rule).
 2. **Certificate procedure.** A runbook section and a script, run on the operator's workstation: issue with the DNS challenge (first against the issuer's staging service to rehearse without a real certificate), export, import into the environment, bind. The certificate material and its password never enter the repository, GitHub or a log.
 3. **DNS records** to be published by him, with the exact values produced by the story and a read-back by `dig` (public records only).
-4. **Checks** (criterion 5): HTTPS from his address with a valid chain and the app's response; a refusal from another address (the refusal check of story 11.5, run from a runner after its address rule is added and removed); the host guard answers for `staging.etaye.app`.
-5. **Rollback** (criterion 6): unbind the domain and remove the certificate in Azure, delete the DNS records at name.com; the template parameter removed; the app stays reachable by its generated hostname throughout.
+4. **Checks** (criteria 1 and 3): HTTPS from his address with a valid chain and the app's response; a refusal from another address (the refusal check of story 11.5, run from a runner after its address rule is added and removed); the host guard answers for `staging.etaye.app`.
+5. **Rollback** (criterion 5): unbind the domain and remove the certificate in Azure, delete the DNS records at name.com; the template parameter removed; the app stays reachable by its generated hostname throughout.
 6. **Renewal rehearsal** (criterion 2): the procedure is run once end to end against the issuer's staging service, then once for real, with the evidence recorded; the next renewal date is written in the runbook.
 7. **Documents and records**: ADR-018 amendment already done (UD-122); the strategy, the runbook, the rotation document (the certificate and its private key), the manifest note, the deferred register.
 
@@ -45,7 +45,7 @@ UD-122 and UD-123, ADR-018 and its amendment, `infra/azure/app.bicep`, `tools/co
 ## Questions for Aymen (Proposals, not decided)
 
 - **Q1 Who imports the certificate.** **R1** (recommended) he does, with his own sign-in, from a documented command; the staging identity keeps its narrow role. **R2** widen the staging role to the environment's certificates (more convenient, enlarges a CI permission).
-- **Q2 Where the private key lives.** **K1** his workstation only, in a private directory with the passphrase in his password manager. **K2** an environment secret in GitHub (rejected here: it would put a long-lived key in CI).
+- **Q2 Where the private key lives.** **K1** the private key is generated and kept on his workstation, in a private directory with the passphrase in his password manager; the import necessarily uploads the private certificate (the key included) to the Container Apps environment in Azure, so Azure holds a copy too, and GitHub never does. **K2** an environment secret in GitHub (rejected here: it would put a long-lived key in CI).
 - **Q3 Rehearsal.** **T1** rehearse against the issuer's staging service first. **T2** straight to the real issuer (faster, but a mistake counts against the real rate limits).
 - **Q4 Renewal reminder.** **N1** a dated entry in the runbook and the cockpit. **N2** a scheduled workflow that opens an issue 15 days before expiry (no secret needed; it only reads the public certificate).
 
