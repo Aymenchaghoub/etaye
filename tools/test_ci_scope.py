@@ -179,6 +179,9 @@ class DeliveryScopeTest(unittest.TestCase):
     """The `delivery` scope names the changes that must reach staging (story 11.3, UD-115 U1)."""
 
     DELIVERED = (
+        "tools/migrate_lib.sh",
+        "tools/check_expand_only.py",
+        "tools/db_connection.py",
         "tools/run_package_smoke.sh",
         "tools/run_cloud_proxy_checks.sh",
         "tools/assert_test_reports.py",
@@ -215,6 +218,8 @@ class DeliveryScopeTest(unittest.TestCase):
         "tools/check_workflow_policy.py",
         "tools/test_promote_release.py",
         "tools/delivery_base.py",
+        "tools/rehearse_staging_migration.sh",
+        "tools/test_check_expand_only.py",
         "tools/test_stage_azure_demo.py",
         "tools/ci_scope.py",
         "tools/test_ci_scope.py",

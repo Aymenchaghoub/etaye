@@ -93,6 +93,11 @@ RULES = (
     ("tools/verify_published_demo.sh", frozenset({"delivery"})),
     ("tools/verify_demo_migration_receipt.sh", frozenset({"delivery"})),
     ("tools/deliver_staging.sh", frozenset({"delivery"})),
+    ("tools/migrate_lib.sh", frozenset({"delivery"})),
+    ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
+    ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
+    # The local rehearsal of the staging migration is run by hand, not by the chain.
+    ("tools/rehearse_staging_migration.sh", VERIFICATION),
     # Remaining first-party Python tooling and design correction scripts analyzed by SonarQube Tooling.
     ("tools/**/*.py", frozenset({"sonar-tooling"})),
     ("design/corrections/**/*.py", frozenset({"sonar-tooling"})),
