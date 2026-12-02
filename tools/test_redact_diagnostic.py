@@ -42,10 +42,12 @@ class RedactDiagnosticTest(unittest.TestCase):
         self.assertIn("/etc/ssl/certs/ca-certificates.crt", lines[0])
 
     def test_container_pull_noise_is_dropped_and_the_excerpt_is_bounded(self):
-        noise = "Unable to find image 'postgres:18' locally\n18: Pulling from library/postgres\nDigest: sha256:abc\nStatus: Downloaded newer image\n"
+        noise = ("Unable to find image 'postgres:18' locally\n18: Pulling from library/postgres\nDigest: sha256:abc\n"
+                 "Status: Downloaded newer image\n4f4fb700ef54: Pull complete\n0123456789ab: Waiting\n")
         lines = run(noise + "\n".join(f"error number {n}" for n in range(10)))
         self.assertEqual(len(lines), 4)
         self.assertNotIn("Pulling", "\n".join(lines))
+        self.assertNotIn("Waiting", "\n".join(lines))  # a layer line is dropped by its anchored pattern
 
     def test_main_prints_the_redacted_lines(self):
         out = io.StringIO()

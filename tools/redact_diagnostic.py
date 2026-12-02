@@ -13,7 +13,8 @@ from urllib.parse import quote
 
 from db_connection import parse
 
-NOISE = re.compile(r"Unable to find image|Pulling from|Digest: |Status: |^[0-9a-f]{12}: |Pulling fs layer|Download complete|Pull complete")
+NOISE = re.compile(r"Unable to find image|Pulling from|Digest: |Status: |Pulling fs layer|Download complete|Pull complete")
+LAYER = re.compile(r"^[0-9a-f]{12}: ")  # anchored on its own: a caret inside an alternation of a larger pattern never matches
 QUOTED = re.compile(r'"[^"]*"|\'[^\']*\'')
 ADDRESS = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b|\[[0-9A-Fa-f:]+\]|\b(?:[0-9A-Fa-f]{1,4}:){2,}[0-9A-Fa-f:]*\b")
 HOST = re.compile(r"(?<![/\w.-])[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+(?![\w/-])")
@@ -43,7 +44,7 @@ def secret_values(names, environ):
 def redact(text, secrets):
     lines = []
     for line in text.splitlines():
-        if NOISE.search(line) or not line.strip():
+        if NOISE.search(line) or LAYER.match(line) or not line.strip():
             continue
         for value in secrets:
             line = re.sub(re.escape(value), "<redacted>", line, flags=re.I)
