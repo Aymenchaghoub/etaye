@@ -146,7 +146,8 @@ DELIVERY_STEPS = (
                         'AZURE_CONFIG_DIR': '${{ runner.temp }}/azure',
                         'STAGING_DB_OWNER_URL': '${{ secrets.STAGING_DB_OWNER_URL }}',
                         'STAGING_DB_ADMIN_URL': '${{ secrets.STAGING_DB_ADMIN_URL }}',
-                        'ETAYE_STAGING_MIGRATE': '${{ vars.STAGING_MIGRATE }}'},
+                        'ETAYE_STAGING_MIGRATE': '${{ vars.STAGING_MIGRATE }}',
+                        'ETAYE_STAGING_PROMOTE': '${{ vars.STAGING_PROMOTE }}'},
                 'run': 'ce32f8aa09dfd153a9f050d5226ce93bdf8ac6bfb31fbe85d3548929bbfd923c'},
                {'name': 'Record a failed outcome when the wrapper did not run',
                 'if': 'always()',
@@ -156,7 +157,8 @@ DELIVERY_STEPS = (
                 'with': {'name': 'staging-delivery-evidence-${{ github.run_attempt }}',
                          'path': '${{ runner.temp }}/staging-delivery-evidence.json\n'
                                  '${{ runner.temp }}/demo-revision-evidence.json\n'
-                                 '${{ runner.temp }}/migration-evidence.json\n',
+                                 '${{ runner.temp }}/migration-evidence.json\n'
+                                 '${{ runner.temp }}/smoke-evidence.json\n',
                          'retention-days': '7',
                          'if-no-files-found': 'warn'},
                 'uses': 'actions/upload-artifact'}]}
