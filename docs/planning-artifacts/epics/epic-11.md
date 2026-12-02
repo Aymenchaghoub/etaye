@@ -2,7 +2,7 @@
 
 Status: backlog. Design: operational stories, no new screen family; no screen is changed. Source versions: [UD-107](../decisions-assumptions.md#environments-model--2026-12-01), [UD-108](../decisions-assumptions.md#secrets-and-migrations--2026-12-01), [UD-109](../decisions-assumptions.md#access-and-domain--2026-12-01), [UD-110](../decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01) and [UD-111](../decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01); [ADR-016](../../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../../decisions/ADR-017-secrets-identities-and-migrations.md), [ADR-018](../../decisions/ADR-018-access-and-domain.md); [ADR-007](../../decisions/ADR-007-delivery-and-hosting.md).
 
-This epic holds the seven stories of the [continuous-delivery milestone](../continuous-delivery-milestone.md) and, after them, two follow-up stories proposed on 2026-12-02 (11.8 and 11.9, not authorized), formerly the provisional identifiers CD-1 to CD-7 (the review pages of 2026-12-01 keep those names). It runs before milestone M3 by Aymen's instruction (UD-107). The stories 9.2 and 9.3 stay in milestone M6; this epic builds the delivery chain and its guard rails, not the scripted journey in CI nor the failure demonstrations.
+This epic holds the seven stories of the [continuous-delivery milestone](../continuous-delivery-milestone.md) and, after them, two follow-up stories added on 2026-12-02 (11.8, not authorized, phase 0 packet written; 11.9, authorized by UD-129), formerly the provisional identifiers CD-1 to CD-7 (the review pages of 2026-12-01 keep those names). It runs before milestone M3 by Aymen's instruction (UD-107). The stories 9.2 and 9.3 stay in milestone M6; this epic builds the delivery chain and its guard rails, not the scripted journey in CI nor the failure demonstrations.
 
 These are planning-level slices, not implementation authorization. Shared gate: Aymen's written authorization of each story, one at a time and in order (UD-110 C1), after its phase 0 packet. The D-34 platform story is a separate track (UD-110 B1).
 
@@ -135,7 +135,7 @@ As the maintainer, I want attach `etaye.app` to the staging app so that staging 
 
 - Requirements: FR-019, FR-020. Rules: BR-018. Journey: J-08.
 - Design: Operational evidence. Acceptance test design: AT-053.
-- Dependencies: Story 11.6. Gates: **proposed, not authorized**: Aymen's written authorization, after its phase 0 packet (not yet written).
+- Dependencies: Story 11.6. Gates: **proposed, not authorized**: Aymen's written authorization, after its [phase 0 packet](../../implementation-artifacts/story-11-8-context-packet.md) (written 2026-12-02).
 - Delivery: after the continuous-delivery milestone stories it depends on; no M3 impact.
 - Read before refinement: the [CI/CD strategy](../../operations/cicd-deployment-strategy.md), [cloud access](../../operations/cloud-demo-access.md), [cloud runbook](../../operations/cloud-demo-runbook.md), ADR-018, the [review page](../../design/reviews/2026-12-02-domain-attach-review.html), the deferred register.
 - Assumptions: the renewal price of the domain and any cost of a custom domain on Container Apps are To verify, never facts.
@@ -154,7 +154,7 @@ As the maintainer, I want prove the candidate with an authenticated smoke and a 
 
 - Requirements: FR-019, FR-020. Rules: BR-018. Journey: J-08.
 - Design: Operational evidence. Acceptance test design: AT-054.
-- Dependencies: Story 11.5. Gates: **proposed, not authorized**: Aymen's written authorization, after its [phase 0 packet](../../implementation-artifacts/story-11-9-context-packet.md). The retirement steps of story 11.7 wait for its proof (D-84).
+- Dependencies: Story 11.5. Gates: Aymen's written authorization given on 2026-12-02 ([UD-129](../decisions-assumptions.md#story-119-authorization--2026-12-02)), after its [phase 0 packet](../../implementation-artifacts/story-11-9-context-packet.md). The retirement steps of story 11.7 wait for its proof (D-84).
 - Delivery: after the continuous-delivery milestone stories it depends on; no M3 impact.
 - Read before refinement: the packet above, the packets of 11.5 to 11.7, the access matrix, the business rules and the isolation tests, the [CI/CD strategy](../../operations/cicd-deployment-strategy.md), the deferred register.
 - Assumptions: the label hostname and the application of the ingress address rules to it are To verify live.

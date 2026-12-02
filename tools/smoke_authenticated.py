@@ -13,6 +13,7 @@ import http.cookiejar
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -21,6 +22,10 @@ FIXTURE_PREFIX = "etaye-design-v1/"
 OWN_PRACTICE, OWN_RECORD = "PRA-A", "R-A-001"
 FOREIGN_PRACTICE, FOREIGN_RECORD = "PRA-B", "R-B-001"
 TIMEOUT = 60
+# The first request wakes the database after a cold start (measured at 42 s on 2026-12-02, runbook): a transient answer of the proxy is
+# retried a few times before the check fails. Only this first, side-effect-free read is retried, never the sign-in.
+CSRF_ATTEMPTS, CSRF_PAUSE = 5, 10
+TRANSIENT = (0, 502, 503, 504)
 # HTTPS only; plain HTTP is accepted for the loopback address so that the tests can run against a local stand-in.
 HOST = re.compile(r"^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?|http://127\.0\.0\.1:[0-9]{2,5})$")
 
@@ -76,7 +81,12 @@ def run(base, user, password):
         return passed
 
     client = Client(base)
-    status, raw = client.request("GET", "/api/v1/csrf")
+    for attempt in range(CSRF_ATTEMPTS):
+        status, raw = client.request("GET", "/api/v1/csrf")
+        if status not in TRANSIENT:
+            break
+        if attempt + 1 < CSRF_ATTEMPTS:
+            time.sleep(CSRF_PAUSE)
     csrf = parse_object(raw) if status == 200 else None
     if not record("csrf-token-issued", csrf and isinstance(csrf.get("headerName"), str) and isinstance(csrf.get("token"), str)):
         return checks
@@ -84,9 +94,11 @@ def run(base, user, password):
                                {csrf["headerName"]: csrf["token"]})
     if not record("sign-in-succeeds", status == 200):
         return checks
-    own = "/api/v1/practices/%s/records/%s" % (fixture_id(OWN_PRACTICE), fixture_id(OWN_RECORD))
-    status, raw = client.request("GET", own)
-    if not record("reads-own-practice-record", status == 200 and parse_object(raw) is not None):
+    own_practice, own_record = fixture_id(OWN_PRACTICE), fixture_id(OWN_RECORD)
+    status, raw = client.request("GET", "/api/v1/practices/%s/records/%s" % (own_practice, own_record))
+    body = parse_object(raw) if status == 200 else None
+    # The record read must be the one asked for (the API returns its own id and its practice), not any JSON object.
+    if not record("reads-own-practice-record", body is not None and body.get("id") == own_record and body.get("practiceId") == own_practice):
         return checks
     foreign_via_own = "/api/v1/practices/%s/records/%s" % (fixture_id(OWN_PRACTICE), fixture_id(FOREIGN_RECORD))
     foreign_via_other = "/api/v1/practices/%s/records/%s" % (fixture_id(FOREIGN_PRACTICE), fixture_id(FOREIGN_RECORD))

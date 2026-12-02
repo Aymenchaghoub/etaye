@@ -44,7 +44,7 @@ class EdgeHostsTest(unittest.TestCase):
 
     def test_a_candidate_name_that_is_not_a_label_address_is_refused(self):
         for bad in (f"ca-etaye-demo--git-abc-1.{DOMAIN}", f"www.{DOMAIN}", HOST, "ca-etaye-demo---candidate.other.example.test",
-                    "ca-etaye-demo---candidate", "*.example.test", f"ca-etaye-demo---candidate.{DOMAIN}\nevil.example.test",
+                    "ca-etaye-demo---candidate", "*.example.test", f"other-app---candidate.{DOMAIN}", f"ca-etaye-demo---a---b.{DOMAIN}", f"ca-etaye-demo---candidate.{DOMAIN}\nevil.example.test",
                     f"CA-ETAYE-DEMO---CANDIDATE.{DOMAIN}"):
             with self.subTest(bad=bad):
                 result, hosts = configure(ETAYE_CANDIDATE_INGRESS_HOST=bad)

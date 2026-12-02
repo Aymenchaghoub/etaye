@@ -150,3 +150,8 @@ Aymen approved each creation in chat on 2026-12-01 with its scope (UD-114 does n
 ## Guard-rail checks added by story 11.6 — 2026-12-02
 
 `tools/run_secret_scan.sh` still scans the whole history with Gitleaks 8.30.1 and `.gitleaks.toml`; it now also builds a synthetic leaked token in a temporary directory outside the repository and fails when the scanner does not flag it, so a silent scanner cannot pass. Push protection and secret scanning remain repository settings: their state is read back by hand at each audit and is **not** enforced by a check. The workflow log rules and the secret-name manifest are described in the [strategy](cicd-deployment-strategy.md#guard-rails-and-secret-hygiene-story-116).
+
+## Manual trigger of the delivery workflow added by story 11.9 — 2026-12-02
+
+`deliver-staging.yml` runs on a push to protected `main` and, since story 11.9, on one manual dispatch (UD-128 P1) whose only input is the boolean `rollback_drill`, off by default; `tools/delivery_workflow_policy.py` rejects any other trigger or input. A manual run is bound by the same controls as a push: every job runs only on protected `main`, the `staging` environment keeps its deployment-branch rule, the staging identity keeps its narrow role, and the drill additionally needs a commit without pending migrations. Whoever can dispatch workflows on the repository can start a delivery of the current `main` to staging; that is the same reach as merging to `main`, which the ruleset already restricts. The smoke account secret `STAGING_SMOKE_PASSWORD` is read only by the `stage` job (policy pinned) and never reaches a log or an artifact (the log-hygiene check and the stand-in tests).
+

@@ -9,6 +9,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import smoke_authenticated as smoke
 
+smoke.CSRF_PAUSE = 0
+
 USER, PASSWORD = "synthetic.user@example.test", "stand-in-password-value"
 OWN = "/api/v1/practices/%s/records/%s" % (smoke.fixture_id("PRA-A"), smoke.fixture_id("R-A-001"))
 FOREIGN_OWN_ROUTE = "/api/v1/practices/%s/records/%s" % (smoke.fixture_id("PRA-A"), smoke.fixture_id("R-B-001"))
@@ -20,36 +22,48 @@ def make_handler(options):
         def log_message(self, *args):
             pass
 
-        def reply(self, status, body=b"{}"):
+        def reply(self, status, body=b"{}", cookie=None):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
+            if status in (301, 302):
+                self.send_header("Location", "/somewhere-else")
             if self.path == "/api/v1/csrf":
                 self.send_header("Set-Cookie", "JSESSIONID=stand-in; Path=/")
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
             self.end_headers()
             self.wfile.write(body)
 
         def do_GET(self):
             if self.path == "/api/v1/csrf":
+                options["csrf_calls"] = options.get("csrf_calls", 0) + 1
+                if options["csrf_calls"] <= options.get("csrf_transient", 0):
+                    return self.reply(503)
                 body = b"{}" if options.get("bad_csrf") else json.dumps({"headerName": "X-CSRF-TOKEN", "token": "t"}).encode()
                 return self.reply(options.get("csrf_status", 200), body)
-            if not options.get("signed_in"):
+            # The session is the cookie the sign-in set: a client that drops cookies is not signed in.
+            if "SESSION=signed" not in (self.headers.get("Cookie") or ""):
                 return self.reply(401)
             routes = {OWN: options.get("own", 200), FOREIGN_OWN_ROUTE: options.get("foreign_own", 404),
                       FOREIGN_ROUTE: options.get("foreign_route", 404)}
             if self.path in routes:
-                return self.reply(routes[self.path], b'{"id":"x"}' if routes[self.path] == 200 and not options.get("list_body") else b"[]")
+                if routes[self.path] == 200 and not options.get("list_body"):
+                    own = options.get("record_id", smoke.fixture_id("R-A-001"))
+                    return self.reply(200, json.dumps({"id": own, "practiceId": options.get("practice_id", smoke.fixture_id("PRA-A"))}).encode())
+                return self.reply(routes[self.path], b"[]")
             return self.reply(404)
 
         def do_POST(self):
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length))
+            # The anti-forgery token is tied to the session cookie issued with it, as in the real application.
             ok = (self.path == "/api/v1/session" and self.headers.get("X-CSRF-TOKEN") == "t"
+                  and "JSESSIONID=stand-in" in (self.headers.get("Cookie") or "")
                   and payload == {"email": USER, "password": options.get("password", PASSWORD)})
             if ok:
-                options["signed_in"] = True
-                return self.reply(200)
-            return self.reply(401)
+                return self.reply(200, cookie="SESSION=signed; Path=/")
+            return self.reply(403 if "JSESSIONID=stand-in" not in (self.headers.get("Cookie") or "") else 401)
     return Handler
 
 
@@ -92,6 +106,36 @@ class AuthenticatedSmokeTest(unittest.TestCase):
     def test_a_missing_csrf_token_stops_at_once(self):
         self.assertEqual({"csrf-token-issued": False}, names(self.run_checks(bad_csrf=True)))
         self.assertEqual({"csrf-token-issued": False}, names(self.run_checks(csrf_status=503)))
+
+    def test_a_cold_start_answer_of_the_proxy_on_the_first_request_is_retried(self):
+        checks = self.run_checks(csrf_transient=2)
+        self.assertEqual(5, len(checks))
+        self.assertTrue(all(check["passed"] for check in checks))
+        self.assertEqual({"csrf-token-issued": False}, names(self.run_checks(csrf_transient=99)))
+
+    def test_a_redirect_is_never_followed_into_a_page_that_would_pass(self):
+        for status in (301, 302):
+            checks = names(self.run_checks(own=status))
+            self.assertFalse(checks["reads-own-practice-record"], status)
+            checks = names(self.run_checks(foreign_own=status, foreign_route=status))
+            self.assertFalse(checks["refuses-foreign-record-on-own-route"], status)
+            self.assertFalse(checks["refuses-foreign-record-on-foreign-route"], status)
+
+    def test_the_record_read_must_be_the_record_asked_for(self):
+        self.assertFalse(names(self.run_checks(record_id="00000000-0000-0000-0000-000000000000"))["reads-own-practice-record"])
+        self.assertFalse(names(self.run_checks(practice_id=smoke.fixture_id("PRA-B")))["reads-own-practice-record"])
+
+    def test_a_client_without_its_cookies_is_not_signed_in(self):
+        original = smoke.Client.__init__
+        def without_cookies(client, base):
+            original(client, base)
+            client.opener = smoke.urllib.request.build_opener(smoke._NoRedirect())
+        smoke.Client.__init__ = without_cookies
+        try:
+            checks = names(self.run_checks())
+        finally:
+            smoke.Client.__init__ = original
+        self.assertFalse(checks["sign-in-succeeds"])
 
     def test_an_unreadable_own_record_fails(self):
         for status in (403, 404, 500):

@@ -24,7 +24,7 @@ Written rotation for every secret of the delivery chain and of the staging appli
 
 ## STAGING_SMOKE_PASSWORD
 
-- **What:** the environment secret `staging` holding the password of the synthetic account used by the authenticated smoke (story 11.9, UD-128 M1), read only by the stage step as `ETAYE_SMOKE_PASSWORD`; its identifier is the variable `STAGING_SMOKE_USER`. Both are set by the operator; an agent never enters or reads them. Set both or neither: a half-configured account fails the smoke. **Cadence:** every 90 days, or on leak, or when the account's password changes for any reason.
+- **What:** the environment secret `staging` holding the password of a synthetic practitioner of practice A (`PRA-A`, with `CLINICAL_READ`) used by the authenticated smoke (story 11.9, UD-128 M1), read only by the stage step as `ETAYE_SMOKE_PASSWORD`; its identifier is the variable `STAGING_SMOKE_USER`. Both are set by the operator; an agent never enters or reads them. Set both or neither: a half-configured account fails the smoke. **Cadence:** every 90 days, or on leak, or when the account's password changes for any reason.
 - **Rotate:** change the password of the synthetic account in the staging database with the procedure that set it, then run `gh secret set STAGING_SMOKE_PASSWORD --env staging` yourself, then run a manual dispatch of the delivery workflow without the drill and read `smoke-evidence.json` in the artifact: `authenticated` must be `passed`.
 - **Impact while rotating:** the smoke fails on the sign-in (the candidate keeps no traffic) until both sides agree. Revocation: `gh secret delete STAGING_SMOKE_PASSWORD --env staging` and the variable; the smoke then records `authenticated: skipped` and the promotion must stay off.
 

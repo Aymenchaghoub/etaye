@@ -39,11 +39,17 @@ method=$3; url=""; body=""
 while [ $# -gt 0 ]; do case "$1" in --url) url=$2 ;; --body) body=$2 ;; esac; shift; done
 echo "$method $url" >> "$AZ_LOG"
 case "$method:$url" in
-  patch:*) case "$body" in *SourceSha*) [ "$SWITCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; echo "$body" >> "$AZ_LOG.switches"; touch "$AZ_LOG.promoted"; exit 0 ;; esac
+  patch:*) case "$body" in *SourceSha*) [ "$SWITCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }
+             done_switches=$(wc -l < "$AZ_LOG.switches" 2>/dev/null || echo 0)
+             restore_fails=$(cat "$AZ_LOG.restorefails" 2>/dev/null || echo 0)
+             if [ "$done_switches" -ge 1 ] && [ "${RESTORE_FAILS_TIMES:-0}" -gt "$restore_fails" ]; then echo $((restore_fails + 1)) > "$AZ_LOG.restorefails"; echo "Conflict ContainerAppOperationInProgress" >&2; exit 1; fi
+             echo "$body" >> "$AZ_LOG.switches"; touch "$AZ_LOG.promoted"; exit 0 ;; esac
            case "$body" in @*) cat "${body#@}" > "$AZ_LOG.patchbody" ;; esac
            [ "$PATCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; touch "$AZ_LOG.patched" ;;
   get:*/revisions/*) [ "$REVISION_FAILS" = 1 ] && { echo "404" >&2; exit 1; }; cat "$REVISION_JSON" ;;
   get:*) switches=$(wc -l < "$AZ_LOG.switches" 2>/dev/null || echo 0)
+         if [ "$switches" -ge 2 ] && [ "${RESTORE_READ_FAILS:-0}" = 1 ]; then echo "503" >&2; exit 1; fi
+         if [ "$switches" -ge 1 ] && [ "${PROMOTED_READ_FAILS:-0}" = 1 ]; then echo "503" >&2; exit 1; fi
          if [ "$switches" -ge 2 ] && [ -s "$RESTORED_JSON" ]; then cat "$RESTORED_JSON"; exit 0; fi
          if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
          if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
@@ -106,7 +112,7 @@ def environment(directory, git_diff):
         "GIT_DIFF": str(git_diff), "AZ_LOG": str(directory / "az.log"),
         "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
         "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0", "READBACK_FAILS_TIMES": "0",
-        "ETAYE_ARM_READ_ATTEMPTS": "3", "ETAYE_ARM_READ_SECONDS": "0",
+        "ETAYE_ARM_READ_ATTEMPTS": "3", "ETAYE_ARM_READ_SECONDS": "0", "ETAYE_ARM_WRITE_ATTEMPTS": "3", "ETAYE_ARM_WRITE_SECONDS": "0",
         "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
         "ETAYE_SMOKE_COMMAND": f"bash {directory / 'stub-smoke.sh'}", "PROMOTED_JSON": str(directory / "promoted.json"), "RESTORED_JSON": str(directory / "restored.json"),
         "SWITCH_FAILS": "0", "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
@@ -442,11 +448,11 @@ class CandidateHostTest(unittest.TestCase):
 class RollbackDrillTest(unittest.TestCase):
     """Story 11.9 (UD-128 P1): a deliberate failure after the switch proves the return of the traffic and of the tag."""
 
-    DRILL = {"ETAYE_STAGING_PROMOTE": "true", "ETAYE_ROLLBACK_DRILL": "true", "GITHUB_EVENT_NAME": "workflow_dispatch"}
+    DRILL = {"ETAYE_ROLLBACK_DRILL": "true", "GITHUB_EVENT_NAME": "workflow_dispatch"}
 
-    def drill(self, restored=None, **extra):
+    def drill(self, restored=None, git_diff=0, **extra):
         scenario = dict(self.DRILL, **extra)
-        return stage(git_diff=1, gate="migrate", promoted=promoted_state(),
+        return stage(git_diff=git_diff, gate="migrate", promoted=promoted_state(),
                      restored=restored if restored is not None else promoted_state(revision_name="ca-etaye-demo--old", tag=ACTIVE), **scenario)
 
     def test_the_switch_is_undone_and_proven_from_a_read_back(self):
@@ -461,18 +467,54 @@ class RollbackDrillTest(unittest.TestCase):
         back = json.loads(files["switches"][1])
         self.assertEqual(back["tags"], {"SourceSha": ACTIVE})
 
+    def test_the_drill_does_not_need_the_promotion_to_be_enabled(self):
+        for promote in ("", "false"):
+            result, files = self.drill(ETAYE_STAGING_PROMOTE=promote)
+            self.assertEqual(result.returncode, 4, result.stderr)
+            self.assertEqual(files["demo-revision-evidence.json"]["mode"], "rollback-drill")
+            self.assertEqual(len(files["switches"]), 2, "the switch and its undoing both happened")
+
     def test_a_drill_never_restores_the_database(self):
         _, files = self.drill()
         self.assertNotIn("restore", files["stub"])
+
+    def test_a_drill_is_refused_on_a_commit_with_pending_migrations_before_anything_changes(self):
+        result, files = self.drill(git_diff=1)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("without pending migrations", result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-refused")
+        self.assertEqual(files["switches"], [])
+        self.assertNotIn("migrate", " ".join(files["stub"]))
+        self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_a_restore_that_races_with_azure_is_retried_until_it_goes_through(self):
+        result, files = self.drill(RESTORE_FAILS_TIMES="2")
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "rollback-drill")
+
+    def test_a_restore_that_never_goes_through_is_a_real_failure_with_evidence(self):
+        result, files = self.drill(RESTORE_FAILS_TIMES="9")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-restore-refused")
+
+    def test_an_unreadable_read_back_keeps_the_last_good_state_in_the_evidence(self):
+        result, files = self.drill(RESTORE_READ_FAILS="1")
+        self.assertEqual(result.returncode, 1)
+        evidence = files["demo-revision-evidence.json"]
+        self.assertEqual(evidence["mode"], "drill-restore-unreadable")
+        self.assertTrue(evidence["traffic"], "the evidence is not emptied by the failed read")
+        result, files = stage(gate="migrate", promoted=promoted_state(), ETAYE_STAGING_PROMOTE="true", PROMOTED_READ_FAILS="1")
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promotion-unreadable")
+        self.assertTrue(files["demo-revision-evidence.json"]["traffic"])
 
     def test_a_drill_that_cannot_restore_the_traffic_is_a_real_failure(self):
         result, files = self.drill(restored=promoted_state())
         self.assertEqual(result.returncode, 1)
         self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-restore-failed")
-        self.assertIn("restore", files["stub"], "a real failure keeps the database safety net")
+        self.assertEqual(len(files["switches"]), 2)
 
     def test_the_drill_is_refused_outside_a_manual_run_or_without_promotion(self):
-        for override in ({"GITHUB_EVENT_NAME": "push"}, {"GITHUB_EVENT_NAME": ""}, {"ETAYE_STAGING_PROMOTE": ""}, {"ETAYE_STAGING_PROMOTE": "false"}):
+        for override in ({"GITHUB_EVENT_NAME": "push"}, {"GITHUB_EVENT_NAME": ""}):
             with self.subTest(override=override):
                 result, files = self.drill(**override)
                 self.assertEqual(result.returncode, 1)
@@ -483,9 +525,19 @@ class RollbackDrillTest(unittest.TestCase):
     def test_the_drill_word_must_be_exactly_true(self):
         for value in ("", "false", "1", "TRUE", "yes"):
             with self.subTest(value=value):
-                result, files = stage(gate="migrate", promoted=promoted_state(), **dict(self.DRILL, ETAYE_ROLLBACK_DRILL=value))
+                result, files = stage(gate="migrate", promoted=promoted_state(), ETAYE_STAGING_PROMOTE="true",
+                                      **dict(self.DRILL, ETAYE_ROLLBACK_DRILL=value))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promoted")
+
+    def test_a_half_configured_smoke_account_stops_the_run_before_any_call(self):
+        for partial in ({"ETAYE_SMOKE_USER": "synthetic.user@example.test"}, {"ETAYE_SMOKE_PASSWORD": "stand-in-password-value"}):
+            result, files = stage(git_diff=1, gate="migrate", **partial)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("half configured", result.stderr)
+            self.assertEqual(files["calls"], [])
+            self.assertEqual(files["stub"], [], "nothing is migrated")
+            self.assertNotIn("stand-in-password-value", result.stdout + result.stderr)
 
     def test_the_wrapper_names_the_outcome_of_a_drill(self):
         result, files = stage(wrapper=True, gate="migrate", promoted=promoted_state(),

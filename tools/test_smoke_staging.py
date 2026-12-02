@@ -19,6 +19,7 @@ LEFTOVER = {"name": "ci-runner-999-1", "ipAddressRange": "198.51.100.9/32", "act
 FAKE_AZ = r"""#!/usr/bin/env bash
 method=$3; url=""; body=""
 while [ $# -gt 0 ]; do case "$1" in --url) url=$2 ;; --body) body=$2 ;; esac; shift; done
+case "$body" in @*) echo "$body" >> "$AZ_LOG.bodyargs"; body=$(cat "${body#@}") ;; "") ;; *) echo "INLINE $body" >> "$AZ_LOG.bodyargs" ;; esac
 echo "$method ${url%%\?*}" >> "$AZ_LOG"
 case "$method:$url" in
   get:*/revisions/*) cat "$REVISION_JSON" ;;
@@ -43,12 +44,14 @@ FAKE_CURL = r"""#!/usr/bin/env bash
 case "$*" in
   *api.ipify.org*) [ "$IP_FAILS" = 1 ] && exit 22; printf '%s' "$FAKE_IP"; exit 0 ;;
 esac
+allowed=$(jq -r '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length' "$APP_JSON")
 case "$*" in
   *---candidate.*)
-    if jq -e '[.properties.configuration.ingress.traffic[]? | select(.label == "candidate")] | length > 0' "$APP_JSON" >/dev/null; then printf '%s' "${LABEL_STATUS:-200}"; else printf 000; fi
+    if jq -e '[.properties.configuration.ingress.traffic[]? | select(.label == "candidate")] | length > 0' "$APP_JSON" >/dev/null; then
+      if [ "$allowed" = 0 ]; then printf '%s' "${LABEL_BEFORE:-403}"; else printf '%s' "${LABEL_STATUS:-200}"; fi
+    else printf 000; fi
     exit 0 ;;
 esac
-allowed=$(jq -r '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length' "$APP_JSON")
 if [ "$allowed" = 0 ]; then printf '%s' "$EDGE_BEFORE"; exit 0; fi
 printf '%s' "$EDGE_AFTER"
 """
@@ -99,7 +102,9 @@ def run(rules=None, health="Healthy", args=None, traffic=None, **scenario):
         evidence = directory / "smoke-evidence.json"
         final = json.loads((directory / "app.json").read_text(encoding="utf-8"))
         names = [rule["name"] for rule in final["properties"]["configuration"]["ingress"]["ipSecurityRestrictions"]]
-        LAST.update(app=final, calls=(directory / "az.log").read_text(encoding="utf-8") if (directory / "az.log").exists() else "",
+        bodyargs = directory / "az.log.bodyargs"
+        LAST.update(bodyargs=bodyargs.read_text(encoding="utf-8").splitlines() if bodyargs.exists() else [],
+                    leftover=[path.name for path in directory.glob("smoke-body.*")], app=final, calls=(directory / "az.log").read_text(encoding="utf-8") if (directory / "az.log").exists() else "",
                     auth=(directory / "auth.log").read_text(encoding="utf-8").strip() if (directory / "auth.log").exists() else None)
         return result, (json.loads(evidence.read_text(encoding="utf-8")) if evidence.exists() else None), names
 
@@ -216,7 +221,8 @@ class StaticGuardTest(unittest.TestCase):
             self.assertNotRegex(line, r"\b(echo|printf)\b[^;|&]*\$\{?address\b", f"line {number} prints the address")
 
     def test_only_ci_runner_rules_are_ever_removed(self):
-        self.assertIn('select(.name | test("^ci-runner-") | not)', self.CODE)
+        self.assertIn('select((.name // "") | test("^ci-runner-") | not)', self.CODE)
+        self.assertNotIn('test("^ci-runner-") | not)]', self.CODE.replace('select((.name // "") | test("^ci-runner-") | not)', ""))
 
 
 
@@ -243,10 +249,40 @@ class SmokeAuthenticatedTest(unittest.TestCase):
         self.assertEqual(self.traffic(), [PIN], "the traffic is exactly as before the checks")
         self.assertEqual(names, ["demo-operator"])
 
-    def test_the_label_is_set_with_no_traffic_on_the_candidate(self):
+    def test_the_label_is_set_before_the_runner_is_allowed_with_no_traffic_on_the_candidate(self):
+        result, evidence, _ = run(traffic=[PIN], **ACCOUNT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        names = [check["name"] for check in evidence["checks"]]
+        self.assertLess(names.index("label-refuses-the-runner-before-allow"), names.index("refuses-the-runner-before-allow") + 1)
+        self.assertEqual(names[:3], ["forgotten-rules-cleared", "label-refuses-the-runner-before-allow", "refuses-the-runner-before-allow"])
+
+    def test_a_label_address_that_does_not_refuse_the_runner_ends_the_run_before_any_rule_or_credential(self):
+        for status in ("200", "401", "421", "000"):
+            result, evidence, names = run(traffic=[PIN], LABEL_BEFORE=status, **ACCOUNT)
+            self.assertEqual(result.returncode, 1, status)
+            self.assertEqual(evidence["checks"][-1]["name"], "label-refuses-the-runner-before-allow")
+            self.assertFalse(evidence["checks"][-1]["passed"])
+            self.assertFalse(evidence["runnerRule"]["added"], "no address rule is ever added after that failure")
+            self.assertEqual(self.labels(), [], "the label is removed again")
+            self.assertEqual(self.traffic(), [PIN])
+            self.assertIsNone(LAST["auth"])
+
+    def test_the_patch_bodies_go_through_a_private_file_not_the_command_line(self):
+        run(traffic=[PIN], **ACCOUNT)
+        args = LAST["bodyargs"]
+        self.assertTrue(args)
+        self.assertTrue(all(line.startswith("@") for line in args), args)
+        self.assertEqual(LAST["leftover"], [], "the body files are removed")
+
+    def test_the_rule_and_the_label_are_removed_by_one_change(self):
         run(traffic=[PIN], **ACCOUNT)
         patches = [line for line in LAST["calls"].splitlines() if line.startswith("patch ")]
-        self.assertGreaterEqual(len(patches), 4, LAST["calls"])
+        self.assertEqual(len(patches), 3, "the label, the rule, then one change for both")
+
+    def test_another_weightless_entry_is_not_deleted_by_the_label_clean_up(self):
+        preview = {"revisionName": "ca-etaye-demo--preview", "weight": 0, "label": "preview"}
+        run(traffic=[PIN, preview], **ACCOUNT)
+        self.assertEqual(self.traffic(), [PIN, preview])
 
     def test_without_the_account_the_label_is_never_set_and_the_checks_are_skipped(self):
         result, evidence, _ = run(traffic=[PIN])

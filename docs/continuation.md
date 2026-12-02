@@ -2,11 +2,15 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
-## Authenticated smoke: choices recorded, story proposed — 2026-12-02
+## Story 11.9 built locally, domain packet written, independent review applied — 2026-12-02
 
-Aymen chose L1, M1, N1, O1 and P1 on the [review page](design/reviews/2026-12-02-authenticated-smoke-review.html) ([UD-128](planning-artifacts/decisions-assumptions.md#authenticated-smoke-and-promotion-choices--2026-12-02)). The [phase 0 packet of the proposed story 11.9](implementation-artifacts/story-11-9-context-packet.md) is written. **Story 11.9 is not authorized by this record (story 11.7 has its own record below), nothing was created or changed in Azure or GitHub, no secret or variable was set, no drill was run.** Verified read-only: the staging role holds `containerApps/write`. **To verify live** (only after authorization): the label hostname and whether the address rules apply to it.
+Phase: stories 11.6 (#161) and 11.7 (#162) are merged and story 11.9 is built on `feat/11-9-authenticated-smoke` (pull request #163); story 11.8 has its phase 0 packet only. Completed artifacts: [UD-128](planning-artifacts/decisions-assumptions.md#authenticated-smoke-and-promotion-choices--2026-12-02) (the smoke choices), [UD-129](planning-artifacts/decisions-assumptions.md#story-119-authorization--2026-12-02) (the authorization of 11.9 alone), the [11.9 packet](implementation-artifacts/story-11-9-context-packet.md) with its implementation record, the [11.8 packet](implementation-artifacts/story-11-8-context-packet.md) (not authorized), the label, the exact host-guard entry, the authenticated checks, the guarded rollback drill and their policy, manifest and rotation entries. One guarded independent review (ZCode, three angles) found weaknesses in the checks of 11.6 and in the scripts of 11.9; they were fixed on the owning branches with failing tests first (recorded in each packet).
 
-**Needs Aymen:** his written authorization of the proposed story (alone), then the two names in `staging`, then his agreement to the drill and to `STAGING_PROMOTE`. **Next action:** after the merge of #162 (story 11.7), and on his authorization of 11.9; the retirement plan of 11.7 stays on hold until the proof exists.
+**Verification actually run (local, 2026-12-02).** The tooling suites of each branch, `validate_docs.py`, the workflow policy, the manifest, infrastructure and log-hygiene checks, the secret scan with its self-test against the pinned scanner, and the API tests of the fail-fast guard (earlier). The required GitHub checks and the CodeRabbit review run on pull request #163. **Nothing ran live for 11.9:** no label, no smoke account, no run, no drill.
+
+**Open choices / access.** Aymen's to do, in order: merge pull request #163 once its checks and review are clean (#158, #161 and #162 are merged); set `STAGING_SMOKE_USER` and `STAGING_SMOKE_PASSWORD` in `staging` himself (a practitioner of practice A, runbook section); read the first run (`authenticated: passed`); agree to the drill (manual dispatch, `STAGING_PROMOTE` stays unset); then set `STAGING_PROMOTE`; then confirm each retirement step of the plan of story 11.7. Story 11.8 needs his written authorization and answers to the questions Q1 to Q4 of its packet; stories M3 stay unauthorized.
+
+**Next action.** When #158 is green: merge it, rebase and open the 11.6 pull request (auto-fix on), then 11.7 and 11.9 in turn; do not touch the live app before the first delivery run after the merges is read.
 
 ## Story 11.7 started locally, retirement on hold — 2026-12-02
 

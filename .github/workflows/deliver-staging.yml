@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       rollback_drill:
-        description: Switch the traffic to the smoke-tested candidate, then undo it on purpose to prove the rollback (needs STAGING_PROMOTE)
+        description: Switch the traffic to the smoke-tested candidate, then undo it on purpose to prove the rollback (works with STAGING_PROMOTE off; refused when migrations are pending)
         type: boolean
         default: false
 
