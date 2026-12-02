@@ -2,6 +2,14 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.3 merged, story 11.4 phase 0 — 2026-12-02
+
+[PR #141](https://github.com/Aymenchaghoub/etaye/pull/141) is merged (`ff4f3da`): `deliver-staging.yml`, the delivery scope, the staging script with its digest assertion and migration stop, and the policy that pins them. With Aymen's standing authorization of this day the environment `ghcr-staging` was created and `ca-etaye-demo` was switched to Multiple revision mode with its traffic on the serving revision; both were read back. The merge started the first live run of the chain (records follow once it ends).
+
+Aymen delegated the design choices of stories 11.4 and 11.5 and wrote the authorization of 11.4 ([UD-117, UD-118](planning-artifacts/decisions-assumptions.md#staging-migration-choices--2026-12-02)). The [phase 0 packet of 11.4](implementation-artifacts/story-11-4-context-packet.md) records the facts, the criteria and the choices taken under delegation; D-80 and D-81 are deferred.
+
+**Next action.** Merge this documentation pull request, then develop story 11.4 on `feat/11-4-staging-migration`: the expand-only gate and the migration step with backup and restore in the `stage` job, the local rehearsal on a restored V15 dump, the policy rules and tests, the records. **Needs Aymen:** the two secrets `STAGING_DB_OWNER_URL` and `STAGING_DB_ADMIN_URL` of the environment `staging` (an agent may not enter a secret) and his confirmation of the administrator secret (UD-117 B1) before the first live migration. Story 11.5 follows under UD-117.
+
 ## Story 11.3 developed locally — 2026-12-02
 
 Story 11.3 (automatic delivery to staging) is built on `feat/11-3-staging-delivery` under UD-116: the `delivery` scope of `tools/ci_scope.py`, [`deliver-staging.yml`](../.github/workflows/deliver-staging.yml) (push to `main`; jobs `scope`, `candidate`, `publish` in `ghcr-staging`, `verify`, `stage` in `staging`), the staging script's digest assertion and migration stop (`tools/stage_azure_demo.sh`, `tools/deliver_staging.sh`), the closed signer-workflow list, the comparison base of `tools/delivery_base.py`, and the policy `tools/delivery_workflow_policy.py` with 42 mutation tests. 410 tool tests pass; the workflow policy, actionlint and zizmor are clean. One guarded read-only ZCode review found no blocking defect and five confirmed points that are fixed (see the packet's implementation record). **Nothing external was changed:** no GitHub environment, no Azure setting, no run, nothing published or staged.

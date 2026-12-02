@@ -363,6 +363,18 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-116 | Aymen wrote “J'autorise la developpement de la 11.3”. Authorized for **story 11.3 only**, within the phase 0 packet of the story and the decisions UD-107, UD-108, UD-109, UD-110, UD-111 and UD-115 (S1, P1, U1, R1, K1, M1). | Add the story to the ordered allowlist with the global flag false. The story adds the workflow `deliver-staging.yml`, its delivery scope in `tools/ci_scope.py`, its policy rules and tests and the records; it creates nothing external by itself. Each GitHub or Azure change (the environment `ghcr-staging`, the one-time switch of the app to Multiple revision mode with a pinned revision, the first live run at the merge of the story pull request, any run that signs in to Azure) still needs Aymen's approval at the moment it is made, with its exact scope; this authorization does not stand for them. The workflow list expected by the documentation validator is widened by the story itself. Stories 11.4 to 11.7, the D-34 platform story and every M3 story stay unauthorized. [Context packet](../implementation-artifacts/story-11-3-context-packet.md) |
 
+## Staging migration choices — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-117 | Aymen delegated the design choices of stories 11.4 and 11.5 to the agent: “je te donne tout mes autorisations jusqu'à la clôture du 11.4”, then “fait meme la 11.5 … tu es en mode YOLO, sans besoin de moi intervenir”. No review page was shown. For 11.4 the choices J1, B1, C1, T1, R1 and L1 of the [packet](../implementation-artifacts/story-11-4-context-packet.md) were taken **under delegation**; they are Proposals he may revisit, and B1 (a second environment secret holding the administrator connection of the dedicated staging database, used for the backup and the restore) needs his explicit confirmation before the first live use because it enlarges the accepted risk of ADR-017. | Records design choices only. It does not enter a secret: an agent may not, so the two secrets of the `staging` environment stay Aymen's to set. |
+
+## Story 11.4 development authorization — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-118 | Aymen wrote “… fait la 11.4 je t'autorise a la developper”. Authorized for **story 11.4 only**, within the phase 0 packet and the decisions UD-107 to UD-111, UD-115 and UD-117. | Add the story to the ordered allowlist with the global flag false. The story adds the expand-only gate, the migration step with its backup and restore in the delivery chain, the local rehearsal, their policy rules, tests and records. GitHub and Azure changes follow his standing authorization of 2026-12-02, except entering a secret value, which an agent may not do. The other stories of epic 11, the D-34 platform story and every M3 story keep their own records. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
