@@ -96,4 +96,3 @@ Developed on `feat/11-4-staging-migration` under [UD-118](../planning-artifacts/
 | M-9 No cross-workflow lock; a restore discards writes made after the backup | Accepted | Documented in the runbook and in the library header; the data is synthetic (ADR-017 choice 3) |
 
 The rehearsal was run again after the fixes (exit 0, recorded). CodeRabbit: requested on the pull request.
-
