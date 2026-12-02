@@ -10,7 +10,7 @@ from pathlib import Path
 LIBRARY = Path(__file__).resolve().parents[1] / "tools" / "migrate_lib.sh"
 TEXT = LIBRARY.read_text(encoding="utf-8")
 CODE = "\n".join(line for line in TEXT.splitlines() if not line.lstrip().startswith("#"))
-SECRET_NAMES = r"(PGPASSWORD|FLYWAY_PASSWORD|STAGING_DB_OWNER_URL|STAGING_DB_ADMIN_URL|\$password|password)"
+SECRET_NAMES = r"(PGPASSWORD|PGHOST|PGUSER|PGDATABASE|FLYWAY_PASSWORD|FLYWAY_URL|FLYWAY_USER|STAGING_DB_OWNER_URL|STAGING_DB_ADMIN_URL|\$password|password)"
 
 
 class MigrateLibraryGuardTest(unittest.TestCase):

@@ -1,4 +1,4 @@
-Rehearsal of the staging migration, 2026-12-02, tools/rehearse_staging_migration.sh at the working tree of story 11.4.
+Rehearsal of the staging migration, 2026-12-02, tools/rehearse_staging_migration.sh at the working tree of story 11.4 after the review fixes.
 Throwaway PostgreSQL 18 and Flyway 13.13 containers, synthetic data only. Exit status 0.
 
 == baseline
@@ -6,7 +6,7 @@ NOTICE:  drop cascades to extension btree_gist
 PASS baseline at V15 with the synthetic fixture (4:2:6:576bf4e53d4a84f6e477fd6c6fb4147e)
 == A. V15 to V19, then a second run that changes nothing
 Pending migrations before any write: 16, 18, 19
-PASS V15 to V19 applied, validated, a second migrate executed nothing; evidence {"mode":"migrated","applied":{"before":["1","2","3","4","7","8","9","11","13","15"],"after":["1","2","3","4","7","8","9","11","13","15","16","18","19"]},"pending":["16","18","19"],"backupBytes":162442,"idempotent":true}
+PASS V15 to V19 applied, validated, a second migrate executed nothing; evidence {"mode":"migrated","applied":{"before":["1","2","3","4","7","8","9","11","13","15"],"after":["1","2","3","4","7","8","9","11","13","15","16","18","19"]},"pending":["16","18","19"],"backupBytes":162444,"idempotent":true}
 PASS the backup was removed from the disk
 == B. a step after a successful migration fails: the backup is restored
 NOTICE:  drop cascades to 10 other objects
@@ -69,64 +69,6 @@ drop cascades to function schedulable_practitioner(uuid)
 drop cascades to function lock_scheduling_offer(uuid,timestamp with time zone,timestamp with time zone)
 Pending migrations before any write: 16, 18, 19
 A step failed after the backup: restoring the staging database from the backup on the runner.
-NOTICE:  drop cascades to 10 other objects
-DETAIL:  drop cascades to table etaye_demo.fixture
-drop cascades to table etaye_demo.reset_receipt
-drop cascades to function etaye_demo.fixture_id(text)
-drop cascades to function etaye_demo.restore_fixture_v5()
-drop cascades to function etaye_demo.reset_fixture(uuid,text,text,text,text)
-drop cascades to function etaye_demo.restore_fixture_v6(boolean)
-drop cascades to function etaye_demo.seed_evidence()
-drop cascades to function etaye_demo.restore_fixture(boolean)
-drop cascades to function etaye_demo.seed_measurements()
-drop cascades to function etaye_demo.seed_laboratory_results()
-NOTICE:  drop cascades to 46 other objects
-DETAIL:  drop cascades to extension btree_gist
-drop cascades to table flyway_schema_history
-drop cascades to table practice
-drop cascades to table account
-drop cascades to table membership
-drop cascades to table patient
-drop cascades to table patient_record
-drop cascades to table audit_event
-drop cascades to table outbox_event
-drop cascades to table idempotency_receipt
-drop cascades to table spring_session
-drop cascades to table spring_session_attributes
-drop cascades to table portal_link
-drop cascades to table account_recovery_receipt
-drop cascades to table account_recovery_token
-drop cascades to table account_access_audit
-drop cascades to function find_sign_in_credential(text)
-drop cascades to function current_session_grants(uuid)
-drop cascades to function record_account_sign_in(uuid,bigint,text)
-drop cascades to function start_account_recovery(text,text,text)
-drop cascades to function redeem_account_recovery(text,text,text)
-drop cascades to table invitation
-drop cascades to function find_invitation_by_digest(text)
-drop cascades to function apply_invitation(uuid,text,text,text,text,text,date,uuid,bigint,text)
-drop cascades to function accept_invitation(text,text,text,text,text,date,uuid,bigint,text)
-drop cascades to function patient_search_key(text)
-drop cascades to function patient_name_key(text)
-drop cascades to function valid_time_zone(text)
-drop cascades to table source_revision
-drop cascades to table clinical_assertion
-drop cascades to function reject_evidence_change()
-drop cascades to function source_revision_order_guard()
-drop cascades to function clinical_assertion_order_guard()
-drop cascades to table measurement
-drop cascades to function measurement_order_guard()
-drop cascades to function current_access_contexts(uuid)
-drop cascades to table lab_result
-drop cascades to function lab_result_order_guard()
-drop cascades to table practitioner
-drop cascades to table schedule_slot
-drop cascades to table appointment
-drop cascades to function scheduling_access(uuid,uuid)
-drop cascades to function lock_booking_grant(uuid,uuid,boolean)
-drop cascades to function current_own_portal_links(uuid)
-drop cascades to function schedulable_practitioner(uuid)
-drop cascades to function lock_scheduling_offer(uuid,timestamp with time zone,timestamp with time zone)
 The staging database is back at the versions it had before the migration.
 PASS restored to V15 with identical rows; evidence {"mode":"restored","restoredTo":["1","2","3","4","7","8","9","11","13","15"],"pending":["16","18","19"]}
 == C. a deliberately failing migration
@@ -183,56 +125,6 @@ drop cascades to table spring_session_attributes
 Pending migrations before any write: 16, 18, 19, 20
 PASS the failing migration was rolled back as a whole (all pending migrations are one transaction)
 A step failed after the backup: restoring the staging database from the backup on the runner.
-NOTICE:  drop cascades to 10 other objects
-DETAIL:  drop cascades to table etaye_demo.fixture
-drop cascades to table etaye_demo.reset_receipt
-drop cascades to function etaye_demo.fixture_id(text)
-drop cascades to function etaye_demo.restore_fixture_v5()
-drop cascades to function etaye_demo.reset_fixture(uuid,text,text,text,text)
-drop cascades to function etaye_demo.restore_fixture_v6(boolean)
-drop cascades to function etaye_demo.seed_evidence()
-drop cascades to function etaye_demo.restore_fixture(boolean)
-drop cascades to function etaye_demo.seed_measurements()
-drop cascades to function etaye_demo.seed_laboratory_results()
-NOTICE:  drop cascades to 38 other objects
-DETAIL:  drop cascades to extension btree_gist
-drop cascades to table flyway_schema_history
-drop cascades to table practice
-drop cascades to table account
-drop cascades to table membership
-drop cascades to table patient
-drop cascades to table patient_record
-drop cascades to table audit_event
-drop cascades to table outbox_event
-drop cascades to table idempotency_receipt
-drop cascades to table spring_session
-drop cascades to table spring_session_attributes
-drop cascades to table portal_link
-drop cascades to table account_recovery_receipt
-drop cascades to table account_recovery_token
-drop cascades to table account_access_audit
-drop cascades to function find_sign_in_credential(text)
-drop cascades to function current_session_grants(uuid)
-drop cascades to function record_account_sign_in(uuid,bigint,text)
-drop cascades to function start_account_recovery(text,text,text)
-drop cascades to function redeem_account_recovery(text,text,text)
-drop cascades to table invitation
-drop cascades to function find_invitation_by_digest(text)
-drop cascades to function apply_invitation(uuid,text,text,text,text,text,date,uuid,bigint,text)
-drop cascades to function accept_invitation(text,text,text,text,text,date,uuid,bigint,text)
-drop cascades to function patient_search_key(text)
-drop cascades to function patient_name_key(text)
-drop cascades to function valid_time_zone(text)
-drop cascades to table source_revision
-drop cascades to table clinical_assertion
-drop cascades to function reject_evidence_change()
-drop cascades to function source_revision_order_guard()
-drop cascades to function clinical_assertion_order_guard()
-drop cascades to table measurement
-drop cascades to function measurement_order_guard()
-drop cascades to function current_access_contexts(uuid)
-drop cascades to table lab_result
-drop cascades to function lab_result_order_guard()
 The staging database is back at the versions it had before the migration.
 PASS the backup restored cleanly; evidence {"mode":"restored","restoredTo":["1","2","3","4","7","8","9","11","13","15"],"pending":["16","18","19","20"]}
 PASS no password appears in the error output or in the evidence

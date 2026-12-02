@@ -16,18 +16,23 @@ MIGRATIONS = "apps/api/src/main/resources/db/migration"
 FILENAME = re.compile(r"^V[0-9]+__[A-Za-z0-9_]+\.sql$")
 REFUSED = 3
 # Statements that only add something. Matched on the normalized start of a statement.
+# A statement that replaces something (`or replace`), runs code (`select`, `set`), adds a trigger to a table or takes a privilege away is
+# not on the list: the previous release may depend on it, so a signed receipt decides.
 ADDITIVE = (
-    "create table", "create unlogged table", "create index", "create unique index", "create function",
-    "create or replace function", "create policy", "create extension", "create type", "create sequence", "create view",
-    "create or replace view", "create trigger", "create schema", "grant ", "revoke ", "comment on ", "set ", "select ",
+    "create table", "create unlogged table", "create index", "create unique index", "create function", "create policy",
+    "create extension", "create type", "create sequence", "create view", "create schema", "grant ", "comment on ",
 )
+# `REVOKE ... FROM PUBLIC` closes the default access of an object this very migration creates; any other revoke takes a grant
+# from a role the serving release uses.
+REVOKE_FROM_PUBLIC = re.compile(r"^revoke .+ from public$")
+NOT_NULL_ADDED = re.compile(r" add (?:column )?(?:if not exists )?\S+ .*\bnot null\b")
+CREATED_TABLE = re.compile(r"^create (?:unlogged )?table (?:if not exists )?(?P<name>\S+)")
 # `ALTER TABLE ... <action>`: the actions that add or tighten nothing the previous release relies on.
 ALTER_ADDITIVE = (
     re.compile(r"^alter table (?:only )?(?:if exists )?\S+ add (?:column )?(?!constraint )"),
     re.compile(r"^alter table (?:only )?(?:if exists )?\S+ add constraint "),
-    re.compile(r"^alter table (?:only )?(?:if exists )?\S+ (?:enable|force|disable) row level security$"),
-    re.compile(r"^alter table (?:only )?(?:if exists )?\S+ owner to "),
 )
+RLS_SWITCH = re.compile(r"^alter table (?:only )?(?:if exists )?(?P<name>\S+) (?:enable|force) row level security$")
 DROP_REPLACED = re.compile(
     r"^alter table (?:only )?(?:if exists )?(?P<table>\S+) drop constraint (?:if exists )?(?P<name>\S+)$")
 DROP_POLICY = re.compile(r"^drop policy (?:if exists )?(?P<name>\S+) on (?P<table>\S+)$")
@@ -84,9 +89,22 @@ def review_sql(sql):
     reasons = []
     parsed = statements(sql)
     recreated = {m.group("name") for item in parsed for m in (ADD_CONSTRAINT.match(item), CREATE_POLICY.match(item)) if m}
+    created = {m.group("name") for item in parsed for m in [CREATED_TABLE.match(item)] if m}
     for item in parsed:
         kind = " ".join(item.split()[:3])
+        if item.startswith("revoke "):
+            if not REVOKE_FROM_PUBLIC.match(item):
+                reasons.append(f"{kind}: a privilege is taken away from a role the serving release uses")
+            continue
+        rls = RLS_SWITCH.match(item)
+        if rls:
+            if rls.group("name") not in created:
+                reasons.append(f"{kind}: row-level security is switched on for a table this migration did not create")
+            continue
         if item.startswith("alter table"):
+            if NOT_NULL_ADDED.search(item) and " default " not in item and " add constraint " not in item:
+                reasons.append(f"{kind}: a NOT NULL column without a default breaks the inserts of the serving release")
+                continue
             if NOT_NULL.search(item):
                 reasons.append(f"{kind}: a rename, a type change, a dropped column or a NOT NULL change breaks the serving release")
                 continue

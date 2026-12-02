@@ -25,7 +25,7 @@ Story 11.4 and AT-049 of the epic; the three ADRs (ADR-017 choices 1 to 4 in ful
 
 ## Scope
 
-1. A static **expand-only gate** over the migrations between the active source and the candidate: it refuses statements that break the previous release (drop, rename, type change, new NOT NULL without default, new constraint on existing data) and passes additive ones; refusal stops the run with exit 3 and the reason, as the receipt requirement does today.
+1. A static **expand-only gate** over the migrations between the active source and the candidate: it passes additive statements (new tables, indexes, functions, policies, grants, columns, constraints) and refuses what it cannot show to be additive: a drop, a rename, a type change, NOT NULL on an existing column or a new NOT NULL column without a default, a data or code-running statement (`select`, `set`), `or replace`, a trigger, a revoke other than from PUBLIC, row-level security switched on for a table the migration did not create, any change to an applied migration. A new constraint on existing data is passed (V18 and V19 widen a check that way) and is part of what D-80 leaves to the smoke of the serving revision. Refusal stops the run with exit 3 and the reason, as the receipt requirement does today.
 2. A **migration step** run in the `stage` job before the revision is staged, with the signed migrator at the manifest digest: `flyway info` and `validate` first, pending migrations recorded before any write, then `migrate` with the whole pending set in one transaction, `validate` again, and a second `migrate` that must change nothing.
 3. A **safety net** on the runner only: a logical backup before the migration, restored when a step after the backup fails (migration, validation, staging); the backup is never uploaded; secrets and the connection string never reach a log.
 4. A **local rehearsal** script that builds a V15 database in Docker, restores a dump of it, runs the step V15 to V19, injects a failing migration and proves the restore, with recorded output (AT-049-A and AT-049-B without Azure).
@@ -80,3 +80,20 @@ Developed on `feat/11-4-staging-migration` under [UD-118](../planning-artifacts/
 **Findings of the rehearsal that changed the design.** The first restore used `pg_restore --clean` and failed: the migration had created objects that depend on objects of the dump (a foreign key on a unique constraint), and `--clean` only knows the dump. The restore is now one transaction that drops the two application schemas, recreates them and replays the dump. The migration step also had to run with the schema owner only against a history without the demonstration seeds (the cloud keeps them out of the Flyway history), so the rehearsal builds its V15 baseline the same way.
 
 **Not verified.** The restore needs an administrator that can drop and recreate `public` and `etaye_demo`, create `btree_gist` and create objects owned by `etaye_owner`: the rehearsal used a superuser, Neon is untested (D-81). No live migration: the two secrets are not set, so the chain stops at `migration-secrets-missing` (exit 3). The rehearsal is not part of CI (it needs local images); the static guards and the stand-in tests are. The previous release is not run against the candidate schema (D-80).
+
+**Guarded review — 2026-12-02.** One read-only ZCode GLM-5.4 session through `zcode-task review` on the working tree (Bubblewrap read-only mount, no shell, no web; effort max), with a brief of six questions. No blocking defect. I checked each point against the files:
+
+| Finding | Verdict | Action |
+| --- | --- | --- |
+| I-1 The gate passed `ADD COLUMN … NOT NULL` with no default, which the packet assigns to its refusals | Confirmed | Refused now; tests added |
+| I-2 The gate passed a revoke, a `select` call, a trigger, `or replace`, RLS switched on for an existing table, an owner change | Confirmed | Each refused (revoke only from PUBLIC is passed; RLS only for a table created by the same migration); tests added; the real V16, V18 and V19 still pass |
+| I-3 Connection details (server, role, database) could reach the public log through the tools' error stream | Confirmed | Error streams of the containers are captured and printed redacted (server, database, role, JDBC URL, password); the static guard now covers host, user and database too |
+| I-4 A backup taken with a role under row-level security could be silently incomplete and the restore check (versions only) would not notice | Confirmed | The backup role must be a superuser or hold BYPASSRLS, checked before the dump; evidence `backup-role-insufficient` |
+| M-5 `finish` ran the cleanup unguarded under `set -e` | Confirmed | `|| true` |
+| M-6 Three failure paths of `migration_begin` left no evidence | Confirmed | `backup-empty`, `backup-unreadable`, `migration-failed` recorded |
+| M-7 Legitimate forms the gate refuses (`ALTER TYPE … ADD VALUE`, `CREATE OR REPLACE TRIGGER`, procedures, materialized views) | Accepted | Fail-closed: a signed receipt decides; noted in the strategy |
+| M-8 The packet described a gate larger than the delivered one | Confirmed | The packet now describes the delivered gate |
+| M-9 No cross-workflow lock; a restore discards writes made after the backup | Accepted | Documented in the runbook and in the library header; the data is synthetic (ADR-017 choice 3) |
+
+The rehearsal was run again after the fixes (exit 0, recorded). CodeRabbit: requested on the pull request.
+

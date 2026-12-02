@@ -21,7 +21,7 @@ finish() {
     if [[ $status -ne 0 ]] && declare -F migration_restore >/dev/null; then
         migration_restore || true
     fi
-    if declare -F migration_cleanup >/dev/null; then migration_cleanup; fi
+    if declare -F migration_cleanup >/dev/null; then migration_cleanup || true; fi
     exit "$status"
 }
 trap finish EXIT

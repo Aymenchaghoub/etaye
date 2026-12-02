@@ -33,11 +33,12 @@ class AdditiveTest(unittest.TestCase):
             "CREATE INDEX i ON public.t (id)",
             "ALTER TABLE public.t ADD COLUMN c text",
             "ALTER TABLE public.t ADD CONSTRAINT ck CHECK (c <> '')",
-            "ALTER TABLE public.t ENABLE ROW LEVEL SECURITY; ALTER TABLE public.t FORCE ROW LEVEL SECURITY",
             "CREATE POLICY p ON public.t USING (true)",
             "GRANT SELECT ON public.t TO etaye_runtime",
             "GRANT UPDATE (state) ON public.t TO etaye_runtime",
             "REVOKE ALL ON FUNCTION f(uuid) FROM PUBLIC",
+            "ALTER TABLE public.t ADD COLUMN c integer NOT NULL DEFAULT 0",
+            "CREATE TABLE public.t (id uuid); ALTER TABLE public.t ENABLE ROW LEVEL SECURITY; ALTER TABLE public.t FORCE ROW LEVEL SECURITY",
         ):
             with self.subTest(sql=sql):
                 self.assertEqual(reasons(sql), [])
@@ -71,6 +72,18 @@ class BreakingTest(unittest.TestCase):
             "INSERT INTO public.t VALUES (1)",
             "VACUUM public.t",
             "ALTER TABLE public.t DISABLE TRIGGER ALL",
+            "ALTER TABLE public.t ADD COLUMN c integer NOT NULL",
+            "ALTER TABLE public.t ADD c integer NOT NULL",
+            "REVOKE SELECT ON public.patient FROM etaye_runtime",
+            "SELECT setval('public.s', 1)",
+            "SELECT public.reset_fixture()",
+            "CREATE TRIGGER t BEFORE UPDATE ON public.appointment FOR EACH ROW EXECUTE FUNCTION f()",
+            "ALTER TABLE public.appointment FORCE ROW LEVEL SECURITY",
+            "ALTER TABLE public.appointment ENABLE ROW LEVEL SECURITY",
+            "ALTER TABLE public.t OWNER TO etaye_runtime",
+            "CREATE OR REPLACE FUNCTION f() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql",
+            "CREATE OR REPLACE VIEW v AS SELECT 1",
+            "SET LOCAL search_path = public",
         ):
             with self.subTest(sql=sql):
                 self.assertTrue(reasons(sql), sql)
