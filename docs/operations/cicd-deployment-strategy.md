@@ -133,6 +133,16 @@ Decided in [UD-117](../planning-artifacts/decisions-assumptions.md#staging-migra
 
 **Limits.** The dynamic proof that the previous release runs on the candidate schema is deferred (D-80): the gate is static, and the smoke of the serving revision after the migration belongs to story 11.5. The in-place restore and the administrator privileges are rehearsed on a local superuser, not on Neon (D-81).
 
+### Smoke checks and the traffic switch (story 11.5)
+
+Decided in [UD-119](../planning-artifacts/decisions-assumptions.md#staging-smoke-choices--2026-12-02). In the automatic chain, after the candidate revision is ready and its digests equal the manifest, [`tools/smoke_staging.sh`](../../tools/smoke_staging.sh) tests it through its own revision address before anything else happens.
+
+1. **Rule lifecycle.** The ingress of the staging app allows one operator address, so the runner's public address is allowed for the checks only. Any `ci-runner-*` rule left by a run that was killed is removed first; the candidate must refuse the runner (403) **before** its address is allowed; the rule `ci-runner-<run>-<attempt>` (`/32`) is added; an EXIT trap removes it again whatever happens, and a removal that fails fails the run and is reported (the next run clears it first). Only `ci-runner-*` rules are ever removed; the evidence holds no address.
+2. **Checks.** The edge answers 401 without credentials and 401 to an invalid Basic credential, and Azure does not report the revision as unhealthy. The authenticated checks (sign-in, a record read, a cross-practice denial) need credentials only the operator holds and are recorded as `authenticated: skipped` (D-82).
+3. **Failure.** A failing check fails the stage job: the traffic was never moved, and the database is restored from its backup (story 11.4). The evidence `smoke-evidence.json` and `demo-revision-evidence.json` (`mode: smoke-failed`) are kept.
+4. **Traffic switch, off by default (P1).** Only when the environment variable `STAGING_PROMOTE` is `true` does the staging script move 100 % of the traffic to the candidate and write the `SourceSha` tag, then read both back; if the switch is refused or the read-back differs, it puts the traffic and the tag back on the previous revision (and the database is restored). Without the variable the candidate stays at weight 0 and the operator promotes it. Because the authenticated checks are not in place, enabling it is the operator's call.
+5. **Not requested.** Deactivating a failed candidate needs a permission the staging identity does not hold; it stays at weight 0 until the next run replaces it.
+
 ## Validation and promotion graph
 
 1. Untrusted PR validation: checkout exact SHA with read-only token; pinned tool/action versions; dependency lockfile install; secret detection (Gitleaks candidate), lint/type checks/compile; dependency/SBOM/container scan (Trivy candidate); no deployment secrets. No `pull_request_target` execution of contributor code with secrets.

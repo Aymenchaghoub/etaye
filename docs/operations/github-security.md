@@ -128,6 +128,8 @@ Aymen approved the creation in chat on 2026-12-01 (UD-112 scope). The environmen
 
 **Story 11.4 (migration).** The `stage` job also reads two environment secrets of `staging`, `STAGING_DB_OWNER_URL` and `STAGING_DB_ADMIN_URL`, set by the operator (an agent may not enter a secret). The administrator secret is the larger accepted risk: it can read and rewrite the dedicated synthetic staging database, and it sits in a public repository's environment behind the `main` restriction and the policy that lets only the staging step read it (UD-117 B1, to be confirmed by Aymen before the first live use). The backup never leaves the runner's disk and no step uploads it.
 
+**Story 11.5 (smoke).** The staging identity also edits the ingress rules of the app for the length of the smoke checks, which its role already allows (write on the app); the rule is `ci-runner-<run>-<attempt>`, a `/32` of the runner, removed by a trap and cleared first by the next run. The runner's public address is read from `api.ipify.org`. The traffic switch is off until the operator sets `STAGING_PROMOTE`.
+
 **Limits.** The published images are public (public GHCR packages, synthetic data only): each useful merge adds one release to GHCR storage, unmeasured. A concurrent job that the policy does not catch could still request the environments, as for the identity of story 11.2: the controls are the `main` restriction of the environment and the policy. The chain publishes releases that carry migrations but stages none until story 11.4.
 
 ## The environment `staging` and its Azure identity — 2026-12-01 (story 11.2)

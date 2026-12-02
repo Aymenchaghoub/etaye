@@ -114,6 +114,13 @@ record_failure() {
          latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
     ' <<<"$2" > "$evidence"
 }
+# Point 100 % of the traffic at one revision and write the matching source tag; the whole traffic list is replaced.
+switch_traffic() { # revision, source sha
+    local body
+    body=$(jq -nc --arg revision "$1" --arg sha "$2" \
+        '{tags:{SourceSha:$sha},properties:{configuration:{ingress:{traffic:[{revisionName:$revision,weight:100,latestRevision:false}]}}}}')
+    az rest --method patch --url "$url?$version" --body "$body" --only-show-errors --output none
+}
 api=$(jq -er '.images.api.reference' "$manifest")
 web=$(jq -er '.images.web.reference' "$manifest")
 [[ "$api" =~ ^ghcr\.io/aymenchaghoub/etaye-api@sha256:[a-f0-9]{64}$ ]]
@@ -151,8 +158,33 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
             record_failure digest-assertion-failed "$result" "$(jq -c '[.properties.template.containers[].image]' <<<"$created")"
             exit 1
         }
-        jq --arg sha "$source" --arg receipt "$receipt_digest" '
-            {app:.name,mode:"staged-no-traffic",sourceSha:$sha,revision:.properties.latestReadyRevisionName,
+        mode=staged-no-traffic
+        if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
+            # The automatic chain smoke-tests the candidate through its own address before anything else (story 11.5).
+            candidate_fqdn=$(jq -er '.properties.latestRevisionFqdn | select(type == "string")' <<<"$result") ||
+                { echo 'The address of the candidate revision is not available.' >&2; record_failure smoke-address-missing "$result" null; exit 1; }
+            smoke_status=0
+            ${ETAYE_SMOKE_COMMAND:-bash tools/smoke_staging.sh} "$candidate_fqdn" "ca-etaye-demo--$revision" || smoke_status=$?
+            [[ "$smoke_status" -eq 0 ]] ||
+                { echo 'The smoke checks failed: the candidate keeps no traffic.' >&2; record_failure smoke-failed "$result" null; exit 1; }
+            # The traffic moves only when the operator has enabled it (STAGING_PROMOTE); a failed switch puts it back.
+            if [[ "${ETAYE_STAGING_PROMOTE:-}" == true ]]; then
+                switch_traffic "ca-etaye-demo--$revision" "$source" ||
+                    { echo 'The traffic switch was refused.' >&2; switch_traffic "$traffic_pin" "$active_source" || true; record_failure promotion-failed "$result" null; exit 1; }
+                result=$(read_app) ||
+                    { switch_traffic "$traffic_pin" "$active_source" || true; record_failure promotion-unreadable "$result" null; exit 1; }
+                jq -e --arg revision "ca-etaye-demo--$revision" --arg sha "$source" '
+                    .tags.SourceSha == $sha and (.properties.configuration.ingress.traffic | length) == 1 and
+                    .properties.configuration.ingress.traffic[0].revisionName == $revision and
+                    .properties.configuration.ingress.traffic[0].weight == 100 and
+                    (.properties.configuration.ingress.traffic[0].latestRevision // false) == false' <<<"$result" >/dev/null ||
+                    { echo 'The traffic is not on the candidate after the switch.' >&2; switch_traffic "$traffic_pin" "$active_source" || true
+                      record_failure promotion-failed "$result" null; exit 1; }
+                mode=promoted
+            fi
+        fi
+        jq --arg sha "$source" --arg receipt "$receipt_digest" --arg mode "$mode" '
+            {app:.name,mode:$mode,sourceSha:$sha,revision:.properties.latestReadyRevisionName,
              traffic:.properties.configuration.ingress.traffic,images:[.properties.template.containers[].image]}
             + (if $receipt == "" then {} else {migrationReceiptSha256:$receipt} end)
         ' <<<"$result" > "$evidence"

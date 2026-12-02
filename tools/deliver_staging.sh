@@ -8,6 +8,7 @@ umask 077
 #   0 staged without moving traffic; the database migrated first when the release carries additive migrations (story 11.4)
 #   3 stopped before anything changed: migrations that are not additive, or the database secrets missing
 #   other: failed; a migration is restored from its backup and nothing is promoted
+# After the staging the candidate is smoke-tested (story 11.5); the traffic moves only when STAGING_PROMOTE is true.
 
 manifest=${1:?Pass the verified release manifest}
 source=${2:?Pass the verified source SHA}

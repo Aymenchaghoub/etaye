@@ -2,6 +2,14 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.5 developed locally — 2026-12-02
+
+Story 11.5 is built on `feat/11-5-staging-smoke`: the smoke script with the lifecycle of the runner address, the gated traffic switch with rollback, the pinned `STAGING_PROMOTE` variable, tests and documents ([record](implementation-artifacts/story-11-5-context-packet.md#implementation-record--2026-12-02)). The live runs of the chain still stop before staging: the web image keeps failing the vulnerability review on its pinned base (OpenSSL, then busybox), fixed by [PR #146](https://github.com/Aymenchaghoub/etaye/pull/146) (upgrade of all Alpine packages), and a release with migrations then needs the two database secrets (11.4).
+
+**Needs Aymen:** the two secrets of 11.4 and the confirmation of the administrator secret; later the credentials of the authenticated smoke (D-82) and the variable `STAGING_PROMOTE`.
+
+**Next action.** Open and merge the 11.5 pull request, read the next live run, record the run identifiers in a records pull request and update the cockpit. Stories 11.6 and 11.7 are not authorized.
+
 ## Story 11.4 merged, story 11.5 phase 0 — 2026-12-02
 
 [PR #144](https://github.com/Aymenchaghoub/etaye/pull/144) (story 11.4) and [#143](https://github.com/Aymenchaghoub/etaye/pull/143) (the web OpenSSL fix) are merged. The second live run of the chain passed the scan and the candidate build and was publishing to GHCR when this note was written; the run identifiers are recorded in the records pull request. The [phase 0 packet of 11.5](implementation-artifacts/story-11-5-context-packet.md), its decisions ([UD-119, UD-120](planning-artifacts/decisions-assumptions.md#staging-smoke-choices--2026-12-02)) and D-82 are in this documentation pull request.

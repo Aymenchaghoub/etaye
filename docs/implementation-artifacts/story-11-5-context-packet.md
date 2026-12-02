@@ -56,3 +56,18 @@ The runner's public address is read from an external service; the revision addre
 ## Handoff
 
 Phase 0 only. Nothing external was changed while writing this packet.
+
+## Implementation record — 2026-12-02
+
+Developed on `feat/11-5-staging-smoke` under [UD-120](../planning-artifacts/decisions-assumptions.md#story-115-development-authorization--2026-12-02) and the choices of UD-119.
+
+| Piece | Files | Criteria |
+| --- | --- | --- |
+| Smoke script: clear-first, refusal before allow, rule added and always removed, edge and health checks, evidence without addresses | `tools/smoke_staging.sh`, `tools/test_smoke_staging.py` (stand-in tests and static guards) | AC-1, AC-3 |
+| Smoke call, gated traffic switch with read-back and rollback, in the automatic chain only | `tools/stage_azure_demo.sh`, `tools/test_stage_azure_demo.py` | AC-1, AC-2 |
+| `STAGING_PROMOTE` variable and the smoke artifact path, pinned | `.github/workflows/deliver-staging.yml`, `tools/delivery_workflow_policy.py`, `tools/test_delivery_workflow_policy.py` | AC-4 |
+| Scope rule, documents | `tools/ci_scope.py`, strategy, runbook, configuration reference, security record | AC-5 |
+
+**Verified observation (local).** The tool tests pass: the stand-ins prove the lifecycle of the runner rule (added after the refusal check, removed on success and on every failing check, a leftover rule cleared first and removed even when the checks fail, a failed removal reported), every check, the order smoke then switch, the switch only on the word `true`, the rollback of traffic and tag on a refused or unconfirmed switch, and the restore of the database after a failed smoke or switch. The workflow policy, actionlint and zizmor pass.
+
+**Not verified.** No live run of the smoke: it needs a staged candidate, which needs the database secrets (11.4). The status code of the Azure ingress for a refused address (403 assumed), the format of the revision address and the cold start of a revision scaled to zero are To verify on the first live run; the authenticated checks and the live switch wait for credentials (D-82).

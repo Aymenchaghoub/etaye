@@ -180,6 +180,18 @@ az containerapp ingress traffic set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --revision-weight "$ETAYE_KNOWN_GOOD_REVISION=100"
 ```
 
+## Smoke checks and the traffic switch of staging (story 11.5)
+
+See the [strategy](cicd-deployment-strategy.md#smoke-checks-and-the-traffic-switch-story-115). The smoke runs inside the `stage` job; read `smoke-evidence.json` in `staging-delivery-evidence-<attempt>`: `runnerRule` shows the rule name and that it was added and removed (`removed: false` means the next run clears it first; check the ingress rules of the app and delete any `ci-runner-*` rule by hand if no run follows), and `checks` lists each check with its outcome. `authenticated` stays `skipped` until the credentials of the authenticated checks exist (D-82).
+
+To let staging follow `main` by itself once the operator is satisfied with the smoke, set the variable (not a secret):
+
+```bash
+gh variable set STAGING_PROMOTE --env staging --repo Aymenchaghoub/etaye --body true
+```
+
+Remove it (`gh variable delete STAGING_PROMOTE --env staging`) to stop the traffic switch: every later release is then staged at weight 0, migrated and smoke-tested, and promoted by hand. To promote by hand, point 100 % of the traffic at the candidate revision (`az containerapp ingress traffic set`) and set the app tag `SourceSha` to its source.
+
 ## Automatic migration of the staging database (story 11.4)
 
 The chain migrates the staging schema before it stages a revision (see the [strategy](cicd-deployment-strategy.md#migration-of-the-staging-database-story-114)). It needs two secrets in the GitHub environment `staging`. They are **set by the operator, never by an agent**: each value is a PostgreSQL URI with the direct hostname of the Neon branch, the dedicated database and full verification, for example `postgresql://ROLE:PASSWORD@HOST/etaye_demo_cloud?sslmode=verify-full`, kept in the operator's private store.

@@ -94,6 +94,7 @@ RULES = (
     ("tools/verify_demo_migration_receipt.sh", frozenset({"delivery"})),
     ("tools/deliver_staging.sh", frozenset({"delivery"})),
     ("tools/migrate_lib.sh", frozenset({"delivery"})),
+    ("tools/smoke_staging.sh", frozenset({"delivery"})),
     ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
     # The local rehearsal of the staging migration is run by hand, not by the chain.

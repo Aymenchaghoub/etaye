@@ -27,19 +27,23 @@ esac
 exit 0
 """
 # A stand-in for tools/migrate_lib.sh: the real functions are exercised against PostgreSQL by tools/rehearse_staging_migration.sh.
+STUB_SMOKE = """echo smoke "$@" >> "$STUB_LOG"; exit "${SMOKE_STATUS:-0}"
+"""
 STUB_LIBRARY = """migration_begin() { echo begin >> "$STUB_LOG"; return "${STUB_BEGIN_STATUS:-0}"; }
 migration_restore() { echo restore >> "$STUB_LOG"; }
 migration_cleanup() { echo cleanup >> "$STUB_LOG"; }
 """
 FAKE_AZ = r"""#!/usr/bin/env bash
 [ "$1" = login ] && exit 0
-method=$3; url=""
-while [ $# -gt 0 ]; do [ "$1" = --url ] && url=$2; shift; done
+method=$3; url=""; body=""
+while [ $# -gt 0 ]; do case "$1" in --url) url=$2 ;; --body) body=$2 ;; esac; shift; done
 echo "$method $url" >> "$AZ_LOG"
 case "$method:$url" in
-  patch:*) [ "$PATCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; touch "$AZ_LOG.patched" ;;
+  patch:*) case "$body" in *SourceSha*) [ "$SWITCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; echo "$body" >> "$AZ_LOG.switches"; touch "$AZ_LOG.promoted"; exit 0 ;; esac
+           [ "$PATCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; touch "$AZ_LOG.patched" ;;
   get:*/revisions/*) [ "$REVISION_FAILS" = 1 ] && { echo "404" >&2; exit 1; }; cat "$REVISION_JSON" ;;
-  get:*) if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
+  get:*) if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
+         if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
          if [ -e "$AZ_LOG.patched" ] && [ -s "$AFTER_JSON" ]; then cat "$AFTER_JSON"; else cat "$APP_JSON"; fi ;;
 esac
 exit 0
@@ -51,6 +55,7 @@ def app(ready=REVISION):
         "name": "ca-etaye-demo", "location": "Belgium Central", "tags": {"SourceSha": ACTIVE},
         "properties": {
             "workloadProfileName": "Consumption", "latestRevisionName": ready, "latestReadyRevisionName": ready,
+            "latestRevisionFqdn": f"{ready}.example.azurecontainerapps.io",
             "template": {"scale": {"minReplicas": 0, "maxReplicas": 1},
                          "containers": [{"name": "web", "image": WEB}, {"name": "api", "image": API}]},
             "configuration": {
@@ -67,7 +72,7 @@ def revision(web=WEB, api=API, extra=()):
     return {"properties": {"template": {"containers": containers}}}
 
 
-def prepare(directory, app_document, revision_document, manifest_web=WEB, after_document=None):
+def prepare(directory, app_document, revision_document, manifest_web=WEB, after_document=None, promoted_document=None):
     directory = Path(directory)
     for name, body in (("curl", FAKE_CURL), ("az", FAKE_AZ), ("git", FAKE_GIT)):
         path = directory / "bin" / name
@@ -78,6 +83,8 @@ def prepare(directory, app_document, revision_document, manifest_web=WEB, after_
     (directory / "revision.json").write_text(json.dumps(revision_document), encoding="utf-8")
     (directory / "after.json").write_text(json.dumps(after_document) if after_document else "", encoding="utf-8")
     (directory / "stub-lib.sh").write_text(STUB_LIBRARY, encoding="utf-8")
+    (directory / "stub-smoke.sh").write_text(STUB_SMOKE, encoding="utf-8")
+    (directory / "promoted.json").write_text(json.dumps(promoted_document) if promoted_document else "", encoding="utf-8")
     manifest = directory / "manifest.json"
     manifest.write_text(json.dumps({"gitSha": SOURCE, "images": {"api": {"reference": API},
                                                                   "web": {"reference": manifest_web}}}), encoding="utf-8")
@@ -94,13 +101,14 @@ def environment(directory, git_diff):
         "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
         "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0",
         "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
-        "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
+        "ETAYE_SMOKE_COMMAND": f"bash {directory / 'stub-smoke.sh'}", "PROMOTED_JSON": str(directory / "promoted.json"),
+        "SWITCH_FAILS": "0", "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
     }
 
 
-def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, **scenario):
+def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, promoted=None, **scenario):
     with tempfile.TemporaryDirectory() as directory:
-        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after)
+        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after, promoted)
         env = environment(directory, git_diff)
         env.update(scenario)
         if gate:
@@ -115,6 +123,8 @@ def stage(app_document=None, revision_document=None, git_diff=0, gate=None, mani
             files[name] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         log = Path(directory, "az.log")
         files["calls"] = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        switches = Path(directory, "az.log.switches")
+        files["switches"] = switches.read_text(encoding="utf-8").splitlines() if switches.exists() else []
         stub = Path(directory, "stub.log")
         files["stub"] = stub.read_text(encoding="utf-8").splitlines() if stub.exists() else []
         return result, files
@@ -216,20 +226,25 @@ class StagingScriptTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
 
+def migration_calls(files):
+    """The calls of the migration library, without the smoke checks that follow a staging in the automatic chain."""
+    return [call for call in files["stub"] if not call.startswith("smoke")]
+
+
 class MigrationChainTest(unittest.TestCase):
     """The order of the steps of story 11.4: gate, migration, staging, and the restore when a step after the migration fails."""
 
     def test_additive_migrations_are_applied_before_the_revision_is_staged(self):
         result, files = stage(git_diff=1, gate="migrate")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(files["stub"], ["begin", "cleanup"])
+        self.assertEqual(migration_calls(files), ["begin", "cleanup"])
         self.assertEqual(files["demo-revision-evidence.json"]["mode"], "staged-no-traffic")
 
     def test_migrations_that_are_not_additive_stop_before_anything_changes(self):
         result, files = stage(git_diff=1, gate="migrate", ETAYE_EXPAND_GATE="false")
         self.assertEqual(result.returncode, 3)
         self.assertEqual(files["demo-revision-evidence.json"]["reason"], "migration-not-additive")
-        self.assertEqual(files["stub"], [])  # the migration library is never loaded: no connection to the database is made
+        self.assertEqual(migration_calls(files), [])  # the migration library is never loaded: no connection to the database is made
         self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
 
     def test_missing_database_secrets_stop_with_their_own_reason(self):
@@ -241,32 +256,105 @@ class MigrationChainTest(unittest.TestCase):
     def test_a_failed_migration_restores_and_stages_nothing(self):
         result, files = stage(git_diff=1, gate="migrate", STUB_BEGIN_STATUS="1")
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+        self.assertEqual(migration_calls(files), ["begin", "restore", "cleanup"])
         self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
 
     def test_a_staging_that_fails_after_the_migration_restores_the_backup(self):
         result, files = stage(git_diff=1, gate="migrate", revision_document=revision(web=OTHER))
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+        self.assertEqual(migration_calls(files), ["begin", "restore", "cleanup"])
         self.assertTrue(any(call.startswith("patch ") for call in files["calls"]))
 
     def test_a_candidate_that_never_becomes_ready_restores_the_backup(self):
         result, files = stage(git_diff=1, gate="migrate", app_document=app(ready="ca-etaye-demo--other"))
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+        self.assertEqual(migration_calls(files), ["begin", "restore", "cleanup"])
 
     def test_a_release_without_database_changes_never_loads_the_migration_library(self):
         result, files = stage(git_diff=0, gate="migrate")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(files["stub"], [])
+        self.assertEqual(migration_calls(files), [])
 
     def test_only_demonstration_seeds_changing_applies_no_migration(self):
         result, files = stage(git_diff=1, gate="migrate", GIT_DIFF_MIGRATION="0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(files["stub"], [])
+        self.assertEqual(migration_calls(files), [])
 
     def test_a_successful_staging_never_restores(self):
         self.assertNotIn("restore", stage(git_diff=1, gate="migrate")[1]["stub"])
+
+
+def promoted_state(revision_name=REVISION, tag=SOURCE, weight=100):
+    document = app()
+    document["tags"] = {"SourceSha": tag}
+    document["properties"]["configuration"]["ingress"]["traffic"] = [
+        {"revisionName": revision_name, "weight": weight, "latestRevision": False}]
+    return document
+
+
+class SmokeAndPromotionTest(unittest.TestCase):
+    """Story 11.5: the smoke runs in the automatic chain only; the traffic moves only when promotion is enabled, and moves back on a failure."""
+
+    def test_a_passing_smoke_leaves_the_traffic_where_it_was_when_promotion_is_off(self):
+        result, files = stage(gate="migrate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "staged-no-traffic")
+        self.assertEqual(files["switches"], [])
+        self.assertEqual(files["stub"], ["smoke " + f"{REVISION}.example.azurecontainerapps.io {REVISION}"])
+
+    def test_the_smoke_does_not_run_outside_the_automatic_chain(self):
+        result, files = stage()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["stub"], [])
+
+    def test_a_failing_smoke_fails_the_run_restores_the_database_and_moves_no_traffic(self):
+        result, files = stage(git_diff=1, gate="migrate", SMOKE_STATUS="1", ETAYE_STAGING_PROMOTE="true")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "smoke-failed")
+        self.assertEqual(files["switches"], [])
+        self.assertIn("restore", files["stub"])
+
+    def test_a_candidate_without_an_address_fails_before_the_smoke(self):
+        document = app()
+        del document["properties"]["latestRevisionFqdn"]
+        result, files = stage(app_document=document, gate="migrate")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "smoke-address-missing")
+        self.assertNotIn("smoke", " ".join(files["stub"]))
+
+    def test_an_enabled_promotion_moves_all_the_traffic_and_the_source_tag_to_the_candidate(self):
+        result, files = stage(gate="migrate", promoted=promoted_state(), ETAYE_STAGING_PROMOTE="true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promoted")
+        self.assertEqual(len(files["switches"]), 1)
+        body = json.loads(files["switches"][0])
+        self.assertEqual(body["tags"], {"SourceSha": SOURCE})
+        self.assertEqual(body["properties"]["configuration"]["ingress"]["traffic"],
+                         [{"revisionName": REVISION, "weight": 100, "latestRevision": False}])
+
+    def test_a_promotion_that_does_not_show_in_the_read_back_puts_the_traffic_back(self):
+        result, files = stage(git_diff=1, gate="migrate", promoted=promoted_state(revision_name="ca-etaye-demo--old", tag=ACTIVE),
+                              ETAYE_STAGING_PROMOTE="true")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promotion-failed")
+        self.assertEqual(len(files["switches"]), 2)
+        back = json.loads(files["switches"][1])
+        self.assertEqual(back["tags"], {"SourceSha": ACTIVE})
+        self.assertEqual(back["properties"]["configuration"]["ingress"]["traffic"][0]["revisionName"], "ca-etaye-demo--old")
+        self.assertIn("restore", files["stub"])
+
+    def test_a_refused_switch_fails_the_run_and_restores_the_database(self):
+        result, files = stage(git_diff=1, gate="migrate", ETAYE_STAGING_PROMOTE="true", SWITCH_FAILS="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promotion-failed")
+        self.assertIn("restore", files["stub"])
+
+    def test_a_promotion_that_is_not_the_word_true_is_ignored(self):
+        for value in ("", "false", "1", "TRUE", "yes"):
+            with self.subTest(value=value):
+                result, files = stage(gate="migrate", ETAYE_STAGING_PROMOTE=value)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(files["switches"], [])
 
 
 class DeliveryWrapperTest(unittest.TestCase):
