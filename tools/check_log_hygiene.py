@@ -19,7 +19,7 @@ RULES = [
      "shell tracing prints every command with its expanded values"),
     (re.compile(r"\bdeclare\s+-[a-zA-Z]*p\b|\bprintenv\s+\S"), "printing a variable by name prints its value"),
     (re.compile(r"\bACTIONS_(?:STEP|RUNNER)_DEBUG\b|\bRUNNER_DEBUG\b"), "runner debug logging prints expanded values"),
-    (re.compile(r"^\s*(?:env|printenv|export\s+-p|set)\s*(?:$|\|)|;\s*(?:env|printenv)\s*(?:$|;|\|)"), "the whole environment must never be printed"),
+    (re.compile(r"(?:^\s*(?:env|printenv|export\s+-p|set)\s*(?:$|\|))|(?:;\s*(?:env|printenv)\s*(?:$|;|\|))"), "the whole environment must never be printed"),
 ]
 PRINT_SECRET = re.compile(rf"\b(?:echo|printf)\b[^#|]*\$\{{?{SECRET_NAME}\}}?|<<<\s*\"?\$\{{?{SECRET_NAME}\}}?", re.I)
 # Any `secrets.X`, `secrets['X']` or whole-context use inside an expression.

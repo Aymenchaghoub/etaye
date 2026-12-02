@@ -25,6 +25,9 @@ BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'\s*,\s*secretRef:\s*'([
 BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
 ENTRY_FIELDS = {"name", "usedBy", "rotation", "state", "note", "envVar", "mountedAs", "where"}
 IGNORED = {"GITHUB_TOKEN"}
+# What a value, a token or a connection string looks like. One simple pattern each, with no ambiguous repetition (linear time).
+LEAK_PATTERNS = [re.compile(pattern) for pattern in (
+    r"postgres(?:ql)?://", r"://[^:/\s@]+:[^/\s@]+@", r"-----BEGIN", r"\b(?:ghp|gho|ghs|github_pat)_", r"[A-Za-z0-9+/_-]{32,}")]
 
 
 def workflow_references(workflows):
@@ -79,7 +82,7 @@ def check_schema(manifest):
         for field, value in entry.items():
             if field in ("name", "usedBy", "rotation", "state"):
                 continue
-            if re.search(r"(postgres(ql)?://|://[^/\s]*:[^@\s]*@|-----BEGIN|\b(?:ghp|gho|ghs|github_pat)_|[A-Za-z0-9+/_-]{32,}={0,2})", str(value)):
+            if any(pattern.search(str(value)) for pattern in LEAK_PATTERNS):
                 problems.append(f"{name}: the field {field} looks like a value, a token or a connection string")
     return problems
 

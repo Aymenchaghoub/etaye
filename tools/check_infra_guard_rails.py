@@ -111,7 +111,7 @@ def check_parameters(name, text):
     for mode in re.findall(r"\bparam\s+edgeAuthMode\s*=\s*'([^']*)'", text):
         if mode not in APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode {mode!r} is not an approved access profile")
-    if re.search(r"/(?:[0-9]|[12][0-9]|30|31)\b", text) and re.search(r"\d+\.\d+\.\d+\.\d+/", text):
+    if any(prefix != "32" for prefix in re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}/(\d{1,2})\b", text)):
         problems.append(f"{name}: a parameter file must not carry an address range wider than /32")
     if re.search(r"\bci-runner-", text):
         problems.append(f"{name}: a runner address rule (ci-runner-*) must never be part of a parameter file")
