@@ -53,7 +53,7 @@ Phase 0 was followed by the implementation recorded below. Nothing was set, crea
 
 ## Implementation record — 2026-12-02
 
-Developed on `feat/11-9-authenticated-smoke` (stacked on `feat/11-7-close-milestone`) under UD-129 and the choices of UD-128.
+Developed on `feat/11-9-authenticated-smoke` (rebuilt from the branch of 11.7, which was rebuilt from `main` after the merge of 11.6; it merges after 11.7) under UD-129 and the choices of UD-128.
 
 | Piece | Files | Criteria |
 | --- | --- | --- |
