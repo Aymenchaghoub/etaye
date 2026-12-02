@@ -57,16 +57,29 @@ receipt_digest=
 if git diff --quiet "$active_source" "$source" -- apps/api/src/main/resources/db; then
     [[ -z "${DEMO_MIGRATION_RECEIPT:-}" ]] ||
         { echo 'This release has no database changes and takes no migration receipt.' >&2; exit 1; }
+elif [[ "${ETAYE_MIGRATION_GATE:-}" == stop ]]; then
+    # The automatic delivery has no signed receipt to give: it stops here, before anything is staged (exit 3).
+    echo "The migrations differ from the active source $active_source: staging needs a signed migration receipt." >&2
+    jq -n --arg sha "$source" --arg active "$active_source" '
+        {mode:"not-staged",reason:"migration-receipt-required",sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
+    exit 3
 else
     receipt_digest=$(bash tools/verify_demo_migration_receipt.sh "$manifest" "$source" "$active_source" "$traffic_pin")
 fi
 payload=$(mktemp "$RUNNER_TEMP/demo-template.XXXXXX")
 trap 'unlink "$payload"' EXIT
+# What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
+record_failure() {
+    jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '
+        {app:.name,mode:$mode,sourceSha:$sha,activeSourceSha:.tags.SourceSha,latestRevision:.properties.latestRevisionName,
+         latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
+    ' <<<"$2" > "$evidence"
+}
 api=$(jq -er '.images.api.reference' "$manifest")
 web=$(jq -er '.images.web.reference' "$manifest")
 [[ "$api" =~ ^ghcr\.io/aymenchaghoub/etaye-api@sha256:[a-f0-9]{64}$ ]]
 [[ "$web" =~ ^ghcr\.io/aymenchaghoub/etaye-web@sha256:[a-f0-9]{64}$ ]]
-revision="git-${source:0:12}-${GITHUB_RUN_ID}"
+revision="git-${source:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
 jq --arg api "$api" --arg web "$web" --arg revision "$revision" '
     .properties.template |
     .revisionSuffix = $revision |
@@ -83,6 +96,16 @@ for attempt in {1..40}; do
         any(.properties.configuration.ingress.traffic[]; .weight == 100 and .revisionName == $pin)
     ' <<<"$result" >/dev/null
     if jq -e --arg revision "ca-etaye-demo--$revision" '.properties.latestReadyRevisionName == $revision' <<<"$result" >/dev/null; then
+        # The created revision must run exactly the digests of the published manifest, read from the revision itself.
+        created=$(az rest --method get --url "$url/revisions/ca-etaye-demo--$revision?$version" --only-show-errors --output json)
+        jq -e --arg api "$api" --arg web "$web" '
+            (.properties.template.containers | map({key: .name, value: .image}) | from_entries) as $images |
+            ($images | keys | sort) == ["api", "web"] and $images.api == $api and $images.web == $web
+        ' <<<"$created" >/dev/null || {
+            echo 'The created revision does not run the digests of the published manifest.' >&2
+            record_failure digest-assertion-failed "$result" "$(jq -c '[.properties.template.containers[].image]' <<<"$created")"
+            exit 1
+        }
         jq --arg sha "$source" --arg receipt "$receipt_digest" '
             {app:.name,mode:"staged-no-traffic",sourceSha:$sha,revision:.properties.latestReadyRevisionName,
              traffic:.properties.configuration.ingress.traffic,images:[.properties.template.containers[].image]}
@@ -93,4 +116,5 @@ for attempt in {1..40}; do
     sleep 5
 done
 echo 'The candidate did not become ready. The previous traffic pin still applies.' >&2
+record_failure not-ready "$result" null
 exit 1

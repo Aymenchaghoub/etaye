@@ -5,6 +5,7 @@ jobs of known shape, `id-token` only on them, the environment of each, and the e
 The script file those steps call is reviewed as code and tested with stand-ins (tools/test_verify_staging_identity.py).
 """
 
+from delivery_workflow_policy import DELIVERY_WORKFLOW
 from workflow_pinned_steps import check_pinned_steps
 
 IDENTITY_WORKFLOW = "verify-staging-identity.yml"
@@ -14,9 +15,13 @@ IDENTITY_INPUTS = {
     "demo_client_id": {"type": "string", "required": "true"},
     "include_other_environment": {"type": "boolean", "default": "false"},
 }
-# The environment `staging` signs in to Azure. The federated credential binds the environment, not a workflow, so no other
-# workflow may use it until its story adds it here, in the same reviewed commit as its own rules.
-STAGING_ENVIRONMENT_WORKFLOWS = {IDENTITY_WORKFLOW}
+# The environment `staging` signs in to Azure and `ghcr-staging` publishes images. The federated credential binds the
+# environment, not a workflow, so no other workflow may use them until its story adds it here, in the same reviewed
+# commit as its own rules.
+RESERVED_ENVIRONMENTS = {
+    "staging": {IDENTITY_WORKFLOW, DELIVERY_WORKFLOW},
+    "ghcr-staging": {DELIVERY_WORKFLOW},
+}
 IDENTITY_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
 IDENTITY_JOB_KEYS = {"name", "if", "environment", "permissions", "runs-on", "timeout-minutes", "steps"}
 # job id -> (environment or None, expected condition or None)
@@ -83,9 +88,9 @@ def check_staging_reserved(fail, name, workflow):
     for job_id, job in workflow["jobs"].items():
         environment = job.get("environment") if isinstance(job, dict) else None
         environment = environment.get("name") if isinstance(environment, dict) else environment
-        if environment == "staging" and name not in STAGING_ENVIRONMENT_WORKFLOWS:
-            fail(f"job {job_id} uses the environment staging, which signs in to Azure and is reserved for "
-                 f"{sorted(STAGING_ENVIRONMENT_WORKFLOWS)}")
+        allowed = RESERVED_ENVIRONMENTS.get(environment)
+        if allowed is not None and name not in allowed:
+            fail(f"job {job_id} uses the environment {environment}, which is reserved for {sorted(allowed)}")
 
 
 def check_identity_workflow(fail, workflow, triggers, declared_refs):

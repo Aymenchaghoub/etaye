@@ -20,6 +20,23 @@ def verified_attestation(revision):
     }
 
 
+class SignerWorkflowTests(unittest.TestCase):
+    def test_the_release_workflow_is_the_default_signer(self):
+        with patch.dict("os.environ", clear=False) as environment:
+            environment.pop("ETAYE_SIGNER_WORKFLOW", None)
+            self.assertEqual(promotion.signer_workflow(), promotion.WORKFLOW)
+
+    def test_the_staging_delivery_workflow_can_be_named(self):
+        with patch.dict("os.environ", {"ETAYE_SIGNER_WORKFLOW": "deliver-staging.yml"}):
+            self.assertEqual(promotion.signer_workflow(), f"{promotion.REPOSITORY}/.github/workflows/deliver-staging.yml")
+
+    def test_any_other_workflow_is_refused(self):
+        for name in ("deploy-demo.yml", "../release.yml", "release.yml ", "", "RELEASE.yml"):
+            with self.subTest(name=name), patch.dict("os.environ", {"ETAYE_SIGNER_WORKFLOW": name}):
+                with self.assertRaises(ValueError):
+                    promotion.signer_workflow()
+
+
 class PromotionPolicyTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
