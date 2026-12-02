@@ -60,6 +60,12 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertNotRegex(preflight, r"\bmigrate\b")
         self.assertNotRegex(preflight, r"\becho\b[^\n]*\$\{?(STAGING_DB|PG|FLYWAY)")
 
+    def test_the_preflight_requires_one_database_and_no_row_in_any_table(self):
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertIn("address the same database", preflight)
+        self.assertIn("unreadable-owner", preflight)  # two unreadable fingerprints must not compare equal
+        self.assertNotRegex(preflight, r"count\(\*\)")
+
 
 if __name__ == "__main__":
     unittest.main()

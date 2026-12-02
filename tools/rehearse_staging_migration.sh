@@ -81,7 +81,7 @@ pass "baseline at V15 with the synthetic fixture ($before_fingerprint)"
 
 echo "== P. the read-only preflight passes, changes nothing and prints no password"
 migration_preflight > "$work/p.out" 2>&1 || fail "P: the preflight failed: $(cat "$work/p.out")"
-jq -e '.mode == "preflight" and .passed == true and .flywayVersion == 15 and (.checks | length) >= 12 and all(.checks[]; .passed)' \
+jq -e '.mode == "preflight" and .passed == true and .flywayVersion == 15 and (.checks | length) >= 13 and all(.checks[]; .passed)' \
     "$RUNNER_TEMP/preflight-evidence.json" >/dev/null || fail "P: evidence $(cat "$RUNNER_TEMP/preflight-evidence.json")"
 [[ "$(fingerprint)" == "$before_fingerprint" && "$(versions)" == "$before_versions" ]] || fail "P: the preflight changed the database"
 if grep -q "$owner_password\|$admin_password" "$work/p.out" "$RUNNER_TEMP/preflight-evidence.json"; then fail "P: a password appears"; fi

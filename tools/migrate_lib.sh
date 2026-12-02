@@ -137,6 +137,14 @@ migration_preflight() {
     version=$(_mg_scalar $owner "select coalesce(max(version::int), 0) from public.flyway_schema_history where success and version ~ '^[0-9]+\$'")
     _mg_check "Flyway history is readable and at a known version" t "$([[ "$version" =~ ^[0-9]+$ && "$version" -gt 0 ]] && echo t || echo f)" || failed=1
     _mg_check "btree_gist is installed" t "$(_mg_scalar $owner "select exists (select from pg_extension where extname = 'btree_gist')")" || failed=1
+    # Both secrets must name the same database: the backup is taken from one and the migration applied to the other otherwise. The
+    # fingerprint (database name, its OID and the start time of the server) is readable by any role and identical only on one server.
+    local fingerprint="select current_database() || ':' || (select oid from pg_database where datname = current_database()) || ':' || pg_postmaster_start_time()"
+    local owner_fp admin_fp
+    owner_fp=$(_mg_scalar $owner "$fingerprint")
+    admin_fp=$(_mg_scalar $admin "$fingerprint")
+    _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}" ||
+        failed=1
     _mg_check "administrator connects as another role than the application roles" t \
         "$(_mg_scalar $admin "select current_user not in ('etaye_owner', 'etaye_runtime', 'etaye_identity')")" || failed=1
     if [[ -n "$tls" ]]; then
@@ -144,8 +152,9 @@ migration_preflight() {
     fi
     _mg_check "administrator is a superuser or bypasses row-level security" t \
         "$(_mg_scalar $admin 'select rolsuper or rolbypassrls from pg_roles where rolname = current_user')" || failed=1
-    _mg_check "administrator reads the rows of a table under forced row-level security" t \
-        "$(_mg_scalar $admin 'select count(*) > 0 from public.patient')" || failed=1
+    # A privilege check, not a row count: an empty table must not fail a role that holds every privilege.
+    _mg_check "administrator can read the application tables" t \
+        "$(_mg_scalar $admin "select has_table_privilege(current_user, 'public.patient', 'SELECT')")" || failed=1
     _mg_check "administrator can act as the owner of the schemas (to drop and recreate them)" t \
         "$(_mg_scalar $admin "select coalesce(bool_and(pg_has_role(current_user, nspowner, 'USAGE')), false) from pg_namespace where nspname in ('public', 'etaye_demo')")" || failed=1
     _mg_check "administrator can create objects owned by etaye_owner" t \
