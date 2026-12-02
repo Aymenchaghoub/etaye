@@ -19,6 +19,7 @@ LEFTOVER = {"name": "ci-runner-999-1", "ipAddressRange": "198.51.100.9/32", "act
 FAKE_AZ = r"""#!/usr/bin/env bash
 method=$3; url=""; body=""
 while [ $# -gt 0 ]; do case "$1" in --url) url=$2 ;; --body) body=$2 ;; esac; shift; done
+case "$body" in @*) echo "$body" >> "$AZ_LOG.bodyargs"; body=$(cat "${body#@}") ;; "") ;; *) echo "INLINE $body" >> "$AZ_LOG.bodyargs" ;; esac
 echo "$method ${url%%\?*}" >> "$AZ_LOG"
 case "$method:$url" in
   get:*/revisions/*) cat "$REVISION_JSON" ;;
@@ -28,6 +29,9 @@ case "$method:$url" in
     count=$(cat "$AZ_LOG.patches" 2>/dev/null || echo 0)
     if [ "$PATCH_FAILS_TIMES" -gt "$count" ] && jq -e '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length > 0' "$APP_JSON" >/dev/null; then
       echo $((count + 1)) > "$AZ_LOG.patches"; echo "ERROR: Conflict ContainerAppOperationInProgress" >&2; exit 1
+    fi
+    if [ "${PATCH_FAILS_WHEN_LABEL_PRESENT:-0}" = 1 ] && jq -e '[.properties.configuration.ingress.traffic[]? | select(.label == "candidate")] | length > 0' "$APP_JSON" >/dev/null; then
+      echo "boom" >&2; exit 1
     fi
     if [ "$PATCH_FAILS_WHEN_RULE_PRESENT" = 1 ] && jq -e '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length > 0' "$APP_JSON" >/dev/null; then
       echo "boom" >&2; exit 1
@@ -41,16 +45,38 @@ case "$*" in
   *api.ipify.org*) [ "$IP_FAILS" = 1 ] && exit 22; printf '%s' "$FAKE_IP"; exit 0 ;;
 esac
 allowed=$(jq -r '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length' "$APP_JSON")
+case "$*" in
+  *---candidate.*)
+    if jq -e '[.properties.configuration.ingress.traffic[]? | select(.label == "candidate")] | length > 0' "$APP_JSON" >/dev/null; then
+      if [ "$allowed" = 0 ]; then printf '%s' "${LABEL_BEFORE:-403}"; else printf '%s' "${LABEL_STATUS:-200}"; fi
+    else printf 000; fi
+    exit 0 ;;
+esac
 if [ "$allowed" = 0 ]; then printf '%s' "$EDGE_BEFORE"; exit 0; fi
 printf '%s' "$EDGE_AFTER"
 """
 
 
-def app(rules):
-    return {"properties": {"configuration": {"ingress": {"ipSecurityRestrictions": rules}}}}
+PIN = {"revisionName": "ca-etaye-demo--serving", "weight": 100, "latestRevision": False}
+AUTH_STUB = """#!/usr/bin/env bash
+echo "$1" > "$AUTH_LOG"
+[ -n "$ETAYE_SMOKE_USER" ] && [ -n "$ETAYE_SMOKE_PASSWORD" ] || exit 2
+if [ "${AUTH_RESULT:-pass}" = pass ]; then
+  echo '{"authenticated":"passed","checks":[{"name":"sign-in-succeeds","passed":true}]}' > "$2"; exit 0
+fi
+echo '{"authenticated":"failed","checks":[{"name":"sign-in-succeeds","passed":false}]}' > "$2"; exit 1
+"""
+LAST = {}
 
 
-def run(rules=None, health="Healthy", args=None, **scenario):
+def app(rules, traffic=None):
+    ingress = {"ipSecurityRestrictions": rules}
+    if traffic is not None:
+        ingress["traffic"] = traffic
+    return {"properties": {"configuration": {"ingress": ingress}}}
+
+
+def run(rules=None, health="Healthy", args=None, traffic=None, **scenario):
     with tempfile.TemporaryDirectory() as directory:
         directory = Path(directory)
         for name, body in (("curl", FAKE_CURL), ("az", FAKE_AZ)):
@@ -58,7 +84,8 @@ def run(rules=None, health="Healthy", args=None, **scenario):
             path.parent.mkdir(exist_ok=True)
             path.write_text(body, encoding="utf-8")
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
-        (directory / "app.json").write_text(json.dumps(app([OPERATOR] if rules is None else rules)), encoding="utf-8")
+        (directory / "app.json").write_text(json.dumps(app([OPERATOR] if rules is None else rules, traffic)), encoding="utf-8")
+        (directory / "auth-stub.sh").write_text(AUTH_STUB, encoding="utf-8")
         (directory / "revision.json").write_text(json.dumps({"properties": {"healthState": health}}), encoding="utf-8")
         env = {
             "PATH": f"{directory / 'bin'}:{os.environ['PATH']}", "HOME": str(directory), "RUNNER_TEMP": str(directory),
@@ -68,12 +95,17 @@ def run(rules=None, health="Healthy", args=None, **scenario):
             "EDGE_BEFORE": "403", "EDGE_AFTER": "421", "PATCH_FAILS_TIMES": "0",
             "ETAYE_SMOKE_REMOVE_ATTEMPTS": "2", "ETAYE_SMOKE_REMOVE_SECONDS": "0",
             "ETAYE_SMOKE_POLL_ATTEMPTS": "2", "ETAYE_SMOKE_POLL_SECONDS": "0",
+            "ETAYE_SMOKE_AUTH_COMMAND": f"bash {directory / 'auth-stub.sh'}", "AUTH_LOG": str(directory / "auth.log"),
         }
         env.update(scenario)
         result = subprocess.run(["bash", str(SCRIPT), *(args if args is not None else [FQDN, REVISION])], env=env, capture_output=True, text=True, check=False)
         evidence = directory / "smoke-evidence.json"
         final = json.loads((directory / "app.json").read_text(encoding="utf-8"))
         names = [rule["name"] for rule in final["properties"]["configuration"]["ingress"]["ipSecurityRestrictions"]]
+        bodyargs = directory / "az.log.bodyargs"
+        LAST.update(bodyargs=bodyargs.read_text(encoding="utf-8").splitlines() if bodyargs.exists() else [],
+                    leftover=[path.name for path in directory.glob("smoke-body.*")], app=final, calls=(directory / "az.log").read_text(encoding="utf-8") if (directory / "az.log").exists() else "",
+                    auth=(directory / "auth.log").read_text(encoding="utf-8").strip() if (directory / "auth.log").exists() else None)
         return result, (json.loads(evidence.read_text(encoding="utf-8")) if evidence.exists() else None), names
 
 
@@ -189,7 +221,125 @@ class StaticGuardTest(unittest.TestCase):
             self.assertNotRegex(line, r"\b(echo|printf)\b[^;|&]*\$\{?address\b", f"line {number} prints the address")
 
     def test_only_ci_runner_rules_are_ever_removed(self):
-        self.assertIn('select(.name | test("^ci-runner-") | not)', self.CODE)
+        self.assertIn('select((.name // "") | test("^ci-runner-") | not)', self.CODE)
+        self.assertNotIn('test("^ci-runner-") | not)]', self.CODE.replace('select((.name // "") | test("^ci-runner-") | not)', ""))
+
+
+
+
+ACCOUNT = {"ETAYE_SMOKE_USER": "synthetic.user@example.test", "ETAYE_SMOKE_PASSWORD": "stand-in-password-value"}
+LABEL_HOST = "ca-etaye-demo---candidate.jollysky-cdc941d1.belgiumcentral.azurecontainerapps.io"
+
+
+class SmokeAuthenticatedTest(unittest.TestCase):
+    def labels(self):
+        traffic = LAST["app"]["properties"]["configuration"]["ingress"].get("traffic", [])
+        return [entry for entry in traffic if entry.get("label")]
+
+    def traffic(self):
+        return LAST["app"]["properties"]["configuration"]["ingress"].get("traffic", [])
+
+    def test_with_the_account_the_candidate_is_checked_through_its_label_and_the_label_is_removed(self):
+        result, evidence, names = run(traffic=[PIN], **ACCOUNT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(evidence["authenticated"], "passed")
+        self.assertEqual([check["name"] for check in evidence["checks"]][-2:], ["candidate-label-reachable", "sign-in-succeeds"])
+        self.assertEqual(LAST["auth"], f"https://{LABEL_HOST}")
+        self.assertEqual((evidence["candidateLabel"]["added"], evidence["candidateLabel"]["removed"]), (True, True))
+        self.assertEqual(self.traffic(), [PIN], "the traffic is exactly as before the checks")
+        self.assertEqual(names, ["demo-operator"])
+
+    def test_the_label_is_set_before_the_runner_is_allowed_with_no_traffic_on_the_candidate(self):
+        result, evidence, _ = run(traffic=[PIN], **ACCOUNT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        names = [check["name"] for check in evidence["checks"]]
+        self.assertLess(names.index("label-refuses-the-runner-before-allow"), names.index("refuses-the-runner-before-allow") + 1)
+        self.assertEqual(names[:3], ["forgotten-rules-cleared", "label-refuses-the-runner-before-allow", "refuses-the-runner-before-allow"])
+
+    def test_a_label_address_that_does_not_refuse_the_runner_ends_the_run_before_any_rule_or_credential(self):
+        for status in ("200", "401", "421", "000"):
+            result, evidence, names = run(traffic=[PIN], LABEL_BEFORE=status, **ACCOUNT)
+            self.assertEqual(result.returncode, 1, status)
+            self.assertEqual(evidence["checks"][-1]["name"], "label-refuses-the-runner-before-allow")
+            self.assertFalse(evidence["checks"][-1]["passed"])
+            self.assertFalse(evidence["runnerRule"]["added"], "no address rule is ever added after that failure")
+            self.assertEqual(self.labels(), [], "the label is removed again")
+            self.assertEqual(self.traffic(), [PIN])
+            self.assertIsNone(LAST["auth"])
+
+    def test_the_patch_bodies_go_through_a_private_file_not_the_command_line(self):
+        run(traffic=[PIN], **ACCOUNT)
+        args = LAST["bodyargs"]
+        self.assertTrue(args)
+        self.assertTrue(all(line.startswith("@") for line in args), args)
+        self.assertEqual(LAST["leftover"], [], "the body files are removed")
+
+    def test_the_rule_and_the_label_are_removed_by_one_change(self):
+        run(traffic=[PIN], **ACCOUNT)
+        patches = [line for line in LAST["calls"].splitlines() if line.startswith("patch ")]
+        self.assertEqual(len(patches), 3, "the label, the rule, then one change for both")
+
+    def test_another_weightless_entry_is_not_deleted_by_the_label_clean_up(self):
+        preview = {"revisionName": "ca-etaye-demo--preview", "weight": 0, "label": "preview"}
+        run(traffic=[PIN, preview], **ACCOUNT)
+        self.assertEqual(self.traffic(), [PIN, preview])
+
+    def test_without_the_account_the_label_is_never_set_and_the_checks_are_skipped(self):
+        result, evidence, _ = run(traffic=[PIN])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(evidence["authenticated"], "skipped")
+        self.assertFalse(evidence["candidateLabel"]["added"])
+        self.assertIsNone(LAST["auth"])
+        self.assertEqual(self.traffic(), [PIN])
+
+    def test_a_half_configured_account_fails_before_anything_changes(self):
+        for partial in ({"ETAYE_SMOKE_USER": "synthetic.user@example.test"}, {"ETAYE_SMOKE_PASSWORD": "stand-in-password-value"}):
+            result, evidence, _ = run(traffic=[PIN], **partial)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("half configured", result.stderr)
+            self.assertNotIn("patch", LAST["calls"])
+
+    def test_failing_authenticated_checks_fail_the_smoke_and_still_remove_the_label_and_the_rule(self):
+        result, evidence, names = run(traffic=[PIN], AUTH_RESULT="fail", **ACCOUNT)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(evidence["authenticated"], "failed")
+        self.assertEqual(evidence["mode"], "failed")
+        self.assertEqual(self.labels(), [])
+        self.assertEqual(self.traffic(), [PIN])
+        self.assertEqual(names, ["demo-operator"])
+
+    def test_a_label_address_that_never_answers_fails_and_removes_the_label(self):
+        for status in ("000", "404", "421"):
+            result, evidence, names = run(traffic=[PIN], LABEL_STATUS=status, **ACCOUNT)
+            self.assertEqual(result.returncode, 1, status)
+            self.assertFalse(evidence["checks"][-1]["passed"])
+            self.assertEqual(evidence["checks"][-1]["name"], "candidate-label-reachable")
+            self.assertEqual(self.labels(), [], status)
+            self.assertEqual(names, ["demo-operator"], status)
+            self.assertIsNone(LAST["auth"], "no credentials are sent to an address that did not answer")
+
+    def test_a_label_left_by_a_killed_run_is_cleared_first_even_without_the_account(self):
+        left = {"revisionName": "ca-etaye-demo--old-candidate", "weight": 0, "label": "candidate"}
+        result, _, _ = run(traffic=[PIN, left])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.traffic(), [PIN])
+
+    def test_a_label_on_the_serving_revision_is_stripped_but_its_entry_kept(self):
+        labelled = dict(PIN, label="candidate")
+        run(traffic=[labelled])
+        self.assertEqual(self.traffic(), [PIN])
+
+    def test_a_label_that_cannot_be_removed_is_reported_and_fails_the_run(self):
+        result, evidence, _ = run(traffic=[PIN], PATCH_FAILS_WHEN_LABEL_PRESENT="1", **ACCOUNT)
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(evidence["candidateLabel"]["removed"])
+        self.assertIn("could not be removed", result.stderr)
+
+    def test_the_account_never_appears_in_the_output_or_the_evidence(self):
+        result, evidence, _ = run(traffic=[PIN], AUTH_RESULT="fail", **ACCOUNT)
+        text = result.stdout + result.stderr + json.dumps(evidence)
+        for value in ACCOUNT.values():
+            self.assertNotIn(value, text)
 
 
 if __name__ == "__main__":

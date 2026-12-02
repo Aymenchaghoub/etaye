@@ -7,6 +7,7 @@ umask 077
 # failed assertion is as readable in the run as a success. The wrapper's exit status is the staging script's.
 #   0 staged without moving traffic; the database migrated first when the release carries additive migrations (story 11.4)
 #   3 stopped before anything changed: migrations that are not additive, or the database secrets missing
+#   4 the rollback drill of story 11.9: the traffic was switched to the candidate and put back on purpose, proven from a read-back
 #   other: failed; a migration is restored from its backup and nothing is promoted
 # After the staging the candidate is smoke-tested (story 11.5); the traffic moves only when STAGING_PROMOTE is true.
 
@@ -24,6 +25,7 @@ ETAYE_MIGRATION_GATE=migrate bash tools/stage_azure_demo.sh "$manifest" "$source
 case "$status" in
     0) outcome=staged ;;
     3) outcome=not-staged ;;
+    4) outcome=drilled ;;
     *) outcome=failed ;;
 esac
 detail=null

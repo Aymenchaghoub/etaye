@@ -22,6 +22,12 @@ Written rotation for every secret of the delivery chain and of the staging appli
 - **Rotate:** as for the owner string, with the administrator role. The role must stay a member of `etaye_owner` and hold the privileges listed in the [migration section of the runbook](cloud-demo-runbook.md); the preflight verifies both.
 - **Impact while rotating:** as for the owner string.
 
+## STAGING_SMOKE_PASSWORD
+
+- **What:** the environment secret `staging` holding the password of a synthetic practitioner of practice A (`PRA-A`, with `CLINICAL_READ`) used by the authenticated smoke (story 11.9, UD-128 M1), read only by the stage step as `ETAYE_SMOKE_PASSWORD`; its identifier is the variable `STAGING_SMOKE_USER`. Both are set by the operator; an agent never enters or reads them. Set both or neither: a half-configured account fails the smoke. **Cadence:** every 90 days, or on leak, or when the account's password changes for any reason.
+- **Rotate:** change the password of the synthetic account in the staging database with the procedure that set it, then run `gh secret set STAGING_SMOKE_PASSWORD --env staging` yourself, then run a manual dispatch of the delivery workflow without the drill and read `smoke-evidence.json` in the artifact: `authenticated` must be `passed`. This dispatch is not a read-only check while `STAGING_PROMOTE` is `true` (a passing smoke then moves the staging traffic to the candidate): check the variable first, unset it before the dispatch if it is on, and set it back only after reading the evidence.
+- **Impact while rotating:** the smoke fails on the sign-in (the candidate keeps no traffic) until both sides agree. Revocation: `gh secret delete STAGING_SMOKE_PASSWORD --env staging` and the variable; the smoke then records `authenticated: skipped` and the promotion must stay off.
+
 ## db-runtime
 
 - **What:** the Container App secret `db-runtime`, read by the API as `SPRING_DATASOURCE_PASSWORD` (the runtime role, subject to row-level security). **Cadence:** every 90 days or on leak.
