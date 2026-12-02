@@ -44,6 +44,8 @@ case "$method:$url" in
   get:*/revisions/*) [ "$REVISION_FAILS" = 1 ] && { echo "404" >&2; exit 1; }; cat "$REVISION_JSON" ;;
   get:*) if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
          if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
+         seen=$(cat "$AZ_LOG.reads" 2>/dev/null || echo 0)
+         if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS_TIMES" -gt "$seen" ]; then echo $((seen + 1)) > "$AZ_LOG.reads"; echo "Service Unavailable" >&2; exit 1; fi
          if [ -e "$AZ_LOG.patched" ] && [ -s "$AFTER_JSON" ]; then cat "$AFTER_JSON"; else cat "$APP_JSON"; fi ;;
 esac
 exit 0
@@ -99,7 +101,8 @@ def environment(directory, git_diff):
         "AZURE_CLIENT_ID": GUID, "AZURE_TENANT_ID": GUID, "AZURE_SUBSCRIPTION_ID": GUID, "GITHUB_RUN_ID": RUN, "GITHUB_RUN_ATTEMPT": "2",
         "GIT_DIFF": str(git_diff), "AZ_LOG": str(directory / "az.log"),
         "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
-        "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0",
+        "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0", "READBACK_FAILS_TIMES": "0",
+        "ETAYE_ARM_READ_ATTEMPTS": "3", "ETAYE_ARM_READ_SECONDS": "0",
         "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
         "ETAYE_SMOKE_COMMAND": f"bash {directory / 'stub-smoke.sh'}", "PROMOTED_JSON": str(directory / "promoted.json"),
         "SWITCH_FAILS": "0", "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
@@ -179,6 +182,16 @@ class StagingScriptTest(unittest.TestCase):
         evidence, result = self.evidence_of(READBACK_FAILS="1")
         self.assertEqual(evidence["mode"], "app-unreadable")
         self.assertIn("could not be read back", result.stderr)
+
+    def test_a_service_unavailable_readback_is_retried_and_the_staging_goes_on(self):
+        # The 503 of the first live run after the migration: two failed reads, then the read works.
+        result, files = stage(READBACK_FAILS_TIMES="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "staged-no-traffic")
+
+    def test_a_readback_that_keeps_failing_still_ends_as_unreadable(self):
+        evidence, result = self.evidence_of(READBACK_FAILS_TIMES="9")
+        self.assertEqual(evidence["mode"], "app-unreadable")
 
     def test_a_revision_that_cannot_be_read_leaves_evidence(self):
         evidence, _ = self.evidence_of(REVISION_FAILS="1")

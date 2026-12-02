@@ -37,8 +37,18 @@ unset oidc
 path="/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/rg-etaye-demo/providers/Microsoft.App/containerApps/ca-etaye-demo"
 version='api-version=2025-07-01'
 url="https://management.azure.com$path"
+# Azure Resource Manager answers 503 now and then (seen live on 2026-12-02, right after the creation of a revision, and it ended a delivery
+# whose migration had been applied): a read is retried before it counts as a failure. Only reads are retried, a change never is.
+arm_get() { # url
+    local attempt out
+    for ((attempt = 1; attempt <= ${ETAYE_ARM_READ_ATTEMPTS:-6}; attempt++)); do
+        if out=$(az rest --method get --url "$1" --only-show-errors --output json); then printf '%s\n' "$out"; return 0; fi
+        sleep "${ETAYE_ARM_READ_SECONDS:-5}"
+    done
+    return 1
+}
 read_app() {
-    az rest --method get --url "$url?$version" --only-show-errors --output json
+    arm_get "$url?$version"
 }
 before=$(read_app)
 jq -e '
@@ -148,7 +158,7 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
         { echo 'The traffic pin or the revision mode changed during staging.' >&2; record_failure traffic-pin-changed "$result" null; exit 1; }
     if jq -e --arg revision "ca-etaye-demo--$revision" '.properties.latestReadyRevisionName == $revision' <<<"$result" >/dev/null; then
         # The created revision must run exactly the digests of the published manifest, read from the revision itself.
-        created=$(az rest --method get --url "$url/revisions/ca-etaye-demo--$revision?$version" --only-show-errors --output json) ||
+        created=$(arm_get "$url/revisions/ca-etaye-demo--$revision?$version") ||
             { echo 'The created revision could not be read back.' >&2; record_failure revision-unreadable "$result" null; exit 1; }
         jq -e --arg api "$api" --arg web "$web" '
             (.properties.template.containers | map({key: .name, value: .image}) | from_entries) as $images |

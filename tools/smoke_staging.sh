@@ -38,7 +38,15 @@ checks='[]'
 rule_added=false
 rule_removed=null
 
-read_app() { az rest --method get --url "$url?$version" --only-show-errors --output json; }
+# Azure answers 503 now and then (seen live on 2026-12-02): a read is retried, a change never is.
+read_app() {
+    local attempt out
+    for ((attempt = 1; attempt <= ${ETAYE_ARM_READ_ATTEMPTS:-6}; attempt++)); do
+        if out=$(az rest --method get --url "$url?$version" --only-show-errors --output json); then printf '%s\n' "$out"; return 0; fi
+        sleep "${ETAYE_ARM_READ_SECONDS:-5}"
+    done
+    return 1
+}
 
 # Write the list of rules of the ingress, given as a JSON array; the whole list is always sent.
 write_rules() {
