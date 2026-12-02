@@ -92,6 +92,21 @@ class SecretManifestTest(unittest.TestCase):
         bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { label: 'odd', value: oddValue }")
         self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
 
+    def test_a_variable_among_the_secrets_entries_fails_instead_of_being_skipped(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        extraSecret")
+        self.assertNotEqual(bicep, BICEP)
+        self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
+
+    def test_a_commented_out_mount_is_not_a_mount(self):
+        bicep = BICEP.replace("mountPath: '/run/etaye-secrets'", "// mountPath: '/run/etaye-secrets'\n          mountPath: '/run/elsewhere'")
+        self.assertNotEqual(bicep, BICEP)
+        self.assertFails(self.problems(bicep=bicep), "does not put that secret in a volume mounted there")
+        block = BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere' /* mountPath: '/run/etaye-secrets' */")
+        self.assertFails(self.problems(bicep=block), "does not put that secret in a volume mounted there")
+
+    def test_a_double_slash_inside_a_string_is_not_a_comment(self):
+        self.assertEqual(check.strip_bicep_comments("a: 'https://x/y' // note"), "a: 'https://x/y' ")
+
     def test_the_secret_must_be_in_the_volume_that_is_mounted(self):
         swapped = BICEP.replace("{ secretRef: 'visitor-auth', path: 'visitors' }", "{ secretRef: 'db-runtime', path: 'visitors' }")
         self.assertNotEqual(swapped, BICEP)

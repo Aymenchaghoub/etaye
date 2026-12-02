@@ -106,12 +106,50 @@ def check_workflows(manifest, workflows):
     return problems
 
 
+def strip_bicep_comments(text):
+    """The template without its `//` and `/* */` comments; quoted strings (which may hold `//`) are kept as they are."""
+    out, index, quote = [], 0, False
+    while index < len(text):
+        char, pair = text[index], text[index:index + 2]
+        if quote:
+            out.append(char)
+            if char == "\\" and index + 1 < len(text):
+                out.append(text[index + 1])
+                index += 1
+            elif char == "'":
+                quote = False
+        elif char == "'":
+            quote = True
+            out.append(char)
+        elif pair == "//":
+            while index < len(text) and text[index] != "\n":
+                index += 1
+            continue
+        elif pair == "/*":
+            end = text.find("*/", index + 2)
+            index = len(text) if end < 0 else end + 2
+            out.append(" ")
+            continue
+        else:
+            out.append(char)
+        index += 1
+    return "".join(out)
+
+
 def _list_objects(text, key):
-    """The top-level `{ ... }` objects of the first list that follows `key:`, whatever the order and layout of their properties."""
+    """The top-level entries of the first list that follows `key:`: `{ ... }` objects whatever the order and layout of their
+    properties, and any other expression (a variable, a loop) as its bare text, so that it is reported instead of skipped."""
     match = re.search(rf"\b{re.escape(key)}\s*:\s*\[", text)
     if not match:
         return None
-    objects, depth, start = [], 0, None
+    objects, depth, start, stray = [], 0, None, ""
+
+    def flush():
+        nonlocal stray
+        if stray.strip():
+            objects.append(stray.strip())
+        stray = ""
+
     for index in range(match.end() - 1, len(text)):
         char = text[index]
         if char == "[" and depth == 0:
@@ -121,8 +159,10 @@ def _list_objects(text, key):
         elif char == "]":
             depth -= 1
             if depth == 0:
+                flush()
                 break
         elif char == "{" and depth == 1:
+            flush()
             start, depth = index, depth + 1
         elif char == "{":
             depth += 1
@@ -131,6 +171,10 @@ def _list_objects(text, key):
             if depth == 1 and start is not None:
                 objects.append(text[start:index + 1])
                 start = None
+        elif depth == 1 and char in ",\n":
+            flush()
+        elif depth == 1:
+            stray += char
     return objects
 
 
@@ -182,6 +226,7 @@ def bicep_mounts(bicep):
 
 def check_container_app(manifest, bicep):
     problems = []
+    bicep = strip_bicep_comments(bicep)
     parsed = bicep_secrets(bicep)
     declared = parsed[0] if parsed else set()
     if parsed is not None and (parsed[1] or not declared):
