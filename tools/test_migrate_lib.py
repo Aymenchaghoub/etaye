@@ -142,7 +142,11 @@ class MigrateLibraryGuardTest(unittest.TestCase):
             ("psql: error: could not translate host name \"x\" to address: Name or service not known", "dns"),
             ("psql: error: connection to server failed: Connection timed out", "network"),
             ('FATAL:  no pg_hba.conf entry for host "1.2.3.4", user "u", database "d", SSL encryption', "access-rule,tls"),
-            ("Unable to find image 'postgres:18' locally", "container"),
+            ("docker: Error response from daemon: pull access denied for postgres", "container"),
+            # The normal first-pull messages are no failure and hide nothing else.
+            ("Unable to find image 'postgres:18' locally\n18: Pulling from library/postgres\nDigest: sha256:abc\nStatus: Downloaded newer image",
+             "unclassified"),
+            ("Unable to find image 'postgres:18' locally\n4f4fb700ef54: Pull complete\npsql: error: SSL error: certificate verify failed", "tls"),
             ('ERROR:  relation "x" does not exist', "missing-object"),
             ("something unexpected", "unclassified"),
         ):
@@ -168,6 +172,27 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("PGCHANNELBINDING", client)
         preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
         self.assertIn("root certificates are available to verify the servers", preflight)
+
+
+    def test_tls_is_proved_by_the_client_and_never_read_from_pg_stat_ssl(self):
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertNotIn("pg_stat_ssl", preflight)  # a managed proxy ends the TLS before the server: it says false
+        self.assertIn("is verified TLS (verify-full)", preflight)
+        self.assertIn('verify-full "$(_mg_field', preflight)
+
+    def test_the_administrator_provisions_btree_gist_inside_the_backed_up_window(self):
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        provision = begin.index("CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public")
+        self.assertLess(begin.index("migration_state=began"), provision)  # a failure after it restores the database
+        self.assertLess(provision, begin.index("_mg_flyway migrate"))
+        self.assertIn("_mg_load STAGING_DB_ADMIN_URL", begin[provision - 120:provision])  # the owner cannot install an extension
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertIn("btree_gist is installed or can be installed by the administrator", preflight)
+
+    def test_the_privilege_facts_name_only_roles_from_a_closed_list(self):
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertIn("'etaye_owner','etaye_admin','etaye_runtime','etaye_identity','pg_database_owner','neon_superuser'", preflight)
+        self.assertIn("else 'other' end", preflight)
 
 
 if __name__ == "__main__":

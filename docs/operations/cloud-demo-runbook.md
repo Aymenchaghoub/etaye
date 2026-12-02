@@ -212,6 +212,14 @@ Before the first live run, confirm that the administrator can drop and recreate 
 
 **Root certificates of the client.** The pinned PostgreSQL client image has no root certificates, so a connection checked with `sslrootcert=system` inside it fails with `certificate verify failed` (the first live verification, 2026-12-02). The runner's bundle (`/etc/ssl/certs/ca-certificates.crt`, or the file named by `ETAYE_CA_BUNDLE`) is mounted read-only into the container and named explicitly, and the preflight has a check for its presence; full verification and channel binding are unchanged. The local rehearsal covers it with a throwaway CA and a TLS server (scenario T).
 
+**Privileges on Neon (found by the first complete verification, 2026-12-02).** The administrator must be able to act as the owner of the schemas and to create objects owned by `etaye_owner`, which the restore needs: in PostgreSQL 16 and later a role that is neither a superuser nor a member of the owner role cannot. Neon's administrator role is not a superuser, so the membership must be granted once, as the project owner role of the Neon console, in the SQL editor of the branch (a grant of privileges only, no password, no secret):
+
+```sql
+GRANT etaye_owner TO etaye_admin WITH INHERIT TRUE, SET TRUE;
+```
+
+The preflight prints the owners of the two schemas and the owner roles the administrator inherits (role names from a closed list), so a failing check says what is missing. The extension `btree_gist` is installed by the administrator inside the backed-up window of the migration, because V16 expects it and the Flyway owner cannot install one.
+
 **Verify before enabling.** Run the manual workflow *Verify the staging database connections* (`verify-staging-database.yml`, environment `staging`, read-only, no input): `gh workflow run verify-staging-database.yml --repo Aymenchaghoub/etaye --ref main`. It checks, on the runner and with the two secrets, that both connections work with certificate verification and TLS, that the owner is `etaye_owner` and not a superuser, that both secrets address the same database, that the Flyway history is readable with no failed migration, that the administrator bypasses row-level security, can act as the schema owner and as `etaye_owner`, can create schemas and can dump the application schemas, and it prints the name of each check and never a value. The artifact `staging-database-verification-<attempt>` holds `preflight-evidence.json` (check names, pass or fail, the Flyway version). The same checks run again at the start of every live migration.
 
 **Enable the live migration.** Set the environment variable (not a secret) once the verification passed: `gh variable set STAGING_MIGRATE --env staging --body true --repo Aymenchaghoub/etaye`. Remove it (`gh variable delete STAGING_MIGRATE --env staging`) to stop the automatic migration; the chain then stops at exit 3 with `migration-disabled` and changes nothing.

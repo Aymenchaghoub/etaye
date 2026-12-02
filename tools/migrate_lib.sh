@@ -107,6 +107,11 @@ _mg_scalar() { # secret name, SQL
     ( _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
 }
 
+# One validated field of a connection (the name of the secret that holds it), without ever printing the rest.
+_mg_field() { # secret name, field
+    python3 "$ETAYE_ROOT/tools/db_connection.py" "$2" "$1" 2>/dev/null
+}
+
 # Mask the passwords of the connections on the runner's log, on the real standard output (never inside a captured substitution).
 _mg_mask() {
     local name
@@ -139,7 +144,9 @@ _mg_error_classes() {
     [[ -s "$migration_errors" ]] || return 0
     local classes=() text
     # Quoted identifiers (server, role, database) and addresses are not diagnostics: a host named after a class must not add it.
-    text=$(sed -E -e 's/"[^"]*"//g' -e "s/'[^']*'//g" -e 's/\([0-9A-Fa-f:.]+\)//g' "$migration_errors")
+    # The normal messages of a first pull of the client image are not a failure either.
+    text=$(grep -vE 'Unable to find image|Pulling from|Digest: |Status: |^[0-9a-f]{12}: |Pulling fs layer|Download complete|Pull complete' "$migration_errors" |
+        sed -E -e 's/"[^"]*"//g' -e "s/'[^']*'//g" -e 's/\([0-9A-Fa-f:.]+\)//g') || true
     [[ "$text" =~ ([Pp]assword\ authentication\ failed|authentication\ failed|SCRAM|no\ password\ supplied|password\ is\ required) ]] && classes+=(authentication)
     [[ "$text" =~ (pg_hba|not\ allowed|no\ encryption|IP\ address\ .*\ not) ]] && classes+=(access-rule)
     [[ "$text" =~ (SSL|certificate|TLS|tls) ]] && classes+=(tls)
@@ -157,7 +164,7 @@ _mg_error_classes() {
 # catalogs and the Flyway history, and a schema-only dump goes to a file that is removed. Prints check names, never a value.
 # Returns 0 when every check passes, 1 otherwise, 3 when the secrets are missing.
 migration_preflight() {
-    local failed=0 version
+    local failed=0 version schema_owners admin_roles
     migration_checks='[]'
     if ! migration_missing_secrets; then
         echo 'The staging database connections are not available.' >&2
@@ -176,7 +183,9 @@ migration_preflight() {
             "$([[ -s "${ETAYE_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}" ]] && echo t || echo f)" || failed=1
     fi
     if [[ -n "$tls" ]]; then
-        _mg_check "owner connection uses TLS" t "$(_mg_scalar $owner 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" || failed=1
+        # The client side proves it: libpq with verify-full refuses a connection that is not verified TLS, and these checks ran over it.
+        # pg_stat_ssl would say false behind a managed proxy (Neon) that ends the TLS before the compute.
+        _mg_check "owner connection is verified TLS (verify-full)" verify-full "$(_mg_field $owner sslmode)" || failed=1
     fi
     _mg_check "server is PostgreSQL 18" 18 "$(_mg_scalar $owner "select current_setting('server_version_num')::int / 10000")" || failed=1
     _mg_check "owner is neither a superuser nor able to bypass row-level security" f \
@@ -186,12 +195,11 @@ migration_preflight() {
         "$(_mg_scalar $owner 'select not exists (select from public.flyway_schema_history where not success)')" || failed=1
     version=$(_mg_scalar $owner "select coalesce(max(version::int), 0) from public.flyway_schema_history where success and version ~ '^[0-9]+\$'")
     _mg_check "Flyway history is readable and at a known version" t "$([[ "$version" =~ ^[0-9]+$ && "$version" -gt 0 ]] && echo t || echo f)" || failed=1
-    _mg_check "btree_gist is installed" t "$(_mg_scalar $owner "select exists (select from pg_extension where extname = 'btree_gist')")" || failed=1
     _mg_same_database $owner $admin || failed=1
     _mg_check "administrator connects as another role than the application roles" t \
         "$(_mg_scalar $admin "select current_user not in ('etaye_owner', 'etaye_runtime', 'etaye_identity')")" || failed=1
     if [[ -n "$tls" ]]; then
-        _mg_check "administrator connection uses TLS" t "$(_mg_scalar $admin 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" || failed=1
+        _mg_check "administrator connection is verified TLS (verify-full)" verify-full "$(_mg_field $admin sslmode)" || failed=1
     fi
     _mg_check "administrator is a superuser or bypasses row-level security" t \
         "$(_mg_scalar $admin 'select rolsuper or rolbypassrls from pg_roles where rolname = current_user')" || failed=1
@@ -202,8 +210,18 @@ migration_preflight() {
         "$(_mg_scalar $admin "select coalesce(bool_and(pg_has_role(current_user, nspowner, 'USAGE')), false) from pg_namespace where nspname in ('public', 'etaye_demo')")" || failed=1
     _mg_check "administrator can create objects owned by etaye_owner" t \
         "$(_mg_scalar $admin "select pg_has_role(current_user, 'etaye_owner', 'SET')")" || failed=1
+    # V16 expects the extension to exist: the Flyway owner cannot install one, so the chain installs it as the administrator before it
+    # migrates. Installed already, or available and creatable by the administrator.
+    _mg_check "btree_gist is installed or can be installed by the administrator" t \
+        "$(_mg_scalar $admin "select exists (select from pg_extension where extname = 'btree_gist') or (exists (select from pg_available_extensions where name = 'btree_gist') and has_database_privilege(current_user, current_database(), 'CREATE'))")" || failed=1
     _mg_check "administrator can create schemas in the database" t \
         "$(_mg_scalar $admin "select has_database_privilege(current_user, current_database(), 'CREATE')")" || failed=1
+    # What decides the two privilege checks above, by role name from a closed list (anything else is "other"): the owners of the two
+    # schemas and which of the owner roles the administrator can use.
+    local roles="'etaye_owner','etaye_admin','etaye_runtime','etaye_identity','pg_database_owner','neon_superuser'"
+    schema_owners=$(_mg_scalar $admin "select coalesce(string_agg(nspname || '=' || case when nspowner::regrole::text in ($roles) then nspowner::regrole::text else 'other' end, ' ' order by nspname), 'none') from pg_namespace where nspname in ('public', 'etaye_demo')") || schema_owners=unreadable
+    admin_roles=$(_mg_scalar $admin "select coalesce(string_agg(rolname, ' ' order by rolname), 'none') from pg_roles where rolname in ($roles) and pg_has_role(current_user, oid, 'USAGE') and rolname <> current_user") || admin_roles=unreadable
+    echo "Facts: schema owners [$schema_owners]; roles the administrator inherits [$admin_roles]" >&2
     if ( _mg_load $admin && _mg_pg sh -c 'pg_dump --format=custom --schema-only --schema=public --schema=etaye_demo --file=/backup/probe.dump && rm -f /backup/probe.dump' ) >/dev/null 2>&1; then
         _mg_check "administrator can dump the application schemas" ok ok || failed=1
     else
@@ -218,8 +236,9 @@ migration_preflight() {
         [[ -z "$excerpt" ]] || { echo 'Redacted excerpt of the errors:' >&2; printf '  %s\n' "$excerpt" >&2; }
     fi
     jq -n --argjson checks "$migration_checks" --argjson failed "$failed" --argjson version "${version:-0}" --arg classes "$error_classes" \
-        --arg excerpt "$excerpt" \
-        '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks}
+        --arg excerpt "$excerpt" --arg owners "$schema_owners" --arg roles "$admin_roles" \
+        '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks,
+          facts:{schemaOwners:$owners,administratorInheritedRoles:$roles}}
          + (if $classes == "" then {} else {errorClasses:($classes | split(","))} end)
          + (if $excerpt == "" then {} else {errorExcerpt:($excerpt | split("\n"))} end)' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
     return "$failed"
@@ -279,6 +298,10 @@ migration_begin() {
     (_mg_load STAGING_DB_ADMIN_URL && _mg_pg sh -c 'pg_restore --list /backup/staging.dump >/dev/null') ||
         { echo 'The backup cannot be read back.' >&2; migration_state=none; migration_record backup-unreadable '{mode:$mode}'; return 1; }
 
+    # Additive and idempotent; inside the backed-up window, so a failure after it restores the database.
+    (_mg_load STAGING_DB_ADMIN_URL && _mg_pg psql -X -w -q -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public') ||
+        { echo 'The extension btree_gist could not be provisioned by the administrator.' >&2; _mg_show_errors
+          migration_record extension-failed --argjson pending "$migration_pending" '{mode:$mode,pending:$pending}'; return 1; }
     executed=$( (_mg_load STAGING_DB_OWNER_URL && _mg_flyway migrate) ) ||
         { echo 'The migration failed.' >&2; _mg_reason "$executed"; migration_record migration-failed \
             --argjson pending "$migration_pending" '{mode:$mode,pending:$pending}'; return 1; }
