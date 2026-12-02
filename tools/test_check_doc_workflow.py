@@ -73,4 +73,3 @@ class CheckDocWorkflowTests(unittest.TestCase):
             doc_yml.write_text(original.replace(step, step.replace("      - name:", "      - if: github.event_name == 'never'\n        name:", 1), 1), encoding="utf-8")
             with self.assertRaises(AssertionError):
                 check_doc_workflow.check_doc_workflows(root)
-
