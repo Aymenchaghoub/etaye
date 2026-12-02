@@ -199,14 +199,19 @@ migration_preflight() {
     else
         _mg_check "administrator can dump the application schemas" ok failed || failed=1
     fi
-    local error_classes=
+    local error_classes= excerpt=
     if [[ "$failed" -ne 0 ]]; then
         error_classes=$(_mg_error_classes)
         echo "Classes of error seen by the failed queries: ${error_classes:-none}" >&2
+        # The fixed phrases of the messages with every identifier of the connections removed (tools/redact_diagnostic.py).
+        excerpt=$(python3 "$ETAYE_ROOT/tools/redact_diagnostic.py" STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL < "$migration_errors" 2>/dev/null) || excerpt=
+        [[ -z "$excerpt" ]] || { echo 'Redacted excerpt of the errors:' >&2; printf '  %s\n' "$excerpt" >&2; }
     fi
     jq -n --argjson checks "$migration_checks" --argjson failed "$failed" --argjson version "${version:-0}" --arg classes "$error_classes" \
+        --arg excerpt "$excerpt" \
         '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks}
-         + (if $classes == "" then {} else {errorClasses:($classes | split(","))} end)' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
+         + (if $classes == "" then {} else {errorClasses:($classes | split(","))} end)
+         + (if $excerpt == "" then {} else {errorExcerpt:($excerpt | split("\n"))} end)' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
     return "$failed"
 }
 

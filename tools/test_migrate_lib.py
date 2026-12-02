@@ -156,6 +156,7 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
         self.assertIn("_mg_error_classes", preflight)
         self.assertNotIn("_mg_show_errors", preflight)
+        self.assertIn("redact_diagnostic.py\" STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL", preflight)
 
 
 if __name__ == "__main__":
