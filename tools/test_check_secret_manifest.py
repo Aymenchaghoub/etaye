@@ -97,6 +97,17 @@ class SecretManifestTest(unittest.TestCase):
         self.assertNotEqual(bicep, BICEP)
         self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
 
+    def test_a_bracket_inside_a_string_does_not_hide_a_secrets_entry(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'extra-key', value: ']' }")
+        self.assertNotEqual(bicep, BICEP)
+        self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
+        braces = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'other-key', value: '}{[' }")
+        self.assertFails(self.problems(bicep=braces), "declares the secret other-key")
+
+    def test_an_unterminated_secrets_list_fails(self):
+        self.assertEqual(check._list_objects("secrets: [ { name: 'a', value: x }", "secrets"), ["{ name: 'a', value: x }", "<unterminated list>"])
+        self.assertEqual(check._list_objects("secrets: [ 'it\\'s ]', x ]", "secrets"), ["'it\\'s ]'", "x"])
+
     def test_a_commented_out_mount_is_not_a_mount(self):
         bicep = BICEP.replace("mountPath: '/run/etaye-secrets'", "// mountPath: '/run/etaye-secrets'\n          mountPath: '/run/elsewhere'")
         self.assertNotEqual(bicep, BICEP)

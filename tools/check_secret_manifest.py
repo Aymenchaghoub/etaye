@@ -142,7 +142,7 @@ def _list_objects(text, key):
     match = re.search(rf"\b{re.escape(key)}\s*:\s*\[", text)
     if not match:
         return None
-    objects, depth, start, stray = [], 0, None, ""
+    objects, depth, start, stray, quote, closed = [], 0, None, "", False, False
 
     def flush():
         nonlocal stray
@@ -150,9 +150,25 @@ def _list_objects(text, key):
             objects.append(stray.strip())
         stray = ""
 
+    escaped = False
     for index in range(match.end() - 1, len(text)):
         char = text[index]
-        if char == "[" and depth == 0:
+        if quote:
+            # Brackets and braces inside a string are text, not structure.
+            if depth == 1:
+                stray += char
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == "'":
+                quote = False
+            continue
+        if char == "'":
+            quote = True
+            if depth == 1:
+                stray += char
+        elif char == "[" and depth == 0:
             depth = 1
         elif char == "[":
             depth += 1
@@ -160,6 +176,7 @@ def _list_objects(text, key):
             depth -= 1
             if depth == 0:
                 flush()
+                closed = True
                 break
         elif char == "{" and depth == 1:
             flush()
@@ -175,6 +192,9 @@ def _list_objects(text, key):
             flush()
         elif depth == 1:
             stray += char
+    if not closed:
+        # An unbalanced list is reported as an entry these rules cannot read, never trusted.
+        objects.append("<unterminated list>")
     return objects
 
 
