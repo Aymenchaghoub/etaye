@@ -195,5 +195,15 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("else 'other' end", preflight)
 
 
+    def test_a_failed_restore_says_why_and_reads_back_what_the_database_holds(self):
+        restore = CODE[CODE.index("migration_restore()"):CODE.index("migration_cleanup()")]
+        failure = restore[restore.index("_mg_diagnose"):]
+        self.assertLess(failure.index("_mg_diagnose"), failure.index("migration_record restore-failed"))
+        self.assertIn("currentVersions", failure)
+        helper = CODE[CODE.index("_mg_diagnose()"):CODE.index("migration_preflight()")]
+        self.assertIn("redact_diagnostic.py", helper)
+        self.assertNotIn("_mg_show_errors", helper)  # the raw text never reaches the public log
+
+
 if __name__ == "__main__":
     unittest.main()

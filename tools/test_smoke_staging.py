@@ -24,6 +24,11 @@ case "$method:$url" in
   get:*/revisions/*) cat "$REVISION_JSON" ;;
   get:*) cat "$APP_JSON" ;;
   patch:*)
+    # Azure refuses a change while the revision it has just created is still provisioning: the first N patches fail, then it works.
+    count=$(cat "$AZ_LOG.patches" 2>/dev/null || echo 0)
+    if [ "$PATCH_FAILS_TIMES" -gt "$count" ] && jq -e '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length > 0' "$APP_JSON" >/dev/null; then
+      echo $((count + 1)) > "$AZ_LOG.patches"; echo "ERROR: Conflict ContainerAppOperationInProgress" >&2; exit 1
+    fi
     if [ "$PATCH_FAILS_WHEN_RULE_PRESENT" = 1 ] && jq -e '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length > 0' "$APP_JSON" >/dev/null; then
       echo "boom" >&2; exit 1
     fi
@@ -37,7 +42,7 @@ case "$*" in
 esac
 allowed=$(jq -r '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length' "$APP_JSON")
 if [ "$allowed" = 0 ]; then printf '%s' "$EDGE_BEFORE"; exit 0; fi
-case "$*" in *"Basic aW52YWxpZDppbnZhbGlk"*) printf '%s' "$EDGE_INVALID" ;; *) printf '%s' "$EDGE_AFTER" ;; esac
+printf '%s' "$EDGE_AFTER"
 """
 
 
@@ -60,7 +65,8 @@ def run(rules=None, health="Healthy", args=None, **scenario):
             "AZURE_SUBSCRIPTION_ID": GUID, "GITHUB_RUN_ID": "77", "GITHUB_RUN_ATTEMPT": "1",
             "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
             "AZ_LOG": str(directory / "az.log"), "FAKE_IP": "192.0.2.55", "IP_FAILS": "0", "PATCH_FAILS_WHEN_RULE_PRESENT": "0",
-            "EDGE_BEFORE": "403", "EDGE_AFTER": "401", "EDGE_INVALID": "401",
+            "EDGE_BEFORE": "403", "EDGE_AFTER": "421", "PATCH_FAILS_TIMES": "0",
+            "ETAYE_SMOKE_REMOVE_ATTEMPTS": "2", "ETAYE_SMOKE_REMOVE_SECONDS": "0",
             "ETAYE_SMOKE_POLL_ATTEMPTS": "2", "ETAYE_SMOKE_POLL_SECONDS": "0",
         }
         env.update(scenario)
@@ -72,13 +78,12 @@ def run(rules=None, health="Healthy", args=None, **scenario):
 
 
 class SmokePassTest(unittest.TestCase):
-    def test_a_candidate_that_refuses_then_requires_authentication_passes(self):
+    def test_a_candidate_that_refuses_then_answers_with_its_host_guard_passes(self):
         result, evidence, names = run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(evidence["mode"], "passed")
         self.assertEqual([check["name"] for check in evidence["checks"]],
-                         ["forgotten-rules-cleared", "refuses-the-runner-before-allow", "edge-requires-authentication",
-                          "edge-refuses-an-invalid-credential", "revision-not-unhealthy"])
+                         ["forgotten-rules-cleared", "refuses-the-runner-before-allow", "edge-host-guard-answers", "revision-not-unhealthy"])
         self.assertTrue(all(check["passed"] for check in evidence["checks"]))
         self.assertEqual(evidence["authenticated"], "skipped")
 
@@ -110,18 +115,14 @@ class SmokeFailureTest(unittest.TestCase):
         self.assertEqual(evidence["mode"], "failed")
         self.assert_clean(names)
 
-    def test_an_edge_without_authentication_fails_and_removes_the_rule(self):
-        result, evidence, names = run(EDGE_AFTER="200")
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(evidence["checks"][-1], {"name": "edge-requires-authentication", "passed": False})
-        self.assertTrue(evidence["runnerRule"]["removed"])
-        self.assert_clean(names)
-
-    def test_an_edge_that_accepts_an_invalid_credential_fails_and_removes_the_rule(self):
-        result, evidence, names = run(EDGE_INVALID="200")
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(evidence["checks"][-1]["name"], "edge-refuses-an-invalid-credential")
-        self.assert_clean(names)
+    def test_an_edge_that_does_not_answer_with_its_host_guard_fails_and_removes_the_rule(self):
+        for answer in ("200", "401", "502"):
+            with self.subTest(answer=answer):
+                result, evidence, names = run(EDGE_AFTER=answer)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(evidence["checks"][-1], {"name": "edge-host-guard-answers", "passed": False})
+                self.assertTrue(evidence["runnerRule"]["removed"])
+                self.assert_clean(names)
 
     def test_an_unhealthy_revision_fails_and_removes_the_rule(self):
         result, evidence, names = run(health="Unhealthy")
@@ -139,6 +140,12 @@ class SmokeFailureTest(unittest.TestCase):
         result, evidence, names = run(IP_FAILS="1")
         self.assertEqual(result.returncode, 1)
         self.assertFalse(evidence["runnerRule"]["added"])
+        self.assert_clean(names)
+
+    def test_a_removal_refused_while_azure_is_provisioning_is_retried_until_it_works(self):
+        result, evidence, names = run(PATCH_FAILS_TIMES="1", ETAYE_SMOKE_REMOVE_ATTEMPTS="3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIs(evidence["runnerRule"]["removed"], True)
         self.assert_clean(names)
 
     def test_a_removal_that_fails_is_reported_and_fails_the_run(self):
