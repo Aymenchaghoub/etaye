@@ -4,7 +4,7 @@
 
 ## Baseline and gate
 
-- **Verified observation.** Stories 11.3 to 11.5 are merged (`main` at `4f828d7`, pull request #160, on 2026-12-02). The first complete delivery ran green on 2026-12-02 (run `46917083302`): the staging database was migrated from V15 to V19, the candidate revision was staged without traffic and the smoke passed with the runner rule added and removed.
+- **Verified observation.** Stories 11.3 to 11.5 are merged (`main` at `4f828d7`, pull request #160, on 2026-12-02). The staging database was migrated from V15 to V19 by the first live delivery run (`46905958467`, which applied V16, V18 and V19, then failed at its smoke and restore). The first complete delivery ran green later the same day (run `46917083302`, `nothing-pending`): the candidate revision was staged without traffic and the smoke passed with the runner rule added and removed.
 - **Gate.** One written authorization for 11.6 alone, `development_authorized` left false. Aymen asked for no separate records pull request: the records of the live runs of 11.3 to 11.5 are part of this story's pull request. His standing limits stand: no secret value is entered, read or printed by an agent, and production is not touched.
 - **Review.** Local review, then CodeRabbit. Branch at authorization: `feat/11-6-guard-rails`, stacked on the open pull request #158 until it merges.
 

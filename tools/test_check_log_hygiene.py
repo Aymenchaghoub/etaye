@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -78,6 +79,33 @@ class LogHygieneTest(unittest.TestCase):
                      "        run: echo ${{ SECRETS.X }}", "          echo ${{ toJSON(secrets) }}"):
             self.assertTrue(self.workflow(line), line)
         self.assertEqual([], self.workflow("          X: ${{ secrets.X || '' }}"))
+
+    def test_environment_dumps_after_run_and_after_control_operators_fail(self):
+        for line in ("      - run: env", "        run: printenv", "        run: export -p", "echo start && printenv", "true || env", "(env)"):
+            self.assertTrue(self.workflow(line) or self.script(line), line)
+        for line in ("env -i PATH=/usr/bin bash run.sh", "environment=staging", "        env:", "          X: ${{ vars.Y }}"):
+            self.assertEqual([], self.script(line), line)
+
+    def test_a_redirect_to_the_log_or_the_run_summary_is_a_print_but_a_file_is_not(self):
+        for line in ('echo "$GH_TOKEN" > /dev/stderr', 'echo "$GH_TOKEN" >> /dev/stdout', 'echo "$X_PASSWORD" >> "$GITHUB_STEP_SUMMARY"',
+                     'echo "$X_PASSWORD" >> ${GITHUB_STEP_SUMMARY}', 'echo "$X_PASSWORD" > /proc/self/fd/2'):
+            self.assertTrue(self.script(line), line)
+        self.assertEqual([], self.script('printf "%s" "$X_PASSWORD" > "$temp"'))
+
+    def test_an_exemption_belongs_to_the_command_that_prints_not_to_a_later_one(self):
+        for line in ('echo "$GH_TOKEN"; date > build.log', 'echo "$GH_TOKEN" && ls | xargs --stdin', 'echo "$GH_TOKEN" || date > build.log'):
+            self.assertTrue(self.script(line), line)
+        self.assertEqual([], self.script('printf "%s" "$GH_TOKEN" | docker login x --password-stdin'))
+
+    def test_yaml_workflows_are_scanned_too(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / "tools").mkdir()
+            (root / ".github/workflows/new.yaml").write_text("jobs:\n  a:\n    steps:\n      - run: set -x\n", encoding="utf-8")
+            files, problems = hygiene.scan(root)
+            self.assertEqual(1, files)
+            self.assertTrue(any("new.yaml" in problem for problem in problems))
 
     def test_comments_are_ignored(self):
         self.assertEqual([], self.script("# never run set -x here"))

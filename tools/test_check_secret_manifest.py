@@ -69,6 +69,28 @@ class SecretManifestTest(unittest.TestCase):
         self.assertFails(problems, "looks like a value")
         self.assertEqual(2, len([p for p in problems if "looks like a value" in p]))
 
+    def test_a_multi_line_secret_declaration_is_read(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        {\n          name: 'extra-key'\n          value: extraKey\n        }")
+        self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
+        env = BICEP.replace("{ name: 'ETAYE_IDENTITY_PASSWORD', secretRef: 'db-identity' }", "{\n  name: 'ETAYE_IDENTITY_PASSWORD'\n  secretRef: 'db-runtime'\n}")
+        self.assertFails(self.problems(bicep=env), "ETAYE_IDENTITY_PASSWORD")
+
+    def test_a_secrets_list_that_cannot_be_read_fails_instead_of_passing(self):
+        unreadable = BICEP.replace("name: 'db-runtime', value:", "value: runtimePassword, name_: 'db-runtime', other:")
+        unreadable = unreadable.replace("{ name: 'db-identity', value: identityPassword }", "{ value: identityPassword, label: 'db-identity' }")
+        unreadable = unreadable.replace("{ name: 'visitor-auth', value: visitorHash }", "{ value: visitorHash, label: 'visitor-auth' }")
+        self.assertFails(self.problems(bicep=unreadable), "none of its entries can be read")
+
+    def test_a_mounted_path_the_template_does_not_mount_fails(self):
+        self.assertFails(self.problems(bicep=BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere'")), "no volume mount at that path")
+
+    def test_yaml_workflows_are_scanned_too(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name in (".github/workflows", "infra/azure", "docs/operations"):
+                shutil.copytree(ROOT / name, Path(directory) / name)
+            (Path(directory) / ".github/workflows/new.yaml").write_text("X: ${{ secrets.NEW_YAML_TOKEN }}\n", encoding="utf-8")
+            self.assertEqual(1, check.main(directory))
+
     def test_a_commented_reference_is_not_a_use(self):
         workflows = dict(WORKFLOWS, **{"new.yml": "# ${{ secrets.NEW_COMMENTED }}\n"})
         self.assertEqual([], self.problems(workflows=workflows))

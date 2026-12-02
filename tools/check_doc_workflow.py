@@ -27,13 +27,17 @@ def check_doc_workflows(root: Path | None = None) -> dict:
     doc_text = path.read_text(encoding="utf-8")
     assert "${{ secrets." not in doc_text, "Planning CI must not consume secrets"
     assert "persist-credentials: false" in doc_text
-    assert all(command in doc_text for command in [
+    # The commands must sit in active `run` steps: a comment that mentions one, or a step that a condition can skip, does not count.
+    active_runs = "\n".join(str(step["run"]) for step in steps if "run" in step and "if" not in step)
+    required = [
         "tools/validate_docs.py", "tools/check_doc_workflow.py", "openapi_spec_validator",
         "lint_spine.py", "git diff --check HEAD^1 HEAD", "--require-hashes",
         "unittest discover -s tools -p 'test_*.py'",
         # Story 11.6 guard rails: removing one of them from the workflow must fail this check.
         "tools/check_secret_manifest.py", "tools/check_infra_guard_rails.py", "tools/check_log_hygiene.py", "tools/run_secret_scan.sh",
-    ])
+    ]
+    missing = [command for command in required if command not in active_runs]
+    assert not missing, f"Required commands are not in an active, unconditional run step: {missing}"
     assert "pull_request_target" not in workflow["on"]
     codeql = yaml.load((root / ".github/workflows/codeql.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert codeql["permissions"] == {"contents": "read"}

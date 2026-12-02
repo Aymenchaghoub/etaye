@@ -72,8 +72,13 @@ def check_template(name, text):
         problems.append(f"{name}: a runner address rule (ci-runner-*) must never be part of a template: the smoke test adds and removes it")
     if re.search(r"0\.0\.0\.0|ipAddressRange\s*:\s*'[^']*/(?:[0-9]|[12][0-9]|30|31)'", text):
         problems.append(f"{name}: an ingress range must be a single /32 address, never 0.0.0.0 or a wider range")
-    for match in re.finditer(r"@allowed\(\[([^\]]*)\]\)\s*param\s+edgeAuthMode\b", text):
-        modes = set(re.findall(r"'([^']+)'", match.group(1)))
+    # Bicep accepts the decorators of a parameter in any order; the allow-list must be readable whenever the parameter exists.
+    for match in re.finditer(r"((?:@\w+\((?:[^()]|\([^()]*\))*\)\s*)*)param\s+edgeAuthMode\b", text):
+        allowed = re.search(r"@allowed\(\[([^\]]*)\]\)", match.group(1))
+        if allowed is None:
+            problems.append(f"{name}: param edgeAuthMode has no readable @allowed list, so its access profiles cannot be checked")
+            continue
+        modes = set(re.findall(r"'([^']+)'", allowed.group(1)))
         if not modes <= APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
     ingresses = _blocks(text, "ingress")
@@ -121,11 +126,11 @@ def check_parameters(name, text):
 def main(root=ROOT):
     root = Path(root)
     problems = []
-    templates = sorted((root / TEMPLATES).glob("*.bicep"))
+    templates = sorted((root / TEMPLATES).rglob("*.bicep"))
     for path in templates:
-        problems += check_template(f"{TEMPLATES}/{path.name}", path.read_text(encoding="utf-8"))
-    for path in sorted((root / TEMPLATES).glob("*.bicepparam")):
-        problems += check_parameters(f"{TEMPLATES}/{path.name}", path.read_text(encoding="utf-8"))
+        problems += check_template(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
+    for path in sorted((root / TEMPLATES).rglob("*.bicepparam")):
+        problems += check_parameters(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
     if not templates:
         problems.append(f"{TEMPLATES}: no template found, so nothing was checked")
     for problem in problems:

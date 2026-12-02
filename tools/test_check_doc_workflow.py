@@ -49,3 +49,28 @@ class CheckDocWorkflowTests(unittest.TestCase):
             doc_yml.write_text(original.replace("@" + "3d3c42e5aac5ba805825da76410c181273ba90b1", "@v7"), encoding="utf-8")
             with self.assertRaises(AssertionError):
                 check_doc_workflow.check_doc_workflows(root)
+
+    def test_a_guard_rail_command_must_be_in_an_active_unconditional_run_step(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for rel in (".github/workflows/documentation.yml", ".github/workflows/codeql.yml", ".github/workflows/architecture-pages.yml",
+                        ".github/codeql-config.yml", ".github/codeql-api-config.yml", ".github/codeql-web-config.yml", ".coderabbit.yaml", ".pr_agent.toml"):
+                dst = root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / rel, dst)
+            doc_yml = root / ".github/workflows/documentation.yml"
+            original = doc_yml.read_text(encoding="utf-8")
+            step = "      - name: Check the secret manifest, the infrastructure guard rails and the log hygiene\n        run: |\n"
+            self.assertIn(step, original)
+            # the commands only mentioned in a comment, the step removed
+            body_start = original.index(step)
+            body_end = original.index("      - name:", body_start + 10)
+            commented = original[:body_start] + "      # tools/check_secret_manifest.py tools/check_infra_guard_rails.py tools/check_log_hygiene.py\n" + original[body_end:]
+            doc_yml.write_text(commented, encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                check_doc_workflow.check_doc_workflows(root)
+            # the step kept but skippable by a condition
+            doc_yml.write_text(original.replace(step, step.replace("      - name:", "      - if: github.event_name == 'never'\n        name:", 1), 1), encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                check_doc_workflow.check_doc_workflows(root)
+

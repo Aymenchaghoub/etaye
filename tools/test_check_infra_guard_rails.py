@@ -83,6 +83,22 @@ class InfraGuardRailsTest(unittest.TestCase):
         self.assertTrue(guard.check_parameters("p.bicepparam", "param x = 'ci-runner-1-1'"))
         self.assertEqual([], guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'ip-restricted'\nparam operatorIpv4 = '203.0.113.7'"))
 
+    def test_the_allow_list_is_found_whatever_the_decorator_order_and_must_exist(self):
+        reordered = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'basic'\n  'ip-restricted'\n  'open'\n])\n@description('x')\nparam edgeAuthMode")
+        self.assertNotEqual(reordered, APP)
+        self.assertFails(reordered, "approved access profile")
+        removed = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\n", "")
+        self.assertNotEqual(removed, APP)
+        self.assertFails(removed, "no readable @allowed list")
+
+    def test_templates_in_subdirectories_are_checked_and_named_by_their_path(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            nested = Path(directory, "infra/azure/modules")
+            nested.mkdir(parents=True)
+            (nested / "app.bicep").write_text(APP.replace("maxReplicas: 1", "maxReplicas: 3"), encoding="utf-8")
+            self.assertEqual(1, guard.main(directory))
+
     def test_an_internal_ingress_needs_no_restriction(self):
         text = "ingress: {\n  external: false\n  allowInsecure: false\n}\nmaxReplicas: 1\n"
         self.assertEqual([], self.problems(text))

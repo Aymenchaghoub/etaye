@@ -19,14 +19,16 @@ RULES = [
      "shell tracing prints every command with its expanded values"),
     (re.compile(r"\bdeclare\s+-[a-zA-Z]*p\b|\bprintenv\s+\S"), "printing a variable by name prints its value"),
     (re.compile(r"\bACTIONS_(?:STEP|RUNNER)_DEBUG\b|\bRUNNER_DEBUG\b"), "runner debug logging prints expanded values"),
-    (re.compile(r"(?:^\s*(?:env|printenv|export\s+-p|set)\s*(?:$|\|))|(?:;\s*(?:env|printenv)\s*(?:$|;|\|))"), "the whole environment must never be printed"),
+    (re.compile(r"(?:^\s*(?:-\s+)?(?:run:\s*)?|[;&|(]\s*)(?:env|printenv|export\s+-p|set)\s*(?:$|[;&|)])"), "the whole environment must never be printed"),
 ]
 PRINT_SECRET = re.compile(rf"\b(?:echo|printf)\b[^#|]*\$\{{?{SECRET_NAME}\}}?|<<<\s*\"?\$\{{?{SECRET_NAME}\}}?", re.I)
 # Any `secrets.X`, `secrets['X']` or whole-context use inside an expression.
 INTERPOLATED_SECRET = re.compile(r"\$\{\{[^}]*\bsecrets\b", re.I)
 # A secret may only sit as the value of an `env:` entry or a `with:` input, never of `run`, `name`, `if` or `shell`.
 MAPPING_VALUE = re.compile(r"^\s*(?:-\s+)?(?!(?:run|name|if|shell|id|working-directory)\s*:)[A-Za-z_][A-Za-z0-9_.-]*\s*:\s*['\"]?\$\{\{", re.I)
-FILE_REDIRECT = re.compile(r"(?<![0-9&>])>{1,2}\s*(?!&)[\"$./\w]")
+# A write to the step log (`/dev/stderr`, `/dev/stdout`, a tty, a file descriptor) or to the run summary is a print, not a file.
+FILE_REDIRECT = re.compile(
+    r"(?<![0-9&>])>{1,2}\s*(?!&|[\"']?(?:/dev/(?:stdout|stderr|tty|fd/)|/proc/self/fd/|\$\{?GITHUB_STEP_SUMMARY))[\"$./\w]")
 PASSWORD_STDIN = re.compile(r"\|[^\n]*\s-{1,2}(?:password-)?stdin\b")
 COMMENT = re.compile(r"^\s*#")
 
@@ -41,7 +43,8 @@ def check_text(name, text, workflow):
                 problems.append(f"{name}:{number}: {reason}")
         printed = PRINT_SECRET.search(line)
         # Piped output is allowed only into a command that is told to read the value from its standard input (`--password-stdin`, `-stdin`).
-        rest = line[printed.end() - 1:] if printed else ""
+        # The exemptions apply to the command that prints, not to a later one: the remainder stops at `;`, `&&` and `||`.
+        rest = re.split(r";|&&|\|\|", line[printed.end() - 1:], maxsplit=1)[0] if printed else ""
         # Written to a file (`> path`, `>> path`) is not a log; `>&2` and every other form still count.
         if printed and "::add-mask::" not in line and not PASSWORD_STDIN.search(rest) and not FILE_REDIRECT.search(rest):
             problems.append(f"{name}:{number}: a variable named like a secret is printed; mask it with ::add-mask:: or pipe it, never echo it")
@@ -54,7 +57,8 @@ def scan(root):
     root = Path(root)
     problems = []
     files = 0
-    for path in sorted((root / ".github/workflows").glob("*.yml")):
+    workflow_dir = root / ".github/workflows"
+    for path in sorted([*workflow_dir.glob("*.yml"), *workflow_dir.glob("*.yaml")]):
         files += 1
         problems += check_text(f".github/workflows/{path.name}", path.read_text(encoding="utf-8"), True)
     for path in sorted((root / "tools").glob("*.sh")) + sorted((root / "infra").rglob("*.sh")):

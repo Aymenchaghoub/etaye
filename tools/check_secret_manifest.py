@@ -20,8 +20,9 @@ NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
 # GitHub reads the contexts and the names without regard to case: the scan does the same and compares the names in upper case.
 REFERENCE = re.compile(r"\b(secrets|vars)(?:\.([A-Z][A-Z0-9_]+)|\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\])", re.I)
 WHOLE_CONTEXT = re.compile(r"\bsecrets\s*:\s*inherit\b|\b(?:toJSON|join)\(\s*(?:secrets|vars)\s*[,)]|\$\{\{\s*(?:secrets|vars)\s*\}\}", re.I)
-BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'\s*,\s*value:")
-BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'\s*,\s*secretRef:\s*'([a-z0-9-]+)'\s*\}")
+# Bicep objects may span several lines, with or without commas between the properties.
+BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'[\s,]+value:")
+BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'[\s,]+secretRef:\s*'([a-z0-9-]+)'[\s,]*\}")
 BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
 ENTRY_FIELDS = {"name", "usedBy", "rotation", "state", "note", "envVar", "mountedAs", "where"}
 IGNORED = {"GITHUB_TOKEN"}
@@ -111,6 +112,9 @@ def check_workflows(manifest, workflows):
 def check_container_app(manifest, bicep):
     problems = []
     declared = set(BICEP_SECRET.findall(bicep))
+    if re.search(r"\bsecrets\s*:\s*\[", bicep) and not declared:
+        # The template has a secrets list these rules cannot read: that must fail, never pass by finding nothing.
+        problems.append(f"{BICEP}: a secrets list is declared but none of its entries can be read by these rules")
     mapped = {secret["name"]: secret for secret in manifest.get("containerApp", {}).get("secrets", [])}
     for name in sorted(declared - set(mapped)):
         problems.append(f"the Container App declares the secret {name} but {MANIFEST} does not list it")
@@ -129,6 +133,10 @@ def check_container_app(manifest, bicep):
             problems.append(f"the manifest maps {name} to {secret['envVar']}, which the template does not set from it")
         if not secret.get("envVar") and not secret.get("mountedAs"):
             problems.append(f"{name} reaches the application neither as an environment variable nor as a mounted file in the manifest")
+        if secret.get("mountedAs"):
+            mount = secret["mountedAs"]
+            if not re.search(r"\bmountPath\s*:\s*'" + re.escape(mount) + "'", bicep):
+                problems.append(f"the manifest says {name} is mounted at {mount} but {BICEP} has no volume mount at that path")
     return problems
 
 
@@ -153,7 +161,9 @@ def check(manifest, workflows, bicep, rotation):
 
 def main(root=ROOT):
     root = Path(root)
-    workflows = {path.name: path.read_text(encoding="utf-8") for path in sorted((root / ".github/workflows").glob("*.yml"))}
+    workflow_dir = root / ".github/workflows"
+    workflows = {path.name: path.read_text(encoding="utf-8")
+                 for path in sorted([*workflow_dir.glob("*.yml"), *workflow_dir.glob("*.yaml")])}
     problems = check(json.loads((root / MANIFEST).read_text(encoding="utf-8")), workflows,
                      (root / BICEP).read_text(encoding="utf-8"), (root / ROTATION).read_text(encoding="utf-8"))
     for problem in problems:
