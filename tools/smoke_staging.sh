@@ -13,8 +13,11 @@ umask 077
 #      the revision is refused with 421 by the candidate itself (observed live on 2026-12-02 and in cloud-demo-access.md). That proves the
 #      web container of the candidate runs and enforces the guard; staging has no Basic authentication in its ip-restricted profile;
 #   5. Azure does not report the revision as unhealthy.
-# The authenticated checks (sign-in, a record read, a cross-practice denial) need credentials only the operator holds and are
-# recorded as skipped (D-82). The evidence holds names and outcomes, never an address of the operator or a credential.
+# The authenticated checks (story 11.9, UD-128): when the operator has set ETAYE_SMOKE_USER and ETAYE_SMOKE_PASSWORD, the candidate
+# gets the traffic label `candidate` at weight 0 (its address is `ca-etaye-demo---candidate.<domain>`, which the edge host guard of the
+# candidate accepts exactly), tools/smoke_authenticated.py signs in, reads a record of the account's practice and is refused two records
+# of the other practice, and the label is removed again by the same EXIT trap as the runner rule. Without the account the checks are
+# recorded as skipped. The evidence holds names and outcomes, never an address of the operator or a credential.
 
 fqdn=${1:?Pass the address of the candidate revision}
 revision=${2:?Pass the name of the candidate revision}
@@ -37,6 +40,20 @@ poll_seconds=${ETAYE_SMOKE_POLL_SECONDS:-5}
 checks='[]'
 rule_added=false
 rule_removed=null
+label=candidate
+label_added=false
+label_removed=null
+authenticated=skipped
+smoke_user=${ETAYE_SMOKE_USER:-}
+smoke_password=${ETAYE_SMOKE_PASSWORD:-}
+# The account is all or nothing: a half-configured smoke account is a mistake of the operator and must not pass as "skipped".
+if [[ -n "$smoke_user" || -n "$smoke_password" ]]; then
+    [[ -n "$smoke_user" && -n "$smoke_password" ]] || { echo 'The smoke account is half configured: set both names or neither.' >&2; exit 1; }
+fi
+authenticated_run=false
+[[ -n "$smoke_user" ]] && authenticated_run=true
+label_host="ca-etaye-demo---${label}.${fqdn#*.}"
+[[ "$label_host" =~ ^ca-etaye-demo---[a-z0-9-]+\.[a-z0-9.-]+\.azurecontainerapps\.io$ ]] || { echo 'The label address is not the expected shape.' >&2; exit 1; }
 
 # Azure answers 503 now and then (seen live on 2026-12-02): a read is retried, a change never is.
 read_app() {
@@ -55,13 +72,38 @@ write_rules() {
     az rest --method patch --url "$url?$version" --body "$body" --only-show-errors --output none
 }
 
+# Write the traffic list of the ingress, given as a JSON array; the whole list is always sent.
+write_traffic() {
+    local body
+    body=$(jq -n --argjson traffic "$1" '{properties:{configuration:{ingress:{traffic:$traffic}}}}')
+    az rest --method patch --url "$url?$version" --body "$body" --only-show-errors --output none
+}
+
+# The traffic list without the candidate label: the label is stripped from any entry that holds it and an entry that only carried it
+# (weight 0) is dropped; the revision that serves the traffic keeps its entry.
+traffic_without_label() { # app document
+    jq -c --arg label "$label" '
+        [(.properties.configuration.ingress.traffic // [])[] | if .label == $label then del(.label) else . end | select((.weight // 0) > 0)]' <<<"$1"
+}
+
+clear_label() {
+    local app current kept
+    app=$(read_app)
+    current=$(jq -c '.properties.configuration.ingress.traffic // []' <<<"$app")
+    kept=$(traffic_without_label "$app")
+    [[ "$kept" == "$current" ]] || write_traffic "$kept"
+    [[ "$(read_app | jq -c --arg label "$label" '[.properties.configuration.ingress.traffic // [] | .[] | select(.label == $label)] | length')" == 0 ]]
+}
+
 record() { # name, outcome (true or false)
     checks=$(jq -c --arg name "$1" --argjson passed "$2" '. + [{name:$name,passed:$passed}]' <<<"$checks")
 }
 
 write_evidence() {
-    jq -n --arg mode "$1" --arg rule "$rule" --argjson checks "$checks" --argjson added "$rule_added" --argjson removed "$rule_removed" '
-        {mode:$mode,runnerRule:{name:$rule,added:$added,removed:$removed},checks:$checks,authenticated:"skipped"}' > "$evidence"
+    jq -n --arg mode "$1" --arg rule "$rule" --arg label "$label" --argjson checks "$checks" --argjson added "$rule_added" \
+        --argjson removed "$rule_removed" --argjson labelAdded "$label_added" --argjson labelRemoved "$label_removed" --arg authenticated "$authenticated" '
+        {mode:$mode,runnerRule:{name:$rule,added:$added,removed:$removed},candidateLabel:{name:$label,added:$labelAdded,removed:$labelRemoved},
+         checks:$checks,authenticated:$authenticated}' > "$evidence"
 }
 
 # Remove every `ci-runner-*` rule: the one this run added, and any left behind by a run that was killed.
@@ -87,6 +129,14 @@ cleanup() {
         done
         if [[ "$rule_removed" != true ]]; then echo 'The runner address rule could not be removed: the next run clears it first.' >&2; status=1; fi
     fi
+    if [[ "$label_added" == true && "$label_removed" == null ]]; then
+        label_removed=false
+        for ((attempt = 1; attempt <= remove_attempts; attempt++)); do
+            if clear_label; then label_removed=true; break; fi
+            sleep "$remove_seconds"
+        done
+        if [[ "$label_removed" != true ]]; then echo 'The candidate label could not be removed: the next run clears it first.' >&2; status=1; fi
+    fi
     write_evidence "$([[ $status -eq 0 ]] && echo passed || echo failed)"
     exit "$status"
 }
@@ -98,6 +148,7 @@ http_status() { # extra curl arguments after the URL
 
 # 1. clear what a killed run left behind
 clear_rules || { echo 'Forgotten runner rules could not be cleared.' >&2; exit 1; }
+clear_label || { echo 'A forgotten candidate label could not be cleared.' >&2; exit 1; }
 record forgotten-rules-cleared true
 
 # 2. the candidate refuses the runner before its address is allowed
@@ -131,4 +182,29 @@ if [[ "$status" == "$edge_status" ]]; then record edge-host-guard-answers true; 
 # 5. Azure's own view of the revision
 health=$(az rest --method get --url "$url/revisions/$revision?$version" --only-show-errors --output json | jq -r '.properties.healthState // "None"')
 if [[ "$health" != Unhealthy ]]; then record revision-not-unhealthy true; else record revision-not-unhealthy false; echo 'Azure reports the candidate revision as unhealthy.' >&2; exit 1; fi
-echo 'PASS the candidate refuses the runner, its edge answers with the host guard and Azure does not report it unhealthy; authenticated checks skipped (D-82).'
+# 6. the authenticated checks, against the candidate through its label (only when the operator set the smoke account)
+if [[ "$authenticated_run" == true ]]; then
+    app=$(read_app)
+    traffic=$(traffic_without_label "$app")
+    traffic=$(jq -c --arg revision "$revision" --arg label "$label" '. + [{revisionName:$revision,weight:0,label:$label}]' <<<"$traffic")
+    label_added=true
+    write_traffic "$traffic"
+    status=000
+    for ((attempt = 1; attempt <= poll_attempts; attempt++)); do
+        status=$(http_status "https://$label_host/")
+        [[ "$status" =~ ^[23] ]] && break
+        sleep "$poll_seconds"
+    done
+    if [[ "$status" =~ ^[23] ]]; then record candidate-label-reachable true; else record candidate-label-reachable false; echo "The candidate label address answered $status." >&2; exit 1; fi
+    auth_evidence="$RUNNER_TEMP/smoke-authenticated.json"
+    auth_status=0
+    ETAYE_SMOKE_USER="$smoke_user" ETAYE_SMOKE_PASSWORD="$smoke_password" \
+        ${ETAYE_SMOKE_AUTH_COMMAND:-python3 tools/smoke_authenticated.py} "https://$label_host" "$auth_evidence" || auth_status=$?
+    if [[ -s "$auth_evidence" ]]; then
+        checks=$(jq -c --slurpfile auth "$auth_evidence" '. + $auth[0].checks' <<<"$checks")
+    fi
+    if [[ "$auth_status" -eq 0 ]]; then authenticated=passed; else authenticated=failed; echo 'The authenticated checks failed.' >&2; exit 1; fi
+    echo 'PASS the candidate refuses the runner, its edge answers with the host guard, Azure does not report it unhealthy and the authenticated checks passed through its label.'
+else
+    echo 'PASS the candidate refuses the runner, its edge answers with the host guard and Azure does not report it unhealthy; authenticated checks skipped (the smoke account is not set, D-82).'
+fi

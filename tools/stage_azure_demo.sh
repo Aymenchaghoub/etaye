@@ -11,6 +11,17 @@ done
 [[ "$source" =~ ^[a-f0-9]{40}$ && "$stage" =~ ^(true|false)$ ]]
 [[ $(jq -er .gitSha "$manifest") == "$source" ]]
 
+# The rollback drill (story 11.9, UD-128 P1): a deliberate failure after the traffic switch, to prove the return of the traffic and of the
+# tag for real, once. It exists only in a manual run, only with the promotion on, and never together with a database restore: the drill
+# does not roll a database back, and a drill that cannot restore the traffic is a real failure.
+drill=false
+if [[ "${ETAYE_ROLLBACK_DRILL:-}" == true ]]; then
+    [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${ETAYE_STAGING_PROMOTE:-}" == true && "${ETAYE_MIGRATION_GATE:-}" == migrate ]] ||
+        { echo 'The rollback drill needs a manual run with the promotion enabled.' >&2; exit 1; }
+    drill=true
+fi
+drill_done=false
+
 # Whatever happens, the temporary template is removed; and when the staging fails after a migration, the backup taken before it
 # is restored (tools/migrate_lib.sh). The status of the script is never changed by the cleanup.
 payload=
@@ -18,7 +29,7 @@ finish() {
     local status=$?
     trap - EXIT
     [[ -z "$payload" ]] || unlink "$payload" 2>/dev/null || true
-    if [[ $status -ne 0 ]] && declare -F migration_restore >/dev/null; then
+    if [[ $status -ne 0 && "$drill_done" != true ]] && declare -F migration_restore >/dev/null; then
         migration_restore || true
     fi
     if declare -F migration_cleanup >/dev/null; then migration_cleanup || true; fi
@@ -145,11 +156,19 @@ web=$(jq -er '.images.web.reference' "$manifest")
 [[ "$api" =~ ^ghcr\.io/aymenchaghoub/etaye-api@sha256:[a-f0-9]{64}$ ]]
 [[ "$web" =~ ^ghcr\.io/aymenchaghoub/etaye-web@sha256:[a-f0-9]{64}$ ]]
 revision="git-${source:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
-jq --arg api "$api" --arg web "$web" --arg revision "$revision" '
+# In the automatic chain the candidate's edge accepts its own revision label address (story 11.9): one exact name in the domain of the app.
+candidate_host=
+if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
+    app_fqdn=$(jq -r '.properties.configuration.ingress.fqdn // ""' <<<"$before")
+    [[ "$app_fqdn" =~ ^ca-etaye-demo\.[a-z0-9.-]+$ ]] && candidate_host="ca-etaye-demo---candidate.${app_fqdn#*.}"
+fi
+jq --arg api "$api" --arg web "$web" --arg revision "$revision" --arg candidate "$candidate_host" '
     .properties.template |
     .revisionSuffix = $revision |
     (.containers[] | select(.name == "api") | .image) = $api |
     (.containers[] | select(.name == "web") | .image) = $web |
+    (.containers[] | select(.name == "web") | .env) |= ((. // []) | map(select(.name != "ETAYE_CANDIDATE_INGRESS_HOST"))
+        + (if $candidate == "" then [] else [{name:"ETAYE_CANDIDATE_INGRESS_HOST",value:$candidate}] end)) |
     {properties:{template:.}}
 ' <<<"$before" > "$payload"
 az rest --method patch --url "$url?$version" --body "@$payload" --only-show-errors --output none ||
@@ -200,6 +219,22 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                     { echo 'The traffic is not on the candidate after the switch.' >&2; switch_traffic "$traffic_pin" "$active_source" || true
                       record_failure promotion-failed "$result" null; exit 1; }
                 mode=promoted
+                if [[ "$drill" == true ]]; then
+                    # Deliberate failure after the switch: put the traffic and the tag back and prove it from a read-back.
+                    echo 'Rollback drill: the switch is undone on purpose.' >&2
+                    switch_traffic "$traffic_pin" "$active_source" || { record_failure drill-restore-refused "$result" null; exit 1; }
+                    result=$(read_app) || { record_failure drill-restore-unreadable "$result" null; exit 1; }
+                    jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
+                        .tags.SourceSha == $sha and (.properties.configuration.ingress.traffic | length) == 1 and
+                        .properties.configuration.ingress.traffic[0].revisionName == $pin and
+                        .properties.configuration.ingress.traffic[0].weight == 100' <<<"$result" >/dev/null ||
+                        { echo 'The drill could not restore the traffic.' >&2; record_failure drill-restore-failed "$result" null; exit 1; }
+                    jq --arg sha "$source" --arg candidate "ca-etaye-demo--$revision" '
+                        {app:.name,mode:"rollback-drill",sourceSha:$sha,activeSourceSha:.tags.SourceSha,candidate:$candidate,
+                         switchVerified:true,traffic:.properties.configuration.ingress.traffic}' <<<"$result" > "$evidence"
+                    drill_done=true
+                    exit 4
+                fi
             fi
         fi
         jq --arg sha "$source" --arg receipt "$receipt_digest" --arg mode "$mode" '

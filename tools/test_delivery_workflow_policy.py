@@ -13,7 +13,9 @@ GUARDED = "    if: github.ref == 'refs/heads/main' && github.ref_protected && ne
 # (original text, replacement, expected fragment of the violation). Each case breaks one property the delivery relies on.
 MUTATIONS = (
     ("on:\n  push:\n", "on:\n  pull_request:\n  push:\n", "must run only on push to main"),
-    ("on:\n  push:\n", "on:\n  workflow_dispatch:\n  push:\n", "must run only on push to main"),
+    ("        default: false\n", "        default: false\n      another:\n        type: string\n", "must run only on push to main"),
+    ("        default: false\n", "        default: true\n", "must run only on push to main"),
+    ("        type: boolean\n", "        type: string\n", "must run only on push to main"),
     ("on:\n  push:\n", "on:\n  workflow_run:\n    workflows: [Package]\n  push:\n", "must run only on push to main"),
     ("    branches: [main]\n", "    branches: [main, 'feat/**']\n", "must run only on push to main"),
     ("permissions:\n  contents: read\n\nconcurrency", "permissions:\n  contents: read\n  packages: write\n\nconcurrency",
@@ -106,6 +108,12 @@ MUTATIONS = (
     ("          ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}\n", "          ETAYE_STAGING_PROMOTE: true\n",
      "steps differ from the approved records"),
     ("          ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}\n", "", "steps differ from the approved records"),
+    ("          ETAYE_SMOKE_PASSWORD: ${{ secrets.STAGING_SMOKE_PASSWORD }}\n", "", "steps differ from the approved records"),
+    ("          ETAYE_SMOKE_USER: ${{ vars.STAGING_SMOKE_USER }}\n", "          ETAYE_SMOKE_USER: synthetic\n", "steps differ from the approved records"),
+    ("          ETAYE_ROLLBACK_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_drill && 'true' || 'false' }}\n",
+     "          ETAYE_ROLLBACK_DRILL: ${{ inputs.rollback_drill }}\n", "steps differ from the approved records"),
+    ("          GH_TOKEN: ${{ github.token }}\n          EVENT_NAME",
+     "          GH_TOKEN: ${{ secrets.STAGING_SMOKE_PASSWORD }}\n          EVENT_NAME", "only the stage job may"),
     ("            ${{ runner.temp }}/smoke-evidence.json\n", "", "steps differ from the approved records"),
 )
 

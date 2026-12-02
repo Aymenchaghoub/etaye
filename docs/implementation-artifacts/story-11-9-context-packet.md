@@ -50,3 +50,22 @@ The label hostname and the application of the address rules to it (F-2). A cross
 ## Handoff
 
 Phase 0 only. Nothing was created, set or run: no label, no secret, no variable, no drill.
+
+## Implementation record — 2026-12-02
+
+Developed on `feat/11-9-authenticated-smoke` (stacked on `feat/11-7-close-milestone`) under UD-129 and the choices of UD-128.
+
+| Piece | Files | Criteria |
+| --- | --- | --- |
+| Authenticated checks (CSRF, sign-in, own record, two refusals) against a local stand-in application | `tools/smoke_authenticated.py`, `tools/test_smoke_authenticated.py` | AC-1 |
+| Label lifecycle (clear first, add, always remove), the authenticated step, all-or-nothing account | `tools/smoke_staging.sh`, `tools/test_smoke_staging.py` | AC-1 |
+| Exact candidate address accepted by the host guard (never a pattern), injected by the staging script in the automatic chain only | `tools/configure_cloud_edge.sh`, `tools/test_configure_cloud_edge.py`, `tools/stage_azure_demo.sh`, `tools/test_stage_azure_demo.py` | AC-1, AC-3 |
+| Rollback drill (manual run, promotion on, no database restore, a drill that cannot restore is a failure), wrapper outcome `drilled` | `tools/stage_azure_demo.sh`, `tools/deliver_staging.sh`, tests | AC-2 |
+| Guarded manual trigger and the two smoke names pinned in the delivery policy | `.github/workflows/deliver-staging.yml`, `tools/delivery_workflow_policy.py`, `tools/test_delivery_workflow_policy.py` | AC-3 |
+| Names in the manifest and the rotation, scope rule, strategy, runbook, register | `infra/azure/secrets-manifest.json`, `docs/operations/secrets-rotation.md`, `tools/ci_scope.py`, documents | AC-4 |
+
+**Decision recorded while building.** The drill needs the switch, so it runs with `STAGING_PROMOTE` on: the drill is the first run with the promotion available and is itself the proof of the switch (`switchVerified`) and of the rollback. The operator sets the variable for that run with his agreement (UD-128 O1 and P1 read together). The delivery policy that pinned “push to main only” now also allows one manual trigger whose only input is the boolean drill, off by default; a manual run without the drill delivers like a push, under the same guards (protected `main`, the `staging` environment).
+
+**Verified observation (local).** The stand-in tests prove: every check of the authenticated smoke and that a wrong password, a missing token, an unreadable record, a readable foreign record and a refusal that is not the not-found each fail with the right check name; that neither the account nor a body reaches the output or the evidence; the label added after the runner rule and removed on success and on every failure, a label left by a killed run cleared first, a label on the serving revision stripped without losing its entry, a label that cannot be removed reported; the exact candidate hostname in the host guard and the refusal of every other shape; the injection of that name in the automatic chain only; the drill in a manual run only, with the switch verified, the traffic and the tag restored and no database restore; the policy rejecting an extra input, a default of true, a different type, a smoke secret outside the stage job and a drill expression that is not the pinned one. Mutations of the label clean-up and of the drill guard made tests fail, then were reverted. The three documentation checks of story 11.6 pass.
+
+**Not verified.** Everything live: no label was set, no account was configured, no run happened, no drill ran. The label hostname format and whether the ingress address rules apply to the label address are [To verify live]. The authenticated checks assume the fixture of the demonstration (the deterministic identifiers of the practices and records, practitioner of practice A) and a `404` as the refusal, as the isolation matrix states; a staging fixture that differs would fail the smoke with a readable check name. The required GitHub checks (outage) and the full API and Web suites were not run.

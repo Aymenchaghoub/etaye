@@ -23,7 +23,21 @@ if [ -n "$alias" ]; then
     [ "$alias" != "$host" ] || fail "The custom hostname must differ from the Container Apps hostname."
 fi
 
-config=/etc/nginx/cloud-conf
+# The address of a staged candidate (story 11.9): the revision label address `<app>---<label>.<domain>`, accepted by the host guard of
+# the candidate only. It is one exact name, never a pattern, in the domain of the app, and it differs from the other accepted names.
+candidate=${ETAYE_CANDIDATE_INGRESS_HOST:-}
+if [ -n "$candidate" ]; then
+    valid_host "$candidate" || fail "Invalid candidate ingress hostname."
+    case "${candidate%%.*}" in
+        *---[a-z0-9]*) ;;
+        *) fail "The candidate hostname must be a revision label address." ;;
+    esac
+    [ "${candidate#*.}" = "${host#*.}" ] || fail "The candidate hostname must belong to the domain of the Container Apps hostname."
+    { [ "$candidate" != "$host" ] && [ "$candidate" != "$alias" ]; } || fail "The candidate hostname must differ from the other accepted hostnames."
+fi
+
+# The directory is overridable only for the tests of this script.
+config=${ETAYE_EDGE_CONFIG_DIR:-/etc/nginx/cloud-conf}
 case "${ETAYE_EDGE_AUTH_MODE-basic}" in
     basic)
         [ -r /run/etaye-secrets/visitors ] || fail "Missing visitor password file in Basic mode."
@@ -39,5 +53,8 @@ esac
     printf '"%s" 1;\n' "$host"
     if [ -n "$alias" ]; then
         printf '"%s" 1;\n' "$alias"
+    fi
+    if [ -n "$candidate" ]; then
+        printf '"%s" 1;\n' "$candidate"
     fi
 } > "$config/allowed-hosts.inc"

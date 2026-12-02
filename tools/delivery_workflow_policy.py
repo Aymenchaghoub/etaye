@@ -31,7 +31,7 @@ DELIVERY_RUNNER = "ubuntu-24.04"
 DELIVERY_TIMEOUTS = {"scope": "5", "candidate": "30", "publish": "30", "verify": "15", "stage": "15"}
 # The only secrets the chain reads: environment secrets of `staging`, in the step of the `stage` job that stages (the digest of that
 # step pins them with its environment). Anything else, or the same reference in another job, is refused.
-ALLOWED_SECRET_REFS = {"STAGING_DB_OWNER_URL", "STAGING_DB_ADMIN_URL"}
+ALLOWED_SECRET_REFS = {"STAGING_DB_OWNER_URL", "STAGING_DB_ADMIN_URL", "STAGING_SMOKE_PASSWORD"}
 SCOPE_OUTPUTS = {"relevant": "${{ steps.scope.outputs.relevant }}"}
 
 DELIVERY_STEPS = (
@@ -147,7 +147,10 @@ DELIVERY_STEPS = (
                         'STAGING_DB_OWNER_URL': '${{ secrets.STAGING_DB_OWNER_URL }}',
                         'STAGING_DB_ADMIN_URL': '${{ secrets.STAGING_DB_ADMIN_URL }}',
                         'ETAYE_STAGING_MIGRATE': '${{ vars.STAGING_MIGRATE }}',
-                        'ETAYE_STAGING_PROMOTE': '${{ vars.STAGING_PROMOTE }}'},
+                        'ETAYE_STAGING_PROMOTE': '${{ vars.STAGING_PROMOTE }}',
+                        'ETAYE_SMOKE_USER': '${{ vars.STAGING_SMOKE_USER }}',
+                        'ETAYE_SMOKE_PASSWORD': '${{ secrets.STAGING_SMOKE_PASSWORD }}',
+                        'ETAYE_ROLLBACK_DRILL': "${{ github.event_name == 'workflow_dispatch' && inputs.rollback_drill && 'true' || 'false' }}"},
                 'run': 'ce32f8aa09dfd153a9f050d5226ce93bdf8ac6bfb31fbe85d3548929bbfd923c'},
                {'name': 'Record a failed outcome when the wrapper did not run',
                 'if': 'always()',
@@ -204,10 +207,22 @@ def _refs_of(value):
     return {name for name in ALLOWED_SECRET_REFS if re.search(rf"\bsecrets(?:\.{name}\b|\[['\"]{name}['\"]\])", text)}
 
 
+def _is_drill_dispatch(dispatch):
+    """The manual trigger of the delivery: exactly one boolean input, the rollback drill, off by default (story 11.9)."""
+    if not isinstance(dispatch, dict) or set(dispatch) != {"inputs"} or not isinstance(dispatch["inputs"], dict):
+        return False
+    inputs = dispatch["inputs"]
+    drill = inputs.get("rollback_drill")
+    return (set(inputs) == {"rollback_drill"} and isinstance(drill, dict) and set(drill) <= {"description", "type", "default"}
+            and drill.get("type") == "boolean" and drill.get("default") in (False, "false"))
+
+
 def check_delivery_workflow(fail, workflow, triggers, declared_refs):
     """Rules of the automatic staging delivery, reported through `fail`."""
-    if set(triggers) != {"push"} or triggers.get("push") != {"branches": ["main"]}:
-        fail("staging delivery must run only on push to main: no pull request, manual or workflow_run trigger")
+    if (set(triggers) != {"push", "workflow_dispatch"} or triggers.get("push") != {"branches": ["main"]}
+            or not _is_drill_dispatch(triggers.get("workflow_dispatch"))):
+        fail("staging delivery must run only on push to main, or on the manual dispatch whose only input is the boolean rollback drill "
+             "(off by default): no pull request, workflow_run or other manual trigger")
     if workflow.get("permissions") != {"contents": "read"}:
         fail("staging delivery requires top-level contents read")
     if set(workflow) - DELIVERY_WORKFLOW_KEYS:
@@ -218,7 +233,7 @@ def check_delivery_workflow(fail, workflow, triggers, declared_refs):
     if set(workflow["jobs"]) != set(DELIVERY_JOBS):
         fail("staging delivery must have exactly the scope, candidate, publish, verify and stage jobs")
     if declared_refs - ALLOWED_SECRET_REFS:
-        fail("staging delivery uses OIDC and may read only the two staging database secrets")
+        fail("staging delivery uses OIDC and may read only the two staging database secrets and the smoke password")
     for job_id, job in workflow["jobs"].items():
         if job_id != "stage" and isinstance(job, dict) and ALLOWED_SECRET_REFS & _refs_of(job):
             fail(f"job {job_id} must not read the staging database secrets: only the stage job may")

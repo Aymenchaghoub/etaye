@@ -40,9 +40,12 @@ while [ $# -gt 0 ]; do case "$1" in --url) url=$2 ;; --body) body=$2 ;; esac; sh
 echo "$method $url" >> "$AZ_LOG"
 case "$method:$url" in
   patch:*) case "$body" in *SourceSha*) [ "$SWITCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; echo "$body" >> "$AZ_LOG.switches"; touch "$AZ_LOG.promoted"; exit 0 ;; esac
+           case "$body" in @*) cat "${body#@}" > "$AZ_LOG.patchbody" ;; esac
            [ "$PATCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; touch "$AZ_LOG.patched" ;;
   get:*/revisions/*) [ "$REVISION_FAILS" = 1 ] && { echo "404" >&2; exit 1; }; cat "$REVISION_JSON" ;;
-  get:*) if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
+  get:*) switches=$(wc -l < "$AZ_LOG.switches" 2>/dev/null || echo 0)
+         if [ "$switches" -ge 2 ] && [ -s "$RESTORED_JSON" ]; then cat "$RESTORED_JSON"; exit 0; fi
+         if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
          if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
          seen=$(cat "$AZ_LOG.reads" 2>/dev/null || echo 0)
          if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS_TIMES" -gt "$seen" ]; then echo $((seen + 1)) > "$AZ_LOG.reads"; echo "Service Unavailable" >&2; exit 1; fi
@@ -74,7 +77,7 @@ def revision(web=WEB, api=API, extra=()):
     return {"properties": {"template": {"containers": containers}}}
 
 
-def prepare(directory, app_document, revision_document, manifest_web=WEB, after_document=None, promoted_document=None):
+def prepare(directory, app_document, revision_document, manifest_web=WEB, after_document=None, promoted_document=None, restored_document=None):
     directory = Path(directory)
     for name, body in (("curl", FAKE_CURL), ("az", FAKE_AZ), ("git", FAKE_GIT)):
         path = directory / "bin" / name
@@ -87,6 +90,7 @@ def prepare(directory, app_document, revision_document, manifest_web=WEB, after_
     (directory / "stub-lib.sh").write_text(STUB_LIBRARY, encoding="utf-8")
     (directory / "stub-smoke.sh").write_text(STUB_SMOKE, encoding="utf-8")
     (directory / "promoted.json").write_text(json.dumps(promoted_document) if promoted_document else "", encoding="utf-8")
+    (directory / "restored.json").write_text(json.dumps(restored_document) if restored_document else "", encoding="utf-8")
     manifest = directory / "manifest.json"
     manifest.write_text(json.dumps({"gitSha": SOURCE, "images": {"api": {"reference": API},
                                                                   "web": {"reference": manifest_web}}}), encoding="utf-8")
@@ -104,14 +108,14 @@ def environment(directory, git_diff):
         "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0", "READBACK_FAILS_TIMES": "0",
         "ETAYE_ARM_READ_ATTEMPTS": "3", "ETAYE_ARM_READ_SECONDS": "0",
         "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
-        "ETAYE_SMOKE_COMMAND": f"bash {directory / 'stub-smoke.sh'}", "PROMOTED_JSON": str(directory / "promoted.json"),
+        "ETAYE_SMOKE_COMMAND": f"bash {directory / 'stub-smoke.sh'}", "PROMOTED_JSON": str(directory / "promoted.json"), "RESTORED_JSON": str(directory / "restored.json"),
         "SWITCH_FAILS": "0", "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
     }
 
 
-def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, promoted=None, mode="true", **scenario):
+def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, promoted=None, restored=None, mode="true", **scenario):
     with tempfile.TemporaryDirectory() as directory:
-        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after, promoted)
+        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after, promoted, restored)
         env = environment(directory, git_diff)
         env.update(scenario)
         if gate:
@@ -128,6 +132,8 @@ def stage(app_document=None, revision_document=None, git_diff=0, gate=None, mani
         files["calls"] = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
         switches = Path(directory, "az.log.switches")
         files["switches"] = switches.read_text(encoding="utf-8").splitlines() if switches.exists() else []
+        body = Path(directory, "az.log.patchbody")
+        files["patch"] = body.read_text(encoding="utf-8") if body.exists() else None
         stub = Path(directory, "stub.log")
         files["stub"] = stub.read_text(encoding="utf-8").splitlines() if stub.exists() else []
         return result, files
@@ -393,6 +399,99 @@ class SmokeAndPromotionTest(unittest.TestCase):
                 result, files = stage(gate="migrate", ETAYE_STAGING_PROMOTE=value)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(files["switches"], [])
+
+
+def live_app():
+    document = app()
+    document["properties"]["configuration"]["ingress"]["fqdn"] = "ca-etaye-demo.jollysky-cdc941d1.belgiumcentral.azurecontainerapps.io"
+    document["properties"]["template"]["containers"][0].setdefault("env", [{"name": "ETAYE_INGRESS_HOST", "value": "x"}])
+    return document
+
+
+class CandidateHostTest(unittest.TestCase):
+    """Story 11.9: the candidate's edge accepts its own revision label address, in the automatic chain only."""
+
+    def edge_env(self, files):
+        patched = json.loads(files["patch"])
+        web = [c for c in patched["properties"]["template"]["containers"] if c["name"] == "web"][0]
+        return {entry["name"]: entry["value"] for entry in web.get("env", [])}
+
+    def test_the_automatic_chain_gives_the_candidate_edge_exactly_its_label_address(self):
+        result, files = stage(app_document=live_app(), gate="migrate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        env = self.edge_env(files)
+        self.assertEqual(env["ETAYE_CANDIDATE_INGRESS_HOST"], "ca-etaye-demo---candidate.jollysky-cdc941d1.belgiumcentral.azurecontainerapps.io")
+        self.assertEqual(env["ETAYE_INGRESS_HOST"], "x", "the other settings of the web container are kept")
+
+    def test_a_stale_candidate_setting_is_replaced_not_duplicated(self):
+        document = live_app()
+        document["properties"]["template"]["containers"][0]["env"].append({"name": "ETAYE_CANDIDATE_INGRESS_HOST", "value": "old"})
+        _, files = stage(app_document=document, gate="migrate")
+        web = [c for c in json.loads(files["patch"])["properties"]["template"]["containers"] if c["name"] == "web"][0]
+        self.assertEqual([e["name"] for e in web["env"]].count("ETAYE_CANDIDATE_INGRESS_HOST"), 1)
+
+    def test_the_manual_staging_never_adds_the_candidate_address(self):
+        _, files = stage(app_document=live_app())
+        self.assertNotIn("ETAYE_CANDIDATE_INGRESS_HOST", self.edge_env(files))
+
+    def test_an_app_without_a_readable_hostname_adds_nothing(self):
+        _, files = stage(gate="migrate")
+        self.assertNotIn("ETAYE_CANDIDATE_INGRESS_HOST", self.edge_env(files))
+
+
+class RollbackDrillTest(unittest.TestCase):
+    """Story 11.9 (UD-128 P1): a deliberate failure after the switch proves the return of the traffic and of the tag."""
+
+    DRILL = {"ETAYE_STAGING_PROMOTE": "true", "ETAYE_ROLLBACK_DRILL": "true", "GITHUB_EVENT_NAME": "workflow_dispatch"}
+
+    def drill(self, restored=None, **extra):
+        scenario = dict(self.DRILL, **extra)
+        return stage(git_diff=1, gate="migrate", promoted=promoted_state(),
+                     restored=restored if restored is not None else promoted_state(revision_name="ca-etaye-demo--old", tag=ACTIVE), **scenario)
+
+    def test_the_switch_is_undone_and_proven_from_a_read_back(self):
+        result, files = self.drill()
+        self.assertEqual(result.returncode, 4, result.stderr)
+        evidence = files["demo-revision-evidence.json"]
+        self.assertEqual(evidence["mode"], "rollback-drill")
+        self.assertTrue(evidence["switchVerified"], "the switch itself was read back before it was undone")
+        self.assertEqual(evidence["activeSourceSha"], ACTIVE)
+        self.assertEqual(evidence["traffic"][0]["revisionName"], "ca-etaye-demo--old")
+        self.assertEqual(len(files["switches"]), 2)
+        back = json.loads(files["switches"][1])
+        self.assertEqual(back["tags"], {"SourceSha": ACTIVE})
+
+    def test_a_drill_never_restores_the_database(self):
+        _, files = self.drill()
+        self.assertNotIn("restore", files["stub"])
+
+    def test_a_drill_that_cannot_restore_the_traffic_is_a_real_failure(self):
+        result, files = self.drill(restored=promoted_state())
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-restore-failed")
+        self.assertIn("restore", files["stub"], "a real failure keeps the database safety net")
+
+    def test_the_drill_is_refused_outside_a_manual_run_or_without_promotion(self):
+        for override in ({"GITHUB_EVENT_NAME": "push"}, {"GITHUB_EVENT_NAME": ""}, {"ETAYE_STAGING_PROMOTE": ""}, {"ETAYE_STAGING_PROMOTE": "false"}):
+            with self.subTest(override=override):
+                result, files = self.drill(**override)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("manual run", result.stderr)
+                self.assertEqual(files["switches"], [], "nothing is switched when the drill is refused")
+                self.assertEqual(files["calls"], [], "no Azure call is made when the drill is refused")
+
+    def test_the_drill_word_must_be_exactly_true(self):
+        for value in ("", "false", "1", "TRUE", "yes"):
+            with self.subTest(value=value):
+                result, files = stage(gate="migrate", promoted=promoted_state(), **dict(self.DRILL, ETAYE_ROLLBACK_DRILL=value))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(files["demo-revision-evidence.json"]["mode"], "promoted")
+
+    def test_the_wrapper_names_the_outcome_of_a_drill(self):
+        result, files = stage(wrapper=True, gate="migrate", promoted=promoted_state(),
+                              restored=promoted_state(revision_name="ca-etaye-demo--old", tag=ACTIVE), **self.DRILL)
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertEqual(files["staging-delivery-evidence.json"]["outcome"], "drilled")
 
 
 class DeliveryWrapperTest(unittest.TestCase):

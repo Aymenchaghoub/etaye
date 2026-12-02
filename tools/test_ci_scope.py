@@ -181,6 +181,7 @@ class DeliveryScopeTest(unittest.TestCase):
     DELIVERED = (
         "tools/migrate_lib.sh",
         "tools/smoke_staging.sh",
+        "tools/smoke_authenticated.py",
         "tools/check_expand_only.py",
         "tools/db_connection.py",
         "tools/run_package_smoke.sh",

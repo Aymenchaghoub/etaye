@@ -15,6 +15,14 @@ name: Deliver the merge to staging
 on:
   push:
     branches: [main]
+  # Story 11.9 (UD-128 P1): one manual run exists to prove the rollback for real. Its only input is the drill, off by default; the same
+  # guards apply (protected main, the staging environment, the promotion switch). A manual run without the drill delivers like a push.
+  workflow_dispatch:
+    inputs:
+      rollback_drill:
+        description: Switch the traffic to the smoke-tested candidate, then undo it on purpose to prove the rollback (needs STAGING_PROMOTE)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -269,6 +277,11 @@ jobs:
           STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}
           # Off until the operator turns it on: the traffic moves to a smoke-tested candidate only when this variable is `true`.
           ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}
+          # The synthetic account of the authenticated smoke (story 11.9), set by the operator in this environment; both or none.
+          ETAYE_SMOKE_USER: ${{ vars.STAGING_SMOKE_USER }}
+          ETAYE_SMOKE_PASSWORD: ${{ secrets.STAGING_SMOKE_PASSWORD }}
+          # The rollback drill exists only in a manual run that asked for it.
+          ETAYE_ROLLBACK_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_drill && 'true' || 'false' }}
           # Off until the operator turns it on, after the verification workflow passed: the live migration of the staging database.
           ETAYE_STAGING_MIGRATE: ${{ vars.STAGING_MIGRATE }}
         run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
