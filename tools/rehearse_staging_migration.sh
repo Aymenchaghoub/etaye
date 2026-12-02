@@ -63,7 +63,7 @@ versions() { sql "select coalesce(string_agg(version, ',' order by installed_ran
 # The staging database as it is today: schema V15 with the synthetic fixture.
 baseline() {
     sql "drop schema if exists etaye_demo cascade; drop schema public cascade; create schema public; create schema etaye_demo" >/dev/null
-    sql "grant all on schema public to etaye_owner; grant all on schema etaye_demo to etaye_owner; create extension if not exists btree_gist with schema public" >/dev/null
+    sql "grant all on schema public to etaye_owner; grant all on schema etaye_demo to etaye_owner; select 1" >/dev/null
     (_mg_load STAGING_DB_OWNER_URL
      docker run --rm --network "$network" -e FLYWAY_URL -e FLYWAY_USER -e FLYWAY_PASSWORD \
          -e FLYWAY_LOCATIONS=filesystem:/flyway/schema,filesystem:/flyway/demo -e FLYWAY_TARGET=15 \
@@ -147,6 +147,8 @@ migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(prin
 [[ "$(jq -r .mode "$migration_evidence")" == migrated ]] || fail "A: unexpected evidence $(cat "$migration_evidence")"
 jq -e '.idempotent == true and .applied.after[-1] == "19" and (.pending == ["16","18","19"])' "$migration_evidence" >/dev/null || fail "A: evidence $(cat "$migration_evidence")"
 [[ "$(versions | tr ',' '\n' | sort -n | tail -1)" == 19 ]] || fail "A: the schema is not at V19"
+[[ "$(sql "select count(*) from pg_extension where extname = 'btree_gist'")" == 1 ]] || fail "A: the chain did not provision btree_gist"
+pass "the administrator provisioned btree_gist, which the owner cannot (V16 expects it) and the baseline did not have"
 pass "V15 to V19 applied, validated, a second migrate executed nothing; evidence $(jq -c . "$migration_evidence")"
 migration_state=done
 migration_cleanup
