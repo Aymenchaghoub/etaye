@@ -66,6 +66,14 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("unreadable-owner", preflight)  # two unreadable fingerprints must not compare equal
         self.assertNotRegex(preflight, r"count\(\*\)")
 
+    def test_a_captured_query_never_captures_the_workflow_mask_command(self):
+        self.assertIn("ETAYE_MG_QUIET=1 _mg_load", CODE)
+        self.assertRegex(CODE, r'-n "\$\{ETAYE_MG_QUIET:-\}"[^\n]*\n?[^\n]*add-mask')
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertLess(preflight.index("_mg_mask $owner $admin"), preflight.index("_mg_check"))
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("migration_preflight >/dev/null"))
+
 
 if __name__ == "__main__":
     unittest.main()

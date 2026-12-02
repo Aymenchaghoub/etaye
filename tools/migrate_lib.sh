@@ -35,7 +35,9 @@ _mg_load() {
     FLYWAY_USER=$PGUSER
     FLYWAY_PASSWORD=$PGPASSWORD
     [[ "$PGSSLMODE" == verify-full ]] && { PGSSLROOTCERT=system; PGCHANNELBINDING=require; } || true
-    [[ -z "${GITHUB_ACTIONS:-}" ]] || printf '::add-mask::%s\n' "$PGPASSWORD"
+    # The mask is a workflow command on the standard output: a caller that captures the output of a query silences it (ETAYE_MG_QUIET)
+    # and masks the secrets once beforehand (_mg_mask).
+    [[ -z "${GITHUB_ACTIONS:-}" || -n "${ETAYE_MG_QUIET:-}" ]] || printf '::add-mask::%s\n' "$PGPASSWORD"
     export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE FLYWAY_URL FLYWAY_USER FLYWAY_PASSWORD
     [[ -z "${PGSSLROOTCERT:-}" ]] || export PGSSLROOTCERT PGCHANNELBINDING
 }
@@ -97,7 +99,13 @@ _mg_network() {
 
 # One value of a read-only query as the owner or the administrator (the name of the secret that holds the connection).
 _mg_scalar() { # secret name, SQL
-    ( _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
+    ( ETAYE_MG_QUIET=1 _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
+}
+
+# Mask the passwords of the connections on the runner's log, on the real standard output (never inside a captured substitution).
+_mg_mask() {
+    local name
+    for name in "$@"; do ( _mg_load "$name" ) || true; done
 }
 
 _mg_check() { # name, expected value, actual value
@@ -121,6 +129,7 @@ migration_preflight() {
     _mg_network
     [[ -n "$migration_dir" ]] || migration_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/etaye-backup.XXXXXX")
     local owner=STAGING_DB_OWNER_URL admin=STAGING_DB_ADMIN_URL
+    _mg_mask $owner $admin
     _mg_check "owner connects as etaye_owner" etaye_owner "$(_mg_scalar $owner 'select current_user')" || failed=1
     # A local rehearsal has no certificate (ETAYE_MIGRATE_INSECURE); on a runner the connection must be encrypted.
     local tls=t
@@ -206,6 +215,7 @@ migration_begin() {
     fi
 
     migration_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/etaye-backup.XXXXXX")
+    _mg_mask STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL
     migration_preflight >/dev/null ||
         { echo 'The preflight of the connections and privileges failed: nothing was migrated.' >&2; migration_record preflight-failed \
             --argjson checks "$migration_checks" '{mode:$mode,checks:$checks}'; return 1; }
