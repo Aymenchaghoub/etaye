@@ -269,6 +269,8 @@ jobs:
           STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}
           # Off until the operator turns it on: the traffic moves to a smoke-tested candidate only when this variable is `true`.
           ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}
+          # Off until the operator turns it on, after the verification workflow passed: the live migration of the staging database.
+          ETAYE_STAGING_MIGRATE: ${{ vars.STAGING_MIGRATE }}
         run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
       - name: Record a failed outcome when the wrapper did not run
         if: always()

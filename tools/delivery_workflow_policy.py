@@ -146,6 +146,7 @@ DELIVERY_STEPS = (
                         'AZURE_CONFIG_DIR': '${{ runner.temp }}/azure',
                         'STAGING_DB_OWNER_URL': '${{ secrets.STAGING_DB_OWNER_URL }}',
                         'STAGING_DB_ADMIN_URL': '${{ secrets.STAGING_DB_ADMIN_URL }}',
+                        'ETAYE_STAGING_MIGRATE': '${{ vars.STAGING_MIGRATE }}',
                         'ETAYE_STAGING_PROMOTE': '${{ vars.STAGING_PROMOTE }}'},
                 'run': 'ce32f8aa09dfd153a9f050d5226ce93bdf8ac6bfb31fbe85d3548929bbfd923c'},
                {'name': 'Record a failed outcome when the wrapper did not run',

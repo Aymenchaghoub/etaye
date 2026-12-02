@@ -95,6 +95,9 @@ RULES = (
     ("tools/deliver_staging.sh", frozenset({"delivery"})),
     ("tools/migrate_lib.sh", frozenset({"delivery"})),
     ("tools/smoke_staging.sh", frozenset({"delivery"})),
+    # The manual database verification is not part of the delivery chain: a change to it is verified by its policy tests.
+    (".github/workflows/verify-staging-database.yml", frozenset({"sonar-tooling"})),
+    ("tools/verify_staging_database.sh", frozenset({"sonar-tooling"})),
     ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
     # The local rehearsal of the staging migration is run by hand, not by the chain.

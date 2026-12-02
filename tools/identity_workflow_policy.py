@@ -5,6 +5,7 @@ jobs of known shape, `id-token` only on them, the environment of each, and the e
 The script file those steps call is reviewed as code and tested with stand-ins (tools/test_verify_staging_identity.py).
 """
 
+from database_verify_policy import DATABASE_VERIFY_WORKFLOW
 from delivery_workflow_policy import DELIVERY_WORKFLOW
 from workflow_pinned_steps import check_pinned_steps
 
@@ -19,7 +20,7 @@ IDENTITY_INPUTS = {
 # environment, not a workflow, so no other workflow may use them until its story adds it here, in the same reviewed
 # commit as its own rules.
 RESERVED_ENVIRONMENTS = {
-    "staging": {IDENTITY_WORKFLOW, DELIVERY_WORKFLOW},
+    "staging": {IDENTITY_WORKFLOW, DELIVERY_WORKFLOW, DATABASE_VERIFY_WORKFLOW},
     "ghcr-staging": {DELIVERY_WORKFLOW},
 }
 IDENTITY_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
