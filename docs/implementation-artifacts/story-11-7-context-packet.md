@@ -1,6 +1,6 @@
 # Story 11.7 context packet — Close the continuous-delivery milestone
 
-**Phase 0, 2026-12-02. Development authorized under [UD-126](../planning-artifacts/decisions-assumptions.md#story-117-authorization-and-close-out-choices--2026-12-02)** (an [ASSUMPTION] reading of Aymen's chat request, revocable), **limited to the non-destructive work**. Choices H1 to H5 were taken under his delegation ([UD-127](../planning-artifacts/decisions-assumptions.md#story-117-authorization-and-close-out-choices--2026-12-02)): no review page was shown; every choice is a **Proposal taken under delegation**. Requirements FR-019, FR-020; rule BR-018; journey J-08; acceptance test design AT-052 (operational evidence, no visual review).
+**Phase 0, 2026-12-02. Development authorized under [UD-126](../planning-artifacts/decisions-assumptions.md#story-117-authorization-and-close-out-choices--2026-12-02)** (his chat request, confirmed by him with “oui pour ça” within the limits below, revocable), **limited to the non-destructive work**. Choices H1 to H5 were taken under his delegation ([UD-127](../planning-artifacts/decisions-assumptions.md#story-117-authorization-and-close-out-choices--2026-12-02)): no review page was shown; every choice is a **Proposal taken under delegation**. Requirements FR-019, FR-020; rule BR-018; journey J-08; acceptance test design AT-052 (operational evidence, no visual review).
 
 ## Baseline and gate
 
@@ -60,7 +60,7 @@ For this phase none beyond UD-126. For the retirement, later: his explicit confi
 
 ## Risks and unverified points
 
-The reading of his chat message as an authorization is an [ASSUMPTION]. The retirement order depends on D-82 and on a live promotion that has not happened. The Neon in-place restore is unproven (D-81). The cockpit is a local file outside this repository.
+The retirement order depends on D-82 and on a live promotion that has not happened. The Neon in-place restore is unproven (D-81). The cockpit is a local file outside this repository.
 
 ## Handoff
 
