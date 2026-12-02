@@ -375,6 +375,18 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-118 | Aymen wrote “… fait la 11.4 je t'autorise a la developper”. Authorized for **story 11.4 only**, within the phase 0 packet and the decisions UD-107 to UD-111, UD-115 and UD-117. | Add the story to the ordered allowlist with the global flag false. The story adds the expand-only gate, the migration step with its backup and restore in the delivery chain, the local rehearsal, their policy rules, tests and records. GitHub and Azure changes follow his standing authorization of 2026-12-02, except entering a secret value, which an agent may not do. The other stories of epic 11, the D-34 platform story and every M3 story keep their own records. |
 
+## Staging smoke choices — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-119 | Under the delegation of UD-117 (“fait meme la 11.5 … tu es en mode YOLO”), the choices S1, A1, C1, D1, P1 and R1 of the [packet](../implementation-artifacts/story-11-5-context-packet.md) were taken **under delegation**, without a review page. They are Proposals Aymen may revisit; P1 keeps the traffic switch off until he enables it. | Records design choices only. It does not enter a secret: the two secrets of the authenticated checks stay Aymen's to set. |
+
+## Story 11.5 development authorization — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-120 | Aymen wrote “Fait meme la 11.5 stp. Je t'autorise tout”. Authorized for **story 11.5 only**, within the phase 0 packet and the decisions UD-107 to UD-111, UD-115, UD-117 and UD-119. | Add the story to the ordered allowlist with the global flag false. The story adds the smoke script with its runner-address lifecycle, the gated traffic switch and rollback, their policy rules, tests and records. GitHub and Azure changes follow his standing authorization of 2026-12-02, except entering a secret value. The other stories of epic 11, the D-34 platform story and every M3 story keep their own records. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
