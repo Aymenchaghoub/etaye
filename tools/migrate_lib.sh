@@ -127,6 +127,25 @@ _mg_same_database() { # owner secret name, administrator secret name
     _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}"
 }
 
+# The classes of error the failed queries left in the error file, from a closed vocabulary: the raw text can name the server, the
+# database and the role, and the log of a public repository is world-readable, so only the class is ever printed.
+_mg_error_classes() {
+    [[ -s "$migration_errors" ]] || return 0
+    local classes=() text
+    text=$(cat "$migration_errors")
+    [[ "$text" =~ ([Pp]assword\ authentication\ failed|authentication\ failed|SCRAM|no\ password\ supplied|password\ is\ required) ]] && classes+=(authentication)
+    [[ "$text" =~ (pg_hba|not\ allowed|no\ encryption|IP\ address\ .*\ not) ]] && classes+=(access-rule)
+    [[ "$text" =~ (SSL|certificate|TLS|tls) ]] && classes+=(tls)
+    [[ "$text" =~ ([Cc]hannel\ binding) ]] && classes+=(channel-binding)
+    [[ "$text" =~ (translate\ host\ name|Name\ or\ service\ not\ known|resolution) ]] && classes+=(dns)
+    [[ "$text" =~ ([Tt]imeout|timed\ out|refused|unreachable|reset\ by\ peer|could\ not\ connect) ]] && classes+=(network)
+    [[ "$text" =~ (does\ not\ exist) ]] && classes+=(missing-object)
+    [[ "$text" =~ (permission\ denied|must\ be\ (superuser|owner)) ]] && classes+=(permission)
+    [[ "$text" =~ (Unable\ to\ find\ image|pull\ access\ denied|manifest\ unknown|executable\ file|docker:) ]] && classes+=(container)
+    [[ ${#classes[@]} -gt 0 ]] || classes+=(unclassified)
+    printf '%s\n' "${classes[@]}" | sort -u | paste -sd, -
+}
+
 # Read-only proof of both connections and of the privileges the migration and the restore need. Nothing is written: the probes read the
 # catalogs and the Flyway history, and a schema-only dump goes to a file that is removed. Prints check names, never a value.
 # Returns 0 when every check passes, 1 otherwise, 3 when the secrets are missing.
@@ -179,8 +198,14 @@ migration_preflight() {
     else
         _mg_check "administrator can dump the application schemas" ok failed || failed=1
     fi
-    jq -n --argjson checks "$migration_checks" --argjson failed "$failed" --argjson version "${version:-0}" \
-        '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks}' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
+    local error_classes=
+    if [[ "$failed" -ne 0 ]]; then
+        error_classes=$(_mg_error_classes)
+        echo "Classes of error seen by the failed queries: ${error_classes:-none}" >&2
+    fi
+    jq -n --argjson checks "$migration_checks" --argjson failed "$failed" --argjson version "${version:-0}" --arg classes "$error_classes" \
+        '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks}
+         + (if $classes == "" then {} else {errorClasses:($classes | split(","))} end)' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
     return "$failed"
 }
 
