@@ -117,12 +117,12 @@ Aymen approved the creation in chat on 2026-12-01 (UD-112 scope). The environmen
 
 ## The automatic staging delivery — story 11.3
 
-**Proposal until the first run; the environment is created only after Aymen's approval of that exact change.** [`deliver-staging.yml`](../../.github/workflows/deliver-staging.yml) runs on push to protected `main` only and reads no repository secret.
+**Verified observation, 2026-12-02:** with Aymen's written authorization of the operations of stories 11.3 and 11.4, the environment `ghcr-staging` was created (no `required_reviewers` rule, one custom branch policy `main` of type branch, `can_admins_bypass: true`, no variable, no secret) and `ca-etaye-demo` was switched to Multiple revision mode with 100 % of traffic on its serving revision `ca-etaye-demo--review-ip-restricted-180152` and no `latestRevision` entry; both were read back. [`deliver-staging.yml`](../../.github/workflows/deliver-staging.yml) runs on push to protected `main` only and reads no repository secret.
 
 | Item | Scope |
 | --- | --- |
 | Top-level token | `contents: read`. The jobs `scope`, `candidate` and `verify` add only `actions: read` (and `attestations: read` for `verify`). |
-| GitHub environment `ghcr-staging` (to create) | No `required_reviewers` rule (the merge to `main` is the review, UD-115 P1), one custom branch policy `main`, no secret, no variable. Only the job `publish` binds it, with `packages: write`, `attestations: write` and `id-token: write`. |
+| GitHub environment `ghcr-staging` | No `required_reviewers` rule (the merge to `main` is the review, UD-115 P1), one custom branch policy `main`, no secret, no variable. Only the job `publish` binds it, with `packages: write`, `attestations: write` and `id-token: write`. |
 | GitHub environment `staging` | The job `stage` binds it with `contents: read` and `id-token: write`; the identity is the one of story 11.2 (read, write and read revisions of the app only). |
 | Workflow policy | Reserves `staging` to `verify-staging-identity.yml` and `deliver-staging.yml`, and `ghcr-staging` to `deliver-staging.yml`; only that `publish` job may write packages; every step is pinned (see the [strategy](cicd-deployment-strategy.md#automatic-delivery-to-staging-story-113)). |
 

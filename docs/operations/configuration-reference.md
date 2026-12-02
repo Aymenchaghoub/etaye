@@ -67,7 +67,7 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 | `PROD_ACTIVATED` | Repository variable | Repository | `promote-prod.yml`, job `activation` | Does not exist. The promotion stays a no-op until it equals `true` |
 | Environment `production` | Environment | Repository | `promote-prod.yml`, job `promote` | One required reviewer, `main` only, no secret, no variable |
 | Environment `ghcr-release` | Environment | Repository | `release.yml` | Publication; no secret |
-| Environment `ghcr-staging` | Environment | Repository | `deliver-staging.yml`, job `publish` (story 11.3) | Automatic publication to GHCR: no reviewer, deployment branch policy `main`, no secret, no variable. To be created before the first run |
+| Environment `ghcr-staging` | Environment | Repository | `deliver-staging.yml`, job `publish` (story 11.3) | Automatic publication to GHCR: no reviewer, deployment branch policy `main`, no secret, no variable. Created 2026-12-02 |
 | `ETAYE_SIGNER_WORKFLOW` | Step environment | Job | `deliver-staging.yml`, jobs `publish` and `verify` | Names the workflow whose attestations are accepted: `release.yml` (default) or `deliver-staging.yml`; any other value is refused |
 | `ETAYE_MIGRATION_GATE` | Step environment | Job | `tools/deliver_staging.sh` | `stop` makes the staging script exit `3` at a migration change instead of asking for a receipt; unset for `deploy-demo.yml` |
 
