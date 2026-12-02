@@ -36,6 +36,16 @@ MUTATIONS = (
     (GUARDED + "    needs: scope\n", "    needs: scope\n", "run only on protected main"),
     (GUARDED + "    needs: scope\n",
      "    if: github.ref == 'refs/heads/main' && github.ref_protected\n    needs: scope\n", "run only on protected main"),
+    ("    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'\n    needs: [scope, candidate]\n",
+     "    needs: [scope, candidate]\n", "run only on protected main"),
+    ("    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'\n    needs: [scope, publish]\n",
+     "    needs: [scope, publish]\n", "run only on protected main"),
+    ("    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'\n    needs: [scope, verify]\n",
+     "    needs: [scope, verify]\n", "run only on protected main"),
+    ("    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'\n    needs: [scope, verify]\n",
+     "    if: github.ref == 'refs/heads/main' && needs.scope.outputs.relevant == 'true'\n    needs: [scope, verify]\n", "run only on protected main"),
+    ("    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'\n    needs: [scope, candidate]\n",
+     "    if: github.ref == 'refs/heads/main' && github.ref_protected\n    needs: [scope, candidate]\n", "run only on protected main"),
     ("needs: [scope, candidate]", "needs: candidate", "approved dependencies"),
     ("needs: [scope, verify]", "needs: [scope]", "approved dependencies"),
     ("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    env:\n      BASH_ENV: /tmp/x\n", "key outside the approved ones"),
@@ -119,6 +129,14 @@ class DeliveryWorkflowPolicyTest(unittest.TestCase):
                 if other != "verify-staging-identity.yml":
                     self.assertTrue(any("environment staging, which is reserved" in item for item in found), found)
                 self.assertTrue(any("environment ghcr-staging, which is reserved" in item for item in found), found)
+
+    def test_the_reservation_ignores_the_case_of_the_environment_name(self):
+        for variant in ("GHCR-Staging", "Ghcr-staging"):
+            with self.subTest(variant=variant):
+                found = problems(WORKFLOW.replace("environment: ghcr-staging", f"environment: {variant}"), "package.yml")
+                self.assertTrue(any("environment" in item and "reserved" in item for item in found), found)
+        found = problems(WORKFLOW.replace("environment: staging\n", "environment: STAGING\n"), "release.yml")
+        self.assertTrue(any("environment STAGING" not in item and "reserved" in item for item in found), found)
 
     def test_only_the_publish_job_of_this_workflow_may_write_packages(self):
         elsewhere = problems(WORKFLOW, "package.yml")

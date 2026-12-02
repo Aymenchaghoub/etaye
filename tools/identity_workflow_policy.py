@@ -88,7 +88,8 @@ def check_staging_reserved(fail, name, workflow):
     for job_id, job in workflow["jobs"].items():
         environment = job.get("environment") if isinstance(job, dict) else None
         environment = environment.get("name") if isinstance(environment, dict) else environment
-        allowed = RESERVED_ENVIRONMENTS.get(environment)
+        # GitHub treats environment names as case-insensitive: `GHCR-Staging` is the same environment.
+        allowed = RESERVED_ENVIRONMENTS.get(environment.lower()) if isinstance(environment, str) else None
         if allowed is not None and name not in allowed:
             fail(f"job {job_id} uses the environment {environment}, which is reserved for {sorted(allowed)}")
 

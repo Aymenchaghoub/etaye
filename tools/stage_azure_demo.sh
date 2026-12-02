@@ -87,17 +87,23 @@ jq --arg api "$api" --arg web "$web" --arg revision "$revision" '
     (.containers[] | select(.name == "web") | .image) = $web |
     {properties:{template:.}}
 ' <<<"$before" > "$payload"
-az rest --method patch --url "$url?$version" --body "@$payload" --only-show-errors --output none
-for attempt in {1..40}; do
-    result=$(read_app)
+az rest --method patch --url "$url?$version" --body "@$payload" --only-show-errors --output none ||
+    { echo 'The template update was refused.' >&2; record_failure patch-failed "$before" null; exit 1; }
+result=$before
+for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
+    # A failed substitution would empty `result`, so the last good read-back is kept for the evidence.
+    observed=$(read_app) || { echo 'The app could not be read back.' >&2; record_failure app-unreadable "$result" null; exit 1; }
+    result=$observed
     jq -e --arg pin "$traffic_pin" '
         .properties.configuration.activeRevisionsMode == "Multiple" and
         all(.properties.configuration.ingress.traffic[]; .latestRevision != true) and
         any(.properties.configuration.ingress.traffic[]; .weight == 100 and .revisionName == $pin)
-    ' <<<"$result" >/dev/null
+    ' <<<"$result" >/dev/null ||
+        { echo 'The traffic pin or the revision mode changed during staging.' >&2; record_failure traffic-pin-changed "$result" null; exit 1; }
     if jq -e --arg revision "ca-etaye-demo--$revision" '.properties.latestReadyRevisionName == $revision' <<<"$result" >/dev/null; then
         # The created revision must run exactly the digests of the published manifest, read from the revision itself.
-        created=$(az rest --method get --url "$url/revisions/ca-etaye-demo--$revision?$version" --only-show-errors --output json)
+        created=$(az rest --method get --url "$url/revisions/ca-etaye-demo--$revision?$version" --only-show-errors --output json) ||
+            { echo 'The created revision could not be read back.' >&2; record_failure revision-unreadable "$result" null; exit 1; }
         jq -e --arg api "$api" --arg web "$web" '
             (.properties.template.containers | map({key: .name, value: .image}) | from_entries) as $images |
             ($images | keys | sort) == ["api", "web"] and $images.api == $api and $images.web == $web
@@ -113,7 +119,7 @@ for attempt in {1..40}; do
         ' <<<"$result" > "$evidence"
         exit 0
     fi
-    sleep 5
+    sleep "${ETAYE_STAGE_POLL_SECONDS:-5}"
 done
 echo 'The candidate did not become ready. The previous traffic pin still applies.' >&2
 record_failure not-ready "$result" null

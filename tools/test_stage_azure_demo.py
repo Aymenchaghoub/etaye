@@ -32,8 +32,10 @@ method=$3; url=""
 while [ $# -gt 0 ]; do [ "$1" = --url ] && url=$2; shift; done
 echo "$method $url" >> "$AZ_LOG"
 case "$method:$url" in
-  get:*/revisions/*) cat "$REVISION_JSON" ;;
-  get:*) cat "$APP_JSON" ;;
+  patch:*) [ "$PATCH_FAILS" = 1 ] && { echo "refused" >&2; exit 1; }; touch "$AZ_LOG.patched" ;;
+  get:*/revisions/*) [ "$REVISION_FAILS" = 1 ] && { echo "404" >&2; exit 1; }; cat "$REVISION_JSON" ;;
+  get:*) if [ -e "$AZ_LOG.patched" ] && [ "$READBACK_FAILS" = 1 ]; then echo "503" >&2; exit 1; fi
+         if [ -e "$AZ_LOG.patched" ] && [ -s "$AFTER_JSON" ]; then cat "$AFTER_JSON"; else cat "$APP_JSON"; fi ;;
 esac
 exit 0
 """
@@ -60,7 +62,7 @@ def revision(web=WEB, api=API, extra=()):
     return {"properties": {"template": {"containers": containers}}}
 
 
-def prepare(directory, app_document, revision_document, manifest_web=WEB):
+def prepare(directory, app_document, revision_document, manifest_web=WEB, after_document=None):
     directory = Path(directory)
     for name, body in (("curl", FAKE_CURL), ("az", FAKE_AZ), ("git", FAKE_GIT)):
         path = directory / "bin" / name
@@ -69,6 +71,7 @@ def prepare(directory, app_document, revision_document, manifest_web=WEB):
         path.chmod(path.stat().st_mode | stat.S_IXUSR)
     (directory / "app.json").write_text(json.dumps(app_document), encoding="utf-8")
     (directory / "revision.json").write_text(json.dumps(revision_document), encoding="utf-8")
+    (directory / "after.json").write_text(json.dumps(after_document) if after_document else "", encoding="utf-8")
     manifest = directory / "manifest.json"
     manifest.write_text(json.dumps({"gitSha": SOURCE, "images": {"api": {"reference": API},
                                                                   "web": {"reference": manifest_web}}}), encoding="utf-8")
@@ -83,13 +86,16 @@ def environment(directory, git_diff):
         "AZURE_CLIENT_ID": GUID, "AZURE_TENANT_ID": GUID, "AZURE_SUBSCRIPTION_ID": GUID, "GITHUB_RUN_ID": RUN, "GITHUB_RUN_ATTEMPT": "2",
         "GIT_DIFF": str(git_diff), "AZ_LOG": str(directory / "az.log"),
         "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
+        "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0",
+        "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
     }
 
 
-def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False):
+def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, **scenario):
     with tempfile.TemporaryDirectory() as directory:
-        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web)
+        manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after)
         env = environment(directory, git_diff)
+        env.update(scenario)
         if gate:
             env["ETAYE_MIGRATION_GATE"] = gate
         script = "deliver_staging.sh" if wrapper else "stage_azure_demo.sh"
@@ -131,14 +137,47 @@ class StagingScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(files["demo-revision-evidence.json"]["revision"].endswith(f"-{RUN}-2"))
 
+    def evidence_of(self, **scenario):
+        result, files = stage(**scenario)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        return files["demo-revision-evidence.json"], result
+
+    def test_a_candidate_that_never_becomes_ready_leaves_not_ready_evidence(self):
+        evidence, result = self.evidence_of(app_document=app(ready="ca-etaye-demo--other"))
+        self.assertEqual(evidence["mode"], "not-ready")
+        self.assertEqual(evidence["activeSourceSha"], ACTIVE)
+        self.assertIn("did not become ready", result.stderr)
+
+    def test_traffic_moved_during_staging_leaves_evidence_of_the_new_traffic(self):
+        moved = app()
+        moved["properties"]["configuration"]["ingress"]["traffic"] = [
+            {"revisionName": "ca-etaye-demo--other", "weight": 100, "latestRevision": False}]
+        evidence, _ = self.evidence_of(after=moved)
+        self.assertEqual(evidence["mode"], "traffic-pin-changed")
+        self.assertEqual(evidence["traffic"][0]["revisionName"], "ca-etaye-demo--other")
+
+    def test_a_readback_that_fails_leaves_evidence(self):
+        evidence, result = self.evidence_of(READBACK_FAILS="1")
+        self.assertEqual(evidence["mode"], "app-unreadable")
+        self.assertIn("could not be read back", result.stderr)
+
+    def test_a_revision_that_cannot_be_read_leaves_evidence(self):
+        evidence, _ = self.evidence_of(REVISION_FAILS="1")
+        self.assertEqual(evidence["mode"], "revision-unreadable")
+
+    def test_a_refused_template_update_leaves_evidence(self):
+        evidence, result = self.evidence_of(PATCH_FAILS="1")
+        self.assertEqual(evidence["mode"], "patch-failed")
+        self.assertIn("refused", result.stderr)
+
     def test_a_revision_with_an_extra_container_fails(self):
         extra = ({"name": "sidecar", "image": "example/sidecar:latest"},)
         self.assertEqual(stage(revision_document=revision(extra=extra))[0].returncode, 1)
 
     def test_a_migration_change_without_the_gate_flag_still_needs_the_receipt(self):
         result, files = stage(git_diff=1)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotEqual(result.returncode, 3)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("A signed migration receipt is required for this release.", result.stderr)
         self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
 
     def test_the_gate_flag_stops_a_migration_change_before_anything_is_staged(self):

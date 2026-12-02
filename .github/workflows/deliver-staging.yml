@@ -44,10 +44,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-        # Fail closed: an unknown path or a failed diff delivers.
+        # Fail closed: an unknown path, a failed diff or a failed run lookup (exit 3) delivers.
         run: |
           set -euo pipefail
-          base=$(python3 tools/delivery_base.py)
+          status=0
+          base=$(python3 tools/delivery_base.py) || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$status" -eq 0 ] || exit "$status"
           python3 tools/ci_scope.py --scope delivery --event "$EVENT_NAME" ${base:+--base "$base"} --github-output "$GITHUB_OUTPUT"
 
   candidate:
@@ -91,6 +97,7 @@ jobs:
             !${{ runner.temp }}/etaye-release/*.tar
           if-no-files-found: error
           retention-days: 7
+          overwrite: true
       - name: Retain original artifacts for publication
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -226,7 +233,8 @@ jobs:
         with:
           name: staging-deployment-input
           path: ${{ runner.temp }}/release/published-manifest.json
-          retention-days: 1
+          retention-days: 7
+          overwrite: true
           if-no-files-found: error
 
   stage:
@@ -256,6 +264,14 @@ jobs:
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
         run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
+      - name: Record a failed outcome when the wrapper did not run
+        if: always()
+        run: |
+          set -euo pipefail
+          [[ -s "$RUNNER_TEMP/staging-delivery-evidence.json" ]] ||
+            jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+              '{outcome:"failed",exitStatus:null,sourceSha:$sha,runId:$run,detail:{mode:"prerequisite-failed"}}' \
+              > "$RUNNER_TEMP/staging-delivery-evidence.json"
       - name: Retain the staging evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -266,3 +282,4 @@ jobs:
             ${{ runner.temp }}/demo-revision-evidence.json
           retention-days: 7
           if-no-files-found: warn
+          overwrite: true
