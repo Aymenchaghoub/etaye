@@ -116,6 +116,17 @@ _mg_check() { # name, expected value, actual value
     [[ "$ok" == true ]]
 }
 
+# Both secrets must name the same database: the backup is taken from one and the migration applied to the other otherwise. The
+# fingerprint (database name, its OID and the start time of the server) is readable by any role and identical only on one server. A
+# query that fails is unreadable whatever it printed, and each side has its own sentinel, so two failures never compare equal.
+_mg_same_database() { # owner secret name, administrator secret name
+    local fingerprint="select current_database() || ':' || (select oid from pg_database where datname = current_database()) || ':' || pg_postmaster_start_time()"
+    local owner_fp admin_fp
+    owner_fp=$(_mg_scalar "$1" "$fingerprint") || owner_fp=
+    admin_fp=$(_mg_scalar "$2" "$fingerprint") || admin_fp=
+    _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}"
+}
+
 # Read-only proof of both connections and of the privileges the migration and the restore need. Nothing is written: the probes read the
 # catalogs and the Flyway history, and a schema-only dump goes to a file that is removed. Prints check names, never a value.
 # Returns 0 when every check passes, 1 otherwise, 3 when the secrets are missing.
@@ -146,14 +157,7 @@ migration_preflight() {
     version=$(_mg_scalar $owner "select coalesce(max(version::int), 0) from public.flyway_schema_history where success and version ~ '^[0-9]+\$'")
     _mg_check "Flyway history is readable and at a known version" t "$([[ "$version" =~ ^[0-9]+$ && "$version" -gt 0 ]] && echo t || echo f)" || failed=1
     _mg_check "btree_gist is installed" t "$(_mg_scalar $owner "select exists (select from pg_extension where extname = 'btree_gist')")" || failed=1
-    # Both secrets must name the same database: the backup is taken from one and the migration applied to the other otherwise. The
-    # fingerprint (database name, its OID and the start time of the server) is readable by any role and identical only on one server.
-    local fingerprint="select current_database() || ':' || (select oid from pg_database where datname = current_database()) || ':' || pg_postmaster_start_time()"
-    local owner_fp admin_fp
-    owner_fp=$(_mg_scalar $owner "$fingerprint") || owner_fp=
-    admin_fp=$(_mg_scalar $admin "$fingerprint") || admin_fp=
-    _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}" ||
-        failed=1
+    _mg_same_database $owner $admin || failed=1
     _mg_check "administrator connects as another role than the application roles" t \
         "$(_mg_scalar $admin "select current_user not in ('etaye_owner', 'etaye_runtime', 'etaye_identity')")" || failed=1
     if [[ -n "$tls" ]]; then

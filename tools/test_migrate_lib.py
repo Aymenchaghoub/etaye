@@ -62,8 +62,7 @@ class MigrateLibraryGuardTest(unittest.TestCase):
 
     def test_the_preflight_requires_one_database_and_no_row_in_any_table(self):
         preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
-        self.assertIn("address the same database", preflight)
-        self.assertIn("unreadable-owner", preflight)  # two unreadable fingerprints must not compare equal
+        self.assertIn("_mg_same_database $owner $admin", preflight)  # the behavior is tested on the function itself
         self.assertNotRegex(preflight, r"count\(\*\)")
 
     def test_the_loader_never_writes_to_the_standard_output_that_callers_capture(self):
@@ -79,9 +78,47 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("migration_preflight >/dev/null"))
         self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("_mg_state"))
 
-    def test_a_failed_fingerprint_query_is_never_compared_as_a_value(self):
-        self.assertIn("|| owner_fp=", CODE)
-        self.assertIn("|| admin_fp=", CODE)
+    def same_database(self, owner, admin):
+        """Run the real comparison with stand-in queries: `owner` and `admin` are 'ok:<value>' or 'fail:<printed output>'."""
+        script = (
+            f"source {LIBRARY}; "
+            "_mg_scalar() { case \"$1\" in OWNER) spec=$OWNER_SPEC ;; *) spec=$ADMIN_SPEC ;; esac; "
+            "printf '%s' \"${spec#*:}\"; [[ \"${spec%%:*}\" == ok ]]; }; "
+            "_mg_same_database OWNER ADMIN"
+        )
+        result = subprocess.run(
+            ["bash", "-c", script], capture_output=True, text=True,
+            env={"PATH": "/usr/bin:/bin", "OWNER_SPEC": owner, "ADMIN_SPEC": admin, "ETAYE_ROOT": str(LIBRARY.parents[1]),
+                 "RUNNER_TEMP": "/tmp"},
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    def test_the_same_database_check_passes_only_for_one_readable_database(self):
+        status, output = self.same_database("ok:etaye_demo:5:2026", "ok:etaye_demo:5:2026")
+        self.assertEqual(status, 0, output)
+        self.assertIn("PASS owner and administrator connections address the same database", output)
+
+    def test_the_same_database_check_fails_for_two_databases(self):
+        for owner, admin in (
+            ("ok:etaye_demo:5:2026", "ok:etaye_other:6:2026"),
+            ("ok:etaye_demo:5:2026", "ok:etaye_demo:5:2027"),
+        ):
+            with self.subTest(owner=owner, admin=admin):
+                self.assertEqual(self.same_database(owner, admin)[0], 1)
+
+    def test_a_failed_fingerprint_query_fails_the_check_even_with_output(self):
+        for owner, admin in (
+            ("fail:", "ok:etaye_demo:5:2026"),
+            ("ok:etaye_demo:5:2026", "fail:"),
+            ("fail:partial", "ok:partial"),          # a failed query that printed what the other returns
+            ("ok:partial", "fail:partial"),
+            ("fail:partial", "fail:partial"),        # two failures with the same output
+            ("fail:", "fail:"),
+        ):
+            with self.subTest(owner=owner, admin=admin):
+                status, output = self.same_database(owner, admin)
+                self.assertEqual(status, 1, output)
+                self.assertIn("FAIL owner and administrator connections address the same database", output)
 
 
 if __name__ == "__main__":
