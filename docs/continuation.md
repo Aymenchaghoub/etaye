@@ -2,6 +2,14 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.4 merged, story 11.5 phase 0 — 2026-12-02
+
+[PR #144](https://github.com/Aymenchaghoub/etaye/pull/144) (story 11.4) and [#143](https://github.com/Aymenchaghoub/etaye/pull/143) (the web OpenSSL fix) are merged. The second live run of the chain passed the scan and the candidate build and was publishing to GHCR when this note was written; the run identifiers are recorded in the records pull request. The [phase 0 packet of 11.5](implementation-artifacts/story-11-5-context-packet.md), its decisions ([UD-119, UD-120](planning-artifacts/decisions-assumptions.md#staging-smoke-choices--2026-12-02)) and D-82 are in this documentation pull request.
+
+**Needs Aymen:** the two environment secrets of 11.4 (`STAGING_DB_OWNER_URL`, `STAGING_DB_ADMIN_URL`) and his confirmation of the administrator secret; later, the credentials of the authenticated smoke and the variable `STAGING_PROMOTE`.
+
+**Next action.** Merge this pull request, then develop story 11.5 on `feat/11-5-staging-smoke`: the smoke script with the lifecycle of the runner address, the gated traffic switch and rollback, the policy and tests, the records.
+
 ## Story 11.4 developed locally — 2026-12-02
 
 The first live run of the delivery chain (the merge of #141) built the candidate and then stopped, before any publication, at the vulnerability review of the publish job: the cloud web image carried OpenSSL 3.5.9-r1 (CVE-2026-124709, fixed in 3.5.9-r2) on its pinned nginx base. [PR #143](https://github.com/Aymenchaghoub/etaye/pull/143) upgrades those two libraries; its merge starts the next run. The gate worked as designed.
