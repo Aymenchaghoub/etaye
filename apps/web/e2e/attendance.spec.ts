@@ -96,8 +96,13 @@ async function openVisit(page: Page, visit: ReturnType<typeof seedPastAppointmen
     .getByRole('button', { name: 'Voir le rendez-vous' });
   const appointment = desktop.or(narrow).filter({ visible: true });
   await expect(appointment).toBeVisible({ timeout: 15_000 });
-  await appointment.click();
-  await expect(page.getByText(patient, { exact: true })).toBeVisible();
+  // A click has no timeout of its own, so a click that never settles used up the whole 240 s of the test without a word (seen on the
+  // package runner, where the row was visible and the page answered). Each attempt is bounded and its error carries Playwright's call
+  // log, which says what the click waited for; the details panel is the proof that the click took effect.
+  await expect(async () => {
+    await appointment.click({ timeout: 10_000 });
+    await expect(page.getByText(patient, { exact: true })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 4_000] });
 }
 
 function completeButton(page: Page) {
