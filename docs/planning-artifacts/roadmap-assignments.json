@@ -337,6 +337,14 @@
     "11.7": {
       "increment": 1,
       "deferredParts": []
+    },
+    "11.8": {
+      "increment": 1,
+      "deferredParts": []
+    },
+    "11.9": {
+      "increment": 1,
+      "deferredParts": []
     }
   },
   "surfaces": {

@@ -2,7 +2,7 @@
 
 Status: backlog. Design: operational stories, no new screen family; no screen is changed. Source versions: [UD-107](../decisions-assumptions.md#environments-model--2026-12-01), [UD-108](../decisions-assumptions.md#secrets-and-migrations--2026-12-01), [UD-109](../decisions-assumptions.md#access-and-domain--2026-12-01), [UD-110](../decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01) and [UD-111](../decisions-assumptions.md#continuous-delivery-story-registry--2026-12-01); [ADR-016](../../decisions/ADR-016-environments-and-continuous-delivery.md), [ADR-017](../../decisions/ADR-017-secrets-identities-and-migrations.md), [ADR-018](../../decisions/ADR-018-access-and-domain.md); [ADR-007](../../decisions/ADR-007-delivery-and-hosting.md).
 
-This epic holds the seven stories of the [continuous-delivery milestone](../continuous-delivery-milestone.md), formerly the provisional identifiers CD-1 to CD-7 (the review pages of 2026-12-01 keep those names). It runs before milestone M3 by Aymen's instruction (UD-107). The stories 9.2 and 9.3 stay in milestone M6; this epic builds the delivery chain and its guard rails, not the scripted journey in CI nor the failure demonstrations.
+This epic holds the seven stories of the [continuous-delivery milestone](../continuous-delivery-milestone.md) and, after them, two follow-up stories proposed on 2026-12-02 (11.8 and 11.9, not authorized), formerly the provisional identifiers CD-1 to CD-7 (the review pages of 2026-12-01 keep those names). It runs before milestone M3 by Aymen's instruction (UD-107). The stories 9.2 and 9.3 stay in milestone M6; this epic builds the delivery chain and its guard rails, not the scripted journey in CI nor the failure demonstrations.
 
 These are planning-level slices, not implementation authorization. Shared gate: Aymen's written authorization of each story, one at a time and in order (UD-110 C1), after its phase 0 packet. The D-34 platform story is a separate track (UD-110 B1).
 
@@ -126,3 +126,41 @@ As the maintainer, I want close the continuous-delivery milestone so that stagin
 **AT-052-B:** Given a retirement step, when it would remove the last rollback path or an unproven claim, then it waits; no measurement is stated that was not taken.
 
 **AT-052-C:** Not applicable: operational evidence only (workflow runs, reports and read-backs); no visual review is required.
+
+---
+
+## Story 11.8: Attach etaye.app to the staging app
+
+As the maintainer, I want attach `etaye.app` to the staging app so that staging has a stable HTTPS name while it stays closed to every network but mine, with the decisions of [UD-122](../decisions-assumptions.md#domain-attachment-choices--2026-12-02) and [UD-123](../decisions-assumptions.md#domain-attachment-choices--2026-12-02) and ADR-018.
+
+- Requirements: FR-019, FR-020. Rules: BR-018. Journey: J-08.
+- Design: Operational evidence. Acceptance test design: AT-053.
+- Dependencies: Story 11.6. Gates: **proposed, not authorized**: Aymen's written authorization, after its phase 0 packet (not yet written).
+- Delivery: after the continuous-delivery milestone stories it depends on; no M3 impact.
+- Read before refinement: the [CI/CD strategy](../../operations/cicd-deployment-strategy.md), [cloud access](../../operations/cloud-demo-access.md), [cloud runbook](../../operations/cloud-demo-runbook.md), ADR-018, the [review page](../../design/reviews/2026-12-02-domain-attach-review.html), the deferred register.
+- Assumptions: the renewal price of the domain and any cost of a custom domain on Container Apps are To verify, never facts.
+
+**AT-053-A:** Given the criteria of UD-123, when the story is built, then `staging.etaye.app` reaches the staging app over HTTPS from the operator's address with a certificate obtained by the DNS challenge and imported into Azure, and a request from another address is refused.
+
+**AT-053-B:** Given the certificate renewal, then the procedure is documented and tested, no step opens the ingress to the Internet, the DNS records and the Azure changes have a documented rollback, any additional cost was checked, and no secret or production resource is exposed.
+
+**AT-053-C:** Not applicable: operational evidence only (read-backs and requests); no visual review is required.
+
+---
+
+## Story 11.9: Prove the candidate with an authenticated smoke and a real rollback
+
+As the maintainer, I want prove the candidate with an authenticated smoke and a real rollback so that staging can follow `main` with traffic and the demonstration path can be retired, with the decisions of [UD-128](../decisions-assumptions.md#authenticated-smoke-and-promotion-choices--2026-12-02) (D-82).
+
+- Requirements: FR-019, FR-020. Rules: BR-018. Journey: J-08.
+- Design: Operational evidence. Acceptance test design: AT-054.
+- Dependencies: Story 11.5. Gates: **proposed, not authorized**: Aymen's written authorization, after its [phase 0 packet](../../implementation-artifacts/story-11-9-context-packet.md). The retirement steps of story 11.7 wait for its proof (D-84).
+- Delivery: after the continuous-delivery milestone stories it depends on; no M3 impact.
+- Read before refinement: the packet above, the packets of 11.5 to 11.7, the access matrix, the business rules and the isolation tests, the [CI/CD strategy](../../operations/cicd-deployment-strategy.md), the deferred register.
+- Assumptions: the label hostname and the application of the ingress address rules to it are To verify live.
+
+**AT-054-A:** Given a staged candidate with its label, when the smoke runs, then it signs in with a synthetic account, reads a record of its practice and is refused a record of the other practice, against the candidate and not against the serving revision.
+
+**AT-054-B:** Given the rollback drill, then the traffic and the `SourceSha` tag return to the previous revision, the evidence says so, and the label and the runner rule are removed; `STAGING_PROMOTE` is on only after both proofs.
+
+**AT-054-C:** Not applicable: operational evidence only (workflow runs, reports and read-backs); no visual review is required.

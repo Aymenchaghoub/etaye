@@ -130,7 +130,7 @@ Aymen approved the creation in chat on 2026-12-01 (UD-112 scope). The environmen
 
 **Story 11.5 (smoke).** The staging identity also edits the ingress rules of the app for the length of the smoke checks, which its role already allows (write on the app); the rule is `ci-runner-<run>-<attempt>`, a `/32` of the runner, removed by a trap and cleared first by the next run. The runner's public address is read from `api.ipify.org`. The traffic switch is off until the operator sets `STAGING_PROMOTE`.
 
-**Limits.** The published images are public (public GHCR packages, synthetic data only): each useful merge adds one release to GHCR storage, unmeasured. A concurrent job that the policy does not catch could still request the environments, as for the identity of story 11.2: the controls are the `main` restriction of the environment and the policy. The chain publishes releases that carry migrations but stages none until story 11.4.
+**Limits.** The published images are public (public GHCR packages, synthetic data only): each useful merge adds one release to GHCR storage, unmeasured. A concurrent job that the policy does not catch could still request the environments, as for the identity of story 11.2: the controls are the `main` restriction of the environment and the policy. The chain publishes releases that carry migrations and, since story 11.4, stages those whose migrations are additive (the expand-only gate); a release with another migration is published and stops before staging until a signed receipt exists.
 
 ## The environment `staging` and its Azure identity — 2026-12-01 (story 11.2)
 
