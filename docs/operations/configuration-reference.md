@@ -104,6 +104,6 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 
 ## Known gaps (listed, not fixed here)
 
-- The identity datasource password has an empty default (`${ETAYE_IDENTITY_PASSWORD:}`) in the application properties. [To verify] whether a missing secret stops start-up or only the first identity query (F-8 of the 11.1 context packet); rule 3 requires a fail-fast either way. Fix it in the delivery-guard story 11.6 if confirmed; this documentation change is not evidence of the application's behavior.
-- No manifest yet lists the secrets each environment must define, and no drift check compares it with the pipeline. [Proposal] story 11.2 (staging identity) or 11.6 (delivery guard) adds it; the phase 0 packet of that story decides.
+- The identity datasource password still has an empty default (`${ETAYE_IDENTITY_PASSWORD:}`) in the application properties, but a blank value now stops the start-up: `DataSourceConfig` refuses a missing or blank identity or runtime password and names the property (story 11.6, F-3 of its context packet, `DataSourceConfigSecretTest`). Before that change a missing identity secret did not stop the start-up by itself.
+- The names of the secrets of every environment are listed in [`infra/azure/secrets-manifest.json`](../../infra/azure/secrets-manifest.json), checked in both directions against the workflows and the Container App template by `tools/check_secret_manifest.py`; every secret has a written rotation in [secrets-rotation.md](secrets-rotation.md). A name that is unset by design (`PROD_ACTIVATED`, `STAGING_PROMOTE`) is marked in the manifest.
 - Application properties are listed from `app.bicep`; the full property set of the Spring profiles is not inventoried here.

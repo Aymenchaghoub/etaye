@@ -15,3 +15,14 @@ tar -xzf "$scanner_archive" --directory "$scanner_temp" gitleaks
 mkdir -p reports
 "$scanner_temp/gitleaks" git --log-opts="--all" --redact=100 \
   --report-format json --report-path reports/gitleaks.json --no-banner .
+
+# Guard-rail self-test (story 11.6): the scanner must detect a leaked token with this very configuration. The fixture is synthetic, built
+# at run time outside the repository and never committed, so the scan above cannot flag it. A scanner that goes silent fails the check.
+fixture_dir=$(mktemp -d)
+trap 'rm -rf "$scanner_temp" "$fixture_dir"' EXIT
+printf 'github_token = "ghp_%s"\n' "$(printf 'Ab1Cd2Ef3Gh4%.0s' 1 2 3)" > "$fixture_dir/synthetic-leak.txt"
+if "$scanner_temp/gitleaks" dir --config .gitleaks.toml --no-banner --redact=100 --exit-code 1 "$fixture_dir" > /dev/null 2>&1; then
+  echo "FAIL secret detection: the scanner did not flag a synthetic leaked token; the detection guard rail is broken" >&2
+  exit 1
+fi
+echo "PASS secret detection: the scanner flags a synthetic leaked token with the repository configuration"

@@ -129,6 +129,8 @@ RULES = (
     ("infra/azure/cloud*.conf", frozenset({"package", "sonar-api", "sonar-web", "sonar-tooling", "delivery"})),
     # The local development stack (Compose and its Postgres) is not part of any image that reaches staging.
     ("infra/local/**", frozenset({"package"})),
+    # The secret-name manifest is read by documentation checks only; no image or deployment reads it.
+    ("infra/azure/secrets-manifest.json", NONE),
     ("infra/**", frozenset({"package", "delivery"})),
     (".dockerignore", frozenset({"package", "delivery"})),
     # Line-ending and diff attributes change how every other file is checked out.

@@ -109,7 +109,7 @@ def environment(directory, git_diff):
     }
 
 
-def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, promoted=None, **scenario):
+def stage(app_document=None, revision_document=None, git_diff=0, gate=None, manifest_web=WEB, wrapper=False, after=None, promoted=None, mode="true", **scenario):
     with tempfile.TemporaryDirectory() as directory:
         manifest = prepare(directory, app_document or app(), revision_document or revision(), manifest_web, after, promoted)
         env = environment(directory, git_diff)
@@ -117,7 +117,7 @@ def stage(app_document=None, revision_document=None, git_diff=0, gate=None, mani
         if gate:
             env["ETAYE_MIGRATION_GATE"] = gate
         script = "deliver_staging.sh" if wrapper else "stage_azure_demo.sh"
-        arguments = [str(manifest), SOURCE] if wrapper else [str(manifest), SOURCE, "true"]
+        arguments = [str(manifest), SOURCE] if wrapper else [str(manifest), SOURCE, mode]
         result = subprocess.run(["bash", str(TOOLS / script), *arguments], env=env, capture_output=True, text=True,
                                 check=False, cwd=TOOLS.parent)
         files = {}
@@ -142,6 +142,31 @@ class StagingScriptTest(unittest.TestCase):
         self.assertEqual(evidence["revision"], REVISION)
         self.assertEqual(sorted(evidence["images"]), sorted([API, WEB]))
         self.assertTrue(any(call.startswith("patch ") for call in files["calls"]))
+
+    def live_rules(self, *rules):
+        document = app()
+        document["properties"]["configuration"]["ingress"]["ipSecurityRestrictions"] = list(rules)
+        return document
+
+    OPERATOR = {"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.7/32"}
+
+    def test_the_read_only_check_accepts_an_ingress_with_only_the_operator_address(self):
+        result, files = stage(self.live_rules(self.OPERATOR), mode="false")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("oidc-read-only", files["demo-revision-evidence.json"]["mode"])
+
+    def test_the_read_only_check_fails_on_a_runner_rule_left_open(self):
+        left = {"name": "ci-runner-1-1", "action": "Allow", "ipAddressRange": "198.51.100.9/32"}
+        result, _ = stage(self.live_rules(self.OPERATOR, left), mode="false")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("runner rule was left open", result.stderr)
+
+    def test_the_read_only_check_fails_on_a_wide_or_denying_rule(self):
+        for bad in ({"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.0/24"},
+                    {"name": "demo-operator", "action": "Deny", "ipAddressRange": "203.0.113.7/32"},
+                    {"name": "everyone", "action": "Allow", "ipAddressRange": "0.0.0.0/0"}):
+            result, _ = stage(self.live_rules(bad), mode="false")
+            self.assertNotEqual(0, result.returncode, bad)
 
     def test_a_revision_with_another_digest_than_the_manifest_fails(self):
         result, files = stage(revision_document=revision(web=OTHER))

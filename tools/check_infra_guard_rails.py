@@ -1,0 +1,92 @@
+"""Static guard rails of the staging infrastructure templates (story 11.6, AT-051, ADR-016/017).
+
+The templates under infra/azure describe what may exist in the cloud environment. The check fails, naming the file and the rule, when a
+change would let the application scale past one replica, expose a public ingress that is not restricted to single approved addresses,
+accept plain HTTP, allow a wider access mode than the approved profiles, or bake a runner address rule into a template (runner rules
+are created and removed by the smoke test and must never persist). It reads text only and prints no value.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = "infra/azure"
+APPROVED_PROFILES = {"basic", "ip-restricted"}
+MAX_REPLICAS = 1
+
+
+def _block(text, key):
+    """The balanced `{ ... }` or `[ ... ]` that follows `key:` the first time, or None."""
+    match = re.search(rf"\b{re.escape(key)}\s*:\s*([\[{{])", text)
+    if not match:
+        return None
+    opener = match.group(1)
+    closer = "]" if opener == "[" else "}"
+    depth = 0
+    for index in range(match.end() - 1, len(text)):
+        if text[index] == opener:
+            depth += 1
+        elif text[index] == closer:
+            depth -= 1
+            if depth == 0:
+                return text[match.end() - 1:index + 1]
+    return None
+
+
+def check_template(name, text):
+    problems = []
+    for value in re.findall(r"\bmaxReplicas\s*:\s*([^\s\n]+)", text):
+        if not value.isdigit() or int(value) > MAX_REPLICAS:
+            problems.append(f"{name}: maxReplicas must be a literal of at most {MAX_REPLICAS}, found {value}")
+    if re.search(r"\bci-runner-", text):
+        problems.append(f"{name}: a runner address rule (ci-runner-*) must never be part of a template: the smoke test adds and removes it")
+    if re.search(r"0\.0\.0\.0|ipAddressRange\s*:\s*'[^']*/(?:[0-9]|[12][0-9]|30|31)'", text):
+        problems.append(f"{name}: an ingress range must be a single /32 address, never 0.0.0.0 or a wider range")
+    for match in re.finditer(r"@allowed\(\[([^\]]*)\]\)\s*param\s+edgeAuthMode\b", text):
+        modes = set(re.findall(r"'([^']+)'", match.group(1)))
+        if not modes <= APPROVED_PROFILES:
+            problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
+    ingress = _block(text, "ingress")
+    if ingress and re.search(r"\bexternal\s*:\s*true\b", ingress):
+        if not re.search(r"\ballowInsecure\s*:\s*false\b", ingress):
+            problems.append(f"{name}: a public ingress must set allowInsecure: false")
+        restrictions = _block(ingress, "ipSecurityRestrictions")
+        if restrictions is None or not re.search(r"\bipAddressRange\s*:", restrictions):
+            problems.append(f"{name}: a public ingress needs an approved profile: ipSecurityRestrictions with at least one rule")
+        else:
+            actions = re.findall(r"\baction\s*:\s*'([^']*)'", restrictions)
+            ranges = re.findall(r"\bipAddressRange\s*:\s*'([^']*)'", restrictions)
+            if len(actions) != len(ranges) or any(action != "Allow" for action in actions):
+                problems.append(f"{name}: every ingress rule must be an Allow rule")
+            if any(not re.fullmatch(r"(?:\$\{[A-Za-z0-9_]+\}|[0-9.]+)/32", value) for value in ranges):
+                problems.append(f"{name}: every ingress rule must be one /32 address")
+    return problems
+
+
+def check_parameters(name, text):
+    problems = []
+    if re.search(r"\bmaxReplicas\b|0\.0\.0\.0", text):
+        problems.append(f"{name}: a parameter file must not set the replica ceiling or open the ingress")
+    return problems
+
+
+def main(root=ROOT):
+    root = Path(root)
+    problems = []
+    templates = sorted((root / TEMPLATES).glob("*.bicep"))
+    for path in templates:
+        problems += check_template(f"{TEMPLATES}/{path.name}", path.read_text(encoding="utf-8"))
+    for path in sorted((root / TEMPLATES).glob("*.bicepparam")):
+        problems += check_parameters(f"{TEMPLATES}/{path.name}", path.read_text(encoding="utf-8"))
+    if not templates:
+        problems.append(f"{TEMPLATES}: no template found, so nothing was checked")
+    for problem in problems:
+        print(f"FAIL infrastructure guard rail: {problem}")
+    if not problems:
+        print(f"PASS infrastructure guard rails: {len(templates)} templates keep at most {MAX_REPLICAS} replica and only restricted public ingress")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

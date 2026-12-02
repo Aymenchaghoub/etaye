@@ -62,6 +62,15 @@ jq -e '
 ' <<<"$before" >/dev/null
 evidence="$RUNNER_TEMP/demo-revision-evidence.json"
 if [[ "$stage" == false ]]; then
+    # Read-only guard rails of story 11.6 on the live application: every ingress rule is one allowed address and none is a runner rule
+    # left behind (the smoke test adds and removes those; a delivery clears a forgotten one before it starts, this read must find none).
+    if ! jq -e '
+        .properties.configuration.ingress.ipSecurityRestrictions
+        | all(.action == "Allow" and ((.ipAddressRange // "") | test("^[0-9.]+/32$")) and ((.name // "") | startswith("ci-runner-") | not))
+    ' <<<"$before" >/dev/null; then
+        echo 'The live ingress holds a rule that is not one allowed /32 address, or a runner rule was left open.' >&2
+        exit 1
+    fi
     jq '{app:.name,mode:"oidc-read-only",location, latest:.properties.latestRevisionName,
          ready:.properties.latestReadyRevisionName}' <<<"$before" > "$evidence"
     exit 0

@@ -1,0 +1,107 @@
+import copy
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+import check_secret_manifest as check
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = json.loads((ROOT / check.MANIFEST).read_text(encoding="utf-8"))
+BICEP = (ROOT / check.BICEP).read_text(encoding="utf-8")
+ROTATION = (ROOT / check.ROTATION).read_text(encoding="utf-8")
+WORKFLOWS = {path.name: path.read_text(encoding="utf-8") for path in sorted((ROOT / ".github/workflows").glob("*.yml"))}
+
+
+def mutated(mutate):
+    manifest = copy.deepcopy(MANIFEST)
+    mutate(manifest)
+    return manifest
+
+
+class SecretManifestTest(unittest.TestCase):
+    def problems(self, manifest=MANIFEST, workflows=WORKFLOWS, bicep=BICEP, rotation=ROTATION):
+        return check.check(manifest, workflows, bicep, rotation)
+
+    def assertFails(self, problems, fragment):
+        self.assertTrue(any(fragment in problem for problem in problems), f"{fragment!r} not in {problems}")
+
+    def test_the_repository_agrees_with_its_manifest(self):
+        self.assertEqual([], self.problems())
+
+    def test_main_reports_success_and_failure(self):
+        self.assertEqual(0, check.main(ROOT))
+        with tempfile.TemporaryDirectory() as directory:
+            for name in (".github/workflows", "infra/azure", "docs/operations"):
+                shutil.copytree(ROOT / name, Path(directory) / name)
+            manifest = Path(directory) / check.MANIFEST
+            manifest.write_text(manifest.read_text(encoding="utf-8").replace('"SONAR_TOKEN", "usedBy"', '"SONAR_RENAMED", "usedBy"'), encoding="utf-8")
+            self.assertEqual(1, check.main(directory))
+
+    def test_a_workflow_secret_missing_from_the_manifest_fails(self):
+        workflows = dict(WORKFLOWS, **{"new.yml": "env:\n  X: ${{ secrets.NEW_SECRET_TOKEN }}\n"})
+        self.assertFails(self.problems(workflows=workflows), "NEW_SECRET_TOKEN")
+
+    def test_a_workflow_variable_missing_from_the_manifest_fails(self):
+        workflows = dict(WORKFLOWS, **{"new.yml": "if: ${{ vars.NEW_SWITCH == 'true' }}\n"})
+        self.assertFails(self.problems(workflows=workflows), "NEW_SWITCH")
+
+    def test_a_listed_name_no_workflow_reads_fails(self):
+        def add(manifest):
+            manifest["githubEnvironments"]["staging"]["secrets"].append(
+                {"name": "STAGING_UNUSED_KEY", "usedBy": ["deliver-staging.yml"], "rotation": "STAGING_DB_OWNER_URL"})
+        self.assertFails(self.problems(mutated(add)), "STAGING_UNUSED_KEY is listed")
+
+    def test_a_workflow_reading_a_name_for_another_file_fails(self):
+        def drop(manifest):
+            manifest["githubEnvironments"]["staging"]["secrets"][0]["usedBy"].remove("verify-staging-database.yml")
+        self.assertFails(self.problems(mutated(drop)), "STAGING_DB_OWNER_URL is read by verify-staging-database.yml")
+
+    def test_a_secret_declared_by_the_template_but_not_listed_fails(self):
+        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }",
+                              "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'extra-key', value: extraKey }")
+        self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
+
+    def test_a_listed_container_secret_the_template_lacks_fails(self):
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "")
+        self.assertFails(self.problems(bicep=bicep), "does not declare it")
+
+    def test_an_environment_variable_mapped_to_another_secret_fails(self):
+        bicep = BICEP.replace("{ name: 'ETAYE_IDENTITY_PASSWORD', secretRef: 'db-identity' }",
+                              "{ name: 'ETAYE_IDENTITY_PASSWORD', secretRef: 'db-runtime' }")
+        self.assertFails(self.problems(bicep=bicep), "ETAYE_IDENTITY_PASSWORD")
+
+    def test_a_reference_to_an_undeclared_secret_fails(self):
+        bicep = BICEP.replace("secretRef: 'db-identity'", "secretRef: 'db-missing'")
+        self.assertFails(self.problems(bicep=bicep), "db-missing")
+
+    def test_a_secret_without_a_rotation_entry_fails(self):
+        def drop(manifest):
+            del manifest["containerApp"]["secrets"][0]["rotation"]
+        self.assertFails(self.problems(mutated(drop)), "db-runtime has no rotation entry")
+
+    def test_a_rotation_section_that_is_not_written_fails(self):
+        rotation = ROTATION.replace("## receipt-signing-key", "## something-else")
+        self.assertFails(self.problems(rotation=rotation), "receipt-signing-key has no section")
+
+    def test_a_value_in_the_manifest_fails(self):
+        def leak(manifest):
+            manifest["githubEnvironments"]["staging"]["secrets"][0]["value"] = "x"
+            manifest["githubEnvironments"]["staging"]["secrets"][1]["note"] = "postgresql://user@host/db"
+        problems = self.problems(mutated(leak))
+        self.assertFails(problems, "more than names")
+        self.assertFails(problems, "connection string")
+
+    def test_an_invalid_name_fails(self):
+        def bad(manifest):
+            manifest["githubEnvironments"]["staging"]["secrets"][0]["name"] = "bad name"
+        self.assertFails(self.problems(mutated(bad)), "invalid name")
+
+    def test_the_manifest_is_listed_in_the_repository_without_any_value(self):
+        text = (ROOT / check.MANIFEST).read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(postgres(ql)?://|-----BEGIN|ghp_|github_pat_)")
+
+
+if __name__ == "__main__":
+    unittest.main()

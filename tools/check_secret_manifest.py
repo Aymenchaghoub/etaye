@@ -1,0 +1,143 @@
+"""Drift check between the manifest of secret names and what the repository uses (story 11.6, ADR-017 F1, AT-051).
+
+infra/azure/secrets-manifest.json lists, for every GitHub environment and for the Container App, the names of the secrets and variables, where
+they are used and which entry of docs/operations/secrets-rotation.md rotates them. The check fails, with a readable reason, when:
+a workflow reads a name the manifest does not list; the manifest lists a name no workflow reads, or a workflow it does not name; the
+Container App template declares or references a secret the manifest does not map, or the reverse; a secret has no rotation entry;
+or the manifest holds anything but names (a value, a URL, a key). It reads names only and never prints more than a name.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = "infra/azure/secrets-manifest.json"
+BICEP = "infra/azure/app.bicep"
+ROTATION = "docs/operations/secrets-rotation.md"
+NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
+REFERENCE = re.compile(r"\$\{\{[^}]*?\b(secrets|vars)\.([A-Z][A-Z0-9_]+)")
+BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'\s*,\s*value:")
+BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'\s*,\s*secretRef:\s*'([a-z0-9-]+)'\s*\}")
+BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
+ENTRY_FIELDS = {"name", "usedBy", "rotation", "state", "note", "envVar", "mountedAs", "where"}
+IGNORED = {"GITHUB_TOKEN"}
+
+
+def workflow_references(workflows):
+    """{(kind, name): {file}} for every `secrets.X` and `vars.X` read inside an expression of a workflow."""
+    found = {}
+    for filename, text in workflows.items():
+        for kind, name in REFERENCE.findall(text):
+            if name not in IGNORED:
+                found.setdefault((kind, name), set()).add(filename)
+    return found
+
+
+def github_entries(manifest):
+    """[(environment, kind, entry)] with kind `secrets` or `vars` as the workflows spell them."""
+    entries = []
+    for environment, groups in manifest.get("githubEnvironments", {}).items():
+        for group, kind in (("secrets", "secrets"), ("variables", "vars")):
+            entries.extend((environment, kind, entry) for entry in groups.get(group, []))
+    return entries
+
+
+def check_schema(manifest):
+    problems = []
+    every = [entry for _, _, entry in github_entries(manifest)] + manifest.get("containerApp", {}).get("secrets", []) \
+        + manifest.get("outsideGithubAndAzure", [])
+    for entry in every:
+        name = entry.get("name", "")
+        if not NAME.fullmatch(name):
+            problems.append(f"a manifest entry has an invalid name: {name!r}")
+        unexpected = set(entry) - ENTRY_FIELDS
+        if unexpected:
+            problems.append(f"{name}: the manifest holds more than names ({sorted(unexpected)}): only names, places and notes belong in it")
+        if entry.get("state") not in (None, "unset-by-design"):
+            problems.append(f"{name}: state must be absent or unset-by-design")
+        for field in ("note", "where", "mountedAs"):
+            if re.search(r"(postgres(ql)?://|-----BEGIN|[A-Za-z0-9+/]{40,}={0,2})", str(entry.get(field, ""))):
+                problems.append(f"{name}: the field {field} looks like a value or a connection string")
+    return problems
+
+
+def check_workflows(manifest, workflows):
+    problems = []
+    references = workflow_references(workflows)
+    listed = {}
+    for environment, kind, entry in github_entries(manifest):
+        listed.setdefault((kind, entry["name"]), []).append((environment, entry))
+    for (kind, name), files in sorted(references.items()):
+        if (kind, name) not in listed:
+            problems.append(f"{name} ({'secret' if kind == 'secrets' else 'variable'}) is read by {sorted(files)} but {MANIFEST} does not list it")
+    for (kind, name), owners in sorted(listed.items()):
+        used = references.get((kind, name), set())
+        declared = {filename for _, entry in owners for filename in entry.get("usedBy", [])}
+        if not used:
+            problems.append(f"{name} is listed in {MANIFEST} but no workflow reads it: remove it or use it")
+        for filename in sorted(declared - used):
+            problems.append(f"{name} is listed as used by {filename}, which does not read it")
+        for filename in sorted(used - declared):
+            problems.append(f"{name} is read by {filename}, which the manifest does not list for it")
+    return problems
+
+
+def check_container_app(manifest, bicep):
+    problems = []
+    declared = set(BICEP_SECRET.findall(bicep))
+    mapped = {secret["name"]: secret for secret in manifest.get("containerApp", {}).get("secrets", [])}
+    for name in sorted(declared - set(mapped)):
+        problems.append(f"the Container App declares the secret {name} but {MANIFEST} does not list it")
+    for name in sorted(set(mapped) - declared):
+        problems.append(f"{MANIFEST} lists the Container App secret {name} but {BICEP} does not declare it")
+    environment = {env: ref for env, ref in BICEP_ENV.findall(bicep)}
+    for env, ref in sorted(environment.items()):
+        if ref not in mapped:
+            problems.append(f"the environment variable {env} reads the secret {ref}, which the manifest does not list")
+        elif mapped[ref].get("envVar") != env:
+            problems.append(f"the secret {ref} reaches the application as {env} but the manifest says {mapped[ref].get('envVar')}")
+    for ref in sorted(set(BICEP_REF.findall(bicep)) - declared):
+        problems.append(f"the template references the secret {ref}, which it does not declare")
+    for name, secret in sorted(mapped.items()):
+        if secret.get("envVar") and environment.get(secret["envVar"]) != name:
+            problems.append(f"the manifest maps {name} to {secret['envVar']}, which the template does not set from it")
+        if not secret.get("envVar") and not secret.get("mountedAs"):
+            problems.append(f"{name} reaches the application neither as an environment variable nor as a mounted file in the manifest")
+    return problems
+
+
+def check_rotation(manifest, rotation):
+    headings = set(re.findall(r"^##\s+(\S+)\s*$", rotation, re.M))
+    entries = [entry for environment, kind, entry in github_entries(manifest) if kind == "secrets"]
+    entries += manifest.get("containerApp", {}).get("secrets", []) + manifest.get("outsideGithubAndAzure", [])
+    problems = []
+    for entry in entries:
+        rotation_id = entry.get("rotation")
+        if not rotation_id:
+            problems.append(f"{entry['name']} has no rotation entry in {MANIFEST}")
+        elif rotation_id not in headings:
+            problems.append(f"{entry['name']} has no section '## {rotation_id}' in {ROTATION}: its rotation is not written")
+    return problems
+
+
+def check(manifest, workflows, bicep, rotation):
+    return (check_schema(manifest) + check_workflows(manifest, workflows) + check_container_app(manifest, bicep)
+            + check_rotation(manifest, rotation))
+
+
+def main(root=ROOT):
+    root = Path(root)
+    workflows = {path.name: path.read_text(encoding="utf-8") for path in sorted((root / ".github/workflows").glob("*.yml"))}
+    problems = check(json.loads((root / MANIFEST).read_text(encoding="utf-8")), workflows,
+                     (root / BICEP).read_text(encoding="utf-8"), (root / ROTATION).read_text(encoding="utf-8"))
+    for problem in problems:
+        print(f"FAIL secret manifest: {problem}")
+    if not problems:
+        print(f"PASS secret manifest: {len(workflows)} workflows, the Container App template and the rotation entries agree with {MANIFEST}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

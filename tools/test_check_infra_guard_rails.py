@@ -1,0 +1,63 @@
+import re
+import unittest
+from pathlib import Path
+
+import check_infra_guard_rails as guard
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "infra/azure/app.bicep").read_text(encoding="utf-8")
+
+
+class InfraGuardRailsTest(unittest.TestCase):
+    def problems(self, text):
+        return guard.check_template("app.bicep", text)
+
+    def assertFails(self, text, fragment):
+        problems = self.problems(text)
+        self.assertTrue(any(fragment in problem for problem in problems), f"{fragment!r} not in {problems}")
+
+    def test_the_repository_templates_pass(self):
+        self.assertEqual([], self.problems(APP))
+        self.assertEqual(0, guard.main(ROOT))
+
+    def test_more_than_one_replica_fails(self):
+        self.assertFails(APP.replace("maxReplicas: 1", "maxReplicas: 2"), "maxReplicas")
+
+    def test_a_computed_replica_ceiling_fails(self):
+        self.assertFails(APP.replace("maxReplicas: 1", "maxReplicas: replicaCount"), "maxReplicas")
+
+    def test_plain_http_on_a_public_ingress_fails(self):
+        self.assertFails(APP.replace("allowInsecure: false", "allowInsecure: true"), "allowInsecure")
+
+    def test_a_public_ingress_without_restrictions_fails(self):
+        without = re.sub(r"ipSecurityRestrictions: \[.*?\n        \]\n", "", APP, flags=re.S)
+        self.assertNotEqual(without, APP)
+        self.assertFails(without, "approved profile")
+
+    def test_an_open_range_fails(self):
+        self.assertFails(APP.replace("'${operatorIpv4}/32'", "'0.0.0.0/0'"), "single /32")
+
+    def test_a_wide_range_fails(self):
+        self.assertFails(APP.replace("'${operatorIpv4}/32'", "'203.0.113.0/24'"), "single /32")
+
+    def test_a_deny_rule_or_a_wide_allow_range_is_not_accepted_as_a_profile(self):
+        self.assertFails(APP.replace("action: 'Allow'", "action: 'Deny'"), "Allow rule")
+
+    def test_a_new_access_profile_fails(self):
+        self.assertFails(APP.replace("'ip-restricted'\n", "'ip-restricted'\n  'open'\n"), "approved access profile")
+
+    def test_a_runner_rule_baked_into_a_template_fails(self):
+        self.assertFails(APP + "\n// name: 'ci-runner-1-1'\n", "ci-runner")
+
+    def test_a_parameter_file_cannot_open_the_ingress_or_the_scale(self):
+        self.assertTrue(guard.check_parameters("staging.bicepparam", "param operatorIpv4 = '0.0.0.0'"))
+        self.assertTrue(guard.check_parameters("staging.bicepparam", "param maxReplicas = 5"))
+        self.assertEqual([], guard.check_parameters("staging.bicepparam", "param environmentName = 'staging'"))
+
+    def test_an_internal_ingress_needs_no_restriction(self):
+        text = "ingress: {\n  external: false\n  allowInsecure: false\n}\nmaxReplicas: 1\n"
+        self.assertEqual([], self.problems(text))
+
+
+if __name__ == "__main__":
+    unittest.main()
