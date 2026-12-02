@@ -117,12 +117,12 @@ def check_application_scope(root, errors):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3",
         ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4"):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2",
+        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3"):
+            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3",
     }
     decision_ids = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56",
                     "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80", "4.2": "UD-88", "4.3": "UD-95",
-                    "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114"}
+                    "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114", "11.3": "UD-116"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
         config = tomllib.loads((root / "_bmad/custom/config.toml").read_text(encoding="utf-8"))
@@ -183,6 +183,8 @@ def check_application_scope(root, errors):
             workflows.add("promote-prod.yml")
         if "11.2" in authorized_stories and (root / ".github/workflows/verify-staging-identity.yml").is_file():
             workflows.add("verify-staging-identity.yml")
+        if "11.3" in authorized_stories and (root / ".github/workflows/deliver-staging.yml").is_file():
+            workflows.add("deliver-staging.yml")
     else:
         forbidden += ("package.json", "apps", "infra")
     workflow_dir = root / ".github/workflows"
