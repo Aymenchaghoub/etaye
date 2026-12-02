@@ -1,9 +1,11 @@
+import hashlib
 import io
 import json
 import os
 import tempfile
 import threading
 import unittest
+import uuid
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -93,6 +95,9 @@ class AuthenticatedSmokeTest(unittest.TestCase):
 
     def test_fixture_identifiers_match_the_demo_schema_function(self):
         self.assertEqual("be25ecc3-a0e7-d887-ab64-49147f706718", smoke.fixture_id("PRA-A"))
+        for alias, value in smoke.FIXTURES.items():
+            expected = str(uuid.UUID(hashlib.md5(("etaye-design-v1/" + alias).encode(), usedforsecurity=False).hexdigest()))
+            self.assertEqual(expected, value, alias)
 
     def test_every_check_passes_against_a_conforming_application(self):
         checks = self.run_checks()
@@ -188,6 +193,18 @@ class MainTest(unittest.TestCase):
                 self.assertEqual("failed", json.load(handle)["authenticated"])
         self.assertEqual(1, status)
         self.assertIn("FAIL refuses-foreign-record-on-foreign-route", out)
+
+    def test_an_evidence_path_outside_the_temporary_directory_or_not_json_is_refused(self):
+        account = {"ETAYE_SMOKE_USER": USER, "ETAYE_SMOKE_PASSWORD": PASSWORD}
+        with Server() as server, tempfile.TemporaryDirectory() as directory:
+            for refused in ("/etc/etaye-smoke.json", os.path.join(directory, "evidence.txt"), os.path.join(directory, "..", "..", "etaye-escape.json")):
+                self.assertEqual(2, self.call(["x", server.url, refused], account)[0], refused)
+            self.assertFalse(os.path.exists(os.path.join(directory, "evidence.txt")))
+
+    def test_the_runner_temporary_directory_is_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = smoke.evidence_path(os.path.join(directory, "e.json"), {"RUNNER_TEMP": directory})
+        self.assertEqual("e.json", target.name)
 
     def test_an_unconfigured_account_or_a_bad_argument_is_a_usage_error(self):
         self.assertEqual(2, self.call(["x", "https://host.example.invalid", "e.json"], {})[0])
