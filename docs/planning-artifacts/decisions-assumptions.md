@@ -387,6 +387,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-120 | Aymen wrote “Fait meme la 11.5 stp. Je t'autorise tout”. Authorized for **story 11.5 only**, within the phase 0 packet and the decisions UD-107 to UD-111, UD-115, UD-117 and UD-119. | Add the story to the ordered allowlist with the global flag false. The story adds the smoke script with its runner-address lifecycle, the gated traffic switch and rollback, their policy rules, tests and records. GitHub and Azure changes follow his standing authorization of 2026-12-02, except entering a secret value. The other stories of epic 11, the D-34 platform story and every M3 story keep their own records. |
 
+## Administrator secret confirmation — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-121 | Asked whether he accepts the administrator connection of the dedicated staging database as a second environment secret of `staging`, used only for the backup and the restore (UD-117 B1, the larger accepted risk of ADR-017), Aymen answered “Oui B1”. | B1 is confirmed. The operator still sets the two secrets himself (an agent may not enter a secret value); the chain runs its first live migration once they exist. The in-place restore on Neon stays unverified (D-81). |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
