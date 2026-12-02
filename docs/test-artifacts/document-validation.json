@@ -4,7 +4,7 @@
   "ok": true,
   "checks": {
     "markdownFiles": 186,
-    "localLinks": 3167,
+    "localLinks": 3177,
     "apiOperations": 103,
     "apiSchemas": 106,
     "planningStories": 52,
@@ -40,7 +40,7 @@
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
-    "projectFilesSecretScanned": 309
+    "projectFilesSecretScanned": 314
   },
   "errors": [],
   "applicationTestsExecuted": false,

@@ -2,6 +2,14 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.4 developed locally — 2026-12-02
+
+The first live run of the delivery chain (the merge of #141) built the candidate and then stopped, before any publication, at the vulnerability review of the publish job: the cloud web image carried OpenSSL 3.5.9-r1 (CVE-2026-124709, fixed in 3.5.9-r2) on its pinned nginx base. [PR #143](https://github.com/Aymenchaghoub/etaye/pull/143) upgrades those two libraries; its merge starts the next run. The gate worked as designed.
+
+Story 11.4 is built on `feat/11-4-staging-migration`: the expand-only gate, the validating connection parser, the migration library with backup and restore, their place in the staging script, the two secrets read only by the `stage` job (policy pinned), the local rehearsal and its recorded output, and the documents ([record](implementation-artifacts/story-11-4-context-packet.md#implementation-record--2026-12-02)). **Needs Aymen:** set the secrets `STAGING_DB_OWNER_URL` and `STAGING_DB_ADMIN_URL` on the environment `staging` (the commands are in the runbook; an agent may not enter a secret) and confirm the administrator secret (UD-117 B1) before the first live migration; until then every release that carries migrations ends at `migration-secrets-missing`.
+
+**Next action.** Open the pull request of 11.4 and merge it when green; then develop story 11.5 (smoke checks and rollback) under UD-117, starting with its phase 0 packet.
+
 ## Story 11.3 merged, story 11.4 phase 0 — 2026-12-02
 
 [PR #141](https://github.com/Aymenchaghoub/etaye/pull/141) is merged (`ff4f3da`): `deliver-staging.yml`, the delivery scope, the staging script with its digest assertion and migration stop, and the policy that pins them. With Aymen's standing authorization of this day the environment `ghcr-staging` was created and `ca-etaye-demo` was switched to Multiple revision mode with its traffic on the serving revision; both were read back. The merge started the first live run of the chain (records follow once it ends).

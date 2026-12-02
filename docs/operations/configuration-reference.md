@@ -69,7 +69,10 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 | Environment `ghcr-release` | Environment | Repository | `release.yml` | Publication; no secret |
 | Environment `ghcr-staging` | Environment | Repository | `deliver-staging.yml`, job `publish` (story 11.3) | Automatic publication to GHCR: no reviewer, deployment branch policy `main`, no secret, no variable. Created 2026-12-02 |
 | `ETAYE_SIGNER_WORKFLOW` | Step environment | Job | `deliver-staging.yml`, jobs `publish` and `verify` | Names the workflow whose attestations are accepted: `release.yml` (default) or `deliver-staging.yml`; any other value is refused |
-| `ETAYE_MIGRATION_GATE` | Step environment | Job | `tools/deliver_staging.sh` | `stop` makes the staging script exit `3` at a migration change instead of asking for a receipt; unset for `deploy-demo.yml` |
+| `ETAYE_MIGRATION_GATE` | Step environment | Job | `tools/deliver_staging.sh` | `migrate` (the chain, since story 11.4) runs the expand-only gate and the migration before staging; `stop` exits `3` at any migration change; unset for `deploy-demo.yml`, which asks for a signed receipt |
+| `STAGING_DB_OWNER_URL`, `STAGING_DB_ADMIN_URL` | Environment secret | `staging` (to be set by the operator) | `deliver-staging.yml`, job `stage`, step that stages | PostgreSQL URIs of the schema owner and of the administrator of the dedicated staging database; see the [runbook](cloud-demo-runbook.md#automatic-migration-of-the-staging-database-story-114) |
+| `ETAYE_MIGRATE_LIB`, `ETAYE_EXPAND_GATE` | Test seam | Process | `tools/test_stage_azure_demo.py` | Replace the migration library and the gate command in the stand-in tests; never set in a workflow (its step is pinned) |
+| `ETAYE_MIGRATE_INSECURE`, `ETAYE_MIGRATE_NETWORK`, `ETAYE_MIGRATOR_IMAGE`, `ETAYE_PG_TOOLS_IMAGE`, `ETAYE_FLYWAY_TARGET` | Rehearsal only | Process | `tools/rehearse_staging_migration.sh` | Allow a connection without TLS on a throwaway container network, choose the local images and the target version; never set in a workflow |
 
 [`tools/check_workflow_policy.py`](../../tools/check_workflow_policy.py) enforces that pull request workflows read no repository secret except `SONAR_TOKEN` behind the trust preflight, and that `release.yml`, `deploy-demo.yml` and `promote-prod.yml` read none.
 

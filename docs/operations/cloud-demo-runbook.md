@@ -180,6 +180,28 @@ az containerapp ingress traffic set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --revision-weight "$ETAYE_KNOWN_GOOD_REVISION=100"
 ```
 
+## Automatic migration of the staging database (story 11.4)
+
+The chain migrates the staging schema before it stages a revision (see the [strategy](cicd-deployment-strategy.md#migration-of-the-staging-database-story-114)). It needs two secrets in the GitHub environment `staging`. They are **set by the operator, never by an agent**: each value is a PostgreSQL URI with the direct hostname of the Neon branch, the dedicated database and full verification, for example `postgresql://ROLE:PASSWORD@HOST/etaye_demo_cloud?sslmode=verify-full`, kept in the operator's private store.
+
+| Secret | Role | Used for |
+| --- | --- | --- |
+| `STAGING_DB_OWNER_URL` | `etaye_owner`, the schema owner | Flyway: `info`, `validate`, `migrate` |
+| `STAGING_DB_ADMIN_URL` | the administrator of the dedicated synthetic database (`etaye_admin`) | the backup before the migration and the restore after a failure |
+
+Set them with the GitHub CLI, which reads the value from the terminal and not from the command line:
+
+```bash
+gh secret set STAGING_DB_OWNER_URL --env staging --repo Aymenchaghoub/etaye
+gh secret set STAGING_DB_ADMIN_URL --env staging --repo Aymenchaghoub/etaye
+```
+
+Before the first live run, confirm that the administrator can drop and recreate the schemas `public` and `etaye_demo`, create the extension `btree_gist` in `public` and create objects owned by `etaye_owner` (the restore needs all three; the local rehearsal ran with a superuser and Neon is not yet verified, D-81). **Rotation:** change the password of the role in Neon, then run `gh secret set` again for that secret; no workflow change is needed. **Revocation:** `gh secret delete NAME --env staging`; without the secrets the chain stops with `migration-secrets-missing` and changes nothing.
+
+**Reading a run.** In `staging-delivery-evidence-<attempt>`, `migration-evidence.json` says what happened: `migrated` lists the versions before and after, the pending set and the size of the backup; `nothing-pending` took no backup; `restored` means a step failed after the migration and the backup brought the schema back to `restoredTo`, with the previous revision still holding the traffic; `restore-failed` is the case to act on: restore from the Neon history (six hours) before anything else; `migration-secrets-missing` and `migration-not-additive` stopped the run before any change. A migration that is not additive is applied by hand with a signed receipt, as in the section on releases with database changes.
+
+**Local rehearsal** (Docker, throwaway containers, synthetic data): `bash tools/rehearse_staging_migration.sh`.
+
 ## Automatic staging delivery (story 11.3)
 
 The workflow [`deliver-staging.yml`](../../.github/workflows/deliver-staging.yml) follows every useful merge to `main`; see the [strategy](cicd-deployment-strategy.md#automatic-delivery-to-staging-story-113) for what it does. Two one-time operations are needed before its first run; each is run by the operator, or by an agent with the operator's approval for that exact command.

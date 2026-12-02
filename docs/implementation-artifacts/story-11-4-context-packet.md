@@ -60,3 +60,23 @@ The in-place restore over a migrated database is not rehearsed on Neon (F-4); th
 ## Handoff
 
 Phase 0 only. Nothing external was changed while writing this packet.
+
+## Implementation record — 2026-12-02
+
+Developed on `feat/11-4-staging-migration` under [UD-118](../planning-artifacts/decisions-assumptions.md#story-114-development-authorization--2026-12-02) and the choices of UD-117.
+
+| Piece | Files | Criteria |
+| --- | --- | --- |
+| Expand-only gate over the added migrations; exit 3 and a reason on refusal | `tools/check_expand_only.py`, `tools/test_check_expand_only.py` | AC-2 |
+| Validating parser of the two connection URIs (full verification, no other option, no value in an error) | `tools/db_connection.py`, `tools/test_db_connection.py` | AC-3, AC-4 |
+| Migration, backup and restore library sourced by the staging script | `tools/migrate_lib.sh`, `tools/test_migrate_lib.py` (static guards) | AC-1, AC-3, AC-4 |
+| The staging script runs gate, migration, staging, and restores on any later failure; the wrapper carries the migration evidence | `tools/stage_azure_demo.sh`, `tools/deliver_staging.sh`, `tools/test_stage_azure_demo.py` | AC-1 to AC-3 |
+| The `stage` job reads the two secrets and nothing else does; the policy pins it | `.github/workflows/deliver-staging.yml`, `tools/delivery_workflow_policy.py`, `tools/test_delivery_workflow_policy.py` | AC-4 |
+| Local rehearsal on PostgreSQL 18 and Flyway, recorded | `tools/rehearse_staging_migration.sh`, [story-11-4-rehearsal-2026-12-02.txt](story-11-4-rehearsal-2026-12-02.txt) | AC-5 |
+| Scope rules, documents | `tools/ci_scope.py`, strategy, runbook, configuration reference, security record | AC-6 |
+
+**Verified observation (local, 2026-12-02).** The rehearsal ran to completion (exit 0): A, V15 to V19 applied (pending 16, 18, 19), validated, a second `migrate` executed nothing, the backup directory was removed; B, a step failing after a successful migration restored the backup, with the same versions and the same fingerprint of the synthetic rows; C, a deliberately failing V20 left the schema at V15 (the pending set is one transaction) and the restore ran cleanly; no password appears in the error output or in the evidence. The gate passes the real V16, V18 and V19 and refuses every destructive form in its tests. The tool tests pass (see the run recorded with the pull request).
+
+**Findings of the rehearsal that changed the design.** The first restore used `pg_restore --clean` and failed: the migration had created objects that depend on objects of the dump (a foreign key on a unique constraint), and `--clean` only knows the dump. The restore is now one transaction that drops the two application schemas, recreates them and replays the dump. The migration step also had to run with the schema owner only against a history without the demonstration seeds (the cloud keeps them out of the Flyway history), so the rehearsal builds its V15 baseline the same way.
+
+**Not verified.** The restore needs an administrator that can drop and recreate `public` and `etaye_demo`, create `btree_gist` and create objects owned by `etaye_owner`: the rehearsal used a superuser, Neon is untested (D-81). No live migration: the two secrets are not set, so the chain stops at `migration-secrets-missing` (exit 3). The rehearsal is not part of CI (it needs local images); the static guards and the stand-in tests are. The previous release is not run against the candidate schema (D-80).
