@@ -393,6 +393,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-121 | Asked whether he accepts the administrator connection of the dedicated staging database as a second environment secret of `staging`, used only for the backup and the restore (UD-117 B1, the larger accepted risk of ADR-017), Aymen answered “Oui B1”. | B1 is confirmed. The operator still sets the two secrets himself (an agent may not enter a secret value); the chain runs its first live migration once they exist. The in-place restore on Neon stays unverified (D-81). |
 
+## Domain attachment choices — 2026-12-02
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-122 | Aymen bought the domain `etaye.app` at name.com on 2026-12-02 (order 29520358, 0.00 EUR for the first year) and asked to attach it to the app. On the [review page](../design/reviews/2026-12-02-domain-attach-review.html) he chose **H1, I1, J1 and K1**: `staging.etaye.app` leads to the staging app, which stays closed to his address only, and the bare name and `www` stay reserved to prod with no published record (H1); the certificate comes from a DNS challenge (Let's Encrypt, record `_acme-challenge.staging`) imported into the Container Apps environment and renewed about every 60 days by a documented step (I1); he publishes the DNS records himself at name.com from exact values given to him and no key is shared (J1); the change goes through a short story "11.8 Attach the domain to staging", after a phase 0 and his written authorization, with the domain described in `infra/azure/app.bicep` and the runbook (K1). He wrote that nothing changes before his "je valide" and that no story is authorized. | A **design approval of the scope only**. It amends choice D1 of [ADR-018](../decisions/ADR-018-access-and-domain.md) (a domain acquired before the activation of prod, attached to staging only). It authorizes no development, changes nothing in Azure or in DNS and leaves `development_authorized` false. Story 11.8 is not registered yet: its registration, phase 0 packet and review follow story 11.6, and its development needs a separate written authorization. To verify: the renewal price after the first year and that a custom domain on Container Apps has no fee. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

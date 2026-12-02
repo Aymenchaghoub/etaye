@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Rattacher etaye.app</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 2 décembre 2026 · suite de l’<a href="2026-12-01-access-domain-review.html">ADR-018 (accès et domaine)</a> · état de <code>main</code> au commit <code>098ed5c</code></p>
+    <h1>Rattacher etaye.app à l’application</h1>
+    <p class="intro">Tu as pris <code>etaye.app</code> chez name.com (commande 29520358, 0,00 € la première année en promotion). L’ADR-018 (choix D1) disait « aucun domaine maintenant, achat au moment d’activer prod ». Cette page décide <strong>comment rattacher le nom sans rouvrir l’accès</strong> : staging reste privé. Il y a quatre groupes de décisions. Rien n’est modifié, ni côté Azure ni chez name.com, avant ton « je valide ».</p>
+    <p class="notice">Données synthétiques uniquement. Un nom de domaine ne change rien à cette règle : aucune validation clinique, aucune certification, aucune préparation à des données réelles n’est revendiquée.</p>
+    <p class="warning"><code>.app</code> est dans la liste de préchargement HSTS des navigateurs : l’accès en HTTP n’existe pas pour ce nom, seul HTTPS fonctionne. Cela convient à l’application (HTTPS seulement), mais un certificat valide est obligatoire dès le premier jour.</p>
+    <p><a href="../../decisions/ADR-018-access-and-domain.md">ADR-018</a> · <a href="../../operations/cloud-demo-access.md">Accès à la démo et domaine</a> · <a href="../../operations/cloud-demo-runbook.md">Runbook</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">Ce qui est vrai aujourd’hui</h2>
+      <p>Lu en lecture seule avec <code>az</code> et dans les documents d’exploitation.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Valeur</th><th scope="col">Ce que cela change</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Entrée de la Container App</th><td>Externe, HTTPS seulement, <strong>une</strong> règle d’adresse (la tienne), mode à révisions multiples, <strong>aucun domaine personnalisé</strong></td><td>Le rattachement ajoute un nom sans toucher à la liste d’adresses : l’accès reste fermé à tout autre réseau.</td></tr>
+          <tr><th scope="row">Certificat gratuit géré par Azure</th><td>L’émetteur (DigiCert) doit joindre l’entrée pour valider et pour renouveler (<a href="../../operations/cloud-demo-access.md">cloud-demo-access</a>)</td><td>Avec une entrée fermée à ton adresse, ce certificat ne peut pas être émis tel quel. C’est le groupe I.</td></tr>
+          <tr><th scope="row">Preuve de propriété</th><td>L’application a un identifiant de vérification de domaine, à publier dans une entrée TXT <code>asuid.&lt;nom&gt;</code> ; je ne le recopie pas ici</td><td>Une entrée TXT et une entrée CNAME à publier chez name.com, avec ton compte.</td></tr>
+          <tr><th scope="row">Coût</th><td>Domaine : 0,00 € la première année ; ensuite le prix catalogue de name.com <span class="pill warn">à vérifier</span>. Certificat par défi DNS : gratuit. Domaine personnalisé sur Container Apps : pas de frais connus <span class="pill warn">à vérifier</span></td><td>Désactiver le renouvellement automatique du domaine si tu ne veux pas payer à l’échéance. Budget mensuel de 1 € inchangé.</td></tr>
+          <tr><th scope="row">Accès DNS</th><td>Les enregistrements se publient chez name.com, dans ton compte</td><td>Je n’ai pas, et ne dois pas avoir, ces identifiants : tu publies les valeurs exactes que je te donne (groupe J).</td></tr>
+          <tr><th scope="row">Infrastructure décrite par le code</th><td><code>infra/azure/app.bicep</code> ne contient pas encore de domaine personnalisé</td><td>Sans changement du code, l’état d’Azure s’écarterait de ce que décrit le dépôt (groupe K).</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · domaine acheté, rien rattaché</h3>
+          <ul class="references">
+            <li>L’application s’ouvre par l’adresse Azure générée, depuis ton adresse seulement.</li>
+            <li><code>etaye.app</code> est à toi chez name.com mais ne pointe vers rien.</li>
+            <li>ADR-018 D1 : aucun domaine avant l’activation de prod.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · un nom pour staging, toujours privé</h3>
+          <ul class="references">
+            <li><code>staging.etaye.app</code> mène à l’application de staging, avec un certificat HTTPS valide, et reste fermé à tout autre réseau que le tien.</li>
+            <li><code>etaye.app</code> et <code>www</code> restent réservés à prod : aucun enregistrement publié.</li>
+            <li>L’ADR-018 est amendée par une décision au registre ; la mise en place passe par le code et le runbook.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont les recommandations. Quatre groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>H · Où rattacher le nom</legend>
+          <label class="option"><input type="radio" name="h" value="H1"><span><strong>H1.</strong> <code>staging.etaye.app</code> mène à l’application de staging, qui reste fermée à ton adresse. Le nom nu <code>etaye.app</code> et <code>www</code> restent réservés à prod, sans enregistrement publié. <span class="pill ok">recommandé</span></span></label>
+          <label class="option"><input type="radio" name="h" value="H2"><span><strong>H2.</strong> Le nom nu <code>etaye.app</code> mène à staging dès maintenant. Plus beau tout de suite, mais le nom public serait celui d’un environnement privé, à déplacer le jour où prod s’active.</span></label>
+          <label class="option"><input type="radio" name="h" value="H3"><span><strong>H3.</strong> Ne rien rattacher maintenant : garder le domaine en réserve et reprendre à l’activation de prod. L’ADR-018 D1 reste valable, seule la propriété du nom change. Les groupes I et J deviennent sans objet.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>I · Certificat HTTPS (si H1 ou H2)</legend>
+          <label class="option"><input type="radio" name="i" value="I1"><span><strong>I1.</strong> Certificat obtenu par <strong>défi DNS</strong> (Let’s Encrypt, entrée <code>_acme-challenge.staging</code> publiée chez name.com), puis importé dans l’environnement Container Apps. L’entrée de l’application reste fermée. Renouvellement tous les 60 jours environ, en étape documentée au runbook ; une automatisation viendra plus tard si tu la veux (elle demanderait un jeton name.com, groupe J). <span class="pill ok">recommandé</span></span></label>
+          <label class="option"><input type="radio" name="i" value="I2"><span><strong>I2.</strong> Certificat <strong>géré par Azure</strong> (gratuit, renouvelé seul). L’entrée doit alors être ouverte à l’émetteur à l’émission puis à chaque renouvellement : cela contredit « aucune règle ouverte à la fin d’un run » (garde-fou de la story 11.6), sauf fenêtre contrôlée et refermée.</span></label>
+          <label class="option"><input type="radio" name="i" value="I3"><span><strong>I3.</strong> Un service tiers (proxy ou CDN) devant l’application, qui porte le certificat. Nouveau compte, nouvelle dépendance et données qui transitent par un tiers : hors périmètre de ce jalon.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>J · Accès aux enregistrements DNS</legend>
+          <label class="option"><input type="radio" name="j" value="J1"><span><strong>J1.</strong> Tu publies toi-même les enregistrements chez name.com (une TXT de vérification, un CNAME, une TXT de défi) avec les valeurs exactes que je te donne. Aucune clé n’est partagée. <span class="pill ok">recommandé</span></span></label>
+          <label class="option"><input type="radio" name="j" value="J2"><span><strong>J2.</strong> Un jeton d’API name.com placé en secret GitHub pour automatiser le défi et le renouvellement. Pratique, mais ce jeton donne la main sur tout ton compte de domaines : à ne décider qu’avec un plan de rotation écrit.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>K · Cadre de la mise en place</legend>
+          <label class="option"><input type="radio" name="k" value="K1"><span><strong>K1.</strong> Une décision au registre (UD-122) amende l’ADR-018 D1 (domaine acquis le 2 décembre 2026, rattaché à staging seulement). Puis une story courte <strong>« 11.8 · Rattacher le domaine à staging »</strong> : phase 0, ton autorisation écrite, domaine décrit dans <code>app.bicep</code> et dans le runbook, preuve sur l’application. M3 reste tenu. <span class="pill ok">recommandé</span></span></label>
+          <label class="option"><input type="radio" name="k" value="K2"><span><strong>K2.</strong> Opération manuelle documentée au runbook seulement, sans changer le code d’infrastructure. Plus rapide, mais l’état d’Azure ne serait plus décrit par le dépôt.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner H1, I1, J1 et K1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>Je l’enregistre au registre (UD-122) et j’amende l’ADR-018 D1 dans une PR documentaire.</li>
+        <li>Si tu choisis K1, j’écris la phase 0 de la story 11.8 ; son développement attend ton autorisation écrite pour cette story seule.</li>
+        <li>Je te donne les valeurs exactes des enregistrements DNS à publier ; rien n’est lié ni émis tant que tu n’as pas dit « je valide ».</li>
+        <li>Je vérifie le prix de reconduction du domaine et l’absence de frais du domaine personnalisé avant l’échéance de la première année.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 4
+        ? `Rattacher etaye.app — ${choices.join(', ')}. Je confirme ces choix. Rien n’est modifié avant mon « je valide » et aucune story n’est autorisée.`
+        : `${choices.length} choix sur 4. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
