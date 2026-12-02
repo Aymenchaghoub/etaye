@@ -989,5 +989,43 @@
     "dependsOn": [
       "11.6"
     ]
+  },
+  {
+    "id": "11.8",
+    "epic": "11",
+    "title": "Attach etaye.app to the staging app",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-053",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.6"
+    ]
+  },
+  {
+    "id": "11.9",
+    "epic": "11",
+    "title": "Prove the candidate with an authenticated smoke and a real rollback",
+    "requirements": [
+      "FR-019",
+      "FR-020"
+    ],
+    "rules": "BR-018",
+    "journeys": "J-08",
+    "screens": "Operational evidence",
+    "interactions": "",
+    "test": "AT-054",
+    "path": "docs/planning-artifacts/epics/epic-11.md",
+    "status": "backlog",
+    "dependsOn": [
+      "11.5"
+    ]
   }
 ]

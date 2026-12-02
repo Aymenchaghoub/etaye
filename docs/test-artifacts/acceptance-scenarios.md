@@ -56,6 +56,8 @@ Entries of the stories merged by 2026-12-01 (milestone M2: 3.1 to 3.4 and 4.2 to
 | AT-050-A/B/C | [11.5](../planning-artifacts/epics/epic-11.md) | Smoke-test the candidate and roll back safely | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
 | AT-051-A/B/C | [11.6](../planning-artifacts/epics/epic-11.md) | Guard the delivery chain and its secrets | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
 | AT-052-A/B/C | [11.7](../planning-artifacts/epics/epic-11.md) | Close the continuous-delivery milestone | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-053-A/B/C | [11.8](../planning-artifacts/epics/epic-11.md) | Attach etaye.app to the staging app | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
+| AT-054-A/B/C | [11.9](../planning-artifacts/epics/epic-11.md) | Prove the candidate with an authenticated smoke and a real rollback | Real assertions and recorded reports; record commit/fixture/environment and limitations (no visual review) |
 
 ## Scheduling registration boundary (PD-001, accepted UD-17)
 

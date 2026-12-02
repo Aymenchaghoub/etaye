@@ -49,6 +49,8 @@ Inserted by [UD-107](decisions-assumptions.md#environments-model--2026-12-01) an
 | [11.5 · Smoke-test the candidate and roll back safely](epics/epic-11.md#story-115-smoke-test-the-candidate-and-roll-back-safely) | 11.4 |
 | [11.6 · Guard the delivery chain and its secrets](epics/epic-11.md#story-116-guard-the-delivery-chain-and-its-secrets) | 11.5 |
 | [11.7 · Close the continuous-delivery milestone](epics/epic-11.md#story-117-close-the-continuous-delivery-milestone) | 11.6 |
+| [11.8 · Attach etaye.app to the staging app](epics/epic-11.md#story-118-attach-etayeapp-to-the-staging-app) | 11.6 |
+| [11.9 · Prove the candidate with an authenticated smoke and a real rollback](epics/epic-11.md#story-119-prove-the-candidate-with-an-authenticated-smoke-and-a-real-rollback) | 11.5 |
 
 ### M3 — Preparation and brief
 
