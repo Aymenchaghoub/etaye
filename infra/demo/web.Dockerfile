@@ -25,7 +25,9 @@ FROM nginx:1.30.8-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff4
 # The pinned base ages: each new Alpine advisory (OpenSSL in December 2026, then busybox) stopped the delivery chain at its vulnerability
 # review. Upgrade every installed package at build time until a base that carries the fixes is pinned; the release is identified by the
 # digest of the image that was built, scanned and published, not by the digest of its base.
-RUN apk upgrade --no-cache
+# The upgrade replaces the configuration of the official nginx image with Alpine's own (the include of conf.d moves out of the http
+# context), so the configuration is kept aside and put back.
+RUN cp -a /etc/nginx /tmp/etc-nginx && apk upgrade --no-cache && rm -rf /etc/nginx && cp -a /tmp/etc-nginx /etc/nginx && rm -rf /tmp/etc-nginx
 COPY infra/demo/security-headers.conf /etc/nginx/etaye/security-headers.conf
 
 FROM proxy AS cloud-proxy
