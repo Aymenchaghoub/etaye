@@ -54,6 +54,10 @@ class InfraGuardRailsTest(unittest.TestCase):
         self.assertTrue(guard.check_parameters("staging.bicepparam", "param maxReplicas = 5"))
         self.assertEqual([], guard.check_parameters("staging.bicepparam", "param environmentName = 'staging'"))
 
+    def test_a_container_app_whose_ingress_or_scale_cannot_be_found_fails(self):
+        self.assertFails(APP.replace("ingress: {", "network: {"), "no ingress block")
+        self.assertFails(APP.replace("maxReplicas: 1", "scaleCeiling: 1"), "no maxReplicas")
+
     def test_an_internal_ingress_needs_no_restriction(self):
         text = "ingress: {\n  external: false\n  allowInsecure: false\n}\nmaxReplicas: 1\n"
         self.assertEqual([], self.problems(text))

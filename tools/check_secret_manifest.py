@@ -17,7 +17,8 @@ MANIFEST = "infra/azure/secrets-manifest.json"
 BICEP = "infra/azure/app.bicep"
 ROTATION = "docs/operations/secrets-rotation.md"
 NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
-REFERENCE = re.compile(r"\$\{\{[^}]*?\b(secrets|vars)\.([A-Z][A-Z0-9_]+)")
+REFERENCE = re.compile(r"\b(secrets|vars)(?:\.([A-Z][A-Z0-9_]+)|\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\])")
+WHOLE_CONTEXT = re.compile(r"\bsecrets\s*:\s*inherit\b|\b(?:toJSON|toJson|join)\(\s*(?:secrets|vars)\s*[,)]|\$\{\{\s*(?:secrets|vars)\s*\}\}")
 BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'\s*,\s*value:")
 BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'\s*,\s*secretRef:\s*'([a-z0-9-]+)'\s*\}")
 BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
@@ -26,13 +27,30 @@ IGNORED = {"GITHUB_TOKEN"}
 
 
 def workflow_references(workflows):
-    """{(kind, name): {file}} for every `secrets.X` and `vars.X` read inside an expression of a workflow."""
+    """{(kind, name): {file}} for every `secrets.X`, `secrets['X']` and `vars.X` in a workflow line that is not a comment.
+
+    A line is read whole, not only inside `${{ }}`: an `if:` condition is an expression without braces, and one expression may read
+    several names."""
     found = {}
     for filename, text in workflows.items():
-        for kind, name in REFERENCE.findall(text):
-            if name not in IGNORED:
-                found.setdefault((kind, name), set()).add(filename)
+        for line in text.splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for kind, dotted, bracketed in REFERENCE.findall(line):
+                name = dotted or bracketed
+                if name not in IGNORED:
+                    found.setdefault((kind, name), set()).add(filename)
     return found
+
+
+def check_whole_contexts(workflows):
+    """A workflow that passes every secret or variable on (`secrets: inherit`, `toJSON(secrets)`) defeats a list of names."""
+    problems = []
+    for filename, text in workflows.items():
+        for number, line in enumerate(text.splitlines(), 1):
+            if not line.lstrip().startswith("#") and WHOLE_CONTEXT.search(line):
+                problems.append(f"{filename}:{number}: the whole secrets or vars context is passed on, so the manifest cannot list what is used")
+    return problems
 
 
 def github_entries(manifest):
@@ -123,8 +141,8 @@ def check_rotation(manifest, rotation):
 
 
 def check(manifest, workflows, bicep, rotation):
-    return (check_schema(manifest) + check_workflows(manifest, workflows) + check_container_app(manifest, bicep)
-            + check_rotation(manifest, rotation))
+    return (check_schema(manifest) + check_workflows(manifest, workflows) + check_whole_contexts(workflows)
+            + check_container_app(manifest, bicep) + check_rotation(manifest, rotation))
 
 
 def main(root=ROOT):

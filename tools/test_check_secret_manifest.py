@@ -47,6 +47,22 @@ class SecretManifestTest(unittest.TestCase):
         workflows = dict(WORKFLOWS, **{"new.yml": "if: ${{ vars.NEW_SWITCH == 'true' }}\n"})
         self.assertFails(self.problems(workflows=workflows), "NEW_SWITCH")
 
+    def test_references_in_unbraced_conditions_brackets_and_second_positions_are_seen(self):
+        for line in ("if: vars.NEW_SWITCH == 'true'", "X: ${{ secrets.KNOWN_ONE || secrets.NEW_SECOND }}",
+                     "X: ${{ secrets['NEW_BRACKET'] }}"):
+            name = line.split("NEW_")[1].split()[0].strip("'\"]}")
+            workflows = dict(WORKFLOWS, **{"new.yml": line + "\n"})
+            self.assertFails(self.problems(workflows=workflows), "NEW_" + name)
+
+    def test_a_commented_reference_is_not_a_use(self):
+        workflows = dict(WORKFLOWS, **{"new.yml": "# ${{ secrets.NEW_COMMENTED }}\n"})
+        self.assertEqual([], self.problems(workflows=workflows))
+
+    def test_passing_the_whole_context_on_fails(self):
+        for line in ("    secrets: inherit", "X: ${{ toJSON(secrets) }}", "X: ${{ secrets }}"):
+            workflows = dict(WORKFLOWS, **{"new.yml": line + "\n"})
+            self.assertFails(self.problems(workflows=workflows), "whole secrets or vars context")
+
     def test_a_listed_name_no_workflow_reads_fails(self):
         def add(manifest):
             manifest["githubEnvironments"]["staging"]["secrets"].append(

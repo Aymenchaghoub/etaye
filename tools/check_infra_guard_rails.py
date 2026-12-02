@@ -48,6 +48,12 @@ def check_template(name, text):
         if not modes <= APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
     ingress = _block(text, "ingress")
+    if "Microsoft.App/containerApps" in text:
+        # A refactor that hides the ingress or the scale from these text rules must fail, never pass by finding nothing.
+        if ingress is None:
+            problems.append(f"{name}: the Container App declares no ingress block that these rules can read")
+        if not re.search(r"\bmaxReplicas\s*:", text):
+            problems.append(f"{name}: the Container App declares no maxReplicas that these rules can read")
     if ingress and re.search(r"\bexternal\s*:\s*true\b", ingress):
         if not re.search(r"\ballowInsecure\s*:\s*false\b", ingress):
             problems.append(f"{name}: a public ingress must set allowInsecure: false")
