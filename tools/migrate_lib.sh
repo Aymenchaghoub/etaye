@@ -19,6 +19,8 @@ migration_before='[]'
 migration_pending='[]'
 migration_image=
 migration_network=()
+migration_reason=migration-secrets-missing   # why a return of 3 stopped the run, for the staging evidence
+migration_checks='[]'
 
 # Load one connection (the name of the environment variable holding its URI) into the environment of the calling subshell.
 _mg_load() {
@@ -33,7 +35,8 @@ _mg_load() {
     FLYWAY_USER=$PGUSER
     FLYWAY_PASSWORD=$PGPASSWORD
     [[ "$PGSSLMODE" == verify-full ]] && { PGSSLROOTCERT=system; PGCHANNELBINDING=require; } || true
-    [[ -z "${GITHUB_ACTIONS:-}" ]] || printf '::add-mask::%s\n' "$PGPASSWORD"
+    # The loader never writes to the standard output: most callers capture it (Flyway JSON, query results) and the runner would read a
+    # workflow command in it as part of the value. The passwords are masked once, explicitly, by _mg_mask.
     export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE FLYWAY_URL FLYWAY_USER FLYWAY_PASSWORD
     [[ -z "${PGSSLROOTCERT:-}" ]] || export PGSSLROOTCERT PGCHANNELBINDING
 }
@@ -88,6 +91,99 @@ migration_missing_secrets() {
     [[ -n "${STAGING_DB_OWNER_URL:-}" && -n "${STAGING_DB_ADMIN_URL:-}" ]]
 }
 
+# Name the container network of a rehearsal; a no-op on a runner.
+_mg_network() {
+    [[ -z "${ETAYE_MIGRATE_NETWORK:-}" ]] || migration_network=(--network "$ETAYE_MIGRATE_NETWORK")
+}
+
+# One value of a read-only query as the owner or the administrator (the name of the secret that holds the connection).
+_mg_scalar() { # secret name, SQL
+    ( _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
+}
+
+# Mask the passwords of the connections on the runner's log, on the real standard output (never inside a captured substitution).
+_mg_mask() {
+    local name
+    [[ -n "${GITHUB_ACTIONS:-}" ]] || return 0
+    for name in "$@"; do ( _mg_load "$name" && printf '::add-mask::%s\n' "$PGPASSWORD" ) || true; done
+}
+
+_mg_check() { # name, expected value, actual value
+    local ok=false
+    [[ "$3" == "$2" ]] && ok=true
+    migration_checks=$(jq -c --arg name "$1" --argjson passed "$ok" '. + [{name:$name,passed:$passed}]' <<<"$migration_checks")
+    if [[ "$ok" == true ]]; then echo "PASS $1"; else echo "FAIL $1" >&2; fi
+    [[ "$ok" == true ]]
+}
+
+# Both secrets must name the same database: the backup is taken from one and the migration applied to the other otherwise. The
+# fingerprint (database name, its OID and the start time of the server) is readable by any role and identical only on one server. A
+# query that fails is unreadable whatever it printed, and each side has its own sentinel, so two failures never compare equal.
+_mg_same_database() { # owner secret name, administrator secret name
+    local fingerprint="select current_database() || ':' || (select oid from pg_database where datname = current_database()) || ':' || pg_postmaster_start_time()"
+    local owner_fp admin_fp
+    owner_fp=$(_mg_scalar "$1" "$fingerprint") || owner_fp=
+    admin_fp=$(_mg_scalar "$2" "$fingerprint") || admin_fp=
+    _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}"
+}
+
+# Read-only proof of both connections and of the privileges the migration and the restore need. Nothing is written: the probes read the
+# catalogs and the Flyway history, and a schema-only dump goes to a file that is removed. Prints check names, never a value.
+# Returns 0 when every check passes, 1 otherwise, 3 when the secrets are missing.
+migration_preflight() {
+    local failed=0 version
+    migration_checks='[]'
+    if ! migration_missing_secrets; then
+        echo 'The staging database connections are not available.' >&2
+        return 3
+    fi
+    _mg_network
+    [[ -n "$migration_dir" ]] || migration_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/etaye-backup.XXXXXX")
+    local owner=STAGING_DB_OWNER_URL admin=STAGING_DB_ADMIN_URL
+    _mg_mask $owner $admin
+    _mg_check "owner connects as etaye_owner" etaye_owner "$(_mg_scalar $owner 'select current_user')" || failed=1
+    # A local rehearsal has no certificate (ETAYE_MIGRATE_INSECURE); on a runner the connection must be encrypted.
+    local tls=t
+    [[ -z "${ETAYE_MIGRATE_INSECURE:-}" ]] || tls=
+    if [[ -n "$tls" ]]; then
+        _mg_check "owner connection uses TLS" t "$(_mg_scalar $owner 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" || failed=1
+    fi
+    _mg_check "server is PostgreSQL 18" 18 "$(_mg_scalar $owner "select current_setting('server_version_num')::int / 10000")" || failed=1
+    _mg_check "owner is neither a superuser nor able to bypass row-level security" f \
+        "$(_mg_scalar $owner 'select rolsuper or rolbypassrls from pg_roles where rolname = current_user')" || failed=1
+    _mg_check "owner can create objects in public" t "$(_mg_scalar $owner "select has_schema_privilege(current_user, 'public', 'CREATE')")" || failed=1
+    _mg_check "Flyway history has no failed migration" t \
+        "$(_mg_scalar $owner 'select not exists (select from public.flyway_schema_history where not success)')" || failed=1
+    version=$(_mg_scalar $owner "select coalesce(max(version::int), 0) from public.flyway_schema_history where success and version ~ '^[0-9]+\$'")
+    _mg_check "Flyway history is readable and at a known version" t "$([[ "$version" =~ ^[0-9]+$ && "$version" -gt 0 ]] && echo t || echo f)" || failed=1
+    _mg_check "btree_gist is installed" t "$(_mg_scalar $owner "select exists (select from pg_extension where extname = 'btree_gist')")" || failed=1
+    _mg_same_database $owner $admin || failed=1
+    _mg_check "administrator connects as another role than the application roles" t \
+        "$(_mg_scalar $admin "select current_user not in ('etaye_owner', 'etaye_runtime', 'etaye_identity')")" || failed=1
+    if [[ -n "$tls" ]]; then
+        _mg_check "administrator connection uses TLS" t "$(_mg_scalar $admin 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" || failed=1
+    fi
+    _mg_check "administrator is a superuser or bypasses row-level security" t \
+        "$(_mg_scalar $admin 'select rolsuper or rolbypassrls from pg_roles where rolname = current_user')" || failed=1
+    # A privilege check, not a row count: an empty table must not fail a role that holds every privilege.
+    _mg_check "administrator can read the application tables" t \
+        "$(_mg_scalar $admin "select has_table_privilege(current_user, 'public.patient', 'SELECT')")" || failed=1
+    _mg_check "administrator can act as the owner of the schemas (to drop and recreate them)" t \
+        "$(_mg_scalar $admin "select coalesce(bool_and(pg_has_role(current_user, nspowner, 'USAGE')), false) from pg_namespace where nspname in ('public', 'etaye_demo')")" || failed=1
+    _mg_check "administrator can create objects owned by etaye_owner" t \
+        "$(_mg_scalar $admin "select pg_has_role(current_user, 'etaye_owner', 'SET')")" || failed=1
+    _mg_check "administrator can create schemas in the database" t \
+        "$(_mg_scalar $admin "select has_database_privilege(current_user, current_database(), 'CREATE')")" || failed=1
+    if ( _mg_load $admin && _mg_pg sh -c 'pg_dump --format=custom --schema-only --schema=public --schema=etaye_demo --file=/backup/probe.dump && rm -f /backup/probe.dump' ) >/dev/null 2>&1; then
+        _mg_check "administrator can dump the application schemas" ok ok || failed=1
+    else
+        _mg_check "administrator can dump the application schemas" ok failed || failed=1
+    fi
+    jq -n --argjson checks "$migration_checks" --argjson failed "$failed" --argjson version "${version:-0}" \
+        '{mode:"preflight",passed:($failed == 0),flywayVersion:$version,checks:$checks}' > "${RUNNER_TEMP:-/tmp}/preflight-evidence.json"
+    return "$failed"
+}
+
 # Back up, migrate, validate and prove that a second run changes nothing. Returns 0 when the schema is current, 1 on a failure
 # (after the backup exists the caller must call migration_restore), 3 when the secrets are not available.
 migration_begin() {
@@ -98,10 +194,19 @@ migration_begin() {
             '{mode:$mode,sourceSha:$sha,activeSourceSha:$active}'
         return 3
     fi
+    # Before any captured read: the first one of them is the Flyway history.
+    _mg_mask STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL
+    # The live migration is a second switch of the operator, set after the preflight passed (STAGING_MIGRATE of the environment).
+    if [[ "${ETAYE_STAGING_MIGRATE:-}" != true ]]; then
+        echo 'The live migration is not enabled (STAGING_MIGRATE): nothing was changed.' >&2
+        migration_reason=migration-disabled
+        migration_record migration-disabled --arg sha "$source" --arg active "$active" '{mode:$mode,sourceSha:$sha,activeSourceSha:$active}'
+        return 3
+    fi
     migration_image=${ETAYE_MIGRATOR_IMAGE:-$(jq -er '.images.migrate.reference' "$manifest")}
     [[ -n "${ETAYE_MIGRATOR_IMAGE:-}" || "$migration_image" =~ ^ghcr\.io/aymenchaghoub/etaye-migrate@sha256:[a-f0-9]{64}$ ]] ||
         { echo 'The migrator reference of the manifest is not an expected image digest.' >&2; return 1; }
-    [[ -z "${ETAYE_MIGRATE_NETWORK:-}" ]] || migration_network=(--network "$ETAYE_MIGRATE_NETWORK")
+    _mg_network
 
     state=$(_mg_state) || { echo 'Flyway could not read the migration state.' >&2; migration_record state-unreadable '{mode:$mode}'; return 1; }
     migration_before=$(jq -c .applied <<<"$state")
@@ -116,6 +221,9 @@ migration_begin() {
     fi
 
     migration_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/etaye-backup.XXXXXX")
+    migration_preflight >/dev/null ||
+        { echo 'The preflight of the connections and privileges failed: nothing was migrated.' >&2; migration_record preflight-failed \
+            --argjson checks "$migration_checks" '{mode:$mode,checks:$checks}'; return 1; }
     # A role under row-level security may dump a filtered table without an error and the restore would then look complete: only a
     # superuser or a role with BYPASSRLS may take the backup.
     [[ "$( (_mg_load STAGING_DB_ADMIN_URL && _mg_pg psql -X -w -Atc 'select rolsuper or rolbypassrls from pg_roles where rolname = current_user') 2>/dev/null)" == t ]] ||
