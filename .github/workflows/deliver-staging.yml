@@ -263,6 +263,10 @@ jobs:
           AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+          # The two connections of the staging database, read only here: the owner migrates, the administrator backs up and
+          # restores. Nothing prints them and the backup never leaves the runner's disk (ADR-017 choices 2 and 3).
+          STAGING_DB_OWNER_URL: ${{ secrets.STAGING_DB_OWNER_URL }}
+          STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}
         run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
       - name: Record a failed outcome when the wrapper did not run
         if: always()
@@ -280,5 +284,6 @@ jobs:
           path: |
             ${{ runner.temp }}/staging-delivery-evidence.json
             ${{ runner.temp }}/demo-revision-evidence.json
+            ${{ runner.temp }}/migration-evidence.json
           retention-days: 7
           if-no-files-found: warn

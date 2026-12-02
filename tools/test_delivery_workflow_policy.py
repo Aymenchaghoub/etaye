@@ -92,7 +92,17 @@ MUTATIONS = (
     ("          create-storage-record: false\n      - name: Read staged", "          create-storage-record: true\n      - name: Read staged",
      "steps differ from the approved records"),
     ("          GH_TOKEN: ${{ github.token }}\n          EVENT_NAME", "          GH_TOKEN: ${{ secrets.EXTRA }}\n          EVENT_NAME",
-     "must not read repository secrets"),
+     "may read only the two staging database secrets"),
+    ("          GH_TOKEN: ${{ github.token }}\n          EVENT_NAME",
+     "          GH_TOKEN: ${{ secrets.STAGING_DB_OWNER_URL }}\n          EVENT_NAME", "only the stage job may"),
+    ("          GH_TOKEN: ${{ github.token }}\n          EVENT_NAME",
+     "          GH_TOKEN: ${{ secrets['STAGING_DB_ADMIN_URL'] }}\n          EVENT_NAME", "only the stage job may"),
+    ("          STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}\n", "", "steps differ from the approved records"),
+    ("          STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}\n",
+     "          STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}\n          EXTRA_SECRET: ${{ secrets.OTHER }}\n",
+     "may read only the two staging database secrets"),
+    ("            ${{ runner.temp }}/migration-evidence.json\n", "            ${{ runner.temp }}/etaye-backup/staging.dump\n",
+     "steps differ from the approved records"),
 )
 
 

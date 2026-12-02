@@ -11,6 +11,21 @@ done
 [[ "$source" =~ ^[a-f0-9]{40}$ && "$stage" =~ ^(true|false)$ ]]
 [[ $(jq -er .gitSha "$manifest") == "$source" ]]
 
+# Whatever happens, the temporary template is removed; and when the staging fails after a migration, the backup taken before it
+# is restored (tools/migrate_lib.sh). The status of the script is never changed by the cleanup.
+payload=
+finish() {
+    local status=$?
+    trap - EXIT
+    [[ -z "$payload" ]] || unlink "$payload" 2>/dev/null || true
+    if [[ $status -ne 0 ]] && declare -F migration_restore >/dev/null; then
+        migration_restore || true
+    fi
+    if declare -F migration_cleanup >/dev/null; then migration_cleanup || true; fi
+    exit "$status"
+}
+trap finish EXIT
+
 # The certificate is ephemeral and exchanged in an isolated runner Azure directory.
 oidc=$(curl --fail --silent --show-error --max-time 15 \
     --header "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
@@ -63,11 +78,35 @@ elif [[ "${ETAYE_MIGRATION_GATE:-}" == stop ]]; then
     jq -n --arg sha "$source" --arg active "$active_source" '
         {mode:"not-staged",reason:"migration-receipt-required",sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
     exit 3
+elif [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
+    # The automatic chain migrates without a receipt only when every added migration is additive (ADR-017 D1); the migration,
+    # its backup and its restore live in tools/migrate_lib.sh and run before the revision is staged.
+    if git diff --quiet "$active_source" "$source" -- apps/api/src/main/resources/db/migration; then
+        echo 'Only demonstration seeds changed: nothing to apply to the staging schema.'
+    else
+        gate_status=0
+        ${ETAYE_EXPAND_GATE:-python3 tools/check_expand_only.py} "$active_source" "$source" || gate_status=$?
+        if [[ "$gate_status" -ne 0 ]]; then
+            echo 'The migrations are not additive: staging needs a signed migration receipt.' >&2
+            jq -n --arg sha "$source" --arg active "$active_source" '
+                {mode:"not-staged",reason:"migration-not-additive",sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
+            exit 3
+        fi
+        # shellcheck source=tools/migrate_lib.sh
+        source "${ETAYE_MIGRATE_LIB:-tools/migrate_lib.sh}"
+        migration_status=0
+        migration_begin "$manifest" "$source" "$active_source" || migration_status=$?
+        if [[ "$migration_status" -eq 3 ]]; then
+            jq -n --arg sha "$source" --arg active "$active_source" '
+                {mode:"not-staged",reason:"migration-secrets-missing",sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
+            exit 3
+        fi
+        [[ "$migration_status" -eq 0 ]] || { echo 'The migration did not complete.' >&2; exit 1; }
+    fi
 else
     receipt_digest=$(bash tools/verify_demo_migration_receipt.sh "$manifest" "$source" "$active_source" "$traffic_pin")
 fi
 payload=$(mktemp "$RUNNER_TEMP/demo-template.XXXXXX")
-trap 'unlink "$payload"' EXIT
 # What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
 record_failure() {
     jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '

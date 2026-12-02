@@ -22,9 +22,14 @@ FAKE_CURL = '#!/usr/bin/env bash\necho \'{"value":"token"}\'\n'
 FAKE_GIT = """#!/usr/bin/env bash
 case "$1" in
   merge-base) exit 0 ;;
-  diff) exit "$GIT_DIFF" ;;
+  diff) case "$*" in *db/migration*) exit "${GIT_DIFF_MIGRATION:-$GIT_DIFF}" ;; esac; exit "$GIT_DIFF" ;;
 esac
 exit 0
+"""
+# A stand-in for tools/migrate_lib.sh: the real functions are exercised against PostgreSQL by tools/rehearse_staging_migration.sh.
+STUB_LIBRARY = """migration_begin() { echo begin >> "$STUB_LOG"; return "${STUB_BEGIN_STATUS:-0}"; }
+migration_restore() { echo restore >> "$STUB_LOG"; }
+migration_cleanup() { echo cleanup >> "$STUB_LOG"; }
 """
 FAKE_AZ = r"""#!/usr/bin/env bash
 [ "$1" = login ] && exit 0
@@ -72,6 +77,7 @@ def prepare(directory, app_document, revision_document, manifest_web=WEB, after_
     (directory / "app.json").write_text(json.dumps(app_document), encoding="utf-8")
     (directory / "revision.json").write_text(json.dumps(revision_document), encoding="utf-8")
     (directory / "after.json").write_text(json.dumps(after_document) if after_document else "", encoding="utf-8")
+    (directory / "stub-lib.sh").write_text(STUB_LIBRARY, encoding="utf-8")
     manifest = directory / "manifest.json"
     manifest.write_text(json.dumps({"gitSha": SOURCE, "images": {"api": {"reference": API},
                                                                   "web": {"reference": manifest_web}}}), encoding="utf-8")
@@ -88,6 +94,7 @@ def environment(directory, git_diff):
         "APP_JSON": str(directory / "app.json"), "REVISION_JSON": str(directory / "revision.json"),
         "AFTER_JSON": str(directory / "after.json"), "PATCH_FAILS": "0", "REVISION_FAILS": "0", "READBACK_FAILS": "0",
         "ETAYE_STAGE_POLL_ATTEMPTS": "2", "ETAYE_STAGE_POLL_SECONDS": "0",
+        "ETAYE_MIGRATE_LIB": str(directory / "stub-lib.sh"), "STUB_LOG": str(directory / "stub.log"), "ETAYE_EXPAND_GATE": "true",
     }
 
 
@@ -108,6 +115,8 @@ def stage(app_document=None, revision_document=None, git_diff=0, gate=None, mani
             files[name] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         log = Path(directory, "az.log")
         files["calls"] = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        stub = Path(directory, "stub.log")
+        files["stub"] = stub.read_text(encoding="utf-8").splitlines() if stub.exists() else []
         return result, files
 
 
@@ -207,6 +216,59 @@ class StagingScriptTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
 
+class MigrationChainTest(unittest.TestCase):
+    """The order of the steps of story 11.4: gate, migration, staging, and the restore when a step after the migration fails."""
+
+    def test_additive_migrations_are_applied_before_the_revision_is_staged(self):
+        result, files = stage(git_diff=1, gate="migrate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["stub"], ["begin", "cleanup"])
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "staged-no-traffic")
+
+    def test_migrations_that_are_not_additive_stop_before_anything_changes(self):
+        result, files = stage(git_diff=1, gate="migrate", ETAYE_EXPAND_GATE="false")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(files["demo-revision-evidence.json"]["reason"], "migration-not-additive")
+        self.assertEqual(files["stub"], [])  # the migration library is never loaded: no connection to the database is made
+        self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_missing_database_secrets_stop_with_their_own_reason(self):
+        result, files = stage(git_diff=1, gate="migrate", STUB_BEGIN_STATUS="3")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(files["demo-revision-evidence.json"]["reason"], "migration-secrets-missing")
+        self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_a_failed_migration_restores_and_stages_nothing(self):
+        result, files = stage(git_diff=1, gate="migrate", STUB_BEGIN_STATUS="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+        self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_a_staging_that_fails_after_the_migration_restores_the_backup(self):
+        result, files = stage(git_diff=1, gate="migrate", revision_document=revision(web=OTHER))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+        self.assertTrue(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_a_candidate_that_never_becomes_ready_restores_the_backup(self):
+        result, files = stage(git_diff=1, gate="migrate", app_document=app(ready="ca-etaye-demo--other"))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["stub"], ["begin", "restore", "cleanup"])
+
+    def test_a_release_without_database_changes_never_loads_the_migration_library(self):
+        result, files = stage(git_diff=0, gate="migrate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["stub"], [])
+
+    def test_only_demonstration_seeds_changing_applies_no_migration(self):
+        result, files = stage(git_diff=1, gate="migrate", GIT_DIFF_MIGRATION="0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(files["stub"], [])
+
+    def test_a_successful_staging_never_restores(self):
+        self.assertNotIn("restore", stage(git_diff=1, gate="migrate")[1]["stub"])
+
+
 class DeliveryWrapperTest(unittest.TestCase):
     def test_a_staged_release_is_recorded_with_its_detail(self):
         result, files = stage(wrapper=True)
@@ -217,11 +279,11 @@ class DeliveryWrapperTest(unittest.TestCase):
         self.assertEqual(evidence["detail"]["revision"], REVISION)
 
     def test_the_stop_at_the_migration_gate_is_recorded_and_keeps_its_exit_status(self):
-        result, files = stage(git_diff=1, wrapper=True)
+        result, files = stage(git_diff=1, wrapper=True, ETAYE_EXPAND_GATE="false")
         self.assertEqual(result.returncode, 3)
         evidence = files["staging-delivery-evidence.json"]
         self.assertEqual((evidence["outcome"], evidence["exitStatus"]), ("not-staged", 3))
-        self.assertEqual(evidence["detail"]["reason"], "migration-receipt-required")
+        self.assertEqual(evidence["detail"]["reason"], "migration-not-additive")
 
     def test_a_failed_assertion_is_recorded_as_failed_with_its_read_back(self):
         result, files = stage(revision_document=revision(api=OTHER), wrapper=True)
