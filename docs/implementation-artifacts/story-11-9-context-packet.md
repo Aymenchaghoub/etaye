@@ -1,11 +1,11 @@
-# Story 11.9 context packet (proposed) — Prove the candidate with an authenticated smoke and a real rollback
+# Story 11.9 context packet — Prove the candidate with an authenticated smoke and a real rollback
 
-**Phase 0, 2026-12-02. Not authorized.** Aymen's choices L1, M1, N1, O1 and P1 are recorded in [UD-128](../planning-artifacts/decisions-assumptions.md#authenticated-smoke-and-promotion-choices--2026-12-02); he wrote that no story is authorized and that nothing is created or changed before his “je valide”. This packet prepares the work; the story is registered in epic 11 and in the story index as a proposal only; it is not in the allowlist and is not authorized. It continues D-82 (stories 11.5 and 11.7). Requirements FR-019, FR-020; rule BR-018; journey J-08; acceptance test design AT-050 and AT-052 (operational evidence, no visual review).
+ **Phase 0, 2026-12-02. Development authorized under [UD-129](../planning-artifacts/decisions-assumptions.md#story-119-authorization--2026-12-02).** Aymen's choices L1, M1, N1, O1 and P1 are recorded in [UD-128](../planning-artifacts/decisions-assumptions.md#authenticated-smoke-and-promotion-choices--2026-12-02); before authorizing the story he wrote that nothing is created or changed before his “je valide”. This packet prepares the work; the story is registered in epic 11 and in the story index, and is authorized for development by UD-129 (story 11.9 alone). It continues D-82 (stories 11.5 and 11.7). Requirements FR-019, FR-020; rule BR-018; journey J-08; acceptance test design AT-050 and AT-052 (operational evidence, no visual review).
 
 ## Baseline and gate
 
 - **Verified observation.** `main` is `4f828d7`. The smoke of story 11.5 runs live and ends `authenticated: skipped`. The traffic switch and its rollback exist behind `STAGING_PROMOTE` (unset) and are proven by stand-in tests only. Stories 11.6 and 11.7 are on branches, waiting for GitHub Actions.
-- **Gate.** Aymen's written authorization for this story alone, after this packet. Until then nothing below is built, set or run.
+- **Gate.** Aymen's written authorization for this story alone (UD-129, 2026-12-02), given after this packet. The authorization does not cover the two names in `staging`, the drill or the switch of `STAGING_PROMOTE`: he does those himself or agrees to them when they happen.
 - **Why it matters.** The retirement of the demonstration path ([plan](../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117), D-84) waits for a live promotion and a live rollback (AT-052-B).
 
 ## Sources read for this packet
