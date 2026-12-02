@@ -2,6 +2,12 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.7 started locally, retirement on hold — 2026-12-02
+
+Aymen asked to start 11.7 on the basis of 11.6; read as its authorization ([UD-126](planning-artifacts/decisions-assumptions.md#story-117-authorization-and-close-out-choices--2026-12-02), an [ASSUMPTION], revocable) for the non-destructive work, on `feat/11-7-close-milestone` stacked on `feat/11-6-guard-rails`. Done: the [packet](implementation-artifacts/story-11-7-context-packet.md), the strategy and runbook updates, the [milestone report](implementation-artifacts/milestone-cd-report.md), the retirement plan and D-84. **Finding:** the Basic fallback revision is no longer listed by Azure, nothing has been promoted by the chain yet and the read-only live assertion of 11.6 runs through `deploy-demo.yml`, so retiring `demo`, the Basic profile or `deploy-demo.yml` now would break AT-052-B: they wait.
+
+**Needs Aymen:** the smoke credentials and `STAGING_PROMOTE` (D-82), then his explicit confirmation of each retirement step; confirmation that UD-126 reads his message as intended. **Open access:** none requested. **Verified:** document validation and the documentation checks, locally; **not** the GitHub checks (Actions outage). **Next action:** after the merges of #158 and 11.6, rebase this branch, open its pull request, then wait for D-82.
+
 ## Story 11.6 developed locally — 2026-12-02
 
 Phase: story 11.6 (guard the delivery chain and its secrets), authorized by [UD-124](planning-artifacts/decisions-assumptions.md#story-116-authorization-and-guard-rail-choices--2026-12-02), built on `feat/11-6-guard-rails` (stacked on the open pull request #158). Completed artifacts: the [packet](implementation-artifacts/story-11-6-context-packet.md); the secret-name manifest `infra/azure/secrets-manifest.json` with its two-way drift check; the written [rotation](operations/secrets-rotation.md) of every secret; the infrastructure guard-rail check, the log-hygiene check and the scanner self-test, each with tests that mutate the real files; the fail-fast guard of the database secrets in `DataSourceConfig`; the read-only live ingress assertion of `stage_azure_demo.sh`; and, at Aymen's request (no separate records pull request), the records of the live runs of stories 11.3 to 11.5 in their packets (green delivery run `46917083302`, the first staging migration V15 to V19, the first smoke).
