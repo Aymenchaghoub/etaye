@@ -34,7 +34,9 @@ _mg_load() {
         FLYWAY_URL=$(python3 "$ETAYE_ROOT/tools/db_connection.py" jdbc "$name") || return 1
     FLYWAY_USER=$PGUSER
     FLYWAY_PASSWORD=$PGPASSWORD
-    [[ "$PGSSLMODE" == verify-full ]] && { PGSSLROOTCERT=system; PGCHANNELBINDING=require; } || true
+    # Full verification against the root certificates of the host: the pinned client image carries none (no ca-certificates package), so
+    # _mg_pg mounts this file into the container. The path is the host's; ETAYE_CA_BUNDLE overrides it for another system.
+    [[ "$PGSSLMODE" == verify-full ]] && { PGSSLROOTCERT=${ETAYE_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}; PGCHANNELBINDING=require; } || true
     # The loader never writes to the standard output: most callers capture it (Flyway JSON, query results) and the runner would read a
     # workflow command in it as part of the value. The passwords are masked once, explicitly, by _mg_mask.
     export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE FLYWAY_URL FLYWAY_USER FLYWAY_PASSWORD
@@ -50,8 +52,12 @@ _mg_flyway() {
 
 # The PostgreSQL client tools run from a pinned image, so the client always matches the server major version.
 _mg_pg() {
+    # --mount, not -v: a missing bundle is an error, where -v would create a directory in its place.
+    local tls=()
+    [[ -z "${PGSSLROOTCERT:-}" ]] ||
+        tls=(--mount "type=bind,src=$PGSSLROOTCERT,dst=/etc/etaye-ca-bundle.crt,readonly" -e PGSSLROOTCERT=/etc/etaye-ca-bundle.crt -e PGCHANNELBINDING)
     docker run --rm "${migration_network[@]}" --user "$(id -u):$(id -g)" \
-        -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGSSLMODE ${PGSSLROOTCERT:+-e PGSSLROOTCERT -e PGCHANNELBINDING} \
+        -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSWORD -e PGSSLMODE "${tls[@]}" \
         -v "$migration_dir:/backup:z" "${ETAYE_PG_TOOLS_IMAGE:-postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b}" "$@" \
         2>>"$migration_errors"
 }
@@ -165,6 +171,10 @@ migration_preflight() {
     # A local rehearsal has no certificate (ETAYE_MIGRATE_INSECURE); on a runner the connection must be encrypted.
     local tls=t
     [[ -z "${ETAYE_MIGRATE_INSECURE:-}" ]] || tls=
+    if [[ -n "$tls" ]]; then
+        _mg_check "root certificates are available to verify the servers" t \
+            "$([[ -s "${ETAYE_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}" ]] && echo t || echo f)" || failed=1
+    fi
     if [[ -n "$tls" ]]; then
         _mg_check "owner connection uses TLS" t "$(_mg_scalar $owner 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')" || failed=1
     fi

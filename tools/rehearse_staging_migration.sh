@@ -23,7 +23,7 @@ work=$(mktemp -d)
 export RUNNER_TEMP=$work
 
 cleanup() {
-    docker rm -f "$server" >/dev/null 2>&1 || true
+    docker rm -f "$server" "tlsserver-$suffix" >/dev/null 2>&1 || true
     docker network rm "$network" >/dev/null 2>&1 || true
     rm -rf -- "$work"
 }
@@ -108,6 +108,40 @@ migration_cleanup
 
 # From here the whole path runs as on a runner: GitHub reads every workflow command written to the standard output.
 export GITHUB_ACTIONS=true
+echo "== T. full certificate verification against a TLS server, with the root certificates of the host mounted into the client"
+# The pinned client image has no root certificates: the first live verification failed with "certificate verify failed" for that reason.
+# A throwaway CA and a server certificate for the name tlsserver reproduce the real path (verify-full and channel binding).
+tools_image=$(grep -o 'postgres:18@sha256:[a-f0-9]\{64\}' "$root/tools/migrate_lib.sh" | head -1)
+tls_dir=$(mktemp -d)
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls_dir/ca.key" -out "$tls_dir/ca.crt" -days 1 -subj "/CN=etaye-test-ca" 2>/dev/null
+openssl req -newkey rsa:2048 -nodes -keyout "$tls_dir/server.key" -out "$tls_dir/server.csr" -subj "/CN=tlsserver" 2>/dev/null
+printf 'subjectAltName=DNS:tlsserver\n' > "$tls_dir/san.cnf"
+openssl x509 -req -in "$tls_dir/server.csr" -CA "$tls_dir/ca.crt" -CAkey "$tls_dir/ca.key" -CAcreateserial -out "$tls_dir/server.crt" -days 1 \
+    -extfile "$tls_dir/san.cnf" 2>/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tls_dir/other.key" -out "$tls_dir/other-ca.crt" -days 1 -subj "/CN=another-ca" 2>/dev/null
+chmod 644 "$tls_dir"/*
+docker run -d --name "tlsserver-$suffix" --network "$network" --network-alias tlsserver -e POSTGRES_PASSWORD="$admin_password" \
+    -v "$tls_dir:/certs:ro,z" "$tools_image" sh -c 'cp /certs/server.crt /certs/server.key /var/lib/postgresql/ &&
+    chown postgres:postgres /var/lib/postgresql/server.* && chmod 600 /var/lib/postgresql/server.key &&
+    exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/var/lib/postgresql/server.crt -c ssl_key_file=/var/lib/postgresql/server.key' >/dev/null
+export TLS_TEST_URL="postgresql://postgres:$admin_password@tlsserver:5432/postgres?sslmode=verify-full"
+tls_query() { ( unset ETAYE_MIGRATE_INSECURE ETAYE_PG_TOOLS_IMAGE; export ETAYE_CA_BUNDLE=$1
+    _mg_scalar TLS_TEST_URL "select ssl and (select count(*) from pg_stat_gssapi where false) = 0 from pg_stat_ssl where pid = pg_backend_pid()" ); }
+migration_dir=$(mktemp -d "$work/etaye-backup.XXXXXX")
+for attempt in $(seq 1 40); do [[ "$(tls_query "$tls_dir/ca.crt" || true)" == t ]] && break; sleep 1; done
+[[ "$(tls_query "$tls_dir/ca.crt")" == t ]] || fail "T: the verified TLS connection did not open with the trusted CA"
+pass "verify-full against the server succeeded with the CA mounted from the host, over TLS"
+: > "$migration_errors"
+if tls_query "$tls_dir/other-ca.crt" >/dev/null; then fail "T: another CA was accepted"; fi
+[[ "$(_mg_error_classes)" == *tls* ]] || fail "T: the refusal of an untrusted CA was not classified as tls: $(_mg_error_classes)"
+pass "an untrusted CA is refused with a certificate error (class tls)"
+if tls_query "$work/missing-bundle.crt" >/dev/null; then fail "T: a missing bundle was accepted"; fi
+[[ ! -e "$work/missing-bundle.crt" ]] || fail "T: a missing bundle was created as a directory"
+pass "a missing bundle is an error and nothing is created in its place"
+docker rm -f "tlsserver-$suffix" >/dev/null 2>&1 || true
+rm -rf -- "$migration_dir" "$tls_dir"
+: > "$migration_errors"; migration_dir=
+
 echo "== A. V15 to V19, then a second run that changes nothing"
 migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "A: the migration did not complete"
 [[ "$(jq -r .mode "$migration_evidence")" == migrated ]] || fail "A: unexpected evidence $(cat "$migration_evidence")"

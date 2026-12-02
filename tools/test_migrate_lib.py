@@ -159,5 +159,16 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("redact_diagnostic.py\" STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL", preflight)
 
 
+    def test_the_pinned_client_gets_the_root_certificates_of_the_host_by_a_read_only_mount(self):
+        self.assertNotIn("PGSSLROOTCERT=system", CODE)  # the client image carries no root certificates
+        client = CODE[CODE.index("_mg_pg()"):CODE.index("_mg_show_errors()")]
+        self.assertIn("--mount", client)
+        self.assertIn("type=bind,src=$PGSSLROOTCERT,dst=/etc/etaye-ca-bundle.crt,readonly", client)
+        self.assertNotRegex(client, r"-v \"\$PGSSLROOTCERT")  # -v would create a directory for a missing file
+        self.assertIn("PGCHANNELBINDING", client)
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertIn("root certificates are available to verify the servers", preflight)
+
+
 if __name__ == "__main__":
     unittest.main()
