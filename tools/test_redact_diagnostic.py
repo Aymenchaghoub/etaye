@@ -37,10 +37,13 @@ class RedactDiagnosticTest(unittest.TestCase):
         self.assertIn("Connection refused", lines[0])
 
     def test_every_form_of_ipv6_address_is_removed_and_the_phrases_around_it_stay(self):
-        for address in ("::1", "2001:db8::1", "fe80::1%eth0", "::ffff:192.0.2.1", "[::1]", "2001:0db8:85a3:0000:0000:8a2e:0370:7334"):
+        for address in ("::1", "2001:db8::1", "fe80::1%eth0", "fe80::1%veth-prod", "fe80::1%br_0.100", "::ffff:192.0.2.1", "[::1]",
+                        "2001:0db8:85a3:0000:0000:8a2e:0370:7334"):
             with self.subTest(address=address):
                 lines = run(f"connection to server at localhost ({address}), port 5432 failed: Connection refused")
                 self.assertNotIn(address.strip("[]"), lines[0])
+                self.assertNotIn("prod", lines[0])  # a zone name is removed with the address, not left as a suffix
+                self.assertNotIn("100", lines[0])
                 self.assertIn("Connection refused", lines[0])
                 self.assertIn("port 5432 failed", lines[0])
 

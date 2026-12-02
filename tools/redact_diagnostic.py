@@ -19,7 +19,7 @@ QUOTED = re.compile(r'"[^"]*"|\'[^\']*\'')
 # IPv4, bracketed IPv6, and IPv6 in any compressed form (::1, fe80::1%eth0, 2001:db8::1, ::ffff:192.0.2.1): hexadecimal groups with at
 # least two colons, which no English phrase of a libpq message has.
 ADDRESS = re.compile(
-    r"\b(?:\d{1,3}\.){3}\d{1,3}\b|\[[0-9A-Fa-f:.]+\]|(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,}[0-9A-Fa-f.:]*(?:%\w+)?(?![\w])"
+    r"\b(?:\d{1,3}\.){3}\d{1,3}\b|\[[0-9A-Fa-f:.]+\]|(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,}[0-9A-Fa-f.:]*(?:%[\w.-]+)?(?![\w])"
 )
 HOST = re.compile(r"(?<![/\w.-])[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+(?![\w/-])")
 KEEP = {"pg_hba.conf", "pg_hba"}
