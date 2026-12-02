@@ -12,7 +12,7 @@ Written by story 11.7 (UD-126). Facts only: identifiers come from Git and from t
 | 11.4 | Migration of the staging database with a backup, expand-only gate, restore | merged, #144 and live-run fixes | run `46905958467`: V15 to V19 applied; verification runs `46905971155`, `46909945421` |
 | 11.5 | Smoke checks and gated traffic switch with rollback | merged, #147 and live-run fixes (#159, #160) | run `46917083302`: smoke passed, runner rule added and removed |
 | 11.6 | Secret manifest and drift check, written rotation, infrastructure and log guard rails, scanner self-test, fail-fast on a blank database secret | on branch `feat/11-6-guard-rails`, pull request not opened (GitHub Actions outage) | none yet |
-| 11.7 | Strategy and runbook updates, this report, the retirement plan | this branch, stacked on 11.6 | none |
+| 11.7 | Strategy and runbook updates, this report, the retirement plan | this branch, rebuilt from `main` after 11.6 | none |
 
 ## Live findings that were not in the design
 

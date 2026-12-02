@@ -4,7 +4,7 @@
 
 ## Baseline and gate
 
-- **Verified observation.** Stories 11.1 to 11.5 are merged on `main` (`4f828d7`); story 11.6 is committed on `feat/11-6-guard-rails` and its pull request waits for GitHub Actions (outage on 2026-12-02), as does #158. This story is built on the branch of 11.6 and cannot merge before it.
+- **Verified observation.** Stories 11.1 to 11.6 are merged on `main` (`b00968f`, #161 for 11.6). This story's branch was rebuilt from `main` after that merge.
 - **Gate.** One written authorization for 11.7 alone, `development_authorized` left false. The destructive retirement steps are **not** authorized by UD-126 and wait for his explicit confirmation of each exact scope.
 - **Review.** Local review, then CodeRabbit. Branch: `feat/11-7-close-milestone`.
 
@@ -27,7 +27,7 @@ Story 11.7 and AT-052 (epic 11); the milestone proposal; the packets of 11.1 to 
 | 11.3 | 2026-12-02 01:22 (#140) | 2026-12-02 02:24 (#141) | chain to staging, no traffic |
 | 11.4 | 2026-12-02 02:42 (#142) | 2026-12-02 09:13 (#144), then live-run fixes until 16:17 (#151 to #159) | migration with backup |
 | 11.5 | 2026-12-02 09:22 (#145) | 2026-12-02 11:37 (#147), then live-run fixes until 16:38 (#159, #160) | smoke and rollback |
-| 11.6 | UD-124 (this branch) | not merged | guard rails |
+| 11.6 | UD-124 | 2026-12-02 (#161, squash `b00968f`) | guard rails |
 
 From the authorization of 11.1 (2026-12-01 15:22) to the first fully green delivery run (`46917083302`, 2026-12-02 15:38 UTC) about 25 hours of wall-clock elapsed. That span is a measurement of elapsed time, not of effort, and it includes the time spent waiting for CI and for Aymen.
 
@@ -68,6 +68,6 @@ Phase 0 was followed by the documents listed in the implementation record below;
 
 ## Implementation record — 2026-12-02
 
-Developed on `feat/11-7-close-milestone` (stacked on `feat/11-6-guard-rails`) under UD-126 and the choices of UD-127. **Delivered:** the update of the strategy (state of the chain at the close of the milestone: what is proven live, what is proven by stand-in tests only, what is off) and of the runbook (the stale Basic-fallback paragraph corrected from the live read, F-1; the retirement plan in five ordered steps, each with its proof, rollback and confirmation); the [milestone report](milestone-cd-report.md) with the runs, the live findings, the effort that was measured (elapsed time from Git) and the effort that was not (sessions); the deferred item D-84 with its resumption trigger; the continuation note. **Not done, by design (AT-052-B):** no retirement. **Verified (local):** the document validation and the documentation checks of 11.6 pass. **Not verified:** the required GitHub checks (outage); the claims marked To verify in the runbook (the pruning of the Basic fallback revision, a sign-in on the serving revision after the V19 migration).
+Developed on `feat/11-7-close-milestone` (rebuilt from `main` after the merge of 11.6) under UD-126 and the choices of UD-127. **Delivered:** the update of the strategy (state of the chain at the close of the milestone: what is proven live, what is proven by stand-in tests only, what is off) and of the runbook (the stale Basic-fallback paragraph corrected from the live read, F-1; the retirement plan in five ordered steps, each with its proof, rollback and confirmation); the [milestone report](milestone-cd-report.md) with the runs, the live findings, the effort that was measured (elapsed time from Git) and the effort that was not (sessions); the deferred item D-84 with its resumption trigger; the continuation note. **Not done, by design (AT-052-B):** no retirement. **Verified (local):** the document validation and the documentation checks of 11.6 pass. **Not verified:** the required GitHub checks (outage); the claims marked To verify in the runbook (the pruning of the Basic fallback revision, a sign-in on the serving revision after the V19 migration).
 
 **Independent review (ZCode, read-only, 2026-12-02).** One guarded review of the stacked stories found stale or malformed statements, now corrected: the handoff of this packet; the register rows D-76 and D-82, whose appended text had fallen outside their last cell, and the stale Basic-credentials wording of D-82; the dependency of D-84 (the proof is story 11.9, not 11.8); D-79 (closed by run `46917083302`) and D-81 (secret confirmed, live migration done, restore still unproven); the statements that the chain stages no migrating release until story 11.4; and the name of the leftover runner rule of the first live run in the packet of 11.5 (attempt 2). No retirement step was taken.
