@@ -13,16 +13,21 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SECRET_NAME = r"[A-Za-z_]*(?:PASSWORD|PASSWD|TOKEN|SECRET|APIKEY|API_KEY|PRIVATE_KEY|_KEY|HASH|CREDENTIAL|_URL)[A-Za-z_]*"
+SECRET_NAME = r"[A-Za-z_]*(?:PASSWORD|PASSWD|TOKEN|SECRET|APIKEY|API_KEY|PRIVATE_KEY|(?<!PUBLIC)_KEY|HASH|CREDENTIAL|_URL|OIDC)[A-Za-z_]*"
 RULES = [
-    (re.compile(r"(?:^|[;&|\s])set\s+-[a-zA-Z]*[xv][a-zA-Z]*\b|\bset\s+-o\s+(?:xtrace|verbose)\b|\bbash\s+-[a-zA-Z]*[xv][a-zA-Z]*\b"),
+    (re.compile(r"(?:^|[;&|\s])set\s+(?:-[a-zA-Z]+\s+)*-[a-zA-Z]*[xv][a-zA-Z]*\b|\bset\b[^\n#;|&]*-o\s+(?:xtrace|verbose)\b|\b(?:ba|da|z)?sh\s+-[a-zA-Z]*[xv][a-zA-Z]*\b"),
      "shell tracing prints every command with its expanded values"),
+    (re.compile(r"\bdeclare\s+-[a-zA-Z]*p\b|\bprintenv\s+\S"), "printing a variable by name prints its value"),
     (re.compile(r"\bACTIONS_(?:STEP|RUNNER)_DEBUG\b|\bRUNNER_DEBUG\b"), "runner debug logging prints expanded values"),
     (re.compile(r"^\s*(?:env|printenv|export\s+-p|set)\s*(?:$|\|)|;\s*(?:env|printenv)\s*(?:$|;|\|)"), "the whole environment must never be printed"),
 ]
-PRINT_SECRET = re.compile(rf"\b(?:echo|printf)\b[^#|]*\$\{{?{SECRET_NAME}\}}?")
-INTERPOLATED_SECRET = re.compile(r"\$\{\{\s*secrets\.[A-Za-z0-9_]+\s*\}\}")
-MAPPING_VALUE = re.compile(r"^\s*(?:-\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*:\s*['\"]?\$\{\{")
+PRINT_SECRET = re.compile(rf"\b(?:echo|printf)\b[^#|]*\$\{{?{SECRET_NAME}\}}?|<<<\s*\"?\$\{{?{SECRET_NAME}\}}?", re.I)
+# Any `secrets.X`, `secrets['X']` or whole-context use inside an expression.
+INTERPOLATED_SECRET = re.compile(r"\$\{\{[^}]*\bsecrets\b", re.I)
+# A secret may only sit as the value of an `env:` entry or a `with:` input, never of `run`, `name`, `if` or `shell`.
+MAPPING_VALUE = re.compile(r"^\s*(?:-\s+)?(?!(?:run|name|if|shell|id|working-directory)\s*:)[A-Za-z_][A-Za-z0-9_.-]*\s*:\s*['\"]?\$\{\{", re.I)
+FILE_REDIRECT = re.compile(r"(?<![0-9&>])>{1,2}\s*(?!&)[\"$./\w]")
+PASSWORD_STDIN = re.compile(r"\|[^\n]*\s-{1,2}(?:password-)?stdin\b")
 COMMENT = re.compile(r"^\s*#")
 
 
@@ -35,7 +40,10 @@ def check_text(name, text, workflow):
             if pattern.search(line):
                 problems.append(f"{name}:{number}: {reason}")
         printed = PRINT_SECRET.search(line)
-        if printed and "::add-mask::" not in line and not re.match(r"[\"']?\s*\|", line[printed.end():]):
+        # Piped output is allowed only into a command that is told to read the value from its standard input (`--password-stdin`, `-stdin`).
+        rest = line[printed.end() - 1:] if printed else ""
+        # Written to a file (`> path`, `>> path`) is not a log; `>&2` and every other form still count.
+        if printed and "::add-mask::" not in line and not PASSWORD_STDIN.search(rest) and not FILE_REDIRECT.search(rest):
             problems.append(f"{name}:{number}: a variable named like a secret is printed; mask it with ::add-mask:: or pipe it, never echo it")
         if workflow and INTERPOLATED_SECRET.search(line) and not MAPPING_VALUE.match(line):
             problems.append(f"{name}:{number}: ${{{{ secrets.* }}}} must be passed through env: or with:, never written into a script line")
@@ -49,9 +57,9 @@ def scan(root):
     for path in sorted((root / ".github/workflows").glob("*.yml")):
         files += 1
         problems += check_text(f".github/workflows/{path.name}", path.read_text(encoding="utf-8"), True)
-    for path in sorted((root / "tools").glob("*.sh")):
+    for path in sorted((root / "tools").glob("*.sh")) + sorted((root / "infra").rglob("*.sh")):
         files += 1
-        problems += check_text(f"tools/{path.name}", path.read_text(encoding="utf-8"), False)
+        problems += check_text(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"), False)
     return files, problems
 
 

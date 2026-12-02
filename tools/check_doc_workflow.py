@@ -31,6 +31,8 @@ def check_doc_workflows(root: Path | None = None) -> dict:
         "tools/validate_docs.py", "tools/check_doc_workflow.py", "openapi_spec_validator",
         "lint_spine.py", "git diff --check HEAD^1 HEAD", "--require-hashes",
         "unittest discover -s tools -p 'test_*.py'",
+        # Story 11.6 guard rails: removing one of them from the workflow must fail this check.
+        "tools/check_secret_manifest.py", "tools/check_infra_guard_rails.py", "tools/check_log_hygiene.py", "tools/run_secret_scan.sh",
     ])
     assert "pull_request_target" not in workflow["on"]
     codeql = yaml.load((root / ".github/workflows/codeql.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)

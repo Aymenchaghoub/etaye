@@ -6,10 +6,11 @@ if [[ ! -f .env ]]; then
     umask 077
     temp=$(mktemp .env.XXXXXX)
     trap 'rm -f -- "$temp"' EXIT
+    : > "$temp"
     for field in POSTGRES_ADMIN_PASSWORD ETAYE_OWNER_PASSWORD ETAYE_RUNTIME_PASSWORD ETAYE_IDENTITY_PASSWORD; do
         password=$(openssl rand -hex 24)
-        printf '%s=%s\n' "$field" "$password"
-    done > "$temp"
+        printf '%s=%s\n' "$field" "$password" >> "$temp"
+    done
     # A concurrent first start retains the first completed environment file.
     ln -- "$temp" .env 2>/dev/null || [[ -f .env ]]
 fi

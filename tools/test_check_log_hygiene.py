@@ -55,7 +55,29 @@ class LogHygieneTest(unittest.TestCase):
     def test_a_secret_in_an_env_mapping_or_an_input_passes(self):
         self.assertEqual([], self.workflow("          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}"))
         self.assertEqual([], self.workflow("          token: ${{ secrets.SONAR_TOKEN }}"))
-        self.assertEqual([], self.workflow("          - name: ${{ secrets.X }}"))
+        self.assertEqual([], self.workflow("          X: ${{ secrets['STAGING_SMOKE_PASSWORD'] }}"))
+        self.assertTrue(self.workflow("          - name: ${{ secrets.X }}"), "a step name is not an env entry")
+
+    def test_the_names_are_matched_in_any_case_and_a_pipe_into_cat_or_tee_is_still_a_print(self):
+        for line in ('echo "$smoke_password"', 'printf "%s" "$Oidc_value"', 'echo "$GH_TOKEN" | tee /dev/stderr', 'echo "$GH_TOKEN" | cat',
+                     'cat <<< "$STAGING_SMOKE_PASSWORD"'):
+            self.assertTrue(self.script(line), line)
+
+    def test_a_pipe_into_a_stdin_reader_and_a_write_to_a_file_are_not_prints(self):
+        for line in ('printf "%s\\n" "$password" | openssl passwd -6 -stdin', 'printf "%s" "$GH_TOKEN" | docker login x --password-stdin',
+                     'printf "%s=%s\\n" "$field" "$password" >> "$temp"', 'printf "k %s\\n" "$public_key" > "$proof/allowed"'):
+            self.assertEqual([], self.script(line), line)
+        self.assertTrue(self.script('echo "$password" >&2'))
+
+    def test_more_tracing_and_dump_forms_fail(self):
+        for line in ("sh -x run.sh", "set -e -x", "set -o errexit -o xtrace", "printenv STAGING_SMOKE_PASSWORD", "declare -p", "bash -ex run.sh"):
+            self.assertTrue(self.script(line), line)
+
+    def test_a_secret_is_only_allowed_as_an_env_or_input_value(self):
+        for line in ("        run: ${{ secrets.STAGING_SMOKE_PASSWORD }}", "        name: ${{ secrets.X }}", "        if: ${{ secrets.X != '' }}",
+                     "        run: echo ${{ SECRETS.X }}", "          echo ${{ toJSON(secrets) }}"):
+            self.assertTrue(self.workflow(line), line)
+        self.assertEqual([], self.workflow("          X: ${{ secrets.X || '' }}"))
 
     def test_comments_are_ignored(self):
         self.assertEqual([], self.script("# never run set -x here"))

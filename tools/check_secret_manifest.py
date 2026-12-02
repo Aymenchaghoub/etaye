@@ -17,8 +17,9 @@ MANIFEST = "infra/azure/secrets-manifest.json"
 BICEP = "infra/azure/app.bicep"
 ROTATION = "docs/operations/secrets-rotation.md"
 NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
-REFERENCE = re.compile(r"\b(secrets|vars)(?:\.([A-Z][A-Z0-9_]+)|\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\])")
-WHOLE_CONTEXT = re.compile(r"\bsecrets\s*:\s*inherit\b|\b(?:toJSON|toJson|join)\(\s*(?:secrets|vars)\s*[,)]|\$\{\{\s*(?:secrets|vars)\s*\}\}")
+# GitHub reads the contexts and the names without regard to case: the scan does the same and compares the names in upper case.
+REFERENCE = re.compile(r"\b(secrets|vars)(?:\.([A-Z][A-Z0-9_]+)|\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\])", re.I)
+WHOLE_CONTEXT = re.compile(r"\bsecrets\s*:\s*inherit\b|\b(?:toJSON|join)\(\s*(?:secrets|vars)\s*[,)]|\$\{\{\s*(?:secrets|vars)\s*\}\}", re.I)
 BICEP_SECRET = re.compile(r"\{\s*name:\s*'([a-z0-9-]+)'\s*,\s*value:")
 BICEP_ENV = re.compile(r"\{\s*name:\s*'([A-Z][A-Z0-9_]+)'\s*,\s*secretRef:\s*'([a-z0-9-]+)'\s*\}")
 BICEP_REF = re.compile(r"secretRef:\s*'([a-z0-9-]+)'")
@@ -37,9 +38,9 @@ def workflow_references(workflows):
             if line.lstrip().startswith("#"):
                 continue
             for kind, dotted, bracketed in REFERENCE.findall(line):
-                name = dotted or bracketed
+                name = (dotted or bracketed).upper()
                 if name not in IGNORED:
-                    found.setdefault((kind, name), set()).add(filename)
+                    found.setdefault((kind.lower(), name), set()).add(filename)
     return found
 
 
@@ -75,9 +76,11 @@ def check_schema(manifest):
             problems.append(f"{name}: the manifest holds more than names ({sorted(unexpected)}): only names, places and notes belong in it")
         if entry.get("state") not in (None, "unset-by-design"):
             problems.append(f"{name}: state must be absent or unset-by-design")
-        for field in ("note", "where", "mountedAs"):
-            if re.search(r"(postgres(ql)?://|-----BEGIN|[A-Za-z0-9+/]{40,}={0,2})", str(entry.get(field, ""))):
-                problems.append(f"{name}: the field {field} looks like a value or a connection string")
+        for field, value in entry.items():
+            if field in ("name", "usedBy", "rotation", "state"):
+                continue
+            if re.search(r"(postgres(ql)?://|://[^/\s]*:[^@\s]*@|-----BEGIN|\b(?:ghp|gho|ghs|github_pat)_|[A-Za-z0-9+/_-]{32,}={0,2})", str(value)):
+                problems.append(f"{name}: the field {field} looks like a value, a token or a connection string")
     return problems
 
 

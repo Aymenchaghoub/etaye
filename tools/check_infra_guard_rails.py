@@ -34,7 +34,36 @@ def _block(text, key):
     return None
 
 
+def _strip_comments(text):
+    """Bicep line and block comments: a commented value must never satisfy, or hide, a rule."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"(?m)//.*$", "", text)
+
+
+def _blocks(text, key):
+    """Every balanced `{ ... }` or `[ ... ]` that follows `key:`, not only the first one."""
+    found, start = [], 0
+    while True:
+        match = re.search(rf"\b{re.escape(key)}\s*:\s*([\[{{])", text[start:])
+        if not match:
+            return found
+        begin = start + match.end() - 1
+        opener = text[begin]
+        closer = "]" if opener == "[" else "}"
+        depth = 0
+        for index in range(begin, len(text)):
+            if text[index] == opener:
+                depth += 1
+            elif text[index] == closer:
+                depth -= 1
+                if depth == 0:
+                    found.append(text[begin:index + 1])
+                    break
+        start = begin + 1
+
+
 def check_template(name, text):
+    text = _strip_comments(text)
     problems = []
     for value in re.findall(r"\bmaxReplicas\s*:\s*([^\s\n]+)", text):
         if not value.isdigit() or int(value) > MAX_REPLICAS:
@@ -47,33 +76,45 @@ def check_template(name, text):
         modes = set(re.findall(r"'([^']+)'", match.group(1)))
         if not modes <= APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
-    ingress = _block(text, "ingress")
+    ingresses = _blocks(text, "ingress")
     if "Microsoft.App/containerApps" in text:
         # A refactor that hides the ingress or the scale from these text rules must fail, never pass by finding nothing.
-        if ingress is None:
+        if not ingresses:
             problems.append(f"{name}: the Container App declares no ingress block that these rules can read")
         if not re.search(r"\bmaxReplicas\s*:", text):
             problems.append(f"{name}: the Container App declares no maxReplicas that these rules can read")
-    if ingress and re.search(r"\bexternal\s*:\s*true\b", ingress):
-        if not re.search(r"\ballowInsecure\s*:\s*false\b", ingress):
-            problems.append(f"{name}: a public ingress must set allowInsecure: false")
-        restrictions = _block(ingress, "ipSecurityRestrictions")
-        if restrictions is None or not re.search(r"\bipAddressRange\s*:", restrictions):
-            problems.append(f"{name}: a public ingress needs an approved profile: ipSecurityRestrictions with at least one rule")
-        else:
-            actions = re.findall(r"\baction\s*:\s*'([^']*)'", restrictions)
-            ranges = re.findall(r"\bipAddressRange\s*:\s*'([^']*)'", restrictions)
-            if len(actions) != len(ranges) or any(action != "Allow" for action in actions):
-                problems.append(f"{name}: every ingress rule must be an Allow rule")
-            if any(not re.fullmatch(r"(?:\$\{[A-Za-z0-9_]+\}|[0-9.]+)/32", value) for value in ranges):
-                problems.append(f"{name}: every ingress rule must be one /32 address")
+    for ingress in ingresses:
+        external = re.search(r"\bexternal\s*:\s*([^\s,\n]+)", ingress)
+        if external and external.group(1) not in ("true", "false"):
+            problems.append(f"{name}: ingress.external must be the literal true or false, so that the rules below can be applied")
+        if external and external.group(1) != "false":  # true, or a value these rules cannot read: treated as public
+            if not re.search(r"\ballowInsecure\s*:\s*false\b", ingress):
+                problems.append(f"{name}: a public ingress must set allowInsecure: false")
+            restrictions = _block(ingress, "ipSecurityRestrictions")
+            ranges = re.findall(r"\bipAddressRange\s*:\s*([^\n]+)", restrictions or "")
+            actions = re.findall(r"\baction\s*:\s*([^\n]+)", restrictions or "")
+            if restrictions is None or not ranges:
+                problems.append(f"{name}: a public ingress needs an approved profile: ipSecurityRestrictions with at least one rule")
+            else:
+                if len(actions) != len(ranges) or any(action.strip() != "'Allow'" for action in actions):
+                    problems.append(f"{name}: every ingress rule must be a literal Allow rule")
+                if any(not re.fullmatch(r"'(?:\$\{[A-Za-z0-9_]+\}|[0-9.]+)/32'", value.strip()) for value in ranges):
+                    problems.append(f"{name}: every ingress rule must be one literal /32 address, never a wider or computed range")
     return problems
 
 
 def check_parameters(name, text):
+    text = _strip_comments(text)
     problems = []
     if re.search(r"\bmaxReplicas\b|0\.0\.0\.0", text):
         problems.append(f"{name}: a parameter file must not set the replica ceiling or open the ingress")
+    for mode in re.findall(r"\bparam\s+edgeAuthMode\s*=\s*'([^']*)'", text):
+        if mode not in APPROVED_PROFILES:
+            problems.append(f"{name}: edgeAuthMode {mode!r} is not an approved access profile")
+    if re.search(r"/(?:[0-9]|[12][0-9]|30|31)\b", text) and re.search(r"\d+\.\d+\.\d+\.\d+/", text):
+        problems.append(f"{name}: a parameter file must not carry an address range wider than /32")
+    if re.search(r"\bci-runner-", text):
+        problems.append(f"{name}: a runner address rule (ci-runner-*) must never be part of a parameter file")
     return problems
 
 

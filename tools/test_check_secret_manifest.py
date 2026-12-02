@@ -54,6 +54,21 @@ class SecretManifestTest(unittest.TestCase):
             workflows = dict(WORKFLOWS, **{"new.yml": line + "\n"})
             self.assertFails(self.problems(workflows=workflows), "NEW_" + name)
 
+    def test_names_and_contexts_are_read_without_regard_to_case(self):
+        for line in ("X: ${{ SECRETS.new_lower_secret }}", "X: ${{ Vars.New_Mixed }}", "X: ${{ secrets['new_bracket_lower'] }}"):
+            workflows = dict(WORKFLOWS, **{"new.yml": line + "\n"})
+            self.assertFails(self.problems(workflows=workflows), line.split(".")[-1].split("'")[1].upper() if "'" in line else line.split(".")[-1].split(" ")[0].upper())
+        workflows = dict(WORKFLOWS, **{"new.yml": "X: ${{ TOJSON(secrets) }}\n"})
+        self.assertFails(self.problems(workflows=workflows), "whole secrets or vars context")
+
+    def test_a_token_like_string_in_any_field_fails(self):
+        def leak(manifest):
+            manifest["githubEnvironments"]["staging"]["secrets"][0]["note"] = "Abcdefghijklmnopqrstuvwxyz0123456789_-Xy"
+            manifest["githubEnvironments"]["staging"]["secrets"][1]["where"] = "ghp_" + "a" * 8
+        problems = self.problems(mutated(leak))
+        self.assertFails(problems, "looks like a value")
+        self.assertEqual(2, len([p for p in problems if "looks like a value" in p]))
+
     def test_a_commented_reference_is_not_a_use(self):
         workflows = dict(WORKFLOWS, **{"new.yml": "# ${{ secrets.NEW_COMMENTED }}\n"})
         self.assertEqual([], self.problems(workflows=workflows))
