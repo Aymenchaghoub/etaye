@@ -175,6 +175,7 @@ overrides:
   '@hey-api/json-schema-ref-parser@1.4.4>js-yaml': 4.3.2
   minimatch@>=7.0.0 <11.0.1: 11.0.9
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
+  node-forge@<1.4.4: 1.4.4
 
 importers:
 
@@ -1748,8 +1749,8 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  node-forge@1.4.3:
-    resolution: {integrity: sha512-P6wzfh6t70avmV8FrVEAd/36sOPJQ+hkaJVX1Laap9J/77m7M0eyozDvc8SwnDf4P7MP94gwbAAo0rg3YVXT+g==}
+  node-forge@1.4.4:
+    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
     engines: {node: '>= 6.13.0'}
 
   node-releases@2.0.65:
@@ -2668,7 +2669,7 @@ snapshots:
       axios: 1.21.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       commander: 15.0.0
       hpagent: 1.2.0
-      node-forge: 1.4.3
+      node-forge: 1.4.4
       properties-file: 5.0.7
       proxy-from-env: 2.1.0
       semver: 7.8.6
@@ -3887,7 +3888,7 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  node-forge@1.4.3: {}
+  node-forge@1.4.4: {}
 
   node-releases@2.0.65: {}
 
