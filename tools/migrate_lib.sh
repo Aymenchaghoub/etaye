@@ -132,7 +132,8 @@ _mg_same_database() { # owner secret name, administrator secret name
 _mg_error_classes() {
     [[ -s "$migration_errors" ]] || return 0
     local classes=() text
-    text=$(cat "$migration_errors")
+    # Quoted identifiers (server, role, database) and addresses are not diagnostics: a host named after a class must not add it.
+    text=$(sed -E -e 's/"[^"]*"//g' -e "s/'[^']*'//g" -e 's/\([0-9A-Fa-f:.]+\)//g' "$migration_errors")
     [[ "$text" =~ ([Pp]assword\ authentication\ failed|authentication\ failed|SCRAM|no\ password\ supplied|password\ is\ required) ]] && classes+=(authentication)
     [[ "$text" =~ (pg_hba|not\ allowed|no\ encryption|IP\ address\ .*\ not) ]] && classes+=(access-rule)
     [[ "$text" =~ (SSL|certificate|TLS|tls) ]] && classes+=(tls)

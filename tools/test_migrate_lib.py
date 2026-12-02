@@ -127,12 +127,17 @@ class MigrateLibraryGuardTest(unittest.TestCase):
             ["bash", "-c", script], capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin", "MESSAGE": message, "ETAYE_ROOT": str(LIBRARY.parents[1]), "RUNNER_TEMP": "/tmp"},
         )
-        return result.stdout.strip()
+        lines = result.stdout.strip().splitlines()
+        return lines[-1] if lines else ""  # the function prints one line; anything an interactive shell adds before it is ignored
 
     def test_a_failed_query_is_reported_by_class_and_never_by_its_text(self):
         for message, expected in (
             ('psql: error: connection to server at "ep-secret.example.net" (10.1.2.3), port 5432 failed: FATAL:  password '
              'authentication failed for user "etaye_owner"', "authentication"),
+            # An identifier named after a class must not add that class.
+            ('psql: error: connection to server at "ep-tls.example.net" (10.1.2.3), port 5432 failed: FATAL:  password '
+             'authentication failed for user "tls_dns_network"', "authentication"),
+            ('FATAL:  password authentication failed for user "ssl"', "authentication"),
             ("psql: error: connection to server failed: SSL error: certificate verify failed", "tls"),
             ("psql: error: could not translate host name \"x\" to address: Name or service not known", "dns"),
             ("psql: error: connection to server failed: Connection timed out", "network"),
@@ -141,12 +146,11 @@ class MigrateLibraryGuardTest(unittest.TestCase):
             ('ERROR:  relation "x" does not exist', "missing-object"),
             ("something unexpected", "unclassified"),
         ):
-            with self.subTest(message=message[:50]):
+            with self.subTest(message=message[:60]):
                 result = self.classes(message)
-                for part in expected.split(","):
-                    self.assertIn(part, result)
-                self.assertNotIn("ep-secret", result)
-                self.assertNotIn("etaye_owner", result)
+                self.assertEqual(result, expected)  # the complete list, nothing more
+                for leak in ("ep-secret", "ep-tls", "etaye_owner", "tls_dns_network", "10.1.2.3"):
+                    self.assertNotIn(leak, result)
 
     def test_the_class_list_is_printed_with_no_raw_error_text(self):
         preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
