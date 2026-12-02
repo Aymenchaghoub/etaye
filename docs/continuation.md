@@ -6,7 +6,9 @@ Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
 [PR #144](https://github.com/Aymenchaghoub/etaye/pull/144) (story 11.4) and [#143](https://github.com/Aymenchaghoub/etaye/pull/143) (the web OpenSSL fix) are merged. The second live run of the chain passed the scan and the candidate build and was publishing to GHCR when this note was written; the run identifiers are recorded in the records pull request. The [phase 0 packet of 11.5](implementation-artifacts/story-11-5-context-packet.md), its decisions ([UD-119, UD-120](planning-artifacts/decisions-assumptions.md#staging-smoke-choices--2026-12-02)) and D-82 are in this documentation pull request.
 
-**Needs Aymen:** the two environment secrets of 11.4 (`STAGING_DB_OWNER_URL`, `STAGING_DB_ADMIN_URL`) and his confirmation of the administrator secret; later, the credentials of the authenticated smoke and the variable `STAGING_PROMOTE`.
+**Secrets set, verification pending (2026-12-02).** Aymen set `STAGING_DB_OWNER_URL` and `STAGING_DB_ADMIN_URL` in the environment `staging` (UD-121 confirmed). The branch `feat/11-4-database-preflight` adds the read-only workflow `verify-staging-database.yml` and the second switch `STAGING_MIGRATE`; after its merge: dispatch the verification, read `staging-database-verification-<attempt>`, fix any failing privilege (a Neon-side change goes to Aymen), then set `STAGING_MIGRATE=true` and re-run the chain. Merge #147 (story 11.5) only after this guard.
+
+**Needs Aymen:** later, the credentials of the authenticated smoke and the variable `STAGING_PROMOTE`.
 
 **Next action.** Merge this pull request, then develop story 11.5 on `feat/11-5-staging-smoke`: the smoke script with the lifecycle of the runner address, the gated traffic switch and rollback, the policy and tests, the records.
 

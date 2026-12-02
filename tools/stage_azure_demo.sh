@@ -97,8 +97,8 @@ elif [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
         migration_status=0
         migration_begin "$manifest" "$source" "$active_source" || migration_status=$?
         if [[ "$migration_status" -eq 3 ]]; then
-            jq -n --arg sha "$source" --arg active "$active_source" '
-                {mode:"not-staged",reason:"migration-secrets-missing",sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
+            jq -n --arg sha "$source" --arg active "$active_source" --arg reason "${migration_reason:-migration-secrets-missing}" '
+                {mode:"not-staged",reason:$reason,sourceSha:$sha,activeSourceSha:$active}' > "$evidence"
             exit 3
         fi
         [[ "$migration_status" -eq 0 ]] || { echo 'The migration did not complete.' >&2; exit 1; }

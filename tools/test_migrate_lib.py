@@ -45,6 +45,81 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
         self.assertLess(begin.index("migration_state=began"), begin.index("flyway migrate") if "flyway migrate" in begin else begin.index("_mg_flyway migrate"))
 
+    def test_the_live_migration_needs_its_own_switch_before_anything_is_touched(self):
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        self.assertLess(begin.index('"${ETAYE_STAGING_MIGRATE:-}" != true'), begin.index("pg_dump"))
+        self.assertLess(begin.index('"${ETAYE_STAGING_MIGRATE:-}" != true'), begin.index("migration_state=began"))
+        self.assertIn("migration_reason=migration-disabled", begin)
+
+    def test_the_preflight_precedes_the_backup_and_writes_nothing_to_the_database(self):
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        self.assertLess(begin.index("migration_preflight"), begin.index("pg_dump"))
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertNotRegex(preflight, r"""(?i)_mg_scalar \$\w+ ["']\s*(insert|update|delete|drop|create|alter|truncate|grant|revoke|copy|vacuum)\b""")
+        self.assertNotIn("_mg_flyway", preflight)
+        self.assertNotRegex(preflight, r"\bmigrate\b")
+        self.assertNotRegex(preflight, r"\becho\b[^\n]*\$\{?(STAGING_DB|PG|FLYWAY)")
+
+    def test_the_preflight_requires_one_database_and_no_row_in_any_table(self):
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertIn("_mg_same_database $owner $admin", preflight)  # the behavior is tested on the function itself
+        self.assertNotRegex(preflight, r"count\(\*\)")
+
+    def test_the_loader_never_writes_to_the_standard_output_that_callers_capture(self):
+        loader = CODE[CODE.index("_mg_load()"):CODE.index("_mg_flyway()")]
+        self.assertNotIn("add-mask", loader)
+        self.assertNotIn("ETAYE_MG_QUIET", CODE)
+        mask = CODE[CODE.index("_mg_mask()"):CODE.index("_mg_check()")]
+        self.assertIn("::add-mask::", mask)
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertLess(preflight.index("_mg_mask $owner $admin"), preflight.index("_mg_check"))
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        # Before the switch, the preflight and the first read of the Flyway history, which is captured.
+        self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("migration_preflight >/dev/null"))
+        self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("_mg_state"))
+
+    def same_database(self, owner, admin):
+        """Run the real comparison with stand-in queries: `owner` and `admin` are 'ok:<value>' or 'fail:<printed output>'."""
+        script = (
+            f"source {LIBRARY}; "
+            "_mg_scalar() { case \"$1\" in OWNER) spec=$OWNER_SPEC ;; *) spec=$ADMIN_SPEC ;; esac; "
+            "printf '%s' \"${spec#*:}\"; [[ \"${spec%%:*}\" == ok ]]; }; "
+            "_mg_same_database OWNER ADMIN"
+        )
+        result = subprocess.run(
+            ["bash", "-c", script], capture_output=True, text=True,
+            env={"PATH": "/usr/bin:/bin", "OWNER_SPEC": owner, "ADMIN_SPEC": admin, "ETAYE_ROOT": str(LIBRARY.parents[1]),
+                 "RUNNER_TEMP": "/tmp"},
+        )
+        return result.returncode, result.stdout + result.stderr
+
+    def test_the_same_database_check_passes_only_for_one_readable_database(self):
+        status, output = self.same_database("ok:etaye_demo:5:2026", "ok:etaye_demo:5:2026")
+        self.assertEqual(status, 0, output)
+        self.assertIn("PASS owner and administrator connections address the same database", output)
+
+    def test_the_same_database_check_fails_for_two_databases(self):
+        for owner, admin in (
+            ("ok:etaye_demo:5:2026", "ok:etaye_other:6:2026"),
+            ("ok:etaye_demo:5:2026", "ok:etaye_demo:5:2027"),
+        ):
+            with self.subTest(owner=owner, admin=admin):
+                self.assertEqual(self.same_database(owner, admin)[0], 1)
+
+    def test_a_failed_fingerprint_query_fails_the_check_even_with_output(self):
+        for owner, admin in (
+            ("fail:", "ok:etaye_demo:5:2026"),
+            ("ok:etaye_demo:5:2026", "fail:"),
+            ("fail:partial", "ok:partial"),          # a failed query that printed what the other returns
+            ("ok:partial", "fail:partial"),
+            ("fail:partial", "fail:partial"),        # two failures with the same output
+            ("fail:", "fail:"),
+        ):
+            with self.subTest(owner=owner, admin=admin):
+                status, output = self.same_database(owner, admin)
+                self.assertEqual(status, 1, output)
+                self.assertIn("FAIL owner and administrator connections address the same database", output)
+
 
 if __name__ == "__main__":
     unittest.main()
