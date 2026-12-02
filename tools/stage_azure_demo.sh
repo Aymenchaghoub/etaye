@@ -69,12 +69,13 @@ read_app() {
     arm_get "$url?$version"
 }
 # A PATCH of the app can be accepted (202) while Azure is still applying it: wait, within the poll budget, for provisioningState to
-# be Succeeded before a read-back is trusted. Failed or Canceled, or a state that never settles, is a failed read, never a verified one.
+# be Succeeded before a read-back is trusted. Failed or Canceled, a missing state, or a state that never settles is a failed read, never a
+# verified one.
 read_app_settled() {
     local attempt out state
     for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
         out=$(read_app) || return 1
-        state=$(jq -r '.properties.provisioningState // "Succeeded"' <<<"$out") || return 1
+        state=$(jq -r '.properties.provisioningState // ""' <<<"$out") || return 1
         case "$state" in
             Succeeded) printf '%s\n' "$out"; return 0 ;;
             Failed|Canceled) return 1 ;;

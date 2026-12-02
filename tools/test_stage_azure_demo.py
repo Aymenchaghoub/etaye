@@ -54,6 +54,7 @@ case "$method:$url" in
            waited=$(cat "$AZ_LOG.inprogress" 2>/dev/null || echo 0)
            if [ "${RESTORE_INPROGRESS_TIMES:-0}" -gt "$waited" ]; then echo $((waited + 1)) > "$AZ_LOG.inprogress"; jq '.properties.provisioningState = "InProgress"' "$PROMOTED_JSON"; exit 0; fi
            if [ -n "${RESTORE_STATE:-}" ]; then jq --arg state "$RESTORE_STATE" '.properties.provisioningState = $state' "$RESTORED_JSON"; exit 0; fi
+           if [ "${RESTORE_NO_STATE:-0}" = 1 ]; then jq 'del(.properties.provisioningState)' "$RESTORED_JSON"; exit 0; fi
            cat "$RESTORED_JSON"; exit 0
          fi
          if [ -e "$AZ_LOG.promoted" ] && [ -s "$PROMOTED_JSON" ]; then cat "$PROMOTED_JSON"; exit 0; fi
@@ -70,6 +71,7 @@ def app(ready=REVISION):
     return {
         "name": "ca-etaye-demo", "location": "Belgium Central", "tags": {"SourceSha": ACTIVE},
         "properties": {
+            "provisioningState": "Succeeded",
             "workloadProfileName": "Consumption", "latestRevisionName": ready, "latestReadyRevisionName": ready,
             "latestRevisionFqdn": f"{ready}.example.azurecontainerapps.io",
             "template": {"scale": {"minReplicas": 0, "maxReplicas": 1},
@@ -520,7 +522,7 @@ class RollbackDrillTest(unittest.TestCase):
         self.assertGreaterEqual(len(reads), 2, "the read-back waited for the provisioning state to settle")
 
     def test_a_restore_that_never_settles_or_fails_is_never_reported_as_verified(self):
-        for scenario in ({"RESTORE_INPROGRESS_TIMES": "9"}, {"RESTORE_STATE": "Failed"}, {"RESTORE_STATE": "Canceled"}):
+        for scenario in ({"RESTORE_INPROGRESS_TIMES": "9"}, {"RESTORE_STATE": "Failed"}, {"RESTORE_STATE": "Canceled"}, {"RESTORE_NO_STATE": "1"}):
             result, files = self.drill(**scenario)
             self.assertEqual(result.returncode, 1, scenario)
             evidence = files["demo-revision-evidence.json"]
