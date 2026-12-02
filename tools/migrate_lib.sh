@@ -35,9 +35,8 @@ _mg_load() {
     FLYWAY_USER=$PGUSER
     FLYWAY_PASSWORD=$PGPASSWORD
     [[ "$PGSSLMODE" == verify-full ]] && { PGSSLROOTCERT=system; PGCHANNELBINDING=require; } || true
-    # The mask is a workflow command on the standard output: a caller that captures the output of a query silences it (ETAYE_MG_QUIET)
-    # and masks the secrets once beforehand (_mg_mask).
-    [[ -z "${GITHUB_ACTIONS:-}" || -n "${ETAYE_MG_QUIET:-}" ]] || printf '::add-mask::%s\n' "$PGPASSWORD"
+    # The loader never writes to the standard output: most callers capture it (Flyway JSON, query results) and the runner would read a
+    # workflow command in it as part of the value. The passwords are masked once, explicitly, by _mg_mask.
     export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE FLYWAY_URL FLYWAY_USER FLYWAY_PASSWORD
     [[ -z "${PGSSLROOTCERT:-}" ]] || export PGSSLROOTCERT PGCHANNELBINDING
 }
@@ -99,13 +98,14 @@ _mg_network() {
 
 # One value of a read-only query as the owner or the administrator (the name of the secret that holds the connection).
 _mg_scalar() { # secret name, SQL
-    ( ETAYE_MG_QUIET=1 _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
+    ( _mg_load "$1" && _mg_pg psql -X -w -Atq -c "$2" ) 2>/dev/null
 }
 
 # Mask the passwords of the connections on the runner's log, on the real standard output (never inside a captured substitution).
 _mg_mask() {
     local name
-    for name in "$@"; do ( _mg_load "$name" ) || true; done
+    [[ -n "${GITHUB_ACTIONS:-}" ]] || return 0
+    for name in "$@"; do ( _mg_load "$name" && printf '::add-mask::%s\n' "$PGPASSWORD" ) || true; done
 }
 
 _mg_check() { # name, expected value, actual value
@@ -150,8 +150,8 @@ migration_preflight() {
     # fingerprint (database name, its OID and the start time of the server) is readable by any role and identical only on one server.
     local fingerprint="select current_database() || ':' || (select oid from pg_database where datname = current_database()) || ':' || pg_postmaster_start_time()"
     local owner_fp admin_fp
-    owner_fp=$(_mg_scalar $owner "$fingerprint")
-    admin_fp=$(_mg_scalar $admin "$fingerprint")
+    owner_fp=$(_mg_scalar $owner "$fingerprint") || owner_fp=
+    admin_fp=$(_mg_scalar $admin "$fingerprint") || admin_fp=
     _mg_check "owner and administrator connections address the same database" "${owner_fp:-unreadable-owner}" "${admin_fp:-unreadable-administrator}" ||
         failed=1
     _mg_check "administrator connects as another role than the application roles" t \
@@ -190,6 +190,8 @@ migration_begin() {
             '{mode:$mode,sourceSha:$sha,activeSourceSha:$active}'
         return 3
     fi
+    # Before any captured read: the first one of them is the Flyway history.
+    _mg_mask STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL
     # The live migration is a second switch of the operator, set after the preflight passed (STAGING_MIGRATE of the environment).
     if [[ "${ETAYE_STAGING_MIGRATE:-}" != true ]]; then
         echo 'The live migration is not enabled (STAGING_MIGRATE): nothing was changed.' >&2
@@ -215,7 +217,6 @@ migration_begin() {
     fi
 
     migration_dir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/etaye-backup.XXXXXX")
-    _mg_mask STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL
     migration_preflight >/dev/null ||
         { echo 'The preflight of the connections and privileges failed: nothing was migrated.' >&2; migration_record preflight-failed \
             --argjson checks "$migration_checks" '{mode:$mode,checks:$checks}'; return 1; }

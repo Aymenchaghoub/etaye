@@ -106,6 +106,8 @@ migration_reason=migration-secrets-missing
 migration_state=none
 migration_cleanup
 
+# From here the whole path runs as on a runner: GitHub reads every workflow command written to the standard output.
+export GITHUB_ACTIONS=true
 echo "== A. V15 to V19, then a second run that changes nothing"
 migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "A: the migration did not complete"
 [[ "$(jq -r .mode "$migration_evidence")" == migrated ]] || fail "A: unexpected evidence $(cat "$migration_evidence")"

@@ -66,13 +66,22 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("unreadable-owner", preflight)  # two unreadable fingerprints must not compare equal
         self.assertNotRegex(preflight, r"count\(\*\)")
 
-    def test_a_captured_query_never_captures_the_workflow_mask_command(self):
-        self.assertIn("ETAYE_MG_QUIET=1 _mg_load", CODE)
-        self.assertRegex(CODE, r'-n "\$\{ETAYE_MG_QUIET:-\}"[^\n]*\n?[^\n]*add-mask')
+    def test_the_loader_never_writes_to_the_standard_output_that_callers_capture(self):
+        loader = CODE[CODE.index("_mg_load()"):CODE.index("_mg_flyway()")]
+        self.assertNotIn("add-mask", loader)
+        self.assertNotIn("ETAYE_MG_QUIET", CODE)
+        mask = CODE[CODE.index("_mg_mask()"):CODE.index("_mg_check()")]
+        self.assertIn("::add-mask::", mask)
         preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
         self.assertLess(preflight.index("_mg_mask $owner $admin"), preflight.index("_mg_check"))
         begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        # Before the switch, the preflight and the first read of the Flyway history, which is captured.
         self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("migration_preflight >/dev/null"))
+        self.assertLess(begin.index("_mg_mask STAGING_DB_OWNER_URL"), begin.index("_mg_state"))
+
+    def test_a_failed_fingerprint_query_is_never_compared_as_a_value(self):
+        self.assertIn("|| owner_fp=", CODE)
+        self.assertIn("|| admin_fp=", CODE)
 
 
 if __name__ == "__main__":
