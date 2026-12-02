@@ -1,10 +1,10 @@
 {
   "kind": "documentary-validation-only",
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "ok": true,
   "checks": {
     "markdownFiles": 185,
-    "localLinks": 3143,
+    "localLinks": 3148,
     "apiOperations": 103,
     "apiSchemas": 106,
     "planningStories": 52,
