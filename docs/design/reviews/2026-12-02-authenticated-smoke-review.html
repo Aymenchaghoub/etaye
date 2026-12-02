@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Smoke authentifié et promotion de staging</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); }
+    .panel { border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · 2 décembre 2026 · suite de D-82 et du plan de retrait de la story 11.7 · état de <code>main</code> au commit <code>4f828d7</code></p>
+    <h1>Smoke authentifié et promotion de staging</h1>
+    <p class="intro">Aujourd’hui la chaîne prépare un candidat sans trafic, le teste sans identifiants (refus d’une adresse non autorisée, garde d’hôte, santé de la révision) et s’arrête là : <code>authenticated: skipped</code>. Le trafic ne bascule jamais seul, et le retour arrière du trafic n’est prouvé que par des tests simulés. Tant que ce n’est pas prouvé en réel, le plan de retrait de l’environnement <code>demo</code>, du profil Basic et de <code>deploy-demo.yml</code> reste suspendu (AT-052-B, D-84). Cette page te demande comment construire la preuve. <strong>Rien n’est créé, posé ou modifié avant ton « je valide ».</strong></p>
+    <p class="notice">Données synthétiques uniquement. Aucune validation clinique, aucune certification, aucune préparation à des données réelles n’est revendiquée.</p>
+    <p class="warning">Je ne vois, ne saisis et n’affiche aucun mot de passe. Les secrets se posent par toi, dans l’environnement GitHub <code>staging</code>. Ce sujet est un <strong>nouveau périmètre</strong> : il n’est pas couvert par l’autorisation de la 11.7 (documents et plan de retrait) et demande son propre packet et ton autorisation écrite.</p>
+    <p><a href="../../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117">Plan de retrait</a> · <a href="../../implementation-artifacts/story-11-5-context-packet.md">Packet 11.5</a> · <a href="../../implementation-artifacts/milestone-cd-report.md">Rapport de jalon</a> · <a href="../../planning-artifacts/deferred-work.md">Registre des reports (D-82, D-84)</a></p>
+
+    <section aria-labelledby="facts">
+      <h2 id="facts">Ce qui est vrai aujourd’hui</h2>
+      <p>Lu dans le code et en lecture seule sur Azure.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Constat</th><th scope="col">Valeur</th><th scope="col">Ce que cela change</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Joindre le candidat</th><td>Le garde d’hôte du web ne connaît que le nom de l’application (et un alias de domaine personnalisé) : une requête vers l’adresse de la révision candidate reçoit <strong>421</strong> <span class="pill ok">vérifié en réel</span></td><td>Le smoke actuel ne peut pas se connecter au candidat. Il faut un chemin qui atteint <em>le candidat</em> et que le garde accepte.</td></tr>
+          <tr><th scope="row">Envoyer le nom de l’application vers l’adresse du candidat</th><td>L’entrée d’Azure route d’après le nom d’hôte : ce nom mène à la révision qui porte le trafic, pas au candidat</td><td>Cette astuce testerait la <strong>mauvaise</strong> révision. Elle est écartée.</td></tr>
+          <tr><th scope="row">Étiquette de révision</th><td>Azure sait donner une adresse propre à une révision par une étiquette, sans trafic (mode à révisions multiples : c’est le nôtre). Les règles d’adresse de l’entrée s’y appliquent <span class="pill warn">à vérifier</span></td><td>Chemin le plus propre. Il faut élargir le garde d’hôte à ce nom précis, et confirmer que l’identité de staging peut poser l’étiquette.</td></tr>
+          <tr><th scope="row">Connexion</th><td>Un point d’entrée CSRF puis la connexion de l’application ; le profil de staging est <code>ip-restricted</code> : <strong>pas de Basic</strong></td><td>Les identifiants à fournir sont ceux d’un compte synthétique de l’application, pas des identifiants Basic.</td></tr>
+          <tr><th scope="row">Comptes synthétiques</th><td>La base de staging contient le jeu synthétique (deux cabinets, quatre patients). Les mots de passe des comptes sont générés par toi et gardés dans ton coffre privé</td><td>Un compte existant peut servir. Je ne les ai pas et n’en veux pas.</td></tr>
+          <tr><th scope="row">Basculement du trafic</th><td>Le code existe (lecture de contrôle, retour arrière du trafic et de l’étiquette <code>SourceSha</code>, restauration de la base), derrière la variable <code>STAGING_PROMOTE</code>, <strong>non définie</strong>. Prouvé par des tests simulés seulement</td><td>Elle ne doit être activée qu’après un smoke authentifié réussi et un essai de retour arrière réel.</td></tr>
+          <tr><th scope="row">Restauration de la base sur Neon</th><td>La seule restauration réelle a échoué une fois, cause inconnue (D-81)</td><td>Un essai de retour arrière sur staging peut la révéler : c’est un risque réel pour la base de staging (données synthétiques, sauvegarde prise avant).</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">État actuel et proposition</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Actuel · candidat testé à l’aveugle</h3>
+          <ul class="references">
+            <li>Le smoke prouve : refus d’une adresse non autorisée, garde d’hôte, révision saine, règle d’adresse ajoutée puis retirée.</li>
+            <li>Il ne prouve pas qu’on peut se connecter, lire un dossier ni qu’un cabinet est refusé à l’autre.</li>
+            <li>Le trafic ne bascule pas ; le retour arrière n’a jamais tourné en réel.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Proposé · une preuve réelle avant toute promotion</h3>
+          <ul class="references">
+            <li>Le candidat reçoit une étiquette ; le garde d’hôte accepte ce nom ; le smoke se connecte avec un compte synthétique, lit un dossier de son cabinet et se voit refuser celui de l’autre.</li>
+            <li>Une promotion automatique est réussie une fois, puis un échec volontaire prouve le retour arrière en réel.</li>
+            <li>Alors seulement, le plan de retrait de la 11.7 se débloque, étape par étape, avec ta confirmation à chacune.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Tes décisions</h2>
+      <p>Les options 1 sont mes recommandations. Cinq groupes.</p>
+      <form id="choices">
+        <fieldset>
+          <legend>L · Comment atteindre le candidat</legend>
+          <label class="option"><input type="radio" name="l" value="L1"><span><strong>L1.</strong> Étiquette de révision Azure sur le candidat, sans trafic ; le garde d’hôte accepte exactement ce nom d’étiquette (jamais un joker plus large). Je vérifie d’abord en lecture seule que l’étiquette et les règles d’adresse se comportent comme prévu, puis je modifie le code et ses tests.</span></label>
+          <label class="option"><input type="radio" name="l" value="L2"><span><strong>L2.</strong> Donner brièvement un petit poids de trafic au candidat. Plus simple, mais le candidat verrait du trafic réel avant la preuve : contraire au principe « sans trafic » de la chaîne.</span></label>
+          <label class="option"><input type="radio" name="l" value="L3"><span><strong>L3.</strong> Ne pas tester le candidat déployé : lancer l’image dans le runner. Aucun changement d’Azure, mais cela ne prouve pas le déploiement ni la révision réellement servie.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>M · Compte du smoke</legend>
+          <label class="option"><input type="radio" name="m" value="M1"><span><strong>M1.</strong> Réutiliser un compte synthétique existant de la base de staging. Tu poses toi-même, dans l’environnement <code>staging</code>, son mot de passe en <strong>secret</strong> (<code>STAGING_SMOKE_PASSWORD</code>) et son identifiant en <strong>variable</strong> (<code>STAGING_SMOKE_USER</code>, synthétique). Deux noms ajoutés au manifeste et à la rotation de la 11.6.</span></label>
+          <label class="option"><input type="radio" name="m" value="M2"><span><strong>M2.</strong> Créer un compte dédié au smoke par une migration. Moindre privilège, mais une migration de plus dans la chaîne et un mot de passe à hacher dans le jeu de données : plus lourd, et la base de staging change.</span></label>
+          <label class="option"><input type="radio" name="m" value="M3"><span><strong>M3.</strong> Aucun compte : vérifier seulement ce qui est public. Aucun secret, mais D-82 reste sans réponse.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>N · Ce que le smoke prouve</legend>
+          <label class="option"><input type="radio" name="n" value="N1"><span><strong>N1.</strong> Connexion, lecture d’un dossier du cabinet du compte, refus d’un dossier de l’autre cabinet (ce que prévoit AT-050). Les dossiers viennent du jeu synthétique du dépôt ; rien n’est écrit.</span></label>
+          <label class="option"><input type="radio" name="n" value="N2"><span><strong>N2.</strong> Connexion seulement. Plus court, mais ne prouve ni la lecture ni l’isolation entre cabinets, qui est le cœur du produit.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>O · Quand activer <code>STAGING_PROMOTE</code></legend>
+          <label class="option"><input type="radio" name="o" value="O1"><span><strong>O1.</strong> Seulement après un smoke authentifié réussi en réel et l’essai de retour arrière du groupe P. C’est toi qui poses la variable.</span></label>
+          <label class="option"><input type="radio" name="o" value="O2"><span><strong>O2.</strong> Dès que le smoke authentifié existe, sans essai de retour arrière. Plus rapide, mais le retour arrière resterait non prouvé alors que le trafic basculerait seul.</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>P · Essai de retour arrière en réel</legend>
+          <label class="option"><input type="radio" name="p" value="P1"><span><strong>P1.</strong> Un essai volontaire, une seule fois, lancé à la main : un échec provoqué après la bascule prouve le retour du trafic et de l’étiquette <code>SourceSha</code>. Je te préviens avant, avec le risque lié à la restauration sur Neon (D-81, base de staging synthétique, sauvegarde prise avant). Il faut un interrupteur d’essai dans la chaîne, ajouté par le code et ses tests.</span></label>
+          <label class="option"><input type="radio" name="p" value="P2"><span><strong>P2.</strong> S’en tenir aux tests simulés. Aucun risque, mais le plan de retrait de la 11.7 resterait suspendu (AT-052-B).</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner L1, M1, N1, O1 et P1</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="5" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="after">
+      <h2 id="after">Ce qui suit ta décision</h2>
+      <ul class="references">
+        <li>J’enregistre tes choix au registre et j’écris le packet de phase 0 d’une nouvelle story (numéro proposé 11.9), qui reprend D-82. Son développement attend ton autorisation écrite pour elle seule.</li>
+        <li>Je te donne les noms exacts des deux éléments à poser dans <code>staging</code> et la commande à lancer toi-même. Je ne vois ni ne saisis aucune valeur.</li>
+        <li>Je vérifie en lecture seule le comportement de l’étiquette de révision avant de changer le code, puis je rends compte de ce qui est prouvé et de ce qui ne l’est pas.</li>
+        <li>L’essai de retour arrière (P1) et l’activation de <code>STAGING_PROMOTE</code> (O1) se font chacun sur ton accord explicite, au moment où ils ont lieu.</li>
+        <li>Les étapes de retrait de la 11.7 restent suspendues jusqu’à cette preuve.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 5
+        ? `Smoke authentifié — ${choices.join(', ')}. Je confirme ces choix. Rien n’est créé ni modifié avant mon « je valide » et aucune story n’est autorisée.`
+        : `${choices.length} choix sur 5. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('input[value$="1"]').forEach(input => { input.checked = true; });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
