@@ -10,3 +10,6 @@ overrides:
   # cross-spawn: command injection when spawning batch files on Windows (GHSA-ghv9-86vm-4v8m, affects >=7.0.0 <7.1.0, fixed in 7.1.0).
   # Reached only through the lint and SDK-generation toolchain; remove when they depend on a patched range.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
+  # node-forge: RSA multi-prime private keys are read as two-prime keys (GHSA-w73w-hhm4-q25p, CVE-2026-140099, affects <=1.4.3, fixed in 1.4.4).
+  # Reached only through @sonar/scan, which pins 1.4.3 exactly (the Sonar analysis step of the CI); remove when it depends on a patched version.
+  'node-forge@<1.4.4': 1.4.4
