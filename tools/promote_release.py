@@ -22,6 +22,9 @@ REGISTRY = "ghcr.io"
 IMAGE_NAMES = tuple(f"{REGISTRY}/aymenchaghoub/etaye-{package}" for package in PUBLISH_IMAGES)
 ATTESTATION_SUBJECT = re.compile(r"oci://ghcr\.io/aymenchaghoub/etaye-(?:api|web|migrate)@sha256:[0-9a-f]{64}")
 WORKFLOW = f"{REPOSITORY}/.github/workflows/release.yml"
+# The workflows whose attestations this repository accepts as a release: the manual release rehearsal and the automatic
+# delivery to staging. The caller names one through the environment; any other name is refused.
+SIGNER_WORKFLOWS = ("release.yml", "deliver-staging.yml")
 PUBLISHED_MANIFEST = "published-manifest.json"
 SLSA = "https://slsa.dev/provenance/v1"
 CYCLONEDX = "https://cyclonedx.org/bom"
@@ -218,6 +221,14 @@ def stage(root: Path, output: Path, source_sha: str) -> None:
     })
 
 
+def signer_workflow() -> str:
+    """The workflow that must have signed the attestations, `release.yml` unless the caller names another allowed one."""
+    name = os.environ.get("ETAYE_SIGNER_WORKFLOW", "release.yml")
+    if name not in SIGNER_WORKFLOWS:
+        raise ValueError(f"Unexpected signer workflow {name!r}; expected one of {', '.join(SIGNER_WORKFLOWS)}")
+    return f"{REPOSITORY}/.github/workflows/{name}"
+
+
 def verify_attestation(subject: str, source_sha: str, predicate: str) -> bytes:
     exact_sha(source_sha)
     subject = attestation_subject(subject)
@@ -225,7 +236,7 @@ def verify_attestation(subject: str, source_sha: str, predicate: str) -> bytes:
         raise ValueError("Unexpected attestation predicate")
     proof = subprocess.check_output(
         ["gh", "attestation", "verify", "--repo", REPOSITORY,
-         "--signer-workflow", WORKFLOW, "--source-ref", "refs/heads/main",
+         "--signer-workflow", signer_workflow(), "--source-ref", "refs/heads/main",
          "--deny-self-hosted-runners", "--predicate-type", predicate, "--format", "json", "--", subject],
     )
     # Enforce the source SHA on the verified Fulcio certificate's GitHub OIDC claim.

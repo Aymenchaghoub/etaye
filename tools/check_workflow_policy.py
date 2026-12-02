@@ -16,6 +16,7 @@ from pathlib import Path
 import yaml
 
 import ci_scope
+from delivery_workflow_policy import DELIVERY_WORKFLOW, check_delivery_workflow
 from identity_workflow_policy import IDENTITY_WORKFLOW, check_identity_workflow, check_staging_reserved
 from workflow_pinned_steps import check_pinned_steps
 
@@ -328,7 +329,7 @@ def check_workflow(name, text):
         if not isinstance(runner, str) or runner.endswith("-latest") or "${{" in runner:
             fail(f"{where} must pin its runner image, not use a floating label or an expression")
         extra = _elevated(job.get("permissions"))
-        publication = release_rehearsal and job_id == "publish"
+        publication = (release_rehearsal or name == DELIVERY_WORKFLOW) and job_id == "publish"
         allowed_write = ALLOWED_JOB_WRITE_SCOPES | ({"packages"} if publication else set())
         if extra and (set(extra) - allowed_write or any(level != "write" for level in extra.values())):
             fail(f"{where} requests permissions outside the allowed write scopes: {extra}")
@@ -401,6 +402,8 @@ def check_workflow(name, text):
     check_staging_reserved(fail, name, workflow)
     if name == IDENTITY_WORKFLOW:
         check_identity_workflow(fail, workflow, triggers, declared_refs)
+    if name == DELIVERY_WORKFLOW:
+        check_delivery_workflow(fail, workflow, triggers, declared_refs)
     if promotion:
         if declared_refs:
             fail("production promotion must not read repository secrets")

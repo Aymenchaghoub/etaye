@@ -1,0 +1,284 @@
+name: Deliver the merge to staging
+
+# Story 11.3 (ADR-016 to ADR-018, UD-115): a merge to protected `main` that changes what runs in the cloud builds one
+# release, publishes it by digest, verifies it and stages it on the staging app without moving traffic. A merge that
+# changes only documentation or tooling that builds no image stops after the scope job and never contacts Azure.
+# `release.yml` and `deploy-demo.yml` stay as they are: the manual rehearsal and the reviewed demo promotion.
+#
+# - Publication to GHCR runs in the environment `ghcr-staging` (a deployment branch rule for `main`, no reviewer: the
+#   merge to `main` was the review). Only that job may write packages or attestations.
+# - The staging job runs in the environment `staging`, whose identity can only read, write and read revisions of the
+#   single app. It stops at a migration change (exit 3) because the signed receipt belongs to story 11.4.
+# - One run at a time and never cancelled in flight. GitHub keeps one pending run: a skipped merge is covered because the
+#   scope job compares with the last evaluated run (tools/delivery_base.py).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etaye-staging-delivery
+  cancel-in-progress: false
+
+jobs:
+  scope:
+    name: Decide whether the merge is delivered
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.scope.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare the merge with the last evaluated delivery
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        # Fail closed: an unknown path, a failed diff or a failed run lookup (exit 3) delivers.
+        run: |
+          set -euo pipefail
+          status=0
+          base=$(python3 tools/delivery_base.py) || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [ "$status" -eq 0 ] || exit "$status"
+          python3 tools/ci_scope.py --scope delivery --event "$EVENT_NAME" ${base:+--base "$base"} --github-output "$GITHUB_OUTPUT"
+
+  candidate:
+    name: Build, scan and verify the release candidate
+    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'
+    needs: scope
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+      - name: Install Corepack, locked dependencies and Chromium
+        run: |
+          bash tools/install_corepack.sh
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm --filter etaye-web exec playwright install --with-deps chromium
+      - name: Verify the Skopeo copy tool
+        run: |
+          set -euo pipefail
+          command -v skopeo || { sudo apt-get update && sudo apt-get install -y --no-install-recommends skopeo; }
+          skopeo --version
+      - name: Build, test, scan and verify the same candidate
+        id: rehearsal
+        run: bash tools/prepare_release_candidate.sh "$RUNNER_TEMP/etaye-release" "$GITHUB_SHA"
+      - name: Retain candidate manifest and reports
+        # A failed verification keeps its indexes and reports, so a digest mismatch can be read without a rerun.
+        if: always() && steps.rehearsal.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/etaye-release/
+            !${{ runner.temp }}/etaye-release/*.tar
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Retain original artifacts for publication
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate-archives-${{ github.sha }}
+          path: ${{ runner.temp }}/etaye-release/*.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the verified candidate to GHCR
+    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'
+    needs: [scope, candidate]
+    environment: ghcr-staging
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-candidate-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/etaye-release
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-candidate-archives-${{ github.sha }}
+          path: ${{ runner.temp }}/etaye-release
+          digest-mismatch: error
+      - name: Verify publishing tools
+        run: |
+          command -v skopeo || { sudo apt-get update && sudo apt-get install -y --no-install-recommends skopeo; }
+          skopeo --version
+      - name: Reverify and stage the exact OCI manifests at GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETAYE_SIGNER_WORKFLOW: deliver-staging.yml
+        run: python3 tools/promote_release.py stage "$RUNNER_TEMP/etaye-release" "$RUNNER_TEMP/etaye-published" "$GITHUB_SHA"
+      - name: Attest image build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/etaye-published/image-checksums.txt
+          create-storage-record: false
+      - name: Read staged image digests
+        id: staged
+        run: |
+          set -euo pipefail
+          for name in api web migrate; do
+            digest=$(jq -er --arg name "$name" '.images[$name].digest | select(test("^sha256:[a-f0-9]{64}$"))' "$RUNNER_TEMP/etaye-published/staged-images.json")
+            printf '%s=%s\n' "$name" "$digest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Attest API CycloneDX SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/aymenchaghoub/etaye-api
+          subject-digest: ${{ steps.staged.outputs.api }}
+          sbom-path: ${{ runner.temp }}/etaye-published/sbom-api.cdx.json
+          create-storage-record: false
+      - name: Attest cloud web CycloneDX SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/aymenchaghoub/etaye-web
+          subject-digest: ${{ steps.staged.outputs.web }}
+          sbom-path: ${{ runner.temp }}/etaye-published/sbom-cloud-web.cdx.json
+          create-storage-record: false
+      - name: Attest migrator CycloneDX SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/aymenchaghoub/etaye-migrate
+          subject-digest: ${{ steps.staged.outputs.migrate }}
+          sbom-path: ${{ runner.temp }}/etaye-published/sbom-migrate.cdx.json
+          create-storage-record: false
+      - name: Verify image attestations and create release record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETAYE_SIGNER_WORKFLOW: deliver-staging.yml
+        run: |
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          trap 'docker logout ghcr.io >/dev/null; rmdir "$DOCKER_CONFIG" 2>/dev/null || true' EXIT
+          printf '%s\n' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          python3 tools/promote_release.py finalize "$RUNNER_TEMP/etaye-release" "$RUNNER_TEMP/etaye-published" "$GITHUB_SHA"
+      - name: Attest the final release record
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/etaye-published/published-manifest.json
+          create-storage-record: false
+      - name: Verify the release record attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETAYE_SIGNER_WORKFLOW: deliver-staging.yml
+        run: python3 tools/promote_release.py verify-manifest "$RUNNER_TEMP/etaye-release" "$RUNNER_TEMP/etaye-published" "$GITHUB_SHA"
+      - name: Retain the verified release record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published-release-${{ github.sha }}
+          path: ${{ runner.temp }}/etaye-published/
+          if-no-files-found: error
+          retention-days: 30
+
+  verify:
+    name: Verify the published release again
+    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'
+    needs: [scope, publish]
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: published-release-${{ github.sha }}
+          path: ${{ runner.temp }}/release
+          digest-mismatch: error
+      - name: Verify release, manifest signature and exact image subjects
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETAYE_SIGNER_WORKFLOW: deliver-staging.yml
+        run: bash tools/verify_published_demo.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
+      - name: Retain the verified staging input
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-deployment-input
+          path: ${{ runner.temp }}/release/published-manifest.json
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  stage:
+    name: Stage the revision without moving traffic
+    if: github.ref == 'refs/heads/main' && github.ref_protected && needs.scope.outputs.relevant == 'true'
+    needs: [scope, verify]
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write # the OIDC token of this job is what Azure exchanges for the staging identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: staging-deployment-input
+          path: ${{ runner.temp }}/release
+          digest-mismatch: error
+      - name: Stage the verified revision and record the outcome
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+        run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
+      - name: Record a failed outcome when the wrapper did not run
+        if: always()
+        run: |
+          set -euo pipefail
+          [[ -s "$RUNNER_TEMP/staging-delivery-evidence.json" ]] ||
+            jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+              '{outcome:"failed",exitStatus:null,sourceSha:$sha,runId:$run,detail:{mode:"prerequisite-failed"}}' \
+              > "$RUNNER_TEMP/staging-delivery-evidence.json"
+      - name: Retain the staging evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-delivery-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/staging-delivery-evidence.json
+            ${{ runner.temp }}/demo-revision-evidence.json
+          retention-days: 7
+          if-no-files-found: warn

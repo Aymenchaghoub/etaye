@@ -25,16 +25,16 @@ def scopes_of(*paths):
 
 class PathScenarioTest(unittest.TestCase):
     def test_api_only_change(self):
-        self.assertEqual(scopes_of("apps/api/src/main/java/dev/aymen/etaye/Foo.java"), {"api", "package", "sonar-api"})
-        self.assertEqual(scopes_of("apps/api/pom.xml"), {"api", "package", "sonar-api"})
+        self.assertEqual(scopes_of("apps/api/src/main/java/dev/aymen/etaye/Foo.java"), {"api", "package", "sonar-api", "delivery"})
+        self.assertEqual(scopes_of("apps/api/pom.xml"), {"api", "package", "sonar-api", "delivery"})
 
     def test_web_only_change(self):
-        self.assertEqual(scopes_of("apps/web/src/record/asof.ts"), {"web", "package", "sonar-web"})
-        self.assertEqual(scopes_of("apps/web/eslint.config.js"), {"web", "package", "sonar-web"})
+        self.assertEqual(scopes_of("apps/web/src/record/asof.ts"), {"web", "package", "sonar-web", "delivery"})
+        self.assertEqual(scopes_of("apps/web/eslint.config.js"), {"web", "package", "sonar-web", "delivery"})
 
     def test_contract_change_reaches_web_and_package_but_not_api(self):
         # The API does not read the contract today; D-56 and the contract-conformance deferral track that gap.
-        self.assertEqual(scopes_of("docs/contracts/openapi.yaml"), {"web", "package", "sonar-web"})
+        self.assertEqual(scopes_of("docs/contracts/openapi.yaml"), {"web", "package", "sonar-web", "delivery"})
 
     def test_api_tests_are_not_part_of_the_delivery_package(self):
         self.assertEqual(scopes_of("apps/api/src/test/java/dev/aymen/etaye/FooTest.java"), {"api", "sonar-api"})
@@ -43,18 +43,18 @@ class PathScenarioTest(unittest.TestCase):
 
     def test_migration_change_reaches_api_and_package(self):
         self.assertEqual(scopes_of("apps/api/src/main/resources/db/migration/V13__x.sql"),
-                         {"api", "package", "sonar-api"})
+                         {"api", "package", "sonar-api", "delivery"})
 
     def test_cloud_proxy_configuration_reaches_package_and_all_quality_gates(self):
         for path in ("infra/azure/cloud.conf", "infra/azure/cloud-api.conf"):
             with self.subTest(path=path):
-                self.assertEqual(scopes_of(path), {"package", "sonar-api", "sonar-web", "sonar-tooling"})
+                self.assertEqual(scopes_of(path), {"package", "sonar-api", "sonar-web", "sonar-tooling", "delivery"})
 
     def test_shared_typescript_configuration_and_lockfile(self):
-        self.assertEqual(scopes_of("tsconfig.base.json"), {"web", "package", "sonar-web"})
-        self.assertEqual(scopes_of("pnpm-lock.yaml"), {"web", "package", "pnpm", "sonar-web"})
-        self.assertEqual(scopes_of("apps/web/package.json"), {"web", "package", "pnpm", "sonar-web"})
-        self.assertEqual(scopes_of("package.json"), {"web", "package", "pnpm", "sonar-web"})
+        self.assertEqual(scopes_of("tsconfig.base.json"), {"web", "package", "sonar-web", "delivery"})
+        self.assertEqual(scopes_of("pnpm-lock.yaml"), {"web", "package", "pnpm", "sonar-web", "delivery"})
+        self.assertEqual(scopes_of("apps/web/package.json"), {"web", "package", "pnpm", "sonar-web", "delivery"})
+        self.assertEqual(scopes_of("package.json"), {"web", "package", "pnpm", "sonar-web", "delivery"})
 
     def test_design_tokens_icons_and_logos(self):
         for path in (
@@ -65,34 +65,34 @@ class PathScenarioTest(unittest.TestCase):
             "tools/fixtures/etaye-tokens.golden.css",
         ):
             with self.subTest(path=path):
-                self.assertEqual(scopes_of(path), {"web", "package", "sonar-web"})
+                self.assertEqual(scopes_of(path), {"web", "package", "sonar-web", "delivery"})
         self.assertEqual(scopes_of("tools/generate_web_tokens.py"),
-                         {"web", "package", "sonar-tooling"})
+                         {"web", "package", "sonar-tooling", "delivery"})
 
     def test_isolation_manifest_is_read_by_api_and_web(self):
         self.assertEqual(scopes_of("apps/api/src/test/resources/isolation/matrix-cases.json"),
                          {"api", "web", "sonar-api", "sonar-web"})
 
     def test_ci_scripts_and_workflows_verify_themselves(self):
-        self.assertEqual(scopes_of("tools/ci_scope.py"), set(ci_scope.SCOPES))
-        self.assertEqual(scopes_of("tools/assert_test_reports.py"), {"api", "web", "package", "sonar-tooling"})
+        self.assertEqual(scopes_of("tools/ci_scope.py"), set(ci_scope.SCOPES) - {"delivery"})
+        self.assertEqual(scopes_of("tools/assert_test_reports.py"), {"api", "web", "package", "sonar-tooling", "delivery"})
         self.assertEqual(scopes_of("tools/assert_coverage_reports.py"),
                          {"api", "web", "sonar-api", "sonar-web", "sonar-tooling"})
         self.assertEqual(scopes_of("tools/assert_changed_line_coverage.py"),
                          {"api", "web", "sonar-api", "sonar-web", "sonar-tooling"})
         self.assertEqual(scopes_of("tools/test_assert_changed_line_coverage.py"),
                          {"api", "web", "sonar-api", "sonar-web", "sonar-tooling"})
-        self.assertEqual(scopes_of("tools/run_package_smoke.sh"), {"package"})
+        self.assertEqual(scopes_of("tools/run_package_smoke.sh"), {"package", "delivery"})
         for path in ("tools/run_image_scan.sh", "tools/install_trivy.sh", "tools/archive_upstream_base.sh",
                      "tools/prepare_release_candidate.sh"):
-            self.assertEqual(scopes_of(path), {"package"})
-        self.assertEqual(scopes_of("tools/release_artifacts.py"), {"package", "sonar-tooling"})
-        self.assertEqual(scopes_of("tools/install_corepack.sh"), {"web", "package", "pnpm", "sonar-web"})
+            self.assertEqual(scopes_of(path), {"package", "delivery"})
+        self.assertEqual(scopes_of("tools/release_artifacts.py"), {"package", "sonar-tooling", "delivery"})
+        self.assertEqual(scopes_of("tools/install_corepack.sh"), {"web", "package", "pnpm", "sonar-web", "delivery"})
         self.assertEqual(scopes_of("tools/assert_isolation_matrix.py"), {"api", "sonar-tooling"})
         self.assertEqual(scopes_of(".github/workflows/api.yml"), {"api"})
         self.assertEqual(scopes_of(".github/workflows/web.yml"), {"web"})
         self.assertEqual(scopes_of(".github/workflows/dependency-review.yml"), {"pnpm"})
-        self.assertEqual(scopes_of(".github/workflows/release.yml"), {"package"})
+        self.assertEqual(scopes_of(".github/workflows/release.yml"), {"package", "delivery"})
         self.assertEqual(scopes_of(".github/workflows/sonarqube.yml"),
                          {"sonar-api", "sonar-web", "sonar-tooling"})
 
@@ -105,10 +105,10 @@ class PathScenarioTest(unittest.TestCase):
         self.assertEqual(scopes_of("design/corrections/prototype.js"), set())
 
     def test_docker_and_compose_reach_the_package_only(self):
-        self.assertEqual(scopes_of("infra/demo/compose.yml"), {"package"})
+        self.assertEqual(scopes_of("infra/demo/compose.yml"), {"package", "delivery"})
         self.assertEqual(scopes_of("infra/local/init-roles.sh"), {"package"})
-        self.assertEqual(scopes_of("tools/configure_cloud_edge.sh"), {"package"})
-        self.assertEqual(scopes_of(".dockerignore"), {"package"})
+        self.assertEqual(scopes_of("tools/configure_cloud_edge.sh"), {"package", "delivery"})
+        self.assertEqual(scopes_of(".dockerignore"), {"package", "delivery"})
 
     def test_documentation_and_agent_tooling_change_nothing(self):
         for path in (
@@ -136,15 +136,15 @@ class PathScenarioTest(unittest.TestCase):
         self.assertEqual(classify_path(".gitattributes"), (ALL, ".gitattributes"))
 
     def test_one_relevant_path_among_many_ignored_ones_is_enough(self):
-        self.assertEqual(scopes_of("docs/a.md", "docs/b.md", "apps/web/src/x.ts"), {"web", "package", "sonar-web"})
+        self.assertEqual(scopes_of("docs/a.md", "docs/b.md", "apps/web/src/x.ts"), {"web", "package", "sonar-web", "delivery"})
 
     def test_an_empty_change_is_not_trusted(self):
         self.assertEqual(scopes_of(), set(ci_scope.SCOPES))
 
     def test_glob_segments(self):
         self.assertEqual(classify_path("apps/api"), (ALL, None), "a bare directory name is not a file path")
-        self.assertEqual(classify_path("apps/webx/package.json")[0], {"web", "package", "pnpm", "sonar-web"})
-        self.assertEqual(scopes_of("design/received/2026-11-03/licenses/Inter-OFL.txt"), {"web", "package", "sonar-web"})
+        self.assertEqual(classify_path("apps/webx/package.json")[0], {"web", "package", "pnpm", "sonar-web", "delivery"})
+        self.assertEqual(scopes_of("design/received/2026-11-03/licenses/Inter-OFL.txt"), {"web", "package", "sonar-web", "delivery"})
         self.assertEqual(scopes_of("design/received/2026-11-03/licenses/README.md"), set())
 
     def test_every_rule_scope_is_known(self):
@@ -175,6 +175,88 @@ class GlobTest(unittest.TestCase):
         self.assertFalse(self.matches("a.txt", "axtxt"))
 
 
+class DeliveryScopeTest(unittest.TestCase):
+    """The `delivery` scope names the changes that must reach staging (story 11.3, UD-115 U1)."""
+
+    DELIVERED = (
+        "tools/run_package_smoke.sh",
+        "tools/run_cloud_proxy_checks.sh",
+        "tools/assert_test_reports.py",
+        "apps/api/src/main/java/dev/aymen/etaye/Foo.java",
+        "apps/api/src/main/resources/db/migration/V20__next.sql",
+        "apps/web/src/record/asof.ts",
+        "pnpm-lock.yaml",
+        "design/tokens/adr-014.json",
+        "infra/demo/web.Dockerfile",
+        "infra/azure/app.bicep",
+        "infra/azure/cloud.conf",
+        ".dockerignore",
+        ".github/workflows/release.yml",
+        ".github/workflows/deliver-staging.yml",
+        "tools/prepare_release_candidate.sh",
+        "tools/run_image_scan.sh",
+        "tools/release_artifacts.py",
+        "tools/promote_release.py",
+        "tools/stage_azure_demo.sh",
+        "tools/verify_published_demo.sh",
+        "tools/verify_demo_migration_receipt.sh",
+        "tools/deliver_staging.sh",
+    )
+    NOT_DELIVERED = (
+        "docs/planning-artifacts/prd/prd.md",
+        "README.md",
+        "_bmad/custom/config.toml",
+        ".github/workflows/documentation.yml",
+        ".github/workflows/api.yml",
+        ".github/workflows/sonarqube.yml",
+        "apps/api/src/test/java/dev/aymen/etaye/FooTest.java",
+        "infra/local/init-roles.sh",
+        "tools/validate_docs.py",
+        "tools/check_workflow_policy.py",
+        "tools/test_promote_release.py",
+        "tools/delivery_base.py",
+        "tools/test_stage_azure_demo.py",
+        "tools/ci_scope.py",
+        "tools/test_ci_scope.py",
+        "tools/verify_staging_identity.sh",
+    )
+
+    def test_a_change_that_builds_publishes_or_stages_an_image_is_delivered(self):
+        for path in self.DELIVERED:
+            with self.subTest(path=path):
+                self.assertIn("delivery", scopes_of(path))
+
+    def test_documentation_tests_and_verification_only_changes_deliver_nothing(self):
+        for path in self.NOT_DELIVERED:
+            with self.subTest(path=path):
+                self.assertNotIn("delivery", scopes_of(path))
+
+    def test_an_unknown_path_and_an_untrusted_change_fail_closed_into_a_delivery(self):
+        self.assertIn("delivery", scopes_of("newdir/anything"))
+        self.assertIn("delivery", scopes_of())
+        self.assertIn("delivery", scopes_of(".gitattributes"))
+
+    def test_one_delivered_path_among_ignored_ones_delivers(self):
+        self.assertIn("delivery", scopes_of("docs/a.md", "tools/validate_docs.py", "apps/web/src/x.ts"))
+        self.assertNotIn("delivery", scopes_of("docs/a.md", "tools/validate_docs.py", "README.md"))
+
+    def test_a_documentation_only_push_does_not_deliver(self):
+        relevant, reason = run("delivery", "push", "HEAD^1", "HEAD", runner=lambda *a, **k: subprocess.CompletedProcess(
+            a, 0, stdout=b"docs/a.md\0README.md\0", stderr=b""))
+        self.assertFalse(relevant, reason)
+
+    def test_a_base_that_git_cannot_resolve_delivers(self):
+        # tools/delivery_base.py names no revision when every recent run was cancelled: the diff fails and delivers.
+        relevant, reason = run("delivery", "push", "unevaluated", "HEAD", runner=lambda *a, **k: subprocess.CompletedProcess(
+            a, 128, stdout=b"", stderr=b"fatal: bad revision"))
+        self.assertTrue(relevant, reason)
+
+    def test_a_manual_event_reports_the_delivery_as_relevant(self):
+        # A manual or scheduled run verifies everything; the delivery workflow itself never runs on those events.
+        relevant, reason = run("delivery", "workflow_dispatch", None, "HEAD")
+        self.assertTrue(relevant, reason)
+
+
 class WorkflowReferencesTest(unittest.TestCase):
     """A script a workflow runs, directly or through another script or import, must trigger that workflow."""
 
@@ -183,6 +265,9 @@ class WorkflowReferencesTest(unittest.TestCase):
         "web.yml": {"verify": "web"},
         "package.yml": {"package": "package"},
         "dependency-review.yml": {"review": "pnpm"},
+        # The scope job is left out: it reads the classifier and the base selector, which decide a delivery but are
+        # not part of one.
+        "deliver-staging.yml": {"candidate": "delivery", "publish": "delivery", "verify": "delivery", "stage": "delivery"},
         "sonarqube.yml": {
             "preflight": "sonar-api",
             "sonar-api": "sonar-api",

@@ -19,8 +19,13 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-SCOPES = ("api", "web", "package", "pnpm", "sonar-api", "sonar-web", "sonar-tooling")
+# `delivery` is not a verification: it names the changes that must reach staging (story 11.3). A path that builds or
+# publishes an image, or changes how a release is staged, carries it explicitly; an unknown path carries it too, since
+# an extra release is harmless and a missed one is not.
+SCOPES = ("api", "web", "package", "pnpm", "sonar-api", "sonar-web", "sonar-tooling", "delivery")
 ALL = frozenset(SCOPES)
+# Everything a verification consumes: the classifier and its tests change the decisions, not the images.
+VERIFICATION = ALL - {"delivery"}
 NONE = frozenset()
 
 _WEB_TOKEN_INPUTS = (
@@ -41,13 +46,14 @@ _WEB_TOKEN_INPUTS = (
 # segments. Keep a more specific rule before the broader one it refines.
 RULES = (
     # The classifier and its tests drive every decision.
-    ("tools/ci_scope.py", ALL),
-    ("tools/test_ci_scope.py", ALL),
+    ("tools/ci_scope.py", VERIFICATION),
+    ("tools/test_ci_scope.py", VERIFICATION),
     # Workflow files verify themselves.
     (".github/workflows/api.yml", frozenset({"api"})),
     (".github/workflows/web.yml", frozenset({"web"})),
     (".github/workflows/package.yml", frozenset({"package"})),
-    (".github/workflows/release.yml", frozenset({"package"})),
+    (".github/workflows/release.yml", frozenset({"package", "delivery"})),
+    (".github/workflows/deliver-staging.yml", frozenset({"package", "delivery"})),
     (".github/workflows/dependency-review.yml", frozenset({"pnpm"})),
     (".github/workflows/sonarqube.yml", frozenset({"sonar-api", "sonar-web", "sonar-tooling"})),
     # SonarQube project configuration files outside the application runtime.
@@ -58,18 +64,18 @@ RULES = (
     ("tools/requirements.in", frozenset({"sonar-tooling"})),
     ("tools/requirements.txt", frozenset({"sonar-tooling"})),
     # Evidence validators run by the verification jobs.
-    ("tools/install_corepack.sh", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("tools/build_demo_package.sh", frozenset({"package"})),
+    ("tools/install_corepack.sh", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("tools/build_demo_package.sh", frozenset({"package", "delivery"})),
     ("tools/test_build_demo_package.py", frozenset({"package", "sonar-tooling"})),
-    ("tools/run_package_smoke.sh", frozenset({"package"})),
-    ("tools/run_cloud_proxy_checks.sh", frozenset({"package"})),
-    ("tools/configure_cloud_edge.sh", frozenset({"package"})),
-    ("tools/run_image_scan.sh", frozenset({"package"})),
-    ("tools/install_trivy.sh", frozenset({"package"})),
-    ("tools/archive_upstream_base.sh", frozenset({"package"})),
-    ("tools/prepare_release_candidate.sh", frozenset({"package"})),
-    ("tools/release_artifacts.py", frozenset({"package", "sonar-tooling"})),
-    ("tools/assert_test_reports.py", frozenset({"api", "web", "package", "sonar-tooling"})),
+    ("tools/run_package_smoke.sh", frozenset({"package", "delivery"})),
+    ("tools/run_cloud_proxy_checks.sh", frozenset({"package", "delivery"})),
+    ("tools/configure_cloud_edge.sh", frozenset({"package", "delivery"})),
+    ("tools/run_image_scan.sh", frozenset({"package", "delivery"})),
+    ("tools/install_trivy.sh", frozenset({"package", "delivery"})),
+    ("tools/archive_upstream_base.sh", frozenset({"package", "delivery"})),
+    ("tools/prepare_release_candidate.sh", frozenset({"package", "delivery"})),
+    ("tools/release_artifacts.py", frozenset({"package", "sonar-tooling", "delivery"})),
+    ("tools/assert_test_reports.py", frozenset({"api", "web", "package", "sonar-tooling", "delivery"})),
     ("tools/test_assert_test_reports.py", frozenset({"api", "web", "package", "sonar-tooling"})),
     ("tools/check_quality_debt.py", frozenset({"api", "web", "sonar-tooling"})),
     ("tools/test_check_quality_debt.py", frozenset({"api", "web", "sonar-tooling"})),
@@ -79,8 +85,14 @@ RULES = (
     ("tools/test_assert_changed_line_coverage.py", frozenset({"api", "web", "sonar-api", "sonar-web", "sonar-tooling"})),
     ("tools/assert_isolation_matrix.py", frozenset({"api", "sonar-tooling"})),
     ("tools/test_assert_isolation_matrix.py", frozenset({"api", "sonar-tooling"})),
-    ("tools/generate_web_tokens.py", frozenset({"web", "package", "sonar-tooling"})),
+    ("tools/generate_web_tokens.py", frozenset({"web", "package", "sonar-tooling", "delivery"})),
     ("tools/test_generate_web_tokens.py", frozenset({"web", "package", "sonar-tooling"})),
+    # How a release is published and staged: a change to it must be exercised by a real delivery.
+    ("tools/promote_release.py", frozenset({"sonar-tooling", "delivery"})),
+    ("tools/stage_azure_demo.sh", frozenset({"delivery"})),
+    ("tools/verify_published_demo.sh", frozenset({"delivery"})),
+    ("tools/verify_demo_migration_receipt.sh", frozenset({"delivery"})),
+    ("tools/deliver_staging.sh", frozenset({"delivery"})),
     # Remaining first-party Python tooling and design correction scripts analyzed by SonarQube Tooling.
     ("tools/**/*.py", frozenset({"sonar-tooling"})),
     ("design/corrections/**/*.py", frozenset({"sonar-tooling"})),
@@ -89,24 +101,26 @@ RULES = (
     # Applications. The delivery package builds both from source.
     # Tests are skipped when the delivery package builds the API (-Dmaven.test.skip=true).
     ("apps/api/src/test/**", frozenset({"api", "sonar-api"})),
-    ("apps/api/**", frozenset({"api", "package", "sonar-api"})),
-    ("apps/web/package.json", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("apps/web/**", frozenset({"web", "package", "sonar-web"})),
-    ("apps/*/package.json", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("packages/*/package.json", frozenset({"web", "package", "pnpm", "sonar-web"})),
+    ("apps/api/**", frozenset({"api", "package", "sonar-api", "delivery"})),
+    ("apps/web/package.json", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("apps/web/**", frozenset({"web", "package", "sonar-web", "delivery"})),
+    ("apps/*/package.json", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("packages/*/package.json", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
     # Workspace manifests and TypeScript base configuration.
-    ("package.json", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("pnpm-workspace.yaml", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("pnpm-lock.yaml", frozenset({"web", "package", "pnpm", "sonar-web"})),
-    ("tsconfig.json", frozenset({"web", "package", "sonar-web"})),
-    ("tsconfig.base.json", frozenset({"web", "package", "sonar-web"})),
+    ("package.json", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("pnpm-workspace.yaml", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("pnpm-lock.yaml", frozenset({"web", "package", "pnpm", "sonar-web", "delivery"})),
+    ("tsconfig.json", frozenset({"web", "package", "sonar-web", "delivery"})),
+    ("tsconfig.base.json", frozenset({"web", "package", "sonar-web", "delivery"})),
     # Design and contract inputs that the Web build and its tests read.
-    *((path, frozenset({"web", "package", "sonar-web"})) for path in _WEB_TOKEN_INPUTS),
+    *((path, frozenset({"web", "package", "sonar-web", "delivery"})) for path in _WEB_TOKEN_INPUTS),
     # Delivery package.
     # Cloud ingress changes cross the Web and API boundary and use all three release quality gates.
-    ("infra/azure/cloud*.conf", frozenset({"package", "sonar-api", "sonar-web", "sonar-tooling"})),
-    ("infra/**", frozenset({"package"})),
-    (".dockerignore", frozenset({"package"})),
+    ("infra/azure/cloud*.conf", frozenset({"package", "sonar-api", "sonar-web", "sonar-tooling", "delivery"})),
+    # The local development stack (Compose and its Postgres) is not part of any image that reaches staging.
+    ("infra/local/**", frozenset({"package"})),
+    ("infra/**", frozenset({"package", "delivery"})),
+    (".dockerignore", frozenset({"package", "delivery"})),
     # Line-ending and diff attributes change how every other file is checked out.
     (".gitattributes", ALL),
     # Known not to be consumed by any API, Web, package, pnpm or SonarQube verification.

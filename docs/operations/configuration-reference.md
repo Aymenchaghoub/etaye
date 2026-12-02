@@ -35,7 +35,7 @@ Status: first version, story 11.1 (2026-12-01). Names only: this file never hold
 | `database` | `etaye_demo_cloud` | `etaye_prod_cloud` |
 | `operatorRule` (ingress rule name) | `demo-operator` | `prod-operator` |
 
-Staging keeps the names of the former demo because Azure cannot rename a resource group or a Container App. The live `Environment` tag changes from `demo` to `staging` in story 11.3.
+Staging keeps the names of the former demo because Azure cannot rename a resource group or a Container App. The live `Environment` tag changes from `demo` to `staging` when the foundation template is next deployed; the staging delivery of story 11.3 patches only the container images of the app and leaves tags alone.
 
 ## Bicep parameters
 
@@ -63,10 +63,13 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `demo` (replaced by a new `staging` environment in story 11.2, then retired) | `deploy-demo.yml`, job `azure` | Identifiers of the federated identity, not secrets |
 | `DEMO_MIGRATION_PUBLIC_KEY` | Environment variable | `demo` | `deploy-demo.yml` | Public key that verifies a migration receipt |
 | `SONAR_TOKEN` | Repository secret | Repository | `sonarqube.yml` | Read only after the trust preflight |
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `staging` (created 2026-12-01, story 11.2) | `verify-staging-identity.yml`, job `staging`; the staging delivery of story 11.3 | Identifiers of `id-etaye-staging-delivery`, not secrets |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | Environment variable | `staging` (created 2026-12-01, story 11.2) | `verify-staging-identity.yml`, job `staging`; `deliver-staging.yml`, job `stage` (story 11.3) | Identifiers of `id-etaye-staging-delivery`, not secrets |
 | `PROD_ACTIVATED` | Repository variable | Repository | `promote-prod.yml`, job `activation` | Does not exist. The promotion stays a no-op until it equals `true` |
 | Environment `production` | Environment | Repository | `promote-prod.yml`, job `promote` | One required reviewer, `main` only, no secret, no variable |
 | Environment `ghcr-release` | Environment | Repository | `release.yml` | Publication; no secret |
+| Environment `ghcr-staging` | Environment | Repository | `deliver-staging.yml`, job `publish` (story 11.3) | Automatic publication to GHCR: no reviewer, deployment branch policy `main`, no secret, no variable. Created 2026-12-02 |
+| `ETAYE_SIGNER_WORKFLOW` | Step environment | Job | `deliver-staging.yml`, jobs `publish` and `verify` | Names the workflow whose attestations are accepted: `release.yml` (default) or `deliver-staging.yml`; any other value is refused |
+| `ETAYE_MIGRATION_GATE` | Step environment | Job | `tools/deliver_staging.sh` | `stop` makes the staging script exit `3` at a migration change instead of asking for a receipt; unset for `deploy-demo.yml` |
 
 [`tools/check_workflow_policy.py`](../../tools/check_workflow_policy.py) enforces that pull request workflows read no repository secret except `SONAR_TOKEN` behind the trust preflight, and that `release.yml`, `deploy-demo.yml` and `promote-prod.yml` read none.
 

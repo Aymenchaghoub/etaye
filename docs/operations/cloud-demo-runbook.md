@@ -180,6 +180,24 @@ az containerapp ingress traffic set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --revision-weight "$ETAYE_KNOWN_GOOD_REVISION=100"
 ```
 
+## Automatic staging delivery (story 11.3)
+
+The workflow [`deliver-staging.yml`](../../.github/workflows/deliver-staging.yml) follows every useful merge to `main`; see the [strategy](cicd-deployment-strategy.md#automatic-delivery-to-staging-story-113) for what it does. Two one-time operations are needed before its first run; each is run by the operator, or by an agent with the operator's approval for that exact command.
+
+1. **Environment `ghcr-staging`**, for the publication job, without a reviewer and limited to `main`. Create it before the first run: a job that names a missing environment makes GitHub create it with no branch rule.
+
+   ```bash
+   gh api -X PUT repos/Aymenchaghoub/etaye/environments/ghcr-staging --input - <<< \
+     '{"prevent_self_review": false, "reviewers": [], "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}'
+   gh api -X POST repos/Aymenchaghoub/etaye/environments/ghcr-staging/deployment-branch-policies -f name=main -f type=branch
+   ```
+
+2. **Multiple revision mode with a pinned revision**, on the staging app, as in the commands of the previous section (`az containerapp revision set-mode`, then `az containerapp ingress traffic set`). The staging script refuses to run otherwise. Read back `Multiple` and one entry at `100` with a revision name and no `latestRevision` entry.
+
+**Reading a run.** Open the run of the merge on the Actions page. A merge that delivers nothing shows only `scope`. Download `staging-delivery-evidence-<attempt>` (one artifact per attempt, so a retry keeps the evidence of the failed one): `outcome: staged` records the revision and its image digests, which equal the published manifest; `outcome: not-staged` with `reason: migration-receipt-required` is the stop at the migration gate, with nothing changed in Azure; `outcome: failed` carries the exit status, and the log of the step names the cause. After a staged run, test the candidate through its restricted revision URL and the browser suite; traffic stays on the pinned revision.
+
+**Retry.** Re-run the failed jobs of the run: the comparison base is the latest run that ended in `success` or `failure`, so a failed run is never skipped silently. The staging input and the evidence are kept for seven days and the candidate archives for one: after that, re-run all the jobs of the run, which GitHub allows for thirty days after the first attempt; beyond that, the next merge that delivers builds the newest `main` anyway, and a release that must not wait is published through the manual `release.yml`. A release with database changes is staged by hand until story 11.4: publish it through the manual `release.yml` (the automatic publication run is not accepted by `deploy-demo.yml`, which requires a successful manual `release.yml` run), then run `deploy-demo.yml` with that run and a signed receipt.
+
 ### Stage a release with database changes
 
 The protected `demo` environment accepts an operator-signed migration receipt for releases with changes under the database resource directory. Stage the exact source SHA and publication run. Keep the operator's signing key and the Neon credential outside GitHub. After the key enrollment is approved, set `DEMO_MIGRATION_PUBLIC_KEY` in the protected environment to the first two fields of its Ed25519 OpenSSH public key. Staging verifies the signature with that key and preserves the receipt's SHA-256 digest in the revision evidence.

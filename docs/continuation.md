@@ -1,6 +1,12 @@
 # Session continuation
 
-Updated: 2026-12-01. Owner: Aymen Chaghoub.
+Updated: 2026-12-02. Owner: Aymen Chaghoub.
+
+## Story 11.3 developed locally — 2026-12-02
+
+Story 11.3 (automatic delivery to staging) is built on `feat/11-3-staging-delivery` under UD-116: the `delivery` scope of `tools/ci_scope.py`, [`deliver-staging.yml`](../.github/workflows/deliver-staging.yml) (push to `main`; jobs `scope`, `candidate`, `publish` in `ghcr-staging`, `verify`, `stage` in `staging`), the staging script's digest assertion and migration stop (`tools/stage_azure_demo.sh`, `tools/deliver_staging.sh`), the closed signer-workflow list, the comparison base of `tools/delivery_base.py`, and the policy `tools/delivery_workflow_policy.py` with 42 mutation tests. 410 tool tests pass; the workflow policy, actionlint and zizmor are clean. One guarded read-only ZCode review found no blocking defect and five confirmed points that are fixed (see the packet's implementation record). **Nothing external was changed:** no GitHub environment, no Azure setting, no run, nothing published or staged.
+
+**Next action.** Open the pull request, request CodeRabbit (`@coderabbitai full review`), offer Auto-fix, and wait for Aymen's explicit merge. Before the merge, ask him again, each with its exact scope: creating the environment `ghcr-staging`; the one-time switch of `ca-etaye-demo` to Multiple revision mode with its traffic pinned to the serving revision; and the first live run, which starts at the merge itself (it builds, publishes images to public GHCR by digest, verifies them, then stops at the migration gate with `outcome: not-staged`, D-79). After the merge: read the run and its evidence artifact, record the run identifiers in a records pull request, and update the cockpit. Stories 11.4 to 11.7 and M3 stay unauthorized.
 
 ## Story 11.3 phase 0 — 2026-12-02
 
