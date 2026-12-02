@@ -145,12 +145,11 @@ DELIVERY_STEPS = (
                 'run': '98fff9bf12e0a1383247e78d611dda21964256430315eb4b1ba6a303f694951a'},
                {'name': 'Retain the staging evidence',
                 'if': 'always()',
-                'with': {'name': 'staging-delivery-evidence',
+                'with': {'name': 'staging-delivery-evidence-${{ github.run_attempt }}',
                          'path': '${{ runner.temp }}/staging-delivery-evidence.json\n'
                                  '${{ runner.temp }}/demo-revision-evidence.json\n',
                          'retention-days': '7',
-                         'if-no-files-found': 'warn',
-                         'overwrite': 'true'},
+                         'if-no-files-found': 'warn'},
                 'uses': 'actions/upload-artifact'}]}
 )
 

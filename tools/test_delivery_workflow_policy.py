@@ -138,6 +138,10 @@ class DeliveryWorkflowPolicyTest(unittest.TestCase):
         found = problems(WORKFLOW.replace("environment: staging\n", "environment: STAGING\n"), "release.yml")
         self.assertTrue(any("environment STAGING" not in item and "reserved" in item for item in found), found)
 
+    def test_an_environment_that_is_not_a_name_is_reported(self):
+        listed = WORKFLOW.replace("environment: ghcr-staging", "environment: [ghcr-staging]")
+        self.assertTrue(any("environment that is not a name" in item for item in problems(listed, "package.yml")))
+
     def test_only_the_publish_job_of_this_workflow_may_write_packages(self):
         elsewhere = problems(WORKFLOW, "package.yml")
         self.assertTrue(any("job publish requests permissions outside the allowed write scopes" in item for item in elsewhere))

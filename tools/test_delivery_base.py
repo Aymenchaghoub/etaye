@@ -101,6 +101,13 @@ class MainTest(unittest.TestCase):
         self.assertEqual(status, base.DELIVER_ALL)
         shown.assert_called_once()
 
+    def test_an_ancestry_check_that_fails_delivers(self):
+        for failure in (subprocess.TimeoutExpired("git", 10), OSError("no git")):
+            with self.subTest(failure=type(failure).__name__), patch("delivery_base._is_strict_ancestor", side_effect=failure), \
+                    patch("delivery_base.subprocess.check_output", side_effect=lambda c, **_: HEAD + "\n" if c[0] == "git"
+                          else json.dumps([{"headSha": B, "conclusion": "success"}])):
+                self.assertEqual(base.main(), base.DELIVER_ALL)
+
     def test_a_malformed_head_delivers(self):
         self.assertEqual(self.run_main("[]", head="not-a-sha")[0], base.DELIVER_ALL)
 

@@ -54,8 +54,12 @@ def main():
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         print(f"run lookup failed ({exc.__class__.__name__}): delivering", file=sys.stderr)
         return DELIVER_ALL
-    base, deliver_all = select_base([run for run in runs if isinstance(run, dict)],
-                                    lambda sha: _is_strict_ancestor(sha, head))
+    try:
+        base, deliver_all = select_base([run for run in runs if isinstance(run, dict)],
+                                        lambda sha: _is_strict_ancestor(sha, head))
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"ancestry check failed ({exc.__class__.__name__}): delivering", file=sys.stderr)
+        return DELIVER_ALL
     if deliver_all:
         print("no evaluated ancestor run: delivering", file=sys.stderr)
         return DELIVER_ALL
