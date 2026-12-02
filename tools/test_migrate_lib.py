@@ -45,6 +45,21 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
         self.assertLess(begin.index("migration_state=began"), begin.index("flyway migrate") if "flyway migrate" in begin else begin.index("_mg_flyway migrate"))
 
+    def test_the_live_migration_needs_its_own_switch_before_anything_is_touched(self):
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        self.assertLess(begin.index('"${ETAYE_STAGING_MIGRATE:-}" != true'), begin.index("pg_dump"))
+        self.assertLess(begin.index('"${ETAYE_STAGING_MIGRATE:-}" != true'), begin.index("migration_state=began"))
+        self.assertIn("migration_reason=migration-disabled", begin)
+
+    def test_the_preflight_precedes_the_backup_and_writes_nothing_to_the_database(self):
+        begin = CODE[CODE.index("migration_begin()"):CODE.index("migration_restore()")]
+        self.assertLess(begin.index("migration_preflight"), begin.index("pg_dump"))
+        preflight = CODE[CODE.index("migration_preflight()"):CODE.index("migration_begin()")]
+        self.assertNotRegex(preflight, r"""(?i)_mg_scalar \$\w+ ["']\s*(insert|update|delete|drop|create|alter|truncate|grant|revoke|copy|vacuum)\b""")
+        self.assertNotIn("_mg_flyway", preflight)
+        self.assertNotRegex(preflight, r"\bmigrate\b")
+        self.assertNotRegex(preflight, r"\becho\b[^\n]*\$\{?(STAGING_DB|PG|FLYWAY)")
+
 
 if __name__ == "__main__":
     unittest.main()

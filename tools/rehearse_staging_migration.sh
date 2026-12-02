@@ -47,6 +47,7 @@ done
 sleep 3 # the init scripts restart the server once
 
 export ETAYE_MIGRATE_INSECURE=1 ETAYE_MIGRATE_NETWORK=$network ETAYE_MIGRATOR_IMAGE=$migrator ETAYE_PG_TOOLS_IMAGE=$pg_image
+export ETAYE_STAGING_MIGRATE=true
 export STAGING_DB_OWNER_URL="postgresql://etaye_owner:$owner_password@$server:5432/etaye_demo?sslmode=disable"
 export STAGING_DB_ADMIN_URL="postgresql://postgres:$admin_password@$server:5432/etaye_demo?sslmode=disable"
 # shellcheck source=tools/migrate_lib.sh
@@ -77,6 +78,20 @@ baseline
 before_versions=$(versions)
 before_fingerprint=$(fingerprint)
 pass "baseline at V15 with the synthetic fixture ($before_fingerprint)"
+
+echo "== P. the read-only preflight passes, changes nothing and prints no password"
+migration_preflight > "$work/p.out" 2>&1 || fail "P: the preflight failed: $(cat "$work/p.out")"
+jq -e '.mode == "preflight" and .passed == true and .flywayVersion == 15 and (.checks | length) >= 12 and all(.checks[]; .passed)' \
+    "$RUNNER_TEMP/preflight-evidence.json" >/dev/null || fail "P: evidence $(cat "$RUNNER_TEMP/preflight-evidence.json")"
+[[ "$(fingerprint)" == "$before_fingerprint" && "$(versions)" == "$before_versions" ]] || fail "P: the preflight changed the database"
+if grep -q "$owner_password\|$admin_password" "$work/p.out" "$RUNNER_TEMP/preflight-evidence.json"; then fail "P: a password appears"; fi
+pass "the preflight passed $(jq '.checks | length' "$RUNNER_TEMP/preflight-evidence.json") checks, wrote nothing and printed no password"
+ETAYE_STAGING_MIGRATE= migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" 2>/dev/null && status=0 || status=$?
+[[ "$status" -eq 3 && "$migration_reason" == migration-disabled && "$(versions)" == "$before_versions" ]] || fail "P: the switch off did not stop the run before any change"
+pass "with STAGING_MIGRATE off the run stops with exit 3 (migration-disabled) before any change"
+migration_reason=migration-secrets-missing
+migration_state=none
+migration_cleanup
 
 echo "== A. V15 to V19, then a second run that changes nothing"
 migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "A: the migration did not complete"

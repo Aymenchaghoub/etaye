@@ -1,0 +1,41 @@
+name: Verify the staging database connections
+
+# Read-only proof (story 11.4): the owner and the administrator connections of the environment `staging` work with full certificate
+# verification, the Flyway history is readable, and the administrator holds the privileges the backup and the restore need. Manual
+# dispatch only; it writes nothing to the database. Run it before turning on the live migration (the variable STAGING_MIGRATE).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etaye-staging-delivery
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the connections and privileges
+    environment: staging
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify both connections, the privileges and the Flyway history (read-only)
+        env:
+          STAGING_DB_OWNER_URL: ${{ secrets.STAGING_DB_OWNER_URL }}
+          STAGING_DB_ADMIN_URL: ${{ secrets.STAGING_DB_ADMIN_URL }}
+        run: bash tools/verify_staging_database.sh
+      - name: Retain the verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-database-verification-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preflight-evidence.json
+          retention-days: 7
+          if-no-files-found: warn
