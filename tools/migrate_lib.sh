@@ -160,6 +160,15 @@ _mg_error_classes() {
     printf '%s\n' "${classes[@]}" | sort -u | paste -sd, -
 }
 
+# The classes of error and a redacted excerpt of what the failed tools wrote (tools/redact_diagnostic.py), for the log of a public repository.
+_mg_diagnose() {
+    local classes excerpt
+    classes=$(_mg_error_classes)
+    echo "Classes of error: ${classes:-none}" >&2
+    excerpt=$(python3 "$ETAYE_ROOT/tools/redact_diagnostic.py" STAGING_DB_OWNER_URL STAGING_DB_ADMIN_URL < "$migration_errors" 2>/dev/null) || excerpt=
+    [[ -z "$excerpt" ]] || { echo 'Redacted excerpt of the errors:' >&2; printf '  %s\n' "$excerpt" >&2; }
+}
+
 # Read-only proof of both connections and of the privileges the migration and the restore need. Nothing is written: the probes read the
 # catalogs and the Flyway history, and a schema-only dump goes to a file that is removed. Prints check names, never a value.
 # Returns 0 when every check passes, 1 otherwise, 3 when the secrets are missing.
@@ -339,7 +348,12 @@ migration_restore() {
         echo 'The staging database is back at the versions it had before the migration.' >&2
         return 0
     fi
-    migration_record restore-failed --argjson before "$migration_before" '{mode:$mode,expected:$before}'
+    # The restore is one transaction: when it fails the database keeps the state it had, which the evidence reads back instead of guessing.
+    _mg_diagnose
+    local current
+    current=$(_mg_state) && current=$(jq -c .applied <<<"$current") || current='"unreadable"'
+    migration_record restore-failed --argjson before "$migration_before" --argjson current "$current" \
+        '{mode:$mode,expected:$before,currentVersions:$current}'
     echo 'The restore failed: the Neon restore history (six hours) is the manual fallback.' >&2
     return 1
 }
