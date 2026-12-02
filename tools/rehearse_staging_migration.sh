@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# Local rehearsal of the staging migration (story 11.4, AT-049-A and AT-049-B): real PostgreSQL 18, the real Flyway migrator and
+# the same functions the chain uses (tools/migrate_lib.sh), on throwaway containers and synthetic data. It builds a V15 database
+# with the demonstration fixture, then proves three things:
+#   A. V15 to V19 applies, validates, and a second run changes nothing;
+#   B. a step that fails after a successful migration restores the backup (schema and rows back to V15);
+#   C. a deliberately failing migration changes nothing and the backup restores cleanly.
+# Nothing is uploaded and no value is printed: the passwords are generated here and live in this process only.
+#
+#   ETAYE_REHEARSAL_PG_IMAGE       the PostgreSQL image with the Étaye roles (default etaye-story44-merged-postgres:latest)
+#   ETAYE_REHEARSAL_MIGRATOR_IMAGE the migrator image that holds the candidate schema (default etaye-story44-merged-migrate:latest)
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+pg_image=${ETAYE_REHEARSAL_PG_IMAGE:-etaye-story44-merged-postgres:latest}
+migrator=${ETAYE_REHEARSAL_MIGRATOR_IMAGE:-etaye-story44-merged-migrate:latest}
+suffix=$$
+network=etaye-rehearsal-$suffix
+server=etaye-rehearsal-pg-$suffix
+work=$(mktemp -d)
+export RUNNER_TEMP=$work
+
+cleanup() {
+    docker rm -f "$server" >/dev/null 2>&1 || true
+    docker network rm "$network" >/dev/null 2>&1 || true
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
+
+pass() { echo "PASS $*"; }
+fail() { echo "FAIL $*" >&2; exit 1; }
+
+owner_password=$(openssl rand -hex 16)
+admin_password=$(openssl rand -hex 16)
+other_password=$(openssl rand -hex 16)
+docker network create "$network" >/dev/null
+docker run -d --name "$server" --network "$network" \
+    -e POSTGRES_DB=etaye_demo -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$admin_password" \
+    -e ETAYE_OWNER_PASSWORD="$owner_password" -e ETAYE_RUNTIME_PASSWORD="$other_password" -e ETAYE_IDENTITY_PASSWORD="$other_password" \
+    "$pg_image" >/dev/null
+for _ in $(seq 1 60); do
+    docker exec "$server" pg_isready -U postgres -d etaye_demo >/dev/null 2>&1 && break
+    sleep 1
+done
+sleep 3 # the init scripts restart the server once
+
+export ETAYE_MIGRATE_INSECURE=1 ETAYE_MIGRATE_NETWORK=$network ETAYE_MIGRATOR_IMAGE=$migrator ETAYE_PG_TOOLS_IMAGE=$pg_image
+export STAGING_DB_OWNER_URL="postgresql://etaye_owner:$owner_password@$server:5432/etaye_demo?sslmode=disable"
+export STAGING_DB_ADMIN_URL="postgresql://postgres:$admin_password@$server:5432/etaye_demo?sslmode=disable"
+# shellcheck source=tools/migrate_lib.sh
+source "$root/tools/migrate_lib.sh"
+
+sql() { docker exec -e PGPASSWORD="$admin_password" "$server" psql -U postgres -d etaye_demo -Atc "$1"; }
+fingerprint() {
+    sql "select (select count(*) from public.patient) || ':' || (select count(*) from public.practice) || ':' ||
+         (select count(*) from public.account) || ':' || md5((select string_agg(t::text, '' order by t::text) from public.patient t))"
+}
+versions() { sql "select coalesce(string_agg(version, ',' order by installed_rank), '') from public.flyway_schema_history where success and version is not null"; }
+
+# The staging database as it is today: schema V15 with the synthetic fixture.
+baseline() {
+    sql "drop schema if exists etaye_demo cascade; drop schema public cascade; create schema public; create schema etaye_demo" >/dev/null
+    sql "grant all on schema public to etaye_owner; grant all on schema etaye_demo to etaye_owner; create extension if not exists btree_gist with schema public" >/dev/null
+    (_mg_load STAGING_DB_OWNER_URL
+     docker run --rm --network "$network" -e FLYWAY_URL -e FLYWAY_USER -e FLYWAY_PASSWORD \
+         -e FLYWAY_LOCATIONS=filesystem:/flyway/schema,filesystem:/flyway/demo -e FLYWAY_TARGET=15 \
+         "$migrator" -outputType=json migrate >/dev/null)
+    # The cloud keeps the demonstration seeds out of its Flyway history (infra/demo/README.md): remove their rows, keep the data.
+    sql "delete from public.flyway_schema_history where version in ('5', '6', '10', '12', '14')" >/dev/null
+    [[ "$(versions | tr ',' '\n' | sort -n | tail -1)" == 15 ]] || fail "the baseline is not at V15: $(versions)"
+}
+
+echo "== baseline"
+baseline
+before_versions=$(versions)
+before_fingerprint=$(fingerprint)
+pass "baseline at V15 with the synthetic fixture ($before_fingerprint)"
+
+echo "== A. V15 to V19, then a second run that changes nothing"
+migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "A: the migration did not complete"
+[[ "$(jq -r .mode "$migration_evidence")" == migrated ]] || fail "A: unexpected evidence $(cat "$migration_evidence")"
+jq -e '.idempotent == true and .applied.after[-1] == "19" and (.pending == ["16","18","19"])' "$migration_evidence" >/dev/null || fail "A: evidence $(cat "$migration_evidence")"
+[[ "$(versions | tr ',' '\n' | sort -n | tail -1)" == 19 ]] || fail "A: the schema is not at V19"
+pass "V15 to V19 applied, validated, a second migrate executed nothing; evidence $(jq -c . "$migration_evidence")"
+migration_state=done
+migration_cleanup
+[[ -z "$(ls "$work" | grep etaye-backup || true)" ]] || fail "A: a backup was left on the disk"
+pass "the backup was removed from the disk"
+
+echo "== B. a step after a successful migration fails: the backup is restored"
+baseline
+migration_state=none
+migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "B: the migration did not complete"
+[[ "$(versions | tr ',' '\n' | sort -n | tail -1)" == 19 ]] || fail "B: the schema is not at V19 before the restore"
+migration_restore || fail "B: the restore failed"
+[[ "$(versions)" == "$before_versions" ]] || fail "B: the versions are not back: $(versions)"
+[[ "$(fingerprint)" == "$before_fingerprint" ]] || fail "B: the rows differ after the restore"
+jq -e '.mode == "restored"' "$migration_evidence" >/dev/null || fail "B: evidence $(cat "$migration_evidence")"
+pass "restored to V15 with identical rows; evidence $(jq -c . "$migration_evidence")"
+migration_cleanup
+
+echo "== C. a deliberately failing migration"
+baseline
+migration_state=none
+broken=$(mktemp -d)
+printf 'ALTER TABLE public.table_that_does_not_exist ADD COLUMN x integer;\n' > "$broken/V20__deliberately_failing.sql"
+printf 'FROM %s\nCOPY V20__deliberately_failing.sql /flyway/schema/V20__deliberately_failing.sql\n' "$migrator" > "$broken/Dockerfile"
+docker build -q -t "etaye-rehearsal-failing-$suffix" "$broken" >/dev/null
+export ETAYE_MIGRATOR_IMAGE=etaye-rehearsal-failing-$suffix
+if migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" 2>"$work/c.err"; then
+    fail "C: the failing migration reported success"
+fi
+[[ "$(versions)" == "$before_versions" ]] || fail "C: a partial migration was left: $(versions)"
+pass "the failing migration was rolled back as a whole (all pending migrations are one transaction)"
+migration_restore || fail "C: the restore failed"
+[[ "$(fingerprint)" == "$before_fingerprint" ]] || fail "C: the rows differ after the restore"
+pass "the backup restored cleanly; evidence $(jq -c . "$migration_evidence")"
+migration_cleanup
+docker rmi -f "etaye-rehearsal-failing-$suffix" >/dev/null 2>&1 || true
+if grep -q "$owner_password\|$admin_password" "$work/c.err" "$migration_evidence" 2>/dev/null; then fail "a password appears in the output or the evidence"; fi
+pass "no password appears in the error output or in the evidence"
+echo "REHEARSAL COMPLETE"
