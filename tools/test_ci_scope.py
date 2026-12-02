@@ -211,6 +211,7 @@ class DeliveryScopeTest(unittest.TestCase):
         "README.md",
         "_bmad/custom/config.toml",
         ".github/workflows/documentation.yml",
+        "infra/azure/secrets-manifest.json",
         ".github/workflows/api.yml",
         ".github/workflows/sonarqube.yml",
         "apps/api/src/test/java/dev/aymen/etaye/FooTest.java",

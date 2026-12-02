@@ -70,6 +70,11 @@ jobs:
           node --test design/entry-background/figma/test-runtime.cjs
       - name: Validate planning documents and synthetic fixtures
         run: .venv-docs/bin/python tools/validate_docs.py --report reports/document-validation.json
+      - name: Check the secret manifest, the infrastructure guard rails and the log hygiene
+        run: |
+          .venv-docs/bin/python tools/check_secret_manifest.py
+          .venv-docs/bin/python tools/check_infra_guard_rails.py
+          .venv-docs/bin/python tools/check_log_hygiene.py
       - name: Validate the documentary OpenAPI contract
         run: .venv-docs/bin/python -m openapi_spec_validator docs/contracts/openapi.yaml
       - name: Lint the architecture spine

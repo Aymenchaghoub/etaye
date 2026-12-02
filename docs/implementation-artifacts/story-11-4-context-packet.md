@@ -98,3 +98,16 @@ Developed on `feat/11-4-staging-migration` under [UD-118](../planning-artifacts/
 | M-9 No cross-workflow lock; a restore discards writes made after the backup | Accepted | Documented in the runbook and in the library header; the data is synthetic (ADR-017 choice 3) |
 
 The rehearsal was run again after the fixes (exit 0, recorded). CodeRabbit: requested on the pull request.
+
+## Live runs — 2026-12-02
+
+Aymen set the two database secrets and the switch `STAGING_MIGRATE` himself; the grant of `etaye_owner` to the administrator role (runbook, Neon section) and the confirmation of the administrator secret (UD-121) came from him. No agent entered, read or printed a secret value.
+
+| Run | Source | Result | What it showed |
+| --- | --- | --- | --- |
+| `46905971155` (manual verification) and `46909945421` | `29e6937` | success | The read-only preflight passes on Neon: eighteen checks, Flyway at V15, direct connection with `sslmode=verify-full`, the host root certificates mounted into the pinned PostgreSQL client container |
+| `46905958467` (delivery) | `29e6937` | failed (exit 1) | Preflight, backup and migration passed: the three added migrations V16, V18 and V19 were applied. The smoke of story 11.5 then failed on its first live use (the edge answered 421), the restore of the database failed (cause not diagnosed: the diagnosis class was added afterwards), and the staging database stayed at V19 |
+| `46912874831` (delivery) | `61bbd0d` | failed (exit 1) | Nothing pending (the database was at V19). Azure Resource Manager answered 503 on a read right after the creation of a revision |
+| `46917083302` (delivery) | `4f828d7` | success | `migration-evidence.json`: `nothing-pending`, applied versions 1 to 19 with the gaps of the numbering; the smoke passed; the candidate was staged without traffic |
+
+**Verified observation.** The migration of the staging schema from V15 to V19 ran through the chain, with a backup, the expand-only gate and the Flyway validation and idempotence checks (UD-115 D1, UD-117). **Findings of the live runs.** The pinned client needed the root certificates of the host (pull request #154); the administrator role needed membership of `etaye_owner` and the `btree_gist` extension created after the `began` marker (the fix pull requests of the same day); the smoke expected a status the edge does not give (story 11.5, #159); Azure reads need retries (#160). **Not verified.** The in-place restore on Neon: the restore failed once and its cause is unknown. The next failure records the diagnosed class and `currentVersions` in the evidence (#159). D-81 stays open for the restore. The restore cannot be rehearsed again without a failing candidate: it is not provoked on the live database.

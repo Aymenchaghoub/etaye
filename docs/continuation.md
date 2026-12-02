@@ -2,6 +2,16 @@
 
 Updated: 2026-12-02. Owner: Aymen Chaghoub.
 
+## Story 11.6 developed locally — 2026-12-02
+
+Phase: story 11.6 (guard the delivery chain and its secrets), authorized by [UD-124](planning-artifacts/decisions-assumptions.md#story-116-authorization-and-guard-rail-choices--2026-12-02), built on `feat/11-6-guard-rails` (stacked on the open pull request #158). Completed artifacts: the [packet](implementation-artifacts/story-11-6-context-packet.md); the secret-name manifest `infra/azure/secrets-manifest.json` with its two-way drift check; the written [rotation](operations/secrets-rotation.md) of every secret; the infrastructure guard-rail check, the log-hygiene check and the scanner self-test, each with tests that mutate the real files; the fail-fast guard of the database secrets in `DataSourceConfig`; the read-only live ingress assertion of `stage_azure_demo.sh`; and, at Aymen's request (no separate records pull request), the records of the live runs of stories 11.3 to 11.5 in their packets (green delivery run `46917083302`, the first staging migration V15 to V19, the first smoke).
+
+**Verification actually run (local, 2026-12-02).** The tooling tests (560 plus the new ones), `validate_docs.py`, the three checks on the repository, the secret scan with its self-test, and the API tests `DataSourceConfigSecretTest`, `IdentityLookupTest`, `DemoHttpTest`, `LabResultHttpTest` under JDK 25. The full API verify, the Web suite and the required GitHub checks are **not** run yet: GitHub Actions was degraded when this was written, so no check had run on pull request #158 either.
+
+**Open choices / access.** Pull request #158 (domain choices, node-forge override, attendance e2e fix) waits for its checks; merge it before this one. Aymen's to do: the smoke credentials and the variable `STAGING_PROMOTE` (D-82); the in-place restore on Neon is unproven (D-81); story 11.8 (domain) needs its own phase 0 and authorization after 11.6; stories 11.7 and M3 stay unauthorized; whether to allow auto-merge in the repository settings.
+
+**Next action.** When Actions recovers: retrigger and merge #158, rebase this branch on `main`, open its pull request, read CodeRabbit and the required checks, merge, then verify with the read-only mode of `deploy-demo.yml` (`stage` false) that the live ingress holds only `demo-operator`, update the cockpit (stories 11.3 to 11.6 merged) and stop: the next story needs Aymen.
+
 ## Story 11.5 developed locally — 2026-12-02
 
 Story 11.5 is built on `feat/11-5-staging-smoke`: the smoke script with the lifecycle of the runner address, the gated traffic switch with rollback, the pinned `STAGING_PROMOTE` variable, tests and documents ([record](implementation-artifacts/story-11-5-context-packet.md#implementation-record--2026-12-02)). The live runs of the chain still stop before staging: the web image keeps failing the vulnerability review on its pinned base (OpenSSL, then busybox), fixed by [PR #146](https://github.com/Aymenchaghoub/etaye/pull/146) (upgrade of all Alpine packages), and a release with migrations then needs the two database secrets (11.4).

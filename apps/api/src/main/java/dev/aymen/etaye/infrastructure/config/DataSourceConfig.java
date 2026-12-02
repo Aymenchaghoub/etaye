@@ -25,6 +25,7 @@ public class DataSourceConfig {
             @Value("${spring.datasource.hikari.connection-timeout:2500}") long connectionTimeout,
             @Value("${spring.datasource.hikari.data-source-properties.connectTimeout:3}") int connectTimeout,
             @Value("${spring.datasource.hikari.data-source-properties.socketTimeout:3}") int socketTimeout) {
+        requireSecret(password, "spring.datasource.password (SPRING_DATASOURCE_PASSWORD)");
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(url);
         config.setUsername(username);
@@ -54,6 +55,7 @@ public class DataSourceConfig {
             @Value("${etaye.identity.datasource.hikari.maximum-pool-size:5}") int maxPoolSize,
             @Value("${etaye.identity.datasource.hikari.minimum-idle:1}") int minIdle,
             @Value("${etaye.identity.datasource.hikari.connection-timeout:2500}") long connectionTimeout) {
+        requireSecret(password, "etaye.identity.datasource.password (ETAYE_IDENTITY_PASSWORD)");
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(url);
         config.setUsername(username);
@@ -71,5 +73,12 @@ public class DataSourceConfig {
     @Bean(name = "identityJdbcTemplate")
     public JdbcTemplate identityJdbcTemplate(@Qualifier("identityDataSource") DataSource identityDataSource) {
         return new JdbcTemplate(identityDataSource);
+    }
+
+    /** A required database secret that is absent or blank stops the startup; the property name is reported, never a value. */
+    static void requireSecret(String value, String property) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException("The required secret " + property + " is missing: refusing to start without it");
+        }
     }
 }
