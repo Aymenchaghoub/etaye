@@ -41,11 +41,8 @@ class RedactDiagnosticTest(unittest.TestCase):
                         "2001:0db8:85a3:0000:0000:8a2e:0370:7334"):
             with self.subTest(address=address):
                 lines = run(f"connection to server at localhost ({address}), port 5432 failed: Connection refused")
-                self.assertNotIn(address.strip("[]"), lines[0])
-                self.assertNotIn("prod", lines[0])  # a zone name is removed with the address, not left as a suffix
-                self.assertNotIn("100", lines[0])
-                self.assertIn("Connection refused", lines[0])
-                self.assertIn("port 5432 failed", lines[0])
+                # The complete line: a remainder such as "<addr>%veth-" would pass a substring check.
+                self.assertEqual(lines, ["connection to server at localhost (<addr>), port 5432 failed: Connection refused"])
 
     def test_ordinary_colons_in_the_messages_are_not_taken_for_addresses(self):
         lines = run("FATAL:  password authentication failed\npsql: error: SSL error: certificate verify failed\nStatus: ok: fine")
