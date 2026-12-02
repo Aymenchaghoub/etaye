@@ -180,6 +180,7 @@ class DeliveryScopeTest(unittest.TestCase):
 
     DELIVERED = (
         "tools/migrate_lib.sh",
+        "tools/smoke_staging.sh",
         "tools/check_expand_only.py",
         "tools/db_connection.py",
         "tools/run_package_smoke.sh",
@@ -220,6 +221,7 @@ class DeliveryScopeTest(unittest.TestCase):
         "tools/delivery_base.py",
         "tools/rehearse_staging_migration.sh",
         "tools/test_check_expand_only.py",
+        "tools/test_smoke_staging.py",
         "tools/test_stage_azure_demo.py",
         "tools/ci_scope.py",
         "tools/test_ci_scope.py",

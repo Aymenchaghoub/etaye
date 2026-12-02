@@ -103,6 +103,10 @@ MUTATIONS = (
      "may read only the two staging database secrets"),
     ("            ${{ runner.temp }}/migration-evidence.json\n", "            ${{ runner.temp }}/etaye-backup/staging.dump\n",
      "steps differ from the approved records"),
+    ("          ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}\n", "          ETAYE_STAGING_PROMOTE: true\n",
+     "steps differ from the approved records"),
+    ("          ETAYE_STAGING_PROMOTE: ${{ vars.STAGING_PROMOTE }}\n", "", "steps differ from the approved records"),
+    ("            ${{ runner.temp }}/smoke-evidence.json\n", "", "steps differ from the approved records"),
 )
 
 
