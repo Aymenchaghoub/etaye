@@ -1,4 +1,6 @@
 import copy
+import io
+import json
 import subprocess
 import tempfile
 import unittest
@@ -6,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from staging_domain import APP, HOST, app_state, calendar_reminder, certificate_expiry, make_revision_plan, private_output
+from staging_domain import APP, HOST, app_state, calendar_reminder, certificate_expiry, main, make_revision_plan, private_output
 
 
 INGRESS = "ca-etaye-demo.example.belgiumcentral.azurecontainerapps.io"
@@ -89,6 +91,43 @@ class RevisionPlanTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected settled Consumption configuration"):
             make_revision_plan(app, revision, "domain-1234")
 
+    def test_cli_writes_a_private_plan_from_two_read_only_commands(self):
+        app, revision = azure_fixture()
+        responses = [
+            subprocess.CompletedProcess("az", 0, json.dumps(app)),
+            subprocess.CompletedProcess("az", 0, json.dumps(revision)),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "plan.json"
+            args = ["prepare-revision", "--expected-revision", REVISION, "--suffix", "domain-1234", "--output", str(path)]
+            with patch("staging_domain.subprocess.run", side_effect=[*responses, subprocess.CompletedProcess("git", 128)]) as run:
+                self.assertEqual(main(args), 0)
+            azure_calls = [call.args[0] for call in run.call_args_list if call.args[0][0] == "az"]
+            self.assertEqual([call[:4] for call in azure_calls],
+                             [("az", "containerapp", "show", "-g"), ("az", "containerapp", "revision", "show")])
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(json.loads(path.read_text()), make_revision_plan(app, revision, "domain-1234"))
+
+    def test_cli_fails_closed_without_printing_azure_diagnostics(self):
+        app, _ = azure_fixture()
+        failures = [
+            (subprocess.CompletedProcess("az", 1, "", "private upstream diagnostic"), "Azure read failed"),
+            (subprocess.CompletedProcess("az", 0, "private upstream diagnostic"), "local command"),
+            (subprocess.CompletedProcess("az", 0, "{}"), "missing an expected staging field"),
+            (subprocess.CompletedProcess("az", 0, json.dumps(app)), "serving revision changed"),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "plan.json"
+            args = ["prepare-revision", "--expected-revision", "ca-etaye-demo--stale", "--suffix", "domain-1234", "--output", str(path)]
+            for response, message in failures:
+                with self.subTest(message=message), patch("staging_domain.subprocess.run", return_value=response) as run, \
+                        patch("staging_domain.sys.stderr", new_callable=io.StringIO) as errors:
+                    self.assertEqual(main(args), 1)
+                    self.assertIn(message, errors.getvalue())
+                    self.assertNotIn("private upstream diagnostic", errors.getvalue())
+                    self.assertEqual(run.call_count, 1)
+                    self.assertFalse(path.exists())
+
 
 class CertificateTest(unittest.TestCase):
     def create_certificate(self, directory, name):
@@ -122,3 +161,26 @@ class CertificateTest(unittest.TestCase):
             self.assertEqual(output.stat().st_mode & 0o777, 0o600)
             with self.assertRaisesRegex(ValueError, "new output"):
                 private_output(output)
+
+    def test_package_rejects_an_empty_passphrase_before_publishing_the_pfx(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            certificate = self.create_certificate(directory, HOST)
+            expiry = certificate_expiry(certificate, certificate, certificate)
+            path = directory / "cert.pfx"
+            args = ["package", "--certificate", str(certificate), "--chain", str(certificate),
+                    "--private-key", str(directory / "key.pem"), "--output", str(path)]
+            real_run = subprocess.run
+
+            def export_without_password(command, **kwargs):
+                if command[:3] == ["openssl", "pkcs12", "-export"]:
+                    command = [*command, "-passout", "pass:"]
+                return real_run(command, **kwargs)
+
+            with patch("staging_domain.certificate_expiry", return_value=expiry), \
+                    patch("staging_domain.sys.stdin.isatty", return_value=True), \
+                    patch("staging_domain.subprocess.run", side_effect=export_without_password), \
+                    patch("staging_domain.sys.stderr", new_callable=io.StringIO) as errors:
+                self.assertEqual(main(args), 1)
+                self.assertIn("nonempty export passphrase", errors.getvalue())
+            self.assertFalse(path.exists())

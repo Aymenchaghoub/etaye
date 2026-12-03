@@ -442,6 +442,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-132 | Authorized for **story 11.8 only** under Aymen's written UD-130 once the authenticated smoke and live rollback were verified. | The [staging evidence](../implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#live-rollback-drill) satisfies the condition. Add the story to the ordered allowlist and leave the global authorization flag false. Operator actions retain their individual approval and access requirements. |
 
+## Staging DNS-01 rehearsal approval — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-133 | Aymen approves the Let's Encrypt Staging DNS-01 rehearsal for `staging.etaye.app`, asks the agent to start Certbot and explicitly accepts the [Let's Encrypt v1.8 terms](https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf) for this test registration. | Aymen adds and later removes the temporary challenge TXT. Prepare and verify the test certificate and local evidence under the [operator runbook](../operations/staging-domain-runbook.md#1-rehearse-dns-01-from-the-workstation). This approval is limited to the rehearsal. Trusted issuance, permanent DNS, Azure import and binding await their own live step. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

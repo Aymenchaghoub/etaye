@@ -12,6 +12,8 @@ Scope is the existing staging app and its operator-only ingress. [UD-122, UD-123
 
 Install Certbot through its official package instructions if it is missing, then check `certbot --version` and `openssl version`. The local helper uses OpenSSL 3. Run from the reviewed checkout. Use a private directory outside Git and disable shell tracing. Keep your ACME account, keys and PFX passphrases there or in the password manager. Azure's imported certificate also holds the corresponding private key. The checkout and GitHub receive neither certificate material nor passphrases. [Certbot installation](https://certbot.eff.org/instructions) · [Certbot manual DNS](https://eff-certbot.readthedocs.io/en/stable/using.html) · [Let's Encrypt staging](https://letsencrypt.org/docs/staging-environment/)
 
+On the current workstation, Certbot 5.10.0 also runs with `uvx --from certbot==5.10.0 certbot`. Use that in place of `certbot` in the command below if the binary is absent. [Certbot release](https://pypi.org/project/certbot/5.10.0/)
+
 ```bash
 set +x
 umask 077

@@ -168,6 +168,11 @@ def package_certificate(args):
     def write(partial):
         subprocess.run(["openssl", "pkcs12", "-export", "-in", args.certificate, "-certfile", args.chain,
                         "-inkey", args.private_key, "-out", str(partial)], check=True)
+        empty_password = subprocess.run(
+            ["openssl", "pkcs12", "-in", str(partial), "-noout", "-passin", "pass:"],
+            check=False, capture_output=True,
+        )
+        require(empty_password.returncode != 0, "Enter a nonempty export passphrase for the PFX.")
 
     publish_local(path, write)
     print(f"Packaged the {'rehearsal' if args.staging_ca else 'publicly trusted'} certificate. Expires {expiry.isoformat()}.")
