@@ -448,6 +448,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-133 | Aymen approves the Let's Encrypt Staging DNS-01 rehearsal for `staging.etaye.app`, asks the agent to start Certbot and explicitly accepts the [Let's Encrypt v1.8 terms](https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf) for this test registration. | Aymen adds and later removes the temporary challenge TXT. Prepare and verify the test certificate and local evidence under the [operator runbook](../operations/staging-domain-runbook.md#1-rehearse-dns-01-from-the-workstation). This approval is limited to the rehearsal. Trusted issuance, permanent DNS, Azure import and binding await their own live step. |
 
+## Trusted staging certificate issuance authorization — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-134 | Aymen validates the [DNS-01 rehearsal](../implementation-artifacts/story-11-8-context-packet.md#live-dns-01-test-issuance--2026-12-03), authorizes issuing the publicly trusted Let's Encrypt certificate for `staging.etaye.app` and accepts the [Let's Encrypt v1.8 terms](https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf) for the separate issuance account. | Use private local certificate storage. Aymen adds the fresh temporary TXT and removes it after verification. Azure binding and the traffic switch require separate validations. The existing ingress restrictions, source tag and traffic pin must be preserved during issuance. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

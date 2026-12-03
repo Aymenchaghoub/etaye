@@ -123,7 +123,7 @@ The rollback acceptance test needs a separate operator-approved rehearsal of the
 
 ## 4. Renew without switching application traffic
 
-After trusted issuance, generate a calendar reminder from the certificate's observed expiry. It schedules renewal 30 days before expiry, or as soon as possible for a certificate already in the renewal window. Import the file into your calendar. Record the resulting next renewal date here and in the cockpit **after issuance**. Current renewal date is pending. Let's Encrypt plans shorter default lifetimes from February 2027, so derive the date from the issued certificate rather than a fixed cadence.
+After trusted issuance, generate a calendar reminder from the certificate's observed expiry. It schedules renewal 30 days before expiry, or as soon as possible for a certificate already in the renewal window. Import the file into your calendar. **Next renewal: 2027-02-01.** The current private certificate expires on 2027-03-03 at 08:33:40 UTC. Its reminder was generated in `~/.local/share/etaye/staging-domain/staging-etaye-app-renewal.ics` and awaits import. Let's Encrypt plans shorter default lifetimes from February 2027, so derive the date from each issued certificate.
 
 ```bash
 python3 tools/staging_domain.py reminder \
