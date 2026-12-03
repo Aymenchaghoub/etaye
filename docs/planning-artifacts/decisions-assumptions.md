@@ -472,6 +472,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-137 | Aymen explicitly decides to permanently allow his two working networks on staging (`ca-etaye-demo`), having manually configured both `Allow` `/32` rules (`demo-operator` for home and `operator-university` for university) in Azure and verified access from the university network. He asks to preserve default-deny for all other addresses, temporary `ci-runner-*` smoke rules and their systematic cleanup, application authentication, and HTTPS-only ingress, and to document that the university address may be shared or change without automatically widening the `/32` mask. | Update `infra/azure/app.bicep`, `infra/azure/environments.bicep`, `tools/staging_ingress.py`, `tools/check_infra_guard_rails.py`, `tools/staging_domain.py`, `tools/stage_azure_demo.sh`, `tools/smoke_staging.sh`, tests, [ADR-018](../decisions/ADR-018-access-and-domain.md) and the operational guides to require and preserve both distinct permanent `/32` `Allow` rules without publishing literal operator IP addresses in sources, logs, tests or public artifacts. Keep `STAGING_PROMOTE` absent and do not rerun DNS or certificate issuance. |
 
+## Staging automatic promotion authorization — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-138 | After reviewing the green post-merge run (`47091990280`, 5/5 jobs) of [PR #166](https://github.com/Aymenchaghoub/etaye/pull/166), Aymen explicitly authorizes setting `STAGING_PROMOTE=true` in the GitHub `staging` environment and executing the first controlled automatic promotion from `main` without artificial code changes, subject to preflight verification of the run artifacts, active/candidate traffic split, dual permanent operator rules, clean ingress, migration compatibility and no concurrent delivery. | Activate `STAGING_PROMOTE=true`, trigger `deliver-staging.yml` from `main`, verify automatic promotion to 100%, image digests, `SourceSha`, authenticated HTTPS operation on `staging.etaye.app`, certificate and dual-IP retention, cleanup and schema state. Do not retire the legacy `demo` path yet ([D-84](deferred-work.md)), do not modify DNS, certificate or production, keep `D-80`, `D-81` and `D-85` open until evidenced, do not start `D-34` or M3, and keep `development_authorized = false`. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
