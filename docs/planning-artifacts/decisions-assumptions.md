@@ -454,6 +454,24 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-134 | Aymen validates the [DNS-01 rehearsal](../implementation-artifacts/story-11-8-context-packet.md#live-dns-01-test-issuance--2026-12-03), authorizes issuing the publicly trusted Let's Encrypt certificate for `staging.etaye.app` and accepts the [Let's Encrypt v1.8 terms](https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf) for the separate issuance account. | Use private local certificate storage. Aymen adds the fresh temporary TXT and removes it after verification. Azure binding and the traffic switch require separate validations. The existing ingress restrictions, source tag and traffic pin must be preserved during issuance. |
 
+## Staging domain attachment authorization — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-135 | Aymen accepts the [binding plan](../design/reviews/2026-12-03-staging-domain-binding-review.html), authorizes preparation of the trusted PFX, operator import, the two Name.com records and Azure binding, and delegates the authorized steps that can be automated. | Aymen imports the PFX under his Azure account and edits the exact Name.com records. The configuration-only candidate uses the serving images at 0%. Preserve the current revision at 100%, the exact ingress restrictions and the source tag. The traffic switch needs separate approval. |
+
+## Staging custom-domain traffic switch authorization — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-136 | Aymen separately approves routing 100% of staging traffic to the verified configuration-only candidate for `staging.etaye.app`. He asks for fresh checks before the switch, HTTPS and application acceptance from the allowed network, denial on an independent network and restoration of the previous revision on failure. | Preserve the exact IP allowlist and do not modify `STAGING_PROMOTE`, the apex DNS, or PR #166's merge state. Guide Aymen through the checks that need his network or synthetic credentials. Use the existing [staging domain runbook](../operations/staging-domain-runbook.md#3-prepare-the-configuration-only-revision-and-bind-the-name). |
+
+## Dual permanent operator IP allowlist for staging — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-137 | Aymen explicitly decides to permanently allow his two working networks on staging (`ca-etaye-demo`), having manually configured both `Allow` `/32` rules (`demo-operator` for home and `operator-university` for university) in Azure and verified access from the university network. He asks to preserve default-deny for all other addresses, temporary `ci-runner-*` smoke rules and their systematic cleanup, application authentication, and HTTPS-only ingress, and to document that the university address may be shared or change without automatically widening the `/32` mask. | Update `infra/azure/app.bicep`, `infra/azure/environments.bicep`, `tools/staging_ingress.py`, `tools/check_infra_guard_rails.py`, `tools/staging_domain.py`, `tools/stage_azure_demo.sh`, `tools/smoke_staging.sh`, tests, [ADR-018](../decisions/ADR-018-access-and-domain.md) and the operational guides to require and preserve both distinct permanent `/32` `Allow` rules without publishing literal operator IP addresses in sources, logs, tests or public artifacts. Keep `STAGING_PROMOTE` absent and do not rerun DNS or certificate issuance. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

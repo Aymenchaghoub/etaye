@@ -90,20 +90,21 @@ jq -e '
     .properties.workloadProfileName == "Consumption" and
     .properties.template.scale.minReplicas == 0 and
     .properties.template.scale.maxReplicas == 1 and
-    .properties.configuration.ingress.allowInsecure == false and
-    (.properties.configuration.ingress.ipSecurityRestrictions | length) > 0
+    .properties.configuration.ingress.allowInsecure == false
 ' <<<"$before" >/dev/null
+ingress_guard="$(dirname -- "${BASH_SOURCE[0]}")/staging_ingress.py"
+runner_rules=()
+if [[ "$stage" == true && "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
+    # The automatic smoke owns stale runner cleanup. Manual and read-only runs have no such cleanup.
+    runner_rules=(--allow-runner-rules)
+fi
+operator_snapshot=$(python3 "$ingress_guard" "${runner_rules[@]}" <<<"$before")
+operator_ingress_unchanged() { # app document, optional flag for a staging poll before smoke
+    local current
+    current=$(python3 "$ingress_guard" "${@:2}" <<<"$1") && [[ "$current" == "$operator_snapshot" ]]
+}
 evidence="$RUNNER_TEMP/demo-revision-evidence.json"
 if [[ "$stage" == false ]]; then
-    # Read-only guard rails of story 11.6 on the live application: every ingress rule is one allowed address and none is a runner rule
-    # left behind (the smoke test adds and removes those; a delivery clears a forgotten one before it starts, this read must find none).
-    if ! jq -e '
-        .properties.configuration.ingress.ipSecurityRestrictions
-        | all(.action == "Allow" and ((.ipAddressRange // "") | test("^[0-9.]+/32$")) and ((.name // "") | startswith("ci-runner-") | not))
-    ' <<<"$before" >/dev/null; then
-        echo 'The live ingress holds a rule that is not one allowed /32 address, or a runner rule was left open.' >&2
-        exit 1
-    fi
     jq '{app:.name,mode:"oidc-read-only",location, latest:.properties.latestRevisionName,
          ready:.properties.latestReadyRevisionName}' <<<"$before" > "$evidence"
     exit 0
@@ -220,6 +221,8 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
     # A failed substitution would empty `result`, so the last good read-back is kept for the evidence.
     observed=$(read_app) || { echo 'The app could not be read back.' >&2; record_failure app-unreadable "$result" null; exit 1; }
     result=$observed
+    operator_ingress_unchanged "$result" "${runner_rules[@]}" ||
+        { echo 'Permanent operator rules changed during staging.' >&2; record_failure operator-ingress-changed "$result" null; exit 1; }
     jq -e --arg pin "$traffic_pin" '
         .properties.configuration.activeRevisionsMode == "Multiple" and
         all(.properties.configuration.ingress.traffic[]; .latestRevision != true) and
@@ -247,6 +250,10 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
             ${ETAYE_SMOKE_COMMAND:-bash tools/smoke_staging.sh} "$candidate_fqdn" "ca-etaye-demo--$revision" || smoke_status=$?
             [[ "$smoke_status" -eq 0 ]] ||
                 { echo 'The smoke checks failed: the candidate keeps no traffic.' >&2; record_failure smoke-failed "$result" null; exit 1; }
+            observed=$(read_app_settled) || { record_failure app-unreadable "$result" null; exit 1; }
+            result=$observed
+            operator_ingress_unchanged "$result" ||
+                { echo 'Operator rules or runner cleanup could not be verified after smoke.' >&2; record_failure operator-ingress-changed "$result" null; exit 1; }
             # The traffic moves only when the operator has enabled it (STAGING_PROMOTE); a failed switch puts it back.
             if [[ "${ETAYE_STAGING_PROMOTE:-}" == true || "$drill" == true ]]; then
                 switch_traffic "ca-etaye-demo--$revision" "$source" ||
@@ -255,6 +262,9 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                 observed=$(read_app_settled) ||
                     { switch_traffic_retry "$traffic_pin" "$active_source" || true; record_failure promotion-unreadable "$result" null; exit 1; }
                 result=$observed
+                operator_ingress_unchanged "$result" ||
+                    { echo 'Permanent operator rules changed during promotion.' >&2; switch_traffic_retry "$traffic_pin" "$active_source" || true
+                      record_failure operator-ingress-changed "$result" null; exit 1; }
                 jq -e --arg revision "ca-etaye-demo--$revision" --arg sha "$source" '
                     .tags.SourceSha == $sha and (.properties.configuration.ingress.traffic | length) == 1 and
                     .properties.configuration.ingress.traffic[0].revisionName == $revision and
@@ -269,6 +279,8 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                     switch_traffic_retry "$traffic_pin" "$active_source" || { record_failure drill-restore-refused "$result" null; exit 1; }
                     observed=$(read_app_settled) || { record_failure drill-restore-unreadable "$result" null; exit 1; }
                     result=$observed
+                    operator_ingress_unchanged "$result" ||
+                        { echo 'Permanent operator rules changed during rollback.' >&2; record_failure operator-ingress-changed "$result" null; exit 1; }
                     jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
                         .tags.SourceSha == $sha and (.properties.configuration.ingress.traffic | length) == 1 and
                         .properties.configuration.ingress.traffic[0].revisionName == $pin and

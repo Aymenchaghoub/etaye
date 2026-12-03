@@ -33,9 +33,8 @@ Status: first version, story 11.1 (2026-12-01). Names only: this file never hold
 | `containerAppsEnvironment` | `cae-etaye-demo` | `cae-etaye-prod` |
 | `containerApp` | `ca-etaye-demo` | `ca-etaye-prod` |
 | `database` | `etaye_demo_cloud` | `etaye_prod_cloud` |
-| `operatorRule` (ingress rule name) | `demo-operator` | `prod-operator` |
 
-Staging keeps the names of the former demo because Azure cannot rename a resource group or a Container App. The live `Environment` tag changes from `demo` to `staging` when the foundation template is next deployed; the staging delivery of story 11.3 patches only the container images of the app and leaves tags alone.
+Staging keeps the names of the former demo because Azure cannot rename a resource group or a Container App. The two permanent staging ingress rules (`demo-operator` and `operator-university`) are declared directly in `app.bicep` under [UD-137](../planning-artifacts/decisions-assumptions.md#dual-permanent-operator-ip-allowlist-for-staging--2026-12-03). The live `Environment` tag changes from `demo` to `staging` when the foundation template is next deployed; the staging delivery of story 11.3 patches only the container images of the app and leaves tags alone.
 
 ## Bicep parameters
 
@@ -47,11 +46,12 @@ Staging keeps the names of the former demo because Azure cannot rename a resourc
 | `app.bicep` | `sourceSha` | No | Exact source commit of the release |
 | `app.bicep` | `apiDigest`, `webDigest` | No | Image digests from the signed release manifest |
 | `app.bicep` | `neonDirectHost` | No | Direct Neon hostname of the environment branch |
-| `app.bicep` | `operatorIpv4` | No | The one address allowed by the ingress rule |
+| `app.bicep` | `operatorIpv4` | `@secure()` (deployment input) | Approved home operator IPv4 address for the permanent `demo-operator` `/32` rule |
+| `app.bicep` | `operatorUniversityIpv4` | `@secure()` (deployment input) | Approved university operator IPv4 address for the permanent `operator-university` `/32` rule |
 | `app.bicep` | `runtimePassword`, `identityPassword` | Yes | PostgreSQL role passwords; stored as Container App secrets `db-runtime` and `db-identity` |
 | `app.bicep` | `visitorHash` | Yes | Salted hash of the visitor entry; stored as the Container App secret `visitor-auth` |
 | `app.bicep` | `edgeAuthMode` | No | `basic` (default) or the IP-restricted profile |
-| `app.bicep` | `customDemoDomain` | No | Optional hostname binding, unused |
+| `app.bicep` | `customDemoDomain` | No | Optional `staging.etaye.app` hostname and existing certificate ID |
 | `app.bicep` | `revisionTag` | No | Optional revision label |
 
 The secure parameters come from a mode-0600 file outside Git (see the runbook). They are not repository files.

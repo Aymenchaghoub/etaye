@@ -3,7 +3,6 @@
 
 import argparse
 import copy
-import ipaddress
 import json
 import os
 import re
@@ -12,6 +11,8 @@ import sys
 import tempfile
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
+
+from staging_ingress import operator_rules
 
 
 HOST = "staging.etaye.app"
@@ -33,13 +34,6 @@ def run_json(*arguments):
     return json.loads(result.stdout)
 
 
-def single_ip(address_range):
-    try:
-        return ipaddress.IPv4Network(address_range).prefixlen == 32
-    except ValueError:
-        return False
-
-
 def app_state(app):
     properties = app["properties"]
     configuration = properties["configuration"]
@@ -53,11 +47,9 @@ def app_state(app):
             == f"{resource[1]}/providers/Microsoft.App/managedEnvironments/{ENVIRONMENT}".casefold()
             and properties["workloadProfileName"] == "Consumption" and properties["provisioningState"] == "Succeeded",
             "The staging app is not in the expected settled Consumption configuration.")
-    rules = ingress["ipSecurityRestrictions"]
-    require(len(rules) == 1 and rules[0]["name"] == "demo-operator" and rules[0]["action"] == "Allow"
-            and single_ip(rules[0]["ipAddressRange"])
-            and ingress["external"] is True and ingress["allowInsecure"] is False,
-            "The app must have HTTPS-only ingress and exactly one operator IPv4 /32.")
+    require(ingress["external"] is True and ingress["allowInsecure"] is False,
+            "The app must have HTTPS-only ingress.")
+    operator_rules(ingress["ipSecurityRestrictions"])
     traffic = ingress["traffic"]
     require(configuration["activeRevisionsMode"] == "Multiple" and len(traffic) == 1
             and traffic[0]["weight"] == 100 and not traffic[0].get("label") and not traffic[0].get("latestRevision")

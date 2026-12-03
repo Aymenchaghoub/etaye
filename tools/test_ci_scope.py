@@ -89,6 +89,7 @@ class PathScenarioTest(unittest.TestCase):
         self.assertEqual(scopes_of("tools/release_artifacts.py"), {"package", "sonar-tooling", "delivery"})
         self.assertEqual(scopes_of("tools/install_corepack.sh"), {"web", "package", "pnpm", "sonar-web", "delivery"})
         self.assertEqual(scopes_of("tools/assert_isolation_matrix.py"), {"api", "sonar-tooling"})
+        self.assertEqual(scopes_of("tools/staging_ingress.py"), {"sonar-tooling", "delivery"})
         self.assertEqual(scopes_of(".github/workflows/api.yml"), {"api"})
         self.assertEqual(scopes_of(".github/workflows/web.yml"), {"web"})
         self.assertEqual(scopes_of(".github/workflows/dependency-review.yml"), {"pnpm"})

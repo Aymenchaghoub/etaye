@@ -5,7 +5,7 @@ umask 077
 # Smoke checks of a staged candidate revision (story 11.5, AT-050). Run by tools/stage_azure_demo.sh inside the job that staged it, in the
 # `az` session of the staging identity. Usage: smoke_staging.sh <candidate-revision-fqdn> <revision-name>
 #
-# The ingress of the staging app allows one operator address, so the runner's address is added for the duration of the checks:
+# The staging ingress allows the two operator addresses, so the runner is added only for the duration of the checks:
 #   1. any `ci-runner-*` rule left by a run that was killed is removed first;
 #   2. the candidate must refuse the runner (HTTP 403) before its address is allowed;
 #   3. the rule `ci-runner-<run>-<attempt>` is added, and removed again by an EXIT trap whatever happens;
@@ -66,6 +66,7 @@ arm_get() { # url
     return 1
 }
 read_app() { arm_get "$url?$version"; }
+ingress_guard="$(dirname -- "${BASH_SOURCE[0]}")/staging_ingress.py"
 
 # Write the ingress rules and/or the traffic list, each given as a JSON array or `null` to leave it alone; a list is always sent whole.
 # The body goes through a private file, not the command line: it holds the operator's address.
@@ -107,12 +108,17 @@ clear_all() {
     app=$(read_app) || return 1
     rules=$(jq -c '.properties.configuration.ingress.ipSecurityRestrictions // []' <<<"$app") || return 1
     kept_rules=$(jq -c '[.[] | select((.name // "") | test("^ci-runner-") | not)]' <<<"$rules") || return 1
+    # An empty Azure rule list would open ingress if the permanent rules disappeared during smoke.
+    [[ "$kept_rules" != '[]' ]] || return 1
     traffic=$(jq -c '.properties.configuration.ingress.traffic // []' <<<"$app") || return 1
     kept_traffic=$(traffic_without_label "$app") || return 1
     [[ "$kept_rules" == "$rules" ]] || send_rules=$kept_rules
     [[ "$kept_traffic" == "$traffic" ]] || send_traffic=$kept_traffic
     if [[ "$send_rules" != null || "$send_traffic" != null ]]; then write_ingress "$send_rules" "$send_traffic" || return 1; fi
     app=$(read_app) || return 1
+    local remaining_operators
+    remaining_operators=$(python3 "$ingress_guard" <<<"$app") || return 1
+    [[ "$remaining_operators" == "$operator_snapshot" ]] || return 1
     jq -e --arg label "$label" '
         ([.properties.configuration.ingress.ipSecurityRestrictions // [] | .[] | select((.name // "") | test("^ci-runner-"))] | length) == 0 and
         ([.properties.configuration.ingress.traffic // [] | .[] | select(.label == $label)] | length) == 0' <<<"$app" > /dev/null
@@ -148,6 +154,8 @@ http_status() { # extra curl arguments after the URL
 }
 
 # 1. clear what a killed run left behind (runner rules and the candidate label)
+app=$(read_app) || { echo 'The app could not be read.' >&2; exit 1; }
+operator_snapshot=$(python3 "$ingress_guard" --allow-runner-rules <<<"$app") || exit 1
 clear_all || { echo 'Forgotten runner rules or a forgotten candidate label could not be cleared.' >&2; exit 1; }
 record forgotten-rules-cleared true
 
@@ -184,6 +192,8 @@ for _ in 1 2 3; do
 done
 [[ -n "$address" ]] || { echo 'The address of the runner could not be read.' >&2; exit 1; }
 app=$(read_app) || { echo 'The app could not be read.' >&2; exit 1; }
+current_operators=$(python3 "$ingress_guard" <<<"$app") || exit 1
+[[ "$current_operators" == "$operator_snapshot" ]] || { echo 'The permanent operator rules changed before smoke.' >&2; exit 1; }
 rules=$(jq -c --arg name "$rule" --arg range "$address/32" '
     (.properties.configuration.ingress.ipSecurityRestrictions // []) + [{name:$name,ipAddressRange:$range,action:"Allow",description:"CI smoke checks, removed at the end of the run"}]' <<<"$app") || exit 1
 rule_added=true

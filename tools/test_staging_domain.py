@@ -28,7 +28,10 @@ def azure_fixture():
             "latestRevisionName": f"{APP}--latest",
             "configuration": {"activeRevisionsMode": "Multiple", "ingress": {
                 "external": True, "allowInsecure": False, "fqdn": INGRESS,
-                "ipSecurityRestrictions": [{"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.1/32"}],
+                "ipSecurityRestrictions": [
+                    {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.1/32"},
+                    {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.2/32"},
+                ],
                 "traffic": [{"revisionName": REVISION, "weight": 100}],
             }},
         },
@@ -68,7 +71,21 @@ class RevisionPlanTest(unittest.TestCase):
     def test_pending_label_wider_ingress_and_existing_binding_each_stop_the_plan(self):
         for key, value in (
             ("traffic", [{"revisionName": REVISION, "weight": 100, "label": "candidate"}]),
-            ("ipSecurityRestrictions", [{"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.0/24"}]),
+            ("ipSecurityRestrictions", [
+                {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.0/24"},
+                {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.2/32"},
+            ]),
+            ("ipSecurityRestrictions", [{"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.1/32"}]),
+            ("ipSecurityRestrictions", []),
+            ("ipSecurityRestrictions", [
+                {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.1/32"},
+                {"name": "operator-university", "action": "Allow", "ipAddressRange": "192.0.2.1/32"},
+            ]),
+            ("ipSecurityRestrictions", [
+                {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.1/32"},
+                {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.2/32"},
+                {"name": "unexpected", "action": "Allow", "ipAddressRange": "203.0.113.3/32"},
+            ]),
             ("customDomains", [{"name": HOST}]),
         ):
             with self.subTest(key=key):

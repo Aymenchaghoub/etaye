@@ -24,8 +24,13 @@ param webDigest string
 @description('Direct Neon hostname for the approved demo branch.')
 param neonDirectHost string
 
-@description('IPv4 address approved for the initial HTTPS demonstration.')
+@secure()
+@description('Approved home operator IPv4 address, supplied without a prefix.')
 param operatorIpv4 string
+
+@secure()
+@description('Approved university operator IPv4 address, supplied without a prefix.')
+param operatorUniversityIpv4 string
 
 @secure()
 @description('Password of the non-owner PostgreSQL runtime role.')
@@ -39,7 +44,7 @@ param identityPassword string
 @description('Visitor entry in the nginx password file, stored as a salted hash.')
 param visitorHash string
 
-@description('Visitor gate for both hostnames. IP-restricted mode assumes the operator-only ingress rule in this template.')
+@description('Visitor gate for both hostnames. IP-restricted mode assumes the operator-only ingress rules in this template.')
 @allowed([
   'basic'
   'ip-restricted'
@@ -106,9 +111,14 @@ resource application 'Microsoft.App/containerApps@2025-07-01' = {
         ]
         ipSecurityRestrictions: [
           {
-            name: names.operatorRule
+            name: 'demo-operator'
             action: 'Allow'
             ipAddressRange: '${operatorIpv4}/32'
+          }
+          {
+            name: 'operator-university'
+            action: 'Allow'
+            ipAddressRange: '${operatorUniversityIpv4}/32'
           }
         ]
       }
