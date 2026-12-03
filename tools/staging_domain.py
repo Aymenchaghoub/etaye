@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 
@@ -182,18 +182,21 @@ def calendar_reminder(args):
     expiry = certificate_expiry(args.certificate, args.chain)
     path = private_output(args.output)
     now = datetime.now(timezone.utc)
-    renewal = max(now.date() + timedelta(days=1), expiry.date() - timedelta(days=30))
-    require(renewal < expiry.date(), "The certificate is too close to expiry for a future reminder. Renew now.")
+    renewal_date = max(now.date() + timedelta(days=1), expiry.date() - timedelta(days=30))
+    renewal = datetime.combine(renewal_date, time(9), timezone.utc)
+    alarm = renewal - timedelta(hours=1)
+    require(now < alarm < expiry and renewal < expiry,
+            "The certificate is too close to expiry for a future reminder. Renew now.")
     event = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Etaye//Staging certificate//EN",
         "BEGIN:VEVENT", f"UID:staging-cert-{expiry:%Y%m%dT%H%M%SZ}@etaye.app",
-        f"DTSTAMP:{now:%Y%m%dT%H%M%SZ}", f"DTSTART;VALUE=DATE:{renewal:%Y%m%d}",
+        f"DTSTAMP:{now:%Y%m%dT%H%M%SZ}", f"DTSTART:{renewal:%Y%m%dT%H%M%SZ}",
         "SUMMARY:Renouveler le certificat staging.etaye.app",
-        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P1D", "DESCRIPTION:Renouvellement TLS de staging",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT1H", "DESCRIPTION:Renouvellement TLS de staging",
         "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
     ]
     publish_local(path, lambda partial: partial.write_bytes("\r\n".join(event).encode()))
-    print(f"Renew on {renewal.isoformat()} before expiry {expiry.isoformat()}. Import the ICS into your calendar.")
+    print(f"Renew on {renewal_date.isoformat()} before expiry {expiry.isoformat()}. Import the ICS into your calendar.")
 
 
 def main(argv=None):

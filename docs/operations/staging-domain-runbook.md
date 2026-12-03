@@ -43,11 +43,11 @@ python3 tools/staging_domain.py package \
   --output "$store/rehearsal.pfx"
 ```
 
-The rehearsal proves DNS-01 issuance and PFX preparation when Aymen runs it. If exercising Azure import before real issuance, import this rehearsal PFX under a separate name and keep it unbound. Never use a rehearsal certificate on the live hostname. Record the rehearsed expiry and outcome in the private evidence.
+The DNS-01 rehearsal proves test issuance and local verification. Record the expiry and outcome in the private evidence. Local PFX preparation is available for testing. Importing a rehearsal PFX into Azure needs separate approval. If approved, use a unique name and keep it unbound.
 
 ## 2. Issue and import the trusted certificate
 
-Proceed after recording the rehearsal. Repeat DNS-01 with a fresh TXT value. Keep the real account and keys separate from staging and use a distinct name for each PFX.
+Proceed with trusted issuance only after separate operator authorization. [UD-134](../planning-artifacts/decisions-assumptions.md#trusted-staging-certificate-issuance-authorization--2026-12-03) authorized the recorded issuance. Repeat DNS-01 with a fresh TXT value for an approved issuance. Keep the real account and keys separate from staging and use a distinct name for each PFX.
 
 ```bash
 certbot certonly --manual --preferred-challenges dns \
@@ -60,11 +60,11 @@ python3 tools/staging_domain.py package \
   --private-key "$live_cert/privkey.pem" --output "$store/staging-$stamp.pfx"
 ```
 
-In the Azure portal under your own sign-in, choose the existing `cae-etaye-demo` environment, **Certificates → Bring your own certificates → Add**. Use a unique name such as `etaye-staging-20261203`, upload the corresponding trusted PFX and supply the passphrase in the portal. Read back the subject and expiry. This writes at environment scope, so a staging CI identity assigned only to the app cannot import the certificate. Keep the resulting certificate resource ID and expiry in the private evidence. [Microsoft bring-your-own certificate procedure](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-certificates)
+After the operator approves trusted certificate import, sign in to the Azure portal and choose the existing `cae-etaye-demo` environment, **Certificates → Bring your own certificates → Add**. Use a unique name such as `etaye-staging-20261203`, upload the corresponding trusted PFX and supply the passphrase in the portal. Read back the subject and expiry. This writes at environment scope, so a staging CI identity assigned only to the app cannot import the certificate. Keep the resulting certificate resource ID and expiry in the private evidence. [Microsoft bring-your-own certificate procedure](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-certificates)
 
 ## 3. Prepare the configuration-only revision and bind the name
 
-Read the current generated hostname and the domain verification code directly in the app's **Custom domains** blade. In Name.com add the following records for `etaye.app`. Do not alter ingress, the apex, `www` or the DNS wildcard.
+Read the current generated hostname and the domain verification code directly in the app's **Custom domains** blade. After the operator approves the permanent DNS changes, add the following records in Name.com for `etaye.app`. Do not alter ingress, the apex, `www` or the DNS wildcard. The Azure binding requires its own explicit operator approval.
 
 | Type | Host | Value |
 |---|---|---|
@@ -119,11 +119,11 @@ az containerapp ingress traffic set -g rg-etaye-demo -n ca-etaye-demo \
 
 Remove only the `staging.etaye.app` binding using **Custom domains**. Aymen removes the exact staging CNAME and verification TXT, and restores any exact staging record saved in preflight. Compare DNS again and confirm that the generated hostname serves the previous app and independent traffic is still denied. Preserve the prior revision and certificates until any removal is separately approved. The database and the deployment promotion variable are outside this rollback.
 
-The rollback acceptance test needs a separate operator-approved rehearsal of the binding and DNS reversal. When using the real staging name, record the initial successful two-network check, execute the rollback above, then confirm the restored traffic, tag, ingress and DNS. Keep the trusted certificate available for reattachment. Reapply only the rehearsed records and binding and repeat the two-network check before recording the name as active.
+The rollback acceptance test needs a separate operator-approved rehearsal of the binding and DNS reversal. When using the real staging name, record the initial successful two-network check, execute the rollback above, then confirm the restored traffic, tag, ingress and DNS. Keep the trusted certificate available for reattachment. With approval, reapply the rehearsed DNS and binding, confirm the reviewed candidate is healthy with the expected images, and restore its 100% pin using the approved traffic switch. Repeat the two-network checks before recording the name as active. If either check fails, repeat the rollback above.
 
 ## 4. Renew without switching application traffic
 
-After trusted issuance, generate a calendar reminder from the certificate's observed expiry. It schedules renewal 30 days before expiry, or as soon as possible for a certificate already in the renewal window. Import the file into your calendar. **Next renewal: 2027-02-01.** The current private certificate expires on 2027-03-03 at 08:33:40 UTC. Its reminder was generated in `~/.local/share/etaye/staging-domain/staging-etaye-app-renewal.ics` and awaits import. Let's Encrypt plans shorter default lifetimes from February 2027, so derive the date from each issued certificate.
+After trusted issuance, generate a calendar reminder from the certificate's observed expiry. It schedules renewal 30 days before expiry, or the next day for a certificate already in the renewal window. The event starts at 09:00 UTC and the alert is one hour earlier. Import the file into your calendar. **Next renewal: 2027-02-01.** The current private certificate expires on 2027-03-03 at 08:33:40 UTC. Its reminder was generated in `~/.local/share/etaye/staging-domain/staging-etaye-app-renewal-2027-02-01.ics` and awaits import. Let's Encrypt plans shorter default lifetimes from February 2027, so derive the date from each issued certificate.
 
 ```bash
 python3 tools/staging_domain.py reminder \

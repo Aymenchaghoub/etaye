@@ -4,6 +4,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -161,6 +162,24 @@ class CertificateTest(unittest.TestCase):
             self.assertEqual(output.stat().st_mode & 0o777, 0o600)
             with self.assertRaisesRegex(ValueError, "new output"):
                 private_output(output)
+
+    def test_reminder_inside_the_renewal_window_has_a_future_alarm(self):
+        now = datetime(2026, 12, 3, 23, 45, tzinfo=timezone.utc)
+        expiry = now + timedelta(days=20)
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "reminder.ics"
+            args = SimpleNamespace(certificate=None, chain=None, output=output)
+            with patch("staging_domain.certificate_expiry", return_value=expiry), \
+                    patch("staging_domain.datetime", wraps=datetime) as clock:
+                clock.now.return_value = now
+                calendar_reminder(args)
+            content = output.read_text()
+            start = next(line.removeprefix("DTSTART:") for line in content.splitlines() if line.startswith("DTSTART:"))
+            renewal = datetime.strptime(start, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            self.assertEqual(renewal.date().isoformat(), "2026-12-04")
+            self.assertIn("TRIGGER:-PT1H", content)
+            self.assertLess(now, renewal - timedelta(hours=1))
+            self.assertLess(renewal, expiry)
 
     def test_package_rejects_an_empty_passphrase_before_publishing_the_pfx(self):
         with tempfile.TemporaryDirectory() as temp:
