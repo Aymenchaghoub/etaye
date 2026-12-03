@@ -29,6 +29,7 @@ echo "{\\"value\\":\\"$OIDC_TOKEN\\"}"
 FAKE_AZ = r"""#!/usr/bin/env bash
 case "$1 $2" in
   "login --service-principal")
+    echo "login" >> "$AZ_LOG"
     client=$4
     behavior=$STAGING_LOGIN
     [ "$client" = "$DEMO_CLIENT_ID" ] && behavior=$DEMO_LOGIN
@@ -36,49 +37,86 @@ case "$1 $2" in
     if [ "$behavior" = broken ]; then echo "AADSTS90002: tenant not found" >&2; exit 1; fi
     exit 0 ;;
   "rest --method")
+    method=$3
+    echo "rest:$method" >> "$AZ_LOG"
+    if [ "$method" != get ]; then echo "write method refused in read-only identity check: $method" >&2; exit 1; fi
     url=""
     while [ $# -gt 0 ]; do [ "$1" = --url ] && url=$2; shift; done
     case "$url" in
       *page2*) printf '%s' "$PERMISSIONS_2" ;;
       */Microsoft.Authorization/permissions*) printf '%s' "$PERMISSIONS" ;;
-      */containerApps/ca-etaye-demo\?*) echo '{}' ;;
+      */containerApps/ca-etaye-demo\?*) cat "$APP_JSON" ;;
       */resourceGroups/rg-etaye-demo\?*)
         if [ "$RESOURCE_GROUP" = denied ]; then echo "AuthorizationFailed: no access" >&2; exit 1; fi
         if [ "$RESOURCE_GROUP" = broken ]; then echo "ResourceNotFound" >&2; exit 1; fi ;;
     esac
     exit 0 ;;
+  *)
+    echo "unexpected az command in read-only identity check: $*" >&2
+    exit 1 ;;
 esac
 exit 0
 """
+
+HOME_RULE = {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.10/32"}
+UNIVERSITY_RULE = {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.20/32"}
+
+
+def staging_app(
+    *,
+    name="ca-etaye-demo",
+    location="Belgium Central",
+    profile="Consumption",
+    min_replicas=0,
+    max_replicas=1,
+    allow_insecure=False,
+    rules=(HOME_RULE, UNIVERSITY_RULE),
+):
+    return {
+        "name": name,
+        "location": location,
+        "properties": {
+            "workloadProfileName": profile,
+            "template": {"scale": {"minReplicas": min_replicas, "maxReplicas": max_replicas}},
+            "configuration": {"ingress": {"allowInsecure": allow_insecure, "ipSecurityRestrictions": list(rules)}},
+        },
+    }
 
 
 NEXT_PAGE = "https://management.azure.com/x/providers/Microsoft.Authorization/permissions?api-version=2022-04-01&page2=1"
 
 
-def permissions(actions=None, not_actions=None, data_actions=None, next_link=None):
+def permissions(actions=None, not_actions=None, data_actions=None, not_data_actions=None, next_link=None):
     document = {"value": [{"actions": APPROVED if actions is None else actions, "notActions": not_actions or [],
-                           "dataActions": data_actions or [], "notDataActions": []}]}
+                           "dataActions": data_actions or [], "notDataActions": not_data_actions or []}]}
     if next_link:
         document["nextLink"] = next_link
     return json.dumps(document)
 
 
-def run(mode, **scenario):
+def run(mode, app_document=None, **scenario):
     with tempfile.TemporaryDirectory() as directory:
         for name, body in (("curl", FAKE_CURL), ("az", FAKE_AZ)):
             path = Path(directory, name)
             path.write_text(body, encoding="utf-8")
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        app_path = Path(directory, "app.json")
+        app_path.write_text(json.dumps(staging_app() if app_document is None else app_document), encoding="utf-8")
+        az_log = Path(directory, "az.log")
         env = {
             "PATH": f"{directory}:{os.environ['PATH']}", "HOME": directory,
             "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "request", "ACTIONS_ID_TOKEN_REQUEST_URL": "https://token.invalid/?x=1",
             "AZURE_CLIENT_ID": STAGING, "AZURE_TENANT_ID": TENANT, "AZURE_SUBSCRIPTION_ID": SUBSCRIPTION,
             "DEMO_CLIENT_ID": DEMO, "REFUSAL": REFUSAL, "PERMISSIONS": permissions(),
+            "APP_JSON": str(app_path), "AZ_LOG": str(az_log),
             "STAGING_LOGIN": "ok", "DEMO_LOGIN": "refused", "RESOURCE_GROUP": "denied", "CURL_FAILS": "0", "OIDC_TOKEN": "token",
             "INPUT_CLIENT_ID": STAGING, "INPUT_TENANT_ID": TENANT, "PERMISSIONS_2": "{}",
         }
         env.update(scenario)
-        return subprocess.run(["bash", str(SCRIPT), mode], env=env, capture_output=True, text=True, check=False)
+        result = subprocess.run(["bash", str(SCRIPT), mode], env=env, capture_output=True, text=True, check=False)
+        calls = az_log.read_text(encoding="utf-8").splitlines() if az_log.exists() else []
+        assert all(call in ("login", "rest:get") for call in calls), f"unexpected az call: {calls}"
+        return result
 
 
 class RefusedModeTest(unittest.TestCase):
@@ -122,7 +160,7 @@ class PositiveModeTest(unittest.TestCase):
         result = run("positive")
         self.assertEqual(result.returncode, 0, result.stderr)
         for expected in ("demo identity refused", "signed in", "exactly the approved actions",
-                         "can be read", "cannot be read"):
+                         "can be read", "cannot be read", "matches the 11.6 guard rails"):
             self.assertIn(expected, result.stdout)
 
     def test_the_demo_identity_signing_in_fails(self):
@@ -184,6 +222,27 @@ class PositiveModeTest(unittest.TestCase):
 
     def test_a_missing_demo_identifier_is_rejected(self):
         self.assertNotEqual(run("positive", DEMO_CLIENT_ID="").returncode, 0)
+
+    def test_live_guard_rail_drift_fails_read_only_assertion_without_azure_writes(self):
+        leftover = {"name": "ci-runner-42-1", "action": "Allow", "ipAddressRange": "203.0.113.30/32"}
+        wide = {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.0/24"}
+        deny = {"name": "operator-university", "action": "Deny", "ipAddressRange": "198.51.100.20/32"}
+        for label, bad_app in (
+            ("leftover-runner", staging_app(rules=(HOME_RULE, UNIVERSITY_RULE, leftover))),
+            ("missing-university", staging_app(rules=(HOME_RULE,))),
+            ("wide-cidr", staging_app(rules=(HOME_RULE, wide))),
+            ("deny-rule", staging_app(rules=(HOME_RULE, deny))),
+            ("allow-insecure", staging_app(allow_insecure=True)),
+            ("max-replicas-2", staging_app(max_replicas=2)),
+            ("wrong-profile", staging_app(profile="Dedicated")),
+            ("wrong-region", staging_app(location="West Europe")),
+        ):
+            with self.subTest(case=label):
+                result = run("positive", app_document=bad_app)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("failed the read-only guard-rail assertion", result.stderr)
+                self.assertNotIn("192.0.2.10", result.stderr)
+                self.assertNotIn("198.51.100.20", result.stderr)
 
 
 if __name__ == "__main__":

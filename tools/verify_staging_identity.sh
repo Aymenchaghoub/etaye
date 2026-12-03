@@ -98,8 +98,8 @@ jq -e --argjson approved "$approved_actions" '
 echo "PASS effective permissions on the staging app are exactly the approved actions"
 
 # 4. It reads the app, and it cannot read the resource group around it.
-az rest --method get --only-show-errors --output none \
-    --url "https://management.azure.com$app_path?api-version=2025-07-01"
+app_json=$(az rest --method get --only-show-errors --output json \
+    --url "https://management.azure.com$app_path?api-version=2025-07-01")
 echo "PASS the staging app can be read"
 if az rest --method get --only-show-errors --output none 2>"$error_file" \
     --url "https://management.azure.com/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/$resource_group?api-version=2021-04-01"; then
@@ -108,3 +108,9 @@ fi
 grep -q 'AuthorizationFailed' "$error_file" || fail "the resource group read failed for another reason than authorization"
 echo "PASS the resource group cannot be read (AuthorizationFailed)"
 rm -f "$error_file"
+
+# 5. Story 11.6 read-only live guard-rail assertion: region, Consumption profile, 0..1 replicas, HTTPS only, dual permanent operator allowlist and zero leftover runner rules.
+ingress_guard="$(dirname -- "${BASH_SOURCE[0]}")/staging_ingress.py"
+python3 "$ingress_guard" --assert-app <<<"$app_json" >/dev/null \
+    || fail "the live staging app failed the read-only guard-rail assertion"
+echo "PASS the live staging app matches the 11.6 guard rails"
