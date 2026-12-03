@@ -47,14 +47,12 @@ param visitorHash string
 param edgeAuthMode string = 'basic'
 
 type CustomDemoDomain = {
-  @minLength(1)
-  @maxLength(253)
-  hostname: string
+  hostname: 'staging.etaye.app'
   @minLength(1)
   certificateId: string
 }
 
-@description('Optional custom hostname and existing certificate in the Container Apps environment.')
+@description('Optional staging.etaye.app hostname and existing certificate in the staging Container Apps environment.')
 param customDemoDomain CustomDemoDomain?
 
 @description('Unique lowercase change tag for a configuration-only revision of an already deployed commit.')

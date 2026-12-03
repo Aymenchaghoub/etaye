@@ -334,6 +334,10 @@ What the operator does, in this order; every value is typed by him, never by an 
    See [the first authenticated smoke and the drill preflight evidence](../implementation-artifacts/story-11-9-live-evidence-2026-12-03.md).
 5. **After a verified drill** (outcome `drilled` and `switchVerified: true` in the evidence; the run is red by design) you may set `STAGING_PROMOTE` to `true` yourself: the next automatic run promotes a smoke-tested candidate. Unset it at any time to stop promotions. The retirement plan below unlocks only with these records.
 
+## Staging domain and renewal (story 11.8)
+
+Use the [staging domain operator runbook](staging-domain-runbook.md) for the read-only plan, DNS-01 rehearsal, certificate binding, rollback and renewal. The completed [rollback drill](../implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#live-rollback-drill) is the prerequisite evidence for preparing the domain.
+
 ## Retirement plan of the demonstration path (story 11.7)
 
 Nothing below is done by story 11.7: each step waits for the proof it names and for Aymen's explicit confirmation of its exact scope (UD-126, AT-052-B). The order matters, because each step removes a way back.

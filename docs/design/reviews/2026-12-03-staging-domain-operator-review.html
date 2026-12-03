@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Préparer le domaine de staging</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 64rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-block-end: var(--trait-filet) solid var(--filet); }
+    header .wrap { min-block-size: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; block-size: 22px; inline-size: auto; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: 0 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-2); font: 500 22px/28px var(--font-texte); }
+    p, ul { margin: 0 0 var(--espace-3); }
+    .date { color: var(--encre-2); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); margin-block: var(--espace-5); }
+    article { padding: var(--espace-4); background: var(--surface); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); }
+    .attention { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    section { margin-block-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    button { min-block-size: var(--cible-patient); padding: var(--espace-2) var(--espace-3); cursor: pointer; color: var(--encre); background: var(--surface); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); font: inherit; }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) {
+      .wrap, article { padding-inline: var(--espace-3); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+      <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="date">Staging · Story 11.8 · 3 décembre 2026</p>
+    <h1>Préparer le domaine de staging</h1>
+    <p>La 11.9 a prouvé le smoke authentifié et le retour arrière du trafic. La préparation du domaine est autorisée. Les prochaines modifications se font depuis tes comptes Name.com et Azure.</p>
+    <div class="columns">
+      <article>
+        <h2>État actuel</h2>
+        <p>Staging répond sur son adresse Azure. Une seule adresse opérateur est autorisée. Aucun certificat ni domaine personnalisé n’est rattaché à l’application.</p>
+        <p>Le DNS public renvoie une adresse de stationnement pour <code>staging.etaye.app</code>. Vérifie dans Name.com si un enregistrement exact existe avant de créer le CNAME.</p>
+      </article>
+      <article>
+        <h2>Étapes proposées</h2>
+        <p>Commencer par un TXT ACME temporaire et un certificat Let's Encrypt de test. L’étape produit un PFX local que tu peux vérifier avant toute émission publique.</p>
+        <p>Après ce contrôle, créer le CNAME et le TXT de vérification Azure. Importer le PFX de confiance et rattacher le nom à une révision qui reprend les mêmes images. Vérifier l’accès depuis ton réseau et le refus depuis un autre réseau.</p>
+      </article>
+    </div>
+    <p class="attention"><strong>Coûts vérifiés.</strong> Let's Encrypt ne facture pas l’émission. Azure continue de facturer l’usage du plan Consumption. Name.com affiche 26,99 USD/an pour le renouvellement standard d’un .app. Vérifie le montant de ton domaine dans ton compte avant tout achat ou renouvellement.</p>
+    <section aria-labelledby="decision">
+      <h2 id="decision">Première intervention</h2>
+      <ul>
+        <li><strong>Lancer la répétition DNS-01.</strong> Suis l’étape 1 du runbook et ajoute uniquement le TXT temporaire demandé par Certbot. Retire cette valeur après le test.</li>
+        <li><strong>Reporter la répétition.</strong> Garde les enregistrements et le trafic actuels. La préparation locale reste disponible.</li>
+      </ul>
+      <p>Les étapes de rattachement et de basculement se valident séparément. Le runbook détaille le retour à la révision actuelle et la remise en place des seuls enregistrements DNS concernés. Le rappel calendrier est calculé d’après l’expiration du certificat qui sera émis.</p>
+      <p><a href="../../operations/staging-domain-runbook.md#1-rehearse-dns-01-from-the-workstation">Étape 1 et commandes opérateur</a> · <a href="../../implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#live-rollback-drill">Preuves de la 11.9</a> · <a href="https://www.name.com/tr-tr/domains/app">Tarif public Name.com</a></p>
+  </main>
+  <script>
+    const themeButton = document.querySelector('#theme');
+    themeButton.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'sombre';
+      document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
+      themeButton.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    });
+  </script>
+</body>
+</html>

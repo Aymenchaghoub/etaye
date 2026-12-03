@@ -432,6 +432,16 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-130 | Aymen approves the scope of story 11.8 and chooses **R1** for certificate import under his Azure sign-in, **K1** for secure local retention of the private key and no GitHub copy, **T1** for a Let's Encrypt staging rehearsal before issuance, and **N1** with both the dated runbook and cockpit entries and a calendar reminder. He authorizes development **after effective validation of both the authenticated smoke and rollback of story 11.9**. | The authorization is conditional. The 2026-12-03 smoke passed and the live rollback is pending, so the story stays outside the allowlist. Check costs and technical prerequisites before live work. Aymen publishes DNS records at name.com and performs the import and binding in Azure with guided instructions. No widening of the staging identity or ingress, production change or paid subscription is authorized. |
 
+## Rollback preflight correction and single live drill — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-131 | Aymen separately approved merging [PR #165](https://github.com/Aymenchaghoub/etaye/pull/165) after the required checks and review, and running one live rollback drill on staging after the merge. | Merge only the reviewed fix. Dispatch one drill when the technical prerequisites are verified, with `STAGING_PROMOTE` absent. Promotion, production, DNS, retirement and any further drill retain their separate gates. |
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-132 | Authorized for **story 11.8 only** under Aymen's written UD-130 once the authenticated smoke and live rollback were verified. | The [staging evidence](../implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#live-rollback-drill) satisfies the condition. Add the story to the ordered allowlist and leave the global authorization flag false. Operator actions retain their individual approval and access requirements. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

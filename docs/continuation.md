@@ -2,7 +2,19 @@
 
 Updated: 2026-12-03. Owner: Aymen Chaghoub.
 
-## Story 11.9 authenticated smoke verified, rollback drill blocked — 2026-12-03
+## Story 11.9 live drill verified and story 11.8 tooling prepared — 2026-12-03
+
+Aymen separately approved merging [PR #165](https://github.com/Aymenchaghoub/etaye/pull/165) after the required checks and review, and running one drill after the merge. [UD-131](planning-artifacts/decisions-assumptions.md#rollback-preflight-correction-and-single-live-drill--2026-12-03) records the scope. The required GitHub checks passed on `f511477` and CodeRabbit returned no actionable findings. The squash merge is `1001907`; `main` was fast-forwarded and the reviewed tree matches the merged tree. The standalone PostgreSQL/Flyway rehearsal also passed. Review and CI results do not prove a live rollback.
+
+**Verification.** Unpromoted staging delivery [47067462266](https://github.com/Aymenchaghoub/etaye/actions/runs/47067462266) passed on `1001907`. The artifact independently verified by checksum records eleven successful smoke checks, cleanup and no pending migrations. Direct Azure reads confirmed the operator-only ingress, the candidate digests and 0% weight, the original revision at 100% and the original source tag. The direct read-only Neon history had thirteen successful versions through V19. GitHub confirmed `STAGING_PROMOTE` absent before dispatch.
+
+The authorized single drill [47069434799](https://github.com/Aymenchaghoub/etaye/actions/runs/47069434799) records `drilled`, exit 4, `switchVerified: true`, authenticated smoke and cleanup. An independent Azure read captured the candidate at 100% and the restored previous revision and tag. Neon Flyway history matched before and after. [Live drill evidence](implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#live-rollback-drill). `STAGING_PROMOTE` is absent. A sustained promotion and each retirement step still need their separate operator decisions.
+
+The verified drill triggered Aymen's written [story 11.8 authorization](planning-artifacts/decisions-assumptions.md#conditional-authorization-of-story-118--2026-12-03). The branch `feat/11-8-staging-domain` contains the exact hostname contract, private operator tooling and [runbook](operations/staging-domain-runbook.md). The tested local plan reads the current Azure revision and changes only the candidate suffix and host settings in a file. Bicep compilation, 659 tooling tests and the disposable certificate checks passed. The local Codex CLI review reached the account limit. No public certificate, DNS change, live Azure change, renewal date or calendar entry exists for the domain.
+
+**Next action.** Start with Aymen's Name.com DNS-01 rehearsal using the [local review page](design/reviews/2026-12-03-staging-domain-operator-review.html) and runbook. He owns the Certbot TXT change, subsequent import and binding in Azure, and approval of the configuration-only traffic switch. Capture real DNS, TLS and two-network evidence and generate the dated reminder from the issued certificate.
+
+## Story 11.9 authenticated smoke and original rollback blocker — 2026-12-03
 
 Phase: story 11.9 code merged in [#163](https://github.com/Aymenchaghoub/etaye/pull/163). The first authenticated candidate smoke passed live in [run 47057336871](https://github.com/Aymenchaghoub/etaye/actions/runs/47057336871) with all eleven checks, including the two practice isolation denials. [Evidence](implementation-artifacts/story-11-9-live-evidence-2026-12-03.md) records the artifact checksum, matching image digests from Azure and GHCR, the pending-free V19 history directly from Neon and the cleaned ingress read-back. The serving revision holds 100% and its source tag is unchanged.
 

@@ -32,6 +32,8 @@ Azure's free Container Apps certificate requires DigiCert to reach app ingress f
 
 ## Bind the approved hostname
 
+For the current Multiple-revision staging app, use the [story 11.8 operator procedure](staging-domain-runbook.md). The earlier Single-mode sketch below is historical.
+
 1. The owner confirms the exact name, checks the price and registers it with the chosen registrar. Use the DNS zone under the owner's control. Leave the apex free for the showcase.
 2. Read the generated FQDN and custom-domain verification value from the existing app's Custom domains blade. Publish the following records in the approved root zone. Some providers append the zone automatically.
 
