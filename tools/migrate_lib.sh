@@ -255,8 +255,9 @@ migration_preflight() {
 
 # Back up, migrate, validate and prove that a second run changes nothing. Returns 0 when the schema is current, 1 on a failure
 # (after the backup exists the caller must call migration_restore), 3 when the secrets are not available.
+# A drill uses the candidate image to check and validate the schema before staging, with no backup or database writes.
 migration_begin() {
-    local manifest=$1 source=$2 active=$3 state executed
+    local manifest=$1 source=$2 active=$3 drill=${4:-false} state executed
     if ! migration_missing_secrets; then
         echo 'The staging database connections are not available: the migration cannot run.' >&2
         migration_record migration-secrets-missing --arg sha "$source" --arg active "$active" \
@@ -281,6 +282,11 @@ migration_begin() {
     migration_before=$(jq -c .applied <<<"$state")
     migration_pending=$(jq -c .pending <<<"$state")
     echo "Pending migrations before any write: $(jq -r 'join(", ")' <<<"$migration_pending")"
+    if [[ "$drill" == true && "$migration_pending" != '[]' ]]; then
+        migration_reason=migrations-pending
+        migration_record drill-refused --argjson pending "$migration_pending" '{mode:$mode,pending:$pending}'
+        return 1
+    fi
     (_mg_load STAGING_DB_OWNER_URL && _mg_flyway validate >/dev/null) ||
         { echo 'Flyway validation failed before any change.' >&2; migration_record validate-failed-before \
             --argjson pending "$migration_pending" '{mode:$mode,pending:$pending}'; return 1; }

@@ -4,7 +4,8 @@ umask 077
 
 # Local rehearsal of the staging migration (story 11.4, AT-049-A and AT-049-B): real PostgreSQL 18, the real Flyway migrator and
 # the same functions the chain uses (tools/migrate_lib.sh), on throwaway containers and synthetic data. It builds a V15 database
-# with the demonstration fixture, then proves three things:
+# with the demonstration fixture, then proves:
+#   D. the rollback drill refuses pending migrations and accepts a validated, current schema without any writes;
 #   A. V15 to V19 applies, validates, and a second run changes nothing;
 #   B. a step that fails after a successful migration restores the backup (schema and rows back to V15);
 #   C. a deliberately failing migration changes nothing and the backup restores cleanly.
@@ -142,6 +143,18 @@ docker rm -f "tlsserver-$suffix" >/dev/null 2>&1 || true
 rm -rf -- "$migration_dir" "$tls_dir"
 : > "$migration_errors"; migration_dir=
 
+echo "== D. the drill refuses to stage when the database has pending migrations"
+if migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" true; then
+    fail "D: the drill accepted pending migrations"
+fi
+jq -e '.mode == "drill-refused" and .pending == ["16","18","19"]' "$migration_evidence" >/dev/null ||
+    fail "D: the refusal did not record the pending versions"
+[[ "$migration_reason" == migrations-pending && "$migration_state" == none && -z "$migration_dir" &&
+   "$(versions)" == "$before_versions" && "$(fingerprint)" == "$before_fingerprint" ]] ||
+    fail "D: the drill entered a write path"
+pass "pending migrations refused, with V15, fixture and backup state intact"
+migration_reason=migration-secrets-missing
+
 echo "== A. V15 to V19, then a second run that changes nothing"
 migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" || fail "A: the migration did not complete"
 [[ "$(jq -r .mode "$migration_evidence")" == migrated ]] || fail "A: unexpected evidence $(cat "$migration_evidence")"
@@ -154,6 +167,19 @@ migration_state=done
 migration_cleanup
 [[ -z "$(ls "$work" | grep etaye-backup || true)" ]] || fail "A: a backup was left on the disk"
 pass "the backup was removed from the disk"
+
+echo "== D. the drill validates the already applied schema"
+migration_state=none
+after_versions=$(versions)
+after_fingerprint=$(fingerprint)
+migration_begin "$work/unused-manifest.json" "$(printf 'b%.0s' {1..40})" "$(printf 'a%.0s' {1..40})" true ||
+    fail "D: the drill refused the current schema"
+jq -e '.mode == "nothing-pending" and .applied[-1] == "19"' "$migration_evidence" >/dev/null ||
+    fail "D: the drill did not record the current schema"
+[[ "$migration_state" == none && -z "$migration_dir" &&
+   "$(versions)" == "$after_versions" && "$(fingerprint)" == "$after_fingerprint" ]] ||
+    fail "D: the drill entered a write path on the current schema"
+pass "already-applied V19 validated, with history, fixture and backup state intact"
 
 echo "== B. a step after a successful migration fails: the backup is restored"
 baseline
