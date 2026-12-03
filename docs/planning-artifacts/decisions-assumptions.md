@@ -426,6 +426,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-129 | After the review of the choices of UD-128, Aymen answered that he authorizes the story and that only the phase 0 packet of the domain story is to be started (“j'autorise la 11.9, …”). Authorized for **story 11.9 only**, within the [phase 0 packet](../implementation-artifacts/story-11-9-context-packet.md) and the decisions UD-107, UD-115, UD-124, UD-125 and UD-128. | Add the story to the ordered allowlist with the global flag false. The story adds the label of the candidate, the exact host-guard entry, the authenticated checks of the smoke, the two names in the `staging` environment (manifest and rotation), the gated rollback drill, their policy rules, tests and records. **He still sets the two names himself, agrees to the drill and to the switch of `STAGING_PROMOTE` each when it is about to happen, and no agent enters a secret value.** The retirement steps of the demonstration path stay on hold until the proof exists. The domain story and every M3 story keep their own records; for the domain story only its phase 0 packet is to be written. |
 
+## Conditional authorization of story 11.8 — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-130 | Aymen approves the scope of story 11.8 and chooses **R1** for certificate import under his Azure sign-in, **K1** for secure local retention of the private key and no GitHub copy, **T1** for a Let's Encrypt staging rehearsal before issuance, and **N1** with both the dated runbook and cockpit entries and a calendar reminder. He authorizes development **after effective validation of both the authenticated smoke and rollback of story 11.9**. | The authorization is conditional. The 2026-12-03 smoke passed and the live rollback is pending, so the story stays outside the allowlist. Check costs and technical prerequisites before live work. Aymen publishes DNS records at name.com and performs the import and binding in Azure with guided instructions. No widening of the staging identity or ingress, production change or paid subscription is authorized. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

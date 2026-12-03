@@ -1,6 +1,24 @@
 # Session continuation
 
-Updated: 2026-12-02. Owner: Aymen Chaghoub.
+Updated: 2026-12-03. Owner: Aymen Chaghoub.
+
+## Story 11.9 authenticated smoke verified, rollback drill blocked — 2026-12-03
+
+Phase: story 11.9 code merged in [#163](https://github.com/Aymenchaghoub/etaye/pull/163). The first authenticated candidate smoke passed live in [run 47057336871](https://github.com/Aymenchaghoub/etaye/actions/runs/47057336871) with all eleven checks, including the two practice isolation denials. [Evidence](implementation-artifacts/story-11-9-live-evidence-2026-12-03.md) records the artifact checksum, matching image digests from Azure and GHCR, the pending-free V19 history directly from Neon and the cleaned ingress read-back. The serving revision holds 100% and its source tag is unchanged.
+
+**Open choices / access.** The merged drill guard mistakes the V16, V18 and V19 Git additions relative to the serving source for unapplied migrations. The local branch `fix/11-9-drill-migration-preflight` makes the drill check live Flyway state under the existing expand-only gate and stops it before any write if the candidate schema is pending or invalid. [The approval page](design/reviews/2026-12-03-staging-rollback-drill-review.html) records the before and proposed states, scope and recovery. No drill was dispatched. `STAGING_PROMOTE` is absent, and D-81 and D-84 stay open. [UD-130](planning-artifacts/decisions-assumptions.md#conditional-authorization-of-story-118--2026-12-03) records the domain choices and conditional development authorization. Story 11.8 is outside the allowlist until the drill is proven and its authorization can take effect.
+
+**Verification of the follow-up.** 653 tooling tests passed, the documentary and security checks passed, and the PostgreSQL 18/Flyway rehearsal refused pending migrations at V15 and accepted validated V19 without database writes. The review page and the regenerated cockpit were opened in Chromium. The [verification record](implementation-artifacts/story-11-9-live-evidence-2026-12-03.md#local-verification-of-the-follow-up) lists the rendered evidence and limits.
+
+**Next action.** Deliver the guard correction through the required checks and merge review. Confirm the operator's agreement under UD-129 and dispatch one drill from protected `main`. Read the artifact for the switch, rollback and cleanup, then independently read Azure and Neon again. Promotion, the domain changes and retirement remain separate operator decisions.
+
+## Local tooling handoff recovered from the pre-sync stash — 2026-12-02
+
+Four official servers were added to the user's Codex configuration with the ten existing entries preserved. Azure uses the existing Azure CLI session and limits its exposed tools to resource group and Container Apps inventory. GitHub uses the CLI keyring session and upstream read-only mode. The local Neon setup is scoped to the Étaye project and metadata tools with secrets disabled. SonarQube Cloud uses its hosted read-only configuration. Read-only Azure and GitHub calls and the Codex catalogs were checked on 2026-12-02. The Neon CLI listed branches and the SonarQube public API read three quality gates. The handoff leaves authenticated local Codex OAuth verification for Neon and SonarQube open. The separate connected Neon tool successfully performed the 2026-12-03 read-only Flyway query.
+
+The nine text attachments on Aymen's Desktop (`Etaye-GLM-A-JOINDRE`) were rebuilt from committed sources plus dated GitHub and worktree inventories. The approved local-account Google Drive destination was verified by file IDs and checksums, and the same-named copy in Aymen's My Drive was verified by file names, sizes and parent and was recorded as unshared. The chat connector copy remains a separate snapshot. The user systemd timer `etaye-glm-sync.timer` refreshes the local-account copy hourly while the workstation and user session are available. The first successful cycle verified the nine outputs and updated one file. The timer was active on 2026-12-03. The local rclone profile's shared OAuth client is a dependency to revisit if Google stops accepting it.
+
+The earlier staging links and PR snapshot from the stash are superseded by the dated work above. The stash was inspected and preserved without applying it.
 
 ## Stories 11.6, 11.7 and 11.9 merged — 2026-12-02
 

@@ -29,7 +29,15 @@ exit 0
 # A stand-in for tools/migrate_lib.sh: the real functions are exercised against PostgreSQL by tools/rehearse_staging_migration.sh.
 STUB_SMOKE = """echo smoke "$@" >> "$STUB_LOG"; exit "${SMOKE_STATUS:-0}"
 """
-STUB_LIBRARY = """migration_begin() { echo begin >> "$STUB_LOG"; return "${STUB_BEGIN_STATUS:-0}"; }
+STUB_LIBRARY = """migration_begin() {
+    if [[ "${4:-false}" == true ]]; then
+        echo check >> "$STUB_LOG"
+        migration_reason="${STUB_CHECK_REASON:-}"
+    else
+        echo begin >> "$STUB_LOG"
+    fi
+    return "${STUB_BEGIN_STATUS:-0}"
+}
 migration_restore() { echo restore >> "$STUB_LOG"; }
 migration_cleanup() { echo cleanup >> "$STUB_LOG"; }
 """
@@ -483,15 +491,34 @@ class RollbackDrillTest(unittest.TestCase):
 
     def test_a_drill_never_restores_the_database(self):
         _, files = self.drill()
+        self.assertIn("check", files["stub"])
+        self.assertNotIn("begin", files["stub"])
         self.assertNotIn("restore", files["stub"])
 
-    def test_a_drill_is_refused_on_a_commit_with_pending_migrations_before_anything_changes(self):
+    def test_a_drill_can_run_when_the_serving_commit_differs_but_the_schema_is_current(self):
         result, files = self.drill(git_diff=1)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("without pending migrations", result.stderr)
-        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-refused")
-        self.assertEqual(files["switches"], [])
-        self.assertNotIn("migrate", " ".join(files["stub"]))
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "rollback-drill")
+        self.assertIn("check", files["stub"])
+        self.assertNotIn("begin", files["stub"])
+        self.assertNotIn("restore", files["stub"])
+
+    def test_a_drill_is_refused_when_flyway_reports_pending_migrations_before_anything_changes(self):
+        for git_diff in (0, 1):
+            with self.subTest(git_diff=git_diff):
+                result, files = self.drill(git_diff=git_diff, STUB_BEGIN_STATUS="1", STUB_CHECK_REASON="migrations-pending")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("without pending migrations", result.stderr)
+                self.assertEqual(files["demo-revision-evidence.json"]["mode"], "drill-refused")
+                self.assertEqual(files["switches"], [])
+                self.assertEqual(files["stub"], ["check", "cleanup"])
+                self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
+
+    def test_a_drill_keeps_the_expand_only_gate_when_migration_files_differ(self):
+        result, files = self.drill(git_diff=1, ETAYE_EXPAND_GATE="false")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(files["demo-revision-evidence.json"]["reason"], "migration-not-additive")
+        self.assertEqual(files["stub"], [])
         self.assertFalse(any(call.startswith("patch ") for call in files["calls"]))
 
     def test_a_restore_that_races_with_azure_is_retried_until_it_goes_through(self):
