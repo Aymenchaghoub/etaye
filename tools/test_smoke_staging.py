@@ -203,9 +203,12 @@ class SmokeFailureTest(unittest.TestCase):
         self.assertIn("next run clears it first", result.stderr)
 
     def test_a_missing_permanent_operator_rule_after_smoke_fails_cleanup(self):
-        result, evidence, _ = run(PATCH_DROPS_UNIVERSITY="1")
+        result, evidence, names = run(PATCH_DROPS_UNIVERSITY="1")
         self.assertEqual(result.returncode, 1)
-        self.assertIs(evidence["runnerRule"]["removed"], False)
+        self.assertIs(evidence["runnerRule"]["removed"], True)
+        self.assertIs(evidence["operatorRulesPreserved"], False)
+        self.assertEqual(names, ["demo-operator"])
+        self.assertIn("permanent operator rules changed", result.stderr)
 
 
 class LeftoverRuleTest(unittest.TestCase):

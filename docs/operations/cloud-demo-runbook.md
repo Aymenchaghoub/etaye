@@ -312,19 +312,19 @@ If activity exceeds the approved envelope, first confirm that `demo-operator` an
 ```bash
 az containerapp ingress access-restriction set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --resource-group rg-etaye-demo --name ca-etaye-demo \
-  --rule-name demo-operator --action Allow --ip-address 192.0.2.1/32
+  --rule-name demo-operator --action Allow --ip-address 192.0.2.1/32 --output none
 
 az containerapp ingress access-restriction set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --resource-group rg-etaye-demo --name ca-etaye-demo \
-  --rule-name operator-university --action Allow --ip-address 192.0.2.2/32
+  --rule-name operator-university --action Allow --ip-address 192.0.2.2/32 --output none
 
 az containerapp ingress access-restriction set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --resource-group rg-etaye-demo --name ca-etaye-demo \
-  --rule-name demo-operator --action Allow --ip-address "$ETAYE_APPROVED_HOME_IPV4/32"
+  --rule-name demo-operator --action Allow --ip-address "$ETAYE_APPROVED_HOME_IPV4/32" --output none
 
 az containerapp ingress access-restriction set --subscription "$ETAYE_AZURE_SUBSCRIPTION" \
   --resource-group rg-etaye-demo --name ca-etaye-demo \
-  --rule-name operator-university --action Allow --ip-address "$ETAYE_APPROVED_UNIVERSITY_IPV4/32"
+  --rule-name operator-university --action Allow --ip-address "$ETAYE_APPROVED_UNIVERSITY_IPV4/32" --output none
 ```
 
 After resumption, verify the expected serving revision, the approved ingress rules and signed-in synthetic readiness over HTTPS. In `basic` mode, expect a visitor challenge before Étaye sign-in. In `ip-restricted` mode, expect direct access to Étaye sign-in from the operator network and denial from an independent network. Use the signed initial release as the first known-good digest pair. For a future Multiple revision deployment, restore the reviewed known-good traffic pin when a candidate fails. Treat database recovery separately and validate a restore in an isolated synthetic target before considering a switch.
