@@ -37,10 +37,18 @@ Replace `deploy-demo.yml`'s non-additive migration path before executing Steps 4
 - **Policy enforcement:** Dedicated policy module (mirroring `delivery_workflow_policy.py` and `database_verify_policy.py`) pinning every job, environment, permission, concurrency group, and SHA-256 script digest in `tools/check_workflow_policy.py`, plus `RESERVED_ENVIRONMENTS["staging"]` registration and `infra/azure/secrets-manifest.json` updates.
 
 ### 3.2 Manual workstation migration window protection (outside GitHub Actions)
-Because the operator runs Flyway / non-additive DDL manually from their workstation against Neon before dispatching the GitHub workflow, GitHub concurrency alone cannot guard the Neon write window. Required operator lock protocol:
-1. **Drain & pause before Neon writes:** Verify via `gh run list` that no `deliver-staging.yml` or `verify-staging-database.yml` run is `in_progress` or `queued`. Temporarily disable `STAGING_MIGRATE` (`gh variable delete STAGING_MIGRATE --env staging` or set `false`) so any unintended `push` to `main` stops safely at `migration-disabled` / `migration-not-additive` (`exit 3`) and never touches Neon during manual DDL.
-2. **Execute manual DDL + Flyway under single process:** Take recoverable backup, verify N-1 or maintenance state, apply new migration, run `flyway validate`.
-3. **Dispatch Option 2 workflow (`etaye-staging-delivery`):** After `stage-staging-non-additive.yml` verifies receipt, stages candidate, passes smoke, and promotes `SourceSha` to `source_sha`, restore `STAGING_MIGRATE=true`.
+
+**Verification finding on `STAGING_MIGRATE` (2026-12-04):** Suspending `STAGING_MIGRATE` alone does **not** protect the full manual workstation migration window against concurrent deliveries:
+- In `tools/stage_azure_demo.sh:125`, whenever `git diff --quiet "$active_source" "$source" -- apps/api/src/main/resources/db` returns true (for example, an API/Web/infra push to `main` with no DB migration diff, or a manual `deliver-staging.yml` dispatch), `stage_azure_demo.sh` skips `migration_begin` and **never checks `ETAYE_STAGING_MIGRATE`** (`tools/migrate_lib.sh:270`).
+- Even with `STAGING_MIGRATE` deleted/false, an automatic `deliver-staging.yml` run without DB changes stages a candidate, runs smoke tests against the live Neon database during the operator's manual DDL, and—with `STAGING_PROMOTE=true`—promotes a new `activeRevision` and updates `Tags.SourceSha`, racing with the operator DDL and invalidating the signed receipt's `activeSha`/`activeRevision`.
+
+**Simple, reliable lock required before Option 2 implementation:**
+1. **Mandatory delivery lock variable (`STAGING_DELIVERY_LOCK`):** Add an explicit GitHub `staging` environment variable `STAGING_DELIVERY_LOCK` read by `deliver-staging.yml` (`tools/stage_azure_demo.sh` in `migrate` mode right at entry, **before** any DB check, Azure PATCH, smoke test, or `STAGING_PROMOTE` traffic switch). When `STAGING_DELIVERY_LOCK=true`, `deliver-staging.yml` halts unconditionally with exit status `3` (`mode: "not-staged", reason: "delivery-locked"`), even when `apps/api/src/main/resources/db` has no diff. Only Option 2 (`stage-staging-non-additive.yml`) proceeds while `STAGING_DELIVERY_LOCK=true` (reusing `etaye-staging-delivery` concurrency).
+2. **Operator window sequence:**
+   - Enable the lock first: `gh variable set STAGING_DELIVERY_LOCK --env staging --repo Aymenchaghoub/etaye --body true`.
+   - Confirm no workflow in `etaye-staging-delivery` (`deliver-staging.yml`, `verify-staging-database.yml`) is `in_progress` or `queued` (`gh run list`), closing any race for runs started before setting the lock.
+   - Execute manual backup rehearsal + Neon DDL + `flyway validate`, sign the `version: 2` receipt, and dispatch `stage-staging-non-additive.yml`.
+   - Once `stage-staging-non-additive.yml` promotes `SourceSha` to `source_sha` (or if aborted safely), remove the lock (`gh variable delete STAGING_DELIVERY_LOCK --env staging --repo Aymenchaghoub/etaye`).
 
 ### 3.3 Receipt contract (`version: 2`), binding, and replay protection
 Signed `receipt.json` must validate against `STAGING_MIGRATION_PUBLIC_KEY` and bind:

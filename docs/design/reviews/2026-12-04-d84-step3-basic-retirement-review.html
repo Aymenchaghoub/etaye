@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Validation préalable de l’étape 3 de D-84 (retrait de Basic et visitor-auth)</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; overflow-wrap: normal; }
+    tbody th { font-weight: 500; min-inline-size: 10rem; overflow-wrap: normal; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · D-84 étape 3 · 4 décembre 2026 · état vérifié sur <code>main</code> (<code>134d82b</code>)</p>
+    <h1>Retrait du profil <code>basic</code> et du secret <code>visitor-auth</code></h1>
+    <p class="intro">Avant toute suppression dans Git ou Azure, cette page présente les six points exigés pour l’étape 3 de <code>D-84</code> : état des révisions et des montages sur <code>ca-etaye-demo</code>, modifications Bicep/scripts, séquence sûre de mise à jour de révision, basculement, compatibilité des révisions de rollback et suppression finale du secret <code>visitor-auth</code>.</p>
+    <p class="notice"><strong>Invariants impérativement préservés :</strong> mode <code>Multiple</code>, deux règles IP opérateur (<code>demo-operator</code> et <code>operator-university</code>), certificat <code>etaye-staging-20261203</code>, domaine <code>staging.etaye.app</code> et promotion automatique (<code>STAGING_PROMOTE=true</code>).</p>
+    <p><a href="../../implementation-artifacts/d84-step3-basic-retirement-prep.md">Dossier technique étape 3</a> · <a href="../../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117">Plan de retrait D-84</a></p>
+
+    <section aria-labelledby="state">
+      <h2 id="state">État actuel vs état cible (constat Azure direct)</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>État actuel observé sur <code>ca-etaye-demo</code></h3>
+          <ul class="references">
+            <li><strong>Secrets Azure :</strong> <code>db-identity</code>, <code>db-runtime</code>, <code>visitor-auth</code>.</li>
+            <li><strong>Profils servis :</strong> sur 16 révisions, les 13 révisions actives (dont la révision à 100 %) utilisent déjà <code>ETAYE_EDGE_AUTH_MODE=ip-restricted</code>. Seule <code>ca-etaye-demo--review-basic-161959</code> (inactive, 0 %) utilisait <code>basic</code>.</li>
+            <li><strong>Constat critique sur les montages :</strong> les 13 révisions actives et le modèle live déclarent encore le volume <code>visitor-auth</code> et le montage <code>/run/etaye-secrets</code> dans <code>web</code>.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>État cible après l’étape 3</h3>
+          <ul class="references">
+            <li><strong>Code et Bicep :</strong> seul le profil <code>ip-restricted</code> est autorisé ; <code>visitorHash</code>, le secret <code>visitor-auth</code>, le volume et son montage disparaissent de <code>app.bicep</code>, <code>secrets-manifest.json</code> et <code>secrets-rotation.md</code>.</li>
+            <li><strong>Azure :</strong> modèle live et révisions actives sans volume ni montage <code>visitor-auth</code> ; révisions anciennes à montage <code>visitor-auth</code> désactivées avant suppression du secret.</li>
+            <li><strong>Secrets Azure restants :</strong> <code>db-identity</code> et <code>db-runtime</code> uniquement.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="warning"><strong>Pourquoi l’ordre est impératif :</strong> <code>tools/stage_azure_demo.sh</code> clone <code>.properties.template</code> depuis l’application Azure live, et toute révision active qui déclare encore le volume <code>visitor-auth</code> échoue à démarrer si le secret est supprimé avant elle. De plus, <code>infra/azure/app.bicep</code> fixe <code>activeRevisionsMode: 'Single'</code> : il ne faut pas l’appliquer tel quel sur le mode <code>Multiple</code> live.</p>
+    </section>
+
+    <section aria-labelledby="plan">
+      <h2 id="plan">Les six points d’exécution et vérifications associées</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">Phase</th><th scope="col">Action exacte</th><th scope="col">Vérification et garde-fou</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">1 · Code et templates Bicep</th>
+            <td>Retirer <code>visitorHash</code>, secret/volume/volumeMount <code>visitor-auth</code> et <code>'basic'</code> de <code>infra/azure/app.bicep</code> (<code>@allowed(['ip-restricted'])</code>, défaut <code>'ip-restricted'</code>), mettre à jour <code>tools/configure_cloud_edge.sh</code> (garder <code>notice.html</code>), <code>infra/azure/secrets-manifest.json</code>, <code>docs/operations/secrets-rotation.md</code>, <code>tools/check_infra_guard_rails.py</code>, <code>tools/run_cloud_proxy_checks.sh</code> et les tests unitaires.</td>
+            <td><code>run_bicep_check.sh</code>, <code>check_secret_manifest.py</code>, <code>check_infra_guard_rails.py</code>, <code>API/Web/Package verify</code> et <code>Planning package checks</code> verts sur PR ; aucune régression du proxy <code>ip-restricted</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">2 · Retrait du volume et du montage dans Azure</th>
+            <td>Sous mode <code>Multiple</code> conservé, patcher le template live via <code>az rest --method patch</code> (sans toucher aux règles IP, au certificat, à <code>staging.etaye.app</code> ni à <code>ETAYE_STAGING_PROMOTE</code>) pour retirer <code>template.volumes</code> et <code>web.volumeMounts</code> <code>visitor-auth</code>.</td>
+            <td>Lecture directe Azure (<code>provisioningState: Succeeded</code>) et <code>tools/staging_ingress.py --assert-app</code> conformes ; trafic toujours épinglé à 100 % sur la révision précédente pendant la préparation.</td>
+          </tr>
+          <tr>
+            <th scope="row">3 · Création et validation de la nouvelle révision</th>
+            <td>La révision sans volume démarre à 0 % avec les mêmes digests Web/API validés et <code>ETAYE_EDGE_AUTH_MODE=ip-restricted</code>, puis reçoit une validation candidate (ou livraison <code>deliver-staging.yml</code> du commit de l’étape 3).</td>
+            <td>Readiness saine, absence de montage <code>/run/etaye-secrets</code> vérifiée sur la révision, smoke authentifié (11/11) passé et nettoyage complet de <code>ci-runner-*</code> et du label <code>candidate</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">4 · Basculement contrôlé du trafic</th>
+            <td>Basculer 100 % du trafic et <code>Tags.SourceSha</code> sur la révision validée sans volume <code>visitor-auth</code> (automatiquement via <code>STAGING_PROMOTE=true</code> après patch ou bascule explicite vérifiée).</td>
+            <td>Contrôles HTTPS sur <code>https://staging.etaye.app</code> (<code>200</code>, CSRF, <code>401</code> non authentifié, <code>403</code> origine tierce), mode <code>Multiple</code> et deux règles IP conservés.</td>
+          </tr>
+          <tr>
+            <th scope="row">5 · Compatibilité des révisions de rollback</th>
+            <td>Désactiver (<code>az containerapp revision deactivate</code>) les anciennes révisions actives à 0 % qui déclarent encore <code>volumes: ["visitor-auth"]</code>, et conserver uniquement des révisions sans volume comme cibles de rollback (au moins deux versions saines sans volume si l’on veut un rollback N-1 immédiat).</td>
+            <td><code>az containerapp revision list</code> confirme 0 révision active contenant <code>visitor-auth</code> dans <code>volumes</code> ou <code>volumeMounts</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">6 · Suppression finale du secret</th>
+            <td>Supprimer <code>visitor-auth</code> dans Azure (<code>az containerapp secret remove -g rg-etaye-demo -n ca-etaye-demo --secret-names visitor-auth</code>) uniquement après les étapes 1 à 5 vérifiées.</td>
+            <td><code>az containerapp secret list</code> ne retourne plus que <code>db-identity</code> et <code>db-runtime</code> ; un run <code>verify-staging-identity.yml</code> et un test HTTPS live sur <code>staging.etaye.app</code> passent.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="rollback">
+      <h2 id="rollback">Retour arrière si un incident survient</h2>
+      <ul class="references">
+        <li><strong>Avant suppression du secret :</strong> basculer 100 % du trafic et <code>SourceSha</code> sur la révision <code>ip-restricted</code> précédente.</li>
+        <li><strong>Après désactivation des anciennes révisions et suppression du secret :</strong> le retour arrière immédiat s’appuie sur la révision <code>ip-restricted</code> sans volume conservée active ; un retour à <code>basic</code> exigerait de restaurer <code>app.bicep</code> depuis Git et de recréer le secret <code>visitor-auth</code> depuis ton stockage privé.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Validation proposée pour lancer l’étape 3</h2>
+      <form id="choices">
+        <fieldset>
+          <legend>Périmètre soumis à ton accord explicite</legend>
+          <label class="option"><input type="radio" name="step3" value="Autoriser étape 3 complète (PR + patch Azure sans volume + bascule + désactivation anciens montages + suppression visitor-auth)"><span><strong>Autoriser l’étape 3 complète selon la séquence 1→6</strong> : PR de retrait <code>basic</code>/<code>visitor-auth</code>, patch Azure conservant <code>Multiple</code>/IP/certificat/domaine/<code>STAGING_PROMOTE</code>, validation et bascule, désactivation des révisions à montage <code>visitor-auth</code>, puis suppression du secret Azure <code>visitor-auth</code>.</span></label>
+          <label class="option"><input type="radio" name="step3" value="Autoriser uniquement la PR code/Bicep d'abord"><span><strong>Autoriser uniquement la PR code/Bicep d’abord</strong>, et redemander un accord juste avant le patch Azure et la suppression du secret <code>visitor-auth</code>.</span></label>
+          <label class="option"><input type="radio" name="step3" value="Reporter l'étape 3"><span><strong>Reporter l’étape 3</strong> pour le moment.</span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner la recommandation (Étape 3 complète 1→6)</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="3" readonly>Choisis une option pour préparer ta validation.</textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choice = new FormData(form).get('step3');
+      recap.value = choice
+        ? `D-84 étape 3 — ${choice}. Conserver mode Multiple, les deux règles IP, staging.etaye.app, le certificat et STAGING_PROMOTE=true.`
+        : 'Choisis une option pour préparer ta validation.';
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelector('input[name="step3"]').checked = true;
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
