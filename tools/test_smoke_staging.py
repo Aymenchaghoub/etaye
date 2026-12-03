@@ -13,6 +13,8 @@ FQDN = "ca-etaye-demo--git-abcdef012345-77-1.jollysky-cdc941d1.belgiumcentral.az
 REVISION = "ca-etaye-demo--git-abcdef012345-77-1"
 GUID = "11111111-1111-1111-1111-111111111111"
 OPERATOR = {"name": "demo-operator", "ipAddressRange": "203.0.113.7/32", "action": "Allow"}
+UNIVERSITY = {"name": "operator-university", "ipAddressRange": "198.51.100.8/32", "action": "Allow"}
+OPERATORS = [OPERATOR, UNIVERSITY]
 LEFTOVER = {"name": "ci-runner-999-1", "ipAddressRange": "198.51.100.9/32", "action": "Allow"}
 
 # The state of the app lives in a file: `az rest patch` merges its body into it, `curl` answers from it like the ingress would.
@@ -35,6 +37,10 @@ case "$method:$url" in
     fi
     if [ "$PATCH_FAILS_WHEN_RULE_PRESENT" = 1 ] && jq -e '[.properties.configuration.ingress.ipSecurityRestrictions[]? | select(.name | startswith("ci-runner-"))] | length > 0' "$APP_JSON" >/dev/null; then
       echo "boom" >&2; exit 1
+    fi
+    if [ "${PATCH_DROPS_UNIVERSITY:-0}" = 1 ]; then
+      jq -c --argjson body "$body" '(. * $body) | .properties.configuration.ingress.ipSecurityRestrictions |= [.[] | select(.name != "operator-university")]' "$APP_JSON" > "$APP_JSON.new" && mv "$APP_JSON.new" "$APP_JSON"
+      exit 0
     fi
     jq -c --argjson body "$body" '. * $body' "$APP_JSON" > "$APP_JSON.new" && mv "$APP_JSON.new" "$APP_JSON" ;;
 esac
@@ -84,7 +90,7 @@ def run(rules=None, health="Healthy", args=None, traffic=None, **scenario):
             path.parent.mkdir(exist_ok=True)
             path.write_text(body, encoding="utf-8")
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
-        (directory / "app.json").write_text(json.dumps(app([OPERATOR] if rules is None else rules, traffic)), encoding="utf-8")
+        (directory / "app.json").write_text(json.dumps(app(OPERATORS if rules is None else rules, traffic)), encoding="utf-8")
         (directory / "auth-stub.sh").write_text(AUTH_STUB, encoding="utf-8")
         (directory / "revision.json").write_text(json.dumps({"properties": {"healthState": health}}), encoding="utf-8")
         env = {
@@ -121,24 +127,34 @@ class SmokePassTest(unittest.TestCase):
 
     def test_the_rule_is_added_for_the_checks_and_removed_at_the_end(self):
         _, evidence, names = run()
-        self.assertEqual(names, ["demo-operator"])
+        self.assertEqual(names, ["demo-operator", "operator-university"])
         self.assertEqual((evidence["runnerRule"]["added"], evidence["runnerRule"]["removed"]), (True, True))
         self.assertEqual(evidence["runnerRule"]["name"], "ci-runner-77-1")
 
-    def test_the_operator_rule_is_never_touched(self):
-        _, _, names = run(rules=[OPERATOR, {"name": "other", "ipAddressRange": "10.0.0.1/32", "action": "Allow"}])
-        self.assertEqual(names, ["demo-operator", "other"])
+    def test_the_operator_rules_are_never_touched_and_unexpected_rules_fail(self):
+        result, evidence, names = run(rules=[OPERATOR, UNIVERSITY, {"name": "other", "ipAddressRange": "10.0.0.1/32", "action": "Allow"}])
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(evidence["runnerRule"]["added"])
+        self.assertEqual(names, ["demo-operator", "operator-university", "other"])
+
+    def test_a_missing_permanent_operator_rule_stops_before_any_change(self):
+        for rules in ([OPERATOR], [UNIVERSITY], []):
+            with self.subTest(rules=rules):
+                result, evidence, names = run(rules=rules)
+                self.assertEqual(result.returncode, 1)
+                self.assertFalse(evidence["runnerRule"]["added"])
+                self.assertEqual(names, [rule["name"] for rule in rules])
 
     def test_the_evidence_holds_no_address(self):
         _, evidence, _ = run()
         text = json.dumps(evidence)
-        for address in ("192.0.2.55", "203.0.113.7"):
+        for address in ("192.0.2.55", "203.0.113.7", "198.51.100.8"):
             self.assertNotIn(address, text)
 
 
 class SmokeFailureTest(unittest.TestCase):
     def assert_clean(self, names):
-        self.assertEqual(names, ["demo-operator"], "the runner rule must always be gone")
+        self.assertEqual(names, ["demo-operator", "operator-university"], "the runner rule must always be gone")
 
     def test_a_candidate_that_does_not_refuse_the_runner_fails_before_any_rule_is_added(self):
         result, evidence, names = run(EDGE_BEFORE="401")
@@ -186,18 +202,26 @@ class SmokeFailureTest(unittest.TestCase):
         self.assertIs(evidence["runnerRule"]["removed"], False)
         self.assertIn("next run clears it first", result.stderr)
 
+    def test_a_missing_permanent_operator_rule_after_smoke_fails_cleanup(self):
+        result, evidence, names = run(PATCH_DROPS_UNIVERSITY="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIs(evidence["runnerRule"]["removed"], True)
+        self.assertIs(evidence["operatorRulesPreserved"], False)
+        self.assertEqual(names, ["demo-operator"])
+        self.assertIn("permanent operator rules changed", result.stderr)
+
 
 class LeftoverRuleTest(unittest.TestCase):
     def test_a_rule_left_by_a_killed_run_is_cleared_before_the_checks(self):
-        result, evidence, names = run(rules=[OPERATOR, LEFTOVER])
+        result, evidence, names = run(rules=[OPERATOR, UNIVERSITY, LEFTOVER])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(names, ["demo-operator"])
+        self.assertEqual(names, ["demo-operator", "operator-university"])
         self.assertEqual(evidence["checks"][0], {"name": "forgotten-rules-cleared", "passed": True})
 
     def test_the_leftover_is_gone_even_when_the_checks_fail(self):
-        result, _, names = run(rules=[OPERATOR, LEFTOVER], EDGE_AFTER="200")
+        result, _, names = run(rules=[OPERATOR, UNIVERSITY, LEFTOVER], EDGE_AFTER="200")
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(names, ["demo-operator"])
+        self.assertEqual(names, ["demo-operator", "operator-university"])
 
 
 class InputTest(unittest.TestCase):
@@ -247,7 +271,7 @@ class SmokeAuthenticatedTest(unittest.TestCase):
         self.assertEqual(LAST["auth"], f"https://{LABEL_HOST}")
         self.assertEqual((evidence["candidateLabel"]["added"], evidence["candidateLabel"]["removed"]), (True, True))
         self.assertEqual(self.traffic(), [PIN], "the traffic is exactly as before the checks")
-        self.assertEqual(names, ["demo-operator"])
+        self.assertEqual(names, ["demo-operator", "operator-university"])
 
     def test_the_label_is_set_before_the_runner_is_allowed_with_no_traffic_on_the_candidate(self):
         result, evidence, _ = run(traffic=[PIN], **ACCOUNT)
@@ -306,7 +330,7 @@ class SmokeAuthenticatedTest(unittest.TestCase):
         self.assertEqual(evidence["mode"], "failed")
         self.assertEqual(self.labels(), [])
         self.assertEqual(self.traffic(), [PIN])
-        self.assertEqual(names, ["demo-operator"])
+        self.assertEqual(names, ["demo-operator", "operator-university"])
 
     def test_a_label_address_that_never_answers_fails_and_removes_the_label(self):
         for status in ("000", "404", "421"):
@@ -315,7 +339,7 @@ class SmokeAuthenticatedTest(unittest.TestCase):
             self.assertFalse(evidence["checks"][-1]["passed"])
             self.assertEqual(evidence["checks"][-1]["name"], "candidate-label-reachable")
             self.assertEqual(self.labels(), [], status)
-            self.assertEqual(names, ["demo-operator"], status)
+            self.assertEqual(names, ["demo-operator", "operator-university"], status)
             self.assertIsNone(LAST["auth"], "no credentials are sent to an address that did not answer")
 
     def test_a_label_left_by_a_killed_run_is_cleared_first_even_without_the_account(self):

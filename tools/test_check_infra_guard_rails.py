@@ -80,8 +80,33 @@ class InfraGuardRailsTest(unittest.TestCase):
     def test_parameter_files_cannot_choose_an_unapproved_profile_or_a_wide_range(self):
         self.assertTrue(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'open'"))
         self.assertTrue(guard.check_parameters("p.bicepparam", "param operatorRange = '203.0.113.0/24'"))
+        self.assertTrue(guard.check_parameters("p.bicepparam", "param operatorUniversityIpv4 = '203.0.113.0/24'"))
+        self.assertTrue(guard.check_parameters("p.bicepparam", "param operatorUniversityIpv4 = '0.0.0.0'"))
         self.assertTrue(guard.check_parameters("p.bicepparam", "param x = 'ci-runner-1-1'"))
-        self.assertEqual([], guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'ip-restricted'\nparam operatorIpv4 = '203.0.113.7'"))
+        self.assertEqual([], guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'ip-restricted'\nparam operatorIpv4 = '203.0.113.7'\nparam operatorUniversityIpv4 = '198.51.100.8'"))
+
+    def test_both_permanent_operator_rules_and_their_parameters_are_required(self):
+        university_block = (
+            "\n          {\n"
+            "            name: 'operator-university'\n"
+            "            action: 'Allow'\n"
+            "            ipAddressRange: '${operatorUniversityIpv4}/32'\n"
+            "          }"
+        )
+        self.assertIn(university_block, APP)
+        missing_university = APP.replace(university_block, "")
+        self.assertFails(missing_university, "both permanent operator rules")
+        extra_rule = APP.replace(
+            university_block,
+            university_block + "\n          {\n            name: 'extra'\n            action: 'Allow'\n            ipAddressRange: '198.51.100.9/32'\n          }",
+        )
+        self.assertFails(extra_rule, "both permanent operator rules")
+        computed_name = APP.replace("name: 'operator-university'", "name: universityRule")
+        self.assertFails(computed_name, "both permanent operator rules")
+        swapped = APP.replace("'${operatorIpv4}/32'", "'${operatorUniversityIpv4}/32'")
+        self.assertFails(swapped, "both permanent operator rules")
+        hardcoded = APP.replace("'${operatorUniversityIpv4}/32'", "'198.51.100.8/32'")
+        self.assertFails(hardcoded, "both permanent operator rules")
 
     def test_the_allow_list_is_found_whatever_the_decorator_order_and_must_exist(self):
         reordered = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'basic'\n  'ip-restricted'\n  'open'\n])\n@description('x')\nparam edgeAuthMode")

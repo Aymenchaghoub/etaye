@@ -10,10 +10,13 @@ import re
 import sys
 from pathlib import Path
 
+from staging_ingress import OPERATOR_RULE_NAMES
+
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = "infra/azure"
 APPROVED_PROFILES = {"basic", "ip-restricted"}
 MAX_REPLICAS = 1
+OPERATOR_PARAMETERS = {"demo-operator": "operatorIpv4", "operator-university": "operatorUniversityIpv4"}
 
 
 def _block(text, key):
@@ -98,6 +101,7 @@ def check_template(name, text):
             restrictions = _block(ingress, "ipSecurityRestrictions")
             ranges = re.findall(r"\bipAddressRange\s*:\s*([^\n]+)", restrictions or "")
             actions = re.findall(r"\baction\s*:\s*([^\n]+)", restrictions or "")
+            names = re.findall(r"\bname\s*:\s*'([^']+)'", restrictions or "")
             if restrictions is None or not ranges:
                 problems.append(f"{name}: a public ingress needs an approved profile: ipSecurityRestrictions with at least one rule")
             else:
@@ -105,6 +109,11 @@ def check_template(name, text):
                     problems.append(f"{name}: every ingress rule must be a literal Allow rule")
                 if any(not re.fullmatch(r"'(?:\$\{[A-Za-z0-9_]+\}|[0-9.]+)/32'", value.strip()) for value in ranges):
                     problems.append(f"{name}: every ingress rule must be one literal /32 address, never a wider or computed range")
+                if "Microsoft.App/containerApps" in text and (
+                    len(names) != len(ranges) or len(names) != len(OPERATOR_RULE_NAMES) or set(names) != OPERATOR_RULE_NAMES
+                    or any(value.strip() != f"'${{{OPERATOR_PARAMETERS[rule]}}}/32'" for rule, value in zip(names, ranges))
+                ):
+                    problems.append(f"{name}: public staging ingress must use both permanent operator rules and their own IPv4 parameters")
     return problems
 
 

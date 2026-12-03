@@ -5,7 +5,7 @@ umask 077
 # Smoke checks of a staged candidate revision (story 11.5, AT-050). Run by tools/stage_azure_demo.sh inside the job that staged it, in the
 # `az` session of the staging identity. Usage: smoke_staging.sh <candidate-revision-fqdn> <revision-name>
 #
-# The ingress of the staging app allows one operator address, so the runner's address is added for the duration of the checks:
+# The staging ingress allows the two operator addresses, so the runner is added only for the duration of the checks:
 #   1. any `ci-runner-*` rule left by a run that was killed is removed first;
 #   2. the candidate must refuse the runner (HTTP 403) before its address is allowed;
 #   3. the rule `ci-runner-<run>-<attempt>` is added, and removed again by an EXIT trap whatever happens;
@@ -45,6 +45,7 @@ label=candidate
 label_added=false
 label_removed=null
 authenticated=skipped
+operator_rules_preserved=true
 smoke_user=${ETAYE_SMOKE_USER:-}
 smoke_password=${ETAYE_SMOKE_PASSWORD:-}
 # The account is all or nothing: a half-configured smoke account is a mistake of the operator and must not pass as "skipped".
@@ -66,6 +67,7 @@ arm_get() { # url
     return 1
 }
 read_app() { arm_get "$url?$version"; }
+ingress_guard="$(dirname -- "${BASH_SOURCE[0]}")/staging_ingress.py"
 
 # Write the ingress rules and/or the traffic list, each given as a JSON array or `null` to leave it alone; a list is always sent whole.
 # The body goes through a private file, not the command line: it holds the operator's address.
@@ -94,19 +96,22 @@ record() { # name, outcome (true or false)
 
 write_evidence() {
     jq -n --arg mode "$1" --arg rule "$rule" --arg label "$label" --argjson checks "$checks" --argjson added "$rule_added" \
-        --argjson removed "$rule_removed" --argjson labelAdded "$label_added" --argjson labelRemoved "$label_removed" --arg authenticated "$authenticated" '
+        --argjson removed "$rule_removed" --argjson labelAdded "$label_added" --argjson labelRemoved "$label_removed" \
+        --arg authenticated "$authenticated" --argjson operatorsPreserved "$operator_rules_preserved" '
         {mode:$mode,runnerRule:{name:$rule,added:$added,removed:$removed},candidateLabel:{name:$label,added:$labelAdded,removed:$labelRemoved},
-         checks:$checks,authenticated:$authenticated}' > "$evidence"
+         operatorRulesPreserved:$operatorsPreserved,checks:$checks,authenticated:$authenticated}' > "$evidence"
 }
 
 # Remove every `ci-runner-*` rule (the one this run added and any left by a killed run) and the candidate label in ONE change, so that two
-# changes never follow each other while Azure is still provisioning the first. Every step is explicit: this runs under `||` and `if`,
-# where `set -e` is off, so nothing here may rely on it.
+# changes never follow each other while Azure is still provisioning the first. Returns 0 when clean, 1 when a runner rule or label could
+# not be removed, or 2 when cleanup succeeded but the permanent operator rules no longer match the baseline snapshot.
 clear_all() {
     local app rules kept_rules traffic kept_traffic send_rules=null send_traffic=null
     app=$(read_app) || return 1
     rules=$(jq -c '.properties.configuration.ingress.ipSecurityRestrictions // []' <<<"$app") || return 1
     kept_rules=$(jq -c '[.[] | select((.name // "") | test("^ci-runner-") | not)]' <<<"$rules") || return 1
+    # An empty Azure rule list would open ingress if the permanent rules disappeared during smoke.
+    [[ "$kept_rules" != '[]' ]] || return 1
     traffic=$(jq -c '.properties.configuration.ingress.traffic // []' <<<"$app") || return 1
     kept_traffic=$(traffic_without_label "$app") || return 1
     [[ "$kept_rules" == "$rules" ]] || send_rules=$kept_rules
@@ -115,19 +120,26 @@ clear_all() {
     app=$(read_app) || return 1
     jq -e --arg label "$label" '
         ([.properties.configuration.ingress.ipSecurityRestrictions // [] | .[] | select((.name // "") | test("^ci-runner-"))] | length) == 0 and
-        ([.properties.configuration.ingress.traffic // [] | .[] | select(.label == $label)] | length) == 0' <<<"$app" > /dev/null
+        ([.properties.configuration.ingress.traffic // [] | .[] | select(.label == $label)] | length) == 0' <<<"$app" > /dev/null || return 1
+    local remaining_operators
+    remaining_operators=$(python3 "$ingress_guard" <<<"$app") || return 2
+    [[ "$remaining_operators" == "$operator_snapshot" ]] || return 2
 }
 
 cleanup() {
-    local status=$? cleared
+    local status=$? cleared drifted clear_status
     trap - EXIT
     if [[ ( "$rule_added" == true && "$rule_removed" == null ) || ( "$label_added" == true && "$label_removed" == null ) ]]; then
         # Azure refuses a change while the app is still provisioning the revision it has just created (ContainerAppOperationInProgress,
         # seen live on 2026-12-02 and left the rule open): the removal is retried before it is reported. One loop serves the rule and the
         # label, so the whole budget stays inside the timeout of the job.
         cleared=false
+        drifted=false
         for ((attempt = 1; attempt <= remove_attempts; attempt++)); do
-            if clear_all; then cleared=true; break; fi
+            clear_status=0
+            clear_all || clear_status=$?
+            if [[ "$clear_status" -eq 0 ]]; then cleared=true; break; fi
+            if [[ "$clear_status" -eq 2 ]]; then cleared=true; drifted=true; break; fi
             sleep "$remove_seconds"
         done
         if [[ "$rule_added" == true ]]; then rule_removed=$cleared; fi
@@ -135,6 +147,11 @@ cleanup() {
         if [[ "$cleared" != true ]]; then
             [[ "$rule_added" != true ]] || echo 'The runner address rule could not be removed: the next run clears it first.' >&2
             [[ "$label_added" != true ]] || echo 'The candidate label could not be removed: the next run clears it first.' >&2
+            status=1
+        fi
+        if [[ "$drifted" == true ]]; then
+            operator_rules_preserved=false
+            echo 'The permanent operator rules changed during smoke cleanup.' >&2
             status=1
         fi
     fi
@@ -148,7 +165,18 @@ http_status() { # extra curl arguments after the URL
 }
 
 # 1. clear what a killed run left behind (runner rules and the candidate label)
-clear_all || { echo 'Forgotten runner rules or a forgotten candidate label could not be cleared.' >&2; exit 1; }
+app=$(read_app) || { echo 'The app could not be read.' >&2; exit 1; }
+operator_snapshot=$(python3 "$ingress_guard" --allow-runner-rules <<<"$app") || exit 1
+clear_status=0
+clear_all || clear_status=$?
+if [[ "$clear_status" -eq 2 ]]; then
+    operator_rules_preserved=false
+    echo 'The permanent operator rules changed during pre-smoke cleanup.' >&2
+    exit 1
+elif [[ "$clear_status" -ne 0 ]]; then
+    echo 'Forgotten runner rules or a forgotten candidate label could not be cleared.' >&2
+    exit 1
+fi
 record forgotten-rules-cleared true
 
 # 1b. with the smoke account, the candidate gets its label BEFORE the runner is allowed, and the label address must refuse the runner too:
@@ -184,6 +212,8 @@ for _ in 1 2 3; do
 done
 [[ -n "$address" ]] || { echo 'The address of the runner could not be read.' >&2; exit 1; }
 app=$(read_app) || { echo 'The app could not be read.' >&2; exit 1; }
+current_operators=$(python3 "$ingress_guard" <<<"$app") || exit 1
+[[ "$current_operators" == "$operator_snapshot" ]] || { echo 'The permanent operator rules changed before smoke.' >&2; exit 1; }
 rules=$(jq -c --arg name "$rule" --arg range "$address/32" '
     (.properties.configuration.ingress.ipSecurityRestrictions // []) + [{name:$name,ipAddressRange:$range,action:"Allow",description:"CI smoke checks, removed at the end of the run"}]' <<<"$app") || exit 1
 rule_added=true

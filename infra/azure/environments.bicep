@@ -13,7 +13,6 @@ var environments = {
     containerAppsEnvironment: 'cae-etaye-demo'
     containerApp: 'ca-etaye-demo'
     database: 'etaye_demo_cloud'
-    operatorRule: 'demo-operator'
   }
   prod: {
     tag: 'prod'
@@ -22,6 +21,5 @@ var environments = {
     containerAppsEnvironment: 'cae-etaye-prod'
     containerApp: 'ca-etaye-prod'
     database: 'etaye_prod_cloud'
-    operatorRule: 'prod-operator'
   }
 }

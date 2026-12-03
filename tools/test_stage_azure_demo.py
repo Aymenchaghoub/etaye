@@ -75,6 +75,11 @@ exit 0
 """
 
 
+OPERATOR = {"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.7/32"}
+UNIVERSITY = {"name": "operator-university", "action": "Allow", "ipAddressRange": "198.51.100.8/32"}
+OPERATORS = [OPERATOR, UNIVERSITY]
+
+
 def app(ready=REVISION):
     return {
         "name": "ca-etaye-demo", "location": "Belgium Central", "tags": {"SourceSha": ACTIVE},
@@ -86,7 +91,7 @@ def app(ready=REVISION):
                          "containers": [{"name": "web", "image": WEB}, {"name": "api", "image": API}]},
             "configuration": {
                 "activeRevisionsMode": "Multiple",
-                "ingress": {"allowInsecure": False, "ipSecurityRestrictions": [{}],
+                "ingress": {"allowInsecure": False, "ipSecurityRestrictions": list(OPERATORS),
                             "traffic": [{"revisionName": "ca-etaye-demo--old", "weight": 100, "latestRevision": False}]},
             },
         },
@@ -177,23 +182,54 @@ class StagingScriptTest(unittest.TestCase):
 
     OPERATOR = {"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.7/32"}
 
-    def test_the_read_only_check_accepts_an_ingress_with_only_the_operator_address(self):
-        result, files = stage(self.live_rules(self.OPERATOR), mode="false")
+    def test_the_read_only_check_accepts_an_ingress_with_both_operator_addresses(self):
+        result, files = stage(self.live_rules(*OPERATORS), mode="false")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("oidc-read-only", files["demo-revision-evidence.json"]["mode"])
 
     def test_the_read_only_check_fails_on_a_runner_rule_left_open(self):
         left = {"name": "ci-runner-1-1", "action": "Allow", "ipAddressRange": "198.51.100.9/32"}
-        result, _ = stage(self.live_rules(self.OPERATOR, left), mode="false")
+        result, _ = stage(self.live_rules(*OPERATORS, left), mode="false")
         self.assertNotEqual(0, result.returncode)
-        self.assertIn("runner rule was left open", result.stderr)
+        self.assertIn("no other rules outside a CI smoke run", result.stderr)
 
-    def test_the_read_only_check_fails_on_a_wide_or_denying_rule(self):
-        for bad in ({"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.0/24"},
-                    {"name": "demo-operator", "action": "Deny", "ipAddressRange": "203.0.113.7/32"},
-                    {"name": "everyone", "action": "Allow", "ipAddressRange": "0.0.0.0/0"}):
-            result, _ = stage(self.live_rules(bad), mode="false")
-            self.assertNotEqual(0, result.returncode, bad)
+    def test_the_read_only_check_fails_on_a_missing_wide_duplicate_or_denying_rule(self):
+        for bad_rules in (
+            [OPERATOR],
+            [UNIVERSITY],
+            [],
+            [{"name": "demo-operator", "action": "Allow", "ipAddressRange": "203.0.113.0/24"}, UNIVERSITY],
+            [{"name": "demo-operator", "action": "Deny", "ipAddressRange": "203.0.113.7/32"}, UNIVERSITY],
+            [OPERATOR, {"name": "operator-university", "action": "Allow", "ipAddressRange": OPERATOR["ipAddressRange"]}],
+            [{"name": "everyone", "action": "Allow", "ipAddressRange": "0.0.0.0/0"}],
+        ):
+            with self.subTest(bad_rules=bad_rules):
+                result, _ = stage(self.live_rules(*bad_rules), mode="false")
+                self.assertNotEqual(0, result.returncode, bad_rules)
+
+    def test_permanent_operator_rule_drift_or_uncleaned_runner_rule_stops_staging_and_promotion(self):
+        drifted = self.live_rules(OPERATOR)
+        evidence, _ = self.evidence_of(after=drifted)
+        self.assertEqual(evidence["mode"], "operator-ingress-changed")
+
+        leftover = {"name": "ci-runner-1-1", "action": "Allow", "ipAddressRange": "198.51.100.9/32"}
+        result, files = stage(app_document=self.live_rules(*OPERATORS, leftover), after=self.live_rules(*OPERATORS, leftover), gate="migrate")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "operator-ingress-changed")
+
+        drifted_promoted = promoted_state()
+        drifted_promoted["properties"]["configuration"]["ingress"]["ipSecurityRestrictions"] = [OPERATOR]
+        result, files = stage(gate="migrate", promoted=drifted_promoted, ETAYE_STAGING_PROMOTE="true")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "operator-ingress-changed")
+        self.assertEqual(len(files["switches"]), 2, "traffic must be put back when permanent ingress rules drifted during promotion")
+
+        drifted_restored = promoted_state(revision_name="ca-etaye-demo--old", tag=ACTIVE)
+        drifted_restored["properties"]["configuration"]["ingress"]["ipSecurityRestrictions"] = [OPERATOR]
+        result, files = stage(gate="migrate", promoted=promoted_state(), restored=drifted_restored,
+                              ETAYE_ROLLBACK_DRILL="true", GITHUB_EVENT_NAME="workflow_dispatch")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(files["demo-revision-evidence.json"]["mode"], "operator-ingress-changed")
 
     def test_a_revision_with_another_digest_than_the_manifest_fails(self):
         result, files = stage(revision_document=revision(web=OTHER))
