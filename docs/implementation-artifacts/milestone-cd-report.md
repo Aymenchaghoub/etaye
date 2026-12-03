@@ -1,6 +1,6 @@
 # Milestone report — Continuous delivery (epic 11), state at 2026-12-02
 
-Written by story 11.7 (UD-126). Facts only: identifiers come from Git and from the workflow runs; no figure appears that was not taken. **Status: not closed.** The milestone closes when the retirement plan of the [runbook](../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117) is done, and that waits for a live promotion and a rollback drill (D-82, AT-052-B).
+Written by story 11.7 (UD-126). Facts only: identifiers come from Git and from the workflow runs; no figure appears that was not taken. **Status: not closed** (updated 2026-12-03 below; the milestone closes when the retirement plan of the [runbook](../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117) is done).
 
 ## What each story delivered
 
@@ -12,7 +12,19 @@ Written by story 11.7 (UD-126). Facts only: identifiers come from Git and from t
 | 11.4 | Migration of the staging database with a backup, expand-only gate, restore | merged, #144 and live-run fixes | run `46905958467`: V15 to V19 applied; verification runs `46905971155`, `46909945421` |
 | 11.5 | Smoke checks and gated traffic switch with rollback | merged, #147 and live-run fixes (#159, #160) | run `46917083302`: smoke passed, runner rule added and removed |
 | 11.6 | Secret manifest and drift check, written rotation, infrastructure and log guard rails, scanner self-test, fail-fast on a blank database secret | merged 2026-12-02 (#161, squash `b00968f`) | none yet |
-| 11.7 | Strategy and runbook updates, this report, the retirement plan | this branch, rebuilt from `main` after 11.6 | none |
+| 11.7 | Strategy and runbook updates, this report, the retirement plan | merged (#162) | see 2026-12-03 update below |
+| 11.8 | Restricted custom domain `staging.etaye.app`, Let's Encrypt certificate and dual permanent operator IP allowlist (`demo-operator`, `operator-university`) | merged 2026-12-03 (#166, squash `2dfcf8d`) | run `47091990280` (staged), live HTTPS switch on `ca-etaye-demo--domain-202612031002` and authenticated operator smoke |
+| 11.9 | Authenticated candidate smoke checks (`candidate` label) and live rollback drill guard | merged 2026-12-03 (#163, Flyway fix #165, squash `1001907`) | run `47057336871` (authenticated smoke) and run `47069434799` (authorized live rollback drill, `drilled` exit 4) |
+
+## Update at 2026-12-03 — First automatic promotion and current state
+
+Under [UD-138](../planning-artifacts/decisions-assumptions.md#staging-automatic-promotion-authorization--2026-12-03), pre-checks passed on post-merge run [`47091990280`](https://github.com/Aymenchaghoub/etaye/actions/runs/47091990280) (`staged-no-traffic`, 11/11 smoke checks including authenticated cross-practice denial, `nothing-pending` V1..V19, dual permanent operator `/32` rules intact, zero residual CI rules, `staging.etaye.app` `SniEnabled` with certificate `etaye-staging-20261203`), `STAGING_PROMOTE=true` was enabled in GitHub environment `staging`, and the first controlled automatic promotion ran via `workflow_dispatch` on `main` (`2dfcf8ddb86ea0e3870aa23c9933f846ef7d252b`) in run [`47094563841`](https://github.com/Aymenchaghoub/etaye/actions/runs/47094563841) (5/5 jobs `success`):
+
+- **Automatic traffic switch:** revision `ca-etaye-demo--git-2dfcf8ddb86e-47094563841-1` promoted automatically to 100% weight with `SourceSha: 2dfcf8ddb86ea0e3870aa23c9933f846ef7d252b`.
+- **Digest integrity:** Azure Container Apps read-back matches `published-manifest.json` (`ghcr.io/aymenchaghoub/etaye-web@sha256:f19ab49f9c325137c1b7a1383790286fb44edabe2fe419d9c049597878582043` and `ghcr.io/aymenchaghoub/etaye-api@sha256:218fc9fc0a9a0b04b950a19b198cc308c87caabb71ec67dc3226290727c5f8ba`).
+- **Smoke and migrations:** `smoke-evidence.json` records `mode: "passed"` with temporary rule `ci-runner-47094563841-1` added and removed, `candidate` label added and removed, `operatorRulesPreserved: true`, and all eleven checks passed including the five authenticated checks (`csrf-token-issued`, `sign-in-succeeds`, `reads-own-practice-record`, `refuses-foreign-record-on-own-route`, `refuses-foreign-record-on-foreign-route`). `migration-evidence.json` records `nothing-pending` across V1..V19.
+- **Live Azure and HTTPS state:** `tools/staging_ingress.py` reported `FINAL_INGRESS_GUARD_PASS` (only `demo-operator` and `operator-university`, zero `ci-runner-*`, zero `candidate` label, `allowInsecure: false`), certificate `etaye-staging-20261203` remains `Succeeded` (expires `2027-03-03T08:33:40`), and allowed-network probes against `https://staging.etaye.app` confirmed HTTP-to-HTTPS `301`, HTTP `200` on `/` and `/connexion`, Chromium DOM rendering, security headers, CSRF `200` + `__Host-etaye-session` (`Secure; HttpOnly; SameSite=Lax`), foreign origin `403`, and unauthenticated API `401` (`application/problem+json;charset=UTF-8`).
+- **Deferred items preserved:** **Status remains not closed** until the legacy demonstration path retirement steps ([D-84](../planning-artifacts/deferred-work.md)) are decided and executed. [D-80](../planning-artifacts/deferred-work.md) (dynamic previous-release schema compatibility), [D-81](../planning-artifacts/deferred-work.md) (live in-place restore on Neon), and [D-85](../planning-artifacts/deferred-work.md) (live DNS/SNI-binding detach-reattach rollback rehearsal) remain explicitly open and unproven.
 
 ## Live findings that were not in the design
 
