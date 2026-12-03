@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Remplacement des migrations non additives (D-84)</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; }
+    tbody th { font-weight: 500; min-inline-size: 9.5rem; overflow-wrap: normal; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .pill.def { background: var(--surface-2); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="muted">Livraison continue · D-84 (étape 4) · 3 décembre 2026 · état de <code>main</code> à <code>45e2415</code></p>
+    <h1>Remplacement des migrations non additives</h1>
+    <p class="intro">La chaîne automatique (<code>deliver-staging.yml</code>) promeut les versions dont les migrations sont purement additives (<code>check_expand_only.py</code>). Dès qu’une version comporte une opération non additive (suppression, renommage, changement de type, <code>SET NOT NULL</code> ou modification d’une migration déjà appliquée), la chaîne s’arrête à la sortie 3 (<code>migration-not-additive</code>). Aujourd’hui, seul l’ancien workflow <code>deploy-demo.yml</code> accepte un reçu signé. Cette page compare trois options avant d’engager les étapes 3 à 5 de <code>D-84</code>.</p>
+    <p class="notice"><strong>Étude en lecture seule.</strong> Aucune implémentation de remplacement n’est lancée, aucune migration non additive n’est déclenchée, et <code>deploy-demo.yml</code>, <code>demo</code>, <code>basic</code> et <code>visitor-auth</code> restent intacts.</p>
+    <p><a href="../../operations/cloud-demo-runbook.md#retirement-plan-of-the-demonstration-path-story-117">Plan de retrait D-84</a> · <a href="../../planning-artifacts/deferred-work.md">Registre des travaux différés</a> · <a href="../../decisions/ADR-017-secrets-identities-and-migrations.md">ADR-017</a></p>
+
+    <section aria-labelledby="current">
+      <h2 id="current">Mécanisme actuel et dépendances observées</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>État actuel · reçu signé sur <code>deploy-demo.yml</code></h3>
+          <ul class="references">
+            <li><strong>Déclenchement bloqué en auto :</strong> <code>stage_azure_demo.sh</code> avec <code>ETAYE_MIGRATION_GATE=migrate</code> appelle <code>tools/check_expand_only.py</code> et quitte avec le code <code>3</code> (<code>migration-not-additive</code>) sans modifier Neon ni Azure.</li>
+            <li><strong>Chaîne manuelle requise :</strong> l’opérateur publie d’abord manuellement via <code>release.yml</code> (<code>publish=true</code>), applique et valide Flyway depuis son poste avec une sauvegarde préalable, puis signe un reçu Ed25519 valable 24 h (clé privée sur poste, clé publique <code>DEMO_MIGRATION_PUBLIC_KEY</code> dans <code>demo</code>).</li>
+            <li><strong>Vérification et stage :</strong> <code>deploy-demo.yml</code> vérifie le run <code>release.yml</code>, la protection <code>demo</code> (reviseur requis, <code>main</code>), le reçu via <code>tools/verify_demo_migration_receipt.sh</code>, puis déploie la révision à <code>0 %</code> via l’identité <code>id-etaye-demo-delivery</code>.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Dépendances et angles morts de <code>deploy-demo.yml</code></h3>
+          <ul class="references">
+            <li><strong>Double publication :</strong> <code>deploy-demo.yml</code> exige <code>.path == ".github/workflows/release.yml"</code> et refuse les artefacts de <code>deliver-staging.yml</code>.</li>
+            <li><strong>Absence de bascule trafic :</strong> <code>deploy-demo.yml</code> met la révision à <code>0 %</code> ; le passage à <code>100 %</code> et la mise à jour du tag <code>SourceSha</code> restent manuels.</li>
+            <li><strong>Concurrence distincte :</strong> le groupe <code>etaye-demo-delivery</code> est distinct de <code>etaye-staging-delivery</code>, créant un risque de chevauchement si les deux tournent ensemble.</li>
+            <li><strong>Maintien forcé de <code>demo</code> :</strong> tant qu’aucune alternative n’existe, <code>deploy-demo.yml</code>, l’environnement <code>demo</code> et <code>github-demo</code> restent non retirables (<code>D-84</code> étapes 4–5).</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="comparison">
+      <h2 id="comparison">Comparaison des trois options</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr>
+            <th scope="col">Critère</th>
+            <th scope="col">Option 1 · Conserver <code>deploy-demo.yml</code> temporairement</th>
+            <th scope="col">Option 2 · Workflow <code>staging</code> dédié, manuel <span class="pill ok">Recommandée</span></th>
+            <th scope="col">Option 3 · Chemin exceptionnel dans <code>deliver-staging.yml</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Principe</th>
+            <td>Garder <code>deploy-demo.yml</code> et <code>demo</code> uniquement pour les rares migrations non additives ; retirer seulement <code>basic</code>/<code>visitor-auth</code> (étape 3).</td>
+            <td>Créer un workflow <code>workflow_dispatch</code> dédié dans <code>staging</code> (ex. <code>stage-staging-non-additive.yml</code>), épinglé par politique, avec reçu signé ou autorisation explicite.</td>
+            <td>Ajouter des entrées manuelles et un contournement conditionnel de <code>check_expand_only.py</code> dans <code>deliver-staging.yml</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Risques principaux</th>
+            <td><span class="pill warn">Modéré</span> Maintien durable de deux identités Azure OIDC (<code>demo</code> + <code>staging</code>), dette <code>D-78</code>, concurrence séparée et double publication.</td>
+            <td><span class="pill ok">Faible</span> Un workflow de plus à couvrir par <code>check_workflow_policy.py</code> ; zéro impact sur la chaîne <code>push</code> de <code>deliver-staging.yml</code>.</td>
+            <td><span class="pill warn">Élevé</span> Complexifie le workflow le plus critique (déclenché à chaque <code>push</code> sur <code>main</code> avec secrets DB et <code>STAGING_PROMOTE=true</code>).</td>
+          </tr>
+          <tr>
+            <th scope="row">Effort estimé</th>
+            <td>Nul en code immédiat ; maintien documentaire et revues récurrentes des deux environnements.</td>
+            <td>Modéré : 1 story dédiée (workflow, politique SHA-256, réutilisation de <code>verify_demo_migration_receipt.sh</code>, tests).</td>
+            <td>Élevé : refonte des empreintes SHA-256 de <code>delivery_workflow_policy.py</code> et de la matrice de tests <code>stage_azure_demo.sh</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Garanties de sécurité</th>
+            <td>Reçu Ed25519 local sans secret DB dans <code>demo</code>, mais double fédération et surface RBAC conservées.</td>
+            <td>Une seule identité <code>id-etaye-staging-delivery</code>, branche <code>main</code> protégée, groupe de concurrence partagé <code>etaye-staging-delivery</code>, pas de contournement automatique.</td>
+            <td>Couplage risqué entre flux <code>push</code> automatique et bypass non additif dans le job qui détient déjà <code>STAGING_DB_ADMIN_URL</code> et <code>STAGING_PROMOTE=true</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Sauvegarde et restauration</th>
+            <td>Opérateur avant signature du reçu (historique Neon 6 h ou dump local).</td>
+            <td>Opérateur + preuve dans le reçu signé (<code>backupRestored: true</code>, <code>flywayValidated: true</code>) avant le stage ; aucune dépendance forcée à la restauration CI.</td>
+            <td>Couplée à <code>migrate_lib.sh</code> sur Neon alors que sa restauration en place a échoué une fois en réel le 2 décembre.</td>
+          </tr>
+          <tr>
+            <th scope="row">Effet sur D-80</th>
+            <td>Inchangé : compatibilité N-1 attestée par l’opérateur dans le reçu (<code>activeCompatible: true</code>).</td>
+            <td>Inchangé et maîtrisé : la séparation manuelle préserve la fenêtre de vérification avant bascule ou la séparation expand / contract.</td>
+            <td>Risque accru de bascule rapide sous <code>STAGING_PROMOTE=true</code> sans preuve dynamique N-1 (<code>D-80</code> non résolu).</td>
+          </tr>
+          <tr>
+            <th scope="row">Effet sur D-81</th>
+            <td>Indépendant ; <code>D-81</code> reste ouvert sans blocage.</td>
+            <td>Indépendant ; le modèle à reçu signé ne dépend pas de <code>D-81</code> (la restauration Neon reste traitée à part).</td>
+            <td>Dépendance critique à <code>D-81</code> : une erreur non additive exposerait la restauration CI non prouvée sur Neon.</td>
+          </tr>
+          <tr>
+            <th scope="row">Effet sur D-84</th>
+            <td><strong>Bloque les étapes 4 et 5 :</strong> le jalon CD reste ouvert sans date de clôture.</td>
+            <td><strong>Débloque les étapes 4 et 5 :</strong> permet de retirer <code>deploy-demo.yml</code>, <code>demo</code> et <code>github-demo</code> (<code>D-78</code>).</td>
+            <td>Débloque les étapes 4 et 5, mais au prix d’un couplage dangereux sur la chaîne principale.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="recommendation">
+      <h2 id="recommendation">Recommandation pour Étaye</h2>
+      <p class="notice"><strong>Choisir l’Option 2</strong> (workflow manuel dédié sous <code>staging</code>, sérialisé sur <code>etaye-staging-delivery</code> et appuyé sur le reçu signé existant) comme cible pour l’étape 4 de <code>D-84</code>. C’est l’option la plus fiable et la plus simple à maintenir : elle isole les DDL cassantes hors du flux <code>push</code>, supprime le risque de concurrence avec <code>deliver-staging.yml</code>, évite de dépendre de <code>D-81</code> et permet d’achever proprement <code>D-84</code>.</p>
+      <p class="warning"><strong>Calendrier pragmatique :</strong> si aucune migration non additive n’est prévue avant le prochain incrément, l’Option 3 est à écarter ; tu peux soit autoriser la préparation de l’Option 2 dès la suite de <code>D-84</code> (après l’étape 3 sur <code>visitor-auth</code>), soit retenir l’Option 1 comme transition bornée tant que <code>deploy-demo.yml</code> n’est pas retiré.</p>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">Arbitrage proposé</h2>
+      <form id="choices">
+        <fieldset>
+          <legend>Choix sur le remplacement des migrations non additives (étape 4 de D-84)</legend>
+          <label class="option"><input type="radio" name="migration" value="Option 2"><span><strong>Option 2 (recommandée) — Workflow <code>staging</code> dédié, manuel et protégé par reçu signé.</strong> Autoriser la préparation d’une story/spécification pour ce workflow après ou en parallèle de l’étape 3 (<code>basic</code> / <code>visitor-auth</code>), afin de retirer ensuite <code>deploy-demo.yml</code> et <code>demo</code> (étapes 4 et 5).</span></label>
+          <label class="option"><input type="radio" name="migration" value="Option 1"><span><strong>Option 1 — Conserver temporairement <code>deploy-demo.yml</code> uniquement pour le non-additif.</strong> Exécuter l’étape 3 (<code>basic</code> / <code>visitor-auth</code>) mais reporter les étapes 4 et 5 jusqu’à un besoin réel de migration cassante.</span></label>
+          <label class="option"><input type="radio" name="migration" value="Option 3"><span><strong>Option 3 (déconseillée) — Intégrer un contournement contrôlé dans <code>deliver-staging.yml</code>.</strong></span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Enchaînement D-84 souhaité ensuite (séparé de ce PR)</legend>
+          <label class="option"><input type="radio" name="next" value="Merger étape 1 puis lancer étape 3"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis préparer l’étape 3</strong> (retrait de <code>basic</code> et <code>visitor-auth</code>).</span></label>
+          <label class="option"><input type="radio" name="next" value="Merger étape 1 puis lancer étape 3 et préparer Option 2"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis enchaîner étape 3 et préparation de l’Option 2.</strong></span></label>
+        </fieldset>
+        <button type="button" id="recommended">Sélectionner la recommandation (Option 2 + Étape 3 puis Option 2)</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="3" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const choices = [...new FormData(form).values()];
+      recap.value = choices.length === 2
+        ? `D-84 migrations non additives — ${choices[0]}. Prochaine étape souhaitée : ${choices[1]}. Aucune modification non additive n’est déclenchée maintenant.`
+        : `${choices.length} choix sur 2. Choisis une option dans chaque groupe pour préparer ta réponse.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelector('input[name="migration"][value="Option 2"]').checked = true;
+      form.querySelector('input[name="next"][value="Merger étape 1 puis lancer étape 3 et préparer Option 2"]').checked = true;
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

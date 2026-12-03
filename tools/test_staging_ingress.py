@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from staging_ingress import OPERATOR_RULE_NAMES, main, operator_rules
+from staging_ingress import OPERATOR_RULE_NAMES, assert_staging_app, main, operator_rules
 
 
 HOME = {"name": "demo-operator", "action": "Allow", "ipAddressRange": "192.0.2.10/32"}
@@ -82,6 +82,49 @@ class MainCliTest(unittest.TestCase):
                     code = main([])
                 self.assertEqual(code, 1)
                 self.assertNotIn("192.0.2.10", err.getvalue())
+                self.assertTrue(err.getvalue().strip())
+
+    def _valid_app(self):
+        return {
+            "name": "ca-etaye-demo",
+            "location": "Belgium Central",
+            "properties": {
+                "workloadProfileName": "Consumption",
+                "template": {"scale": {"minReplicas": 0, "maxReplicas": 1}},
+                "configuration": {"ingress": {"allowInsecure": False, "ipSecurityRestrictions": [UNIVERSITY, HOME]}},
+            },
+        }
+
+    def test_assert_staging_app_accepts_valid_document_and_cli_flag(self):
+        app = self._valid_app()
+        self.assertEqual(assert_staging_app(app), [HOME, UNIVERSITY])
+        with patch("sys.stdin", io.StringIO(json.dumps(app))), patch("sys.stdout", new_callable=io.StringIO) as out:
+            code = main(["--assert-app"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue()), [HOME, UNIVERSITY])
+
+    def test_assert_staging_app_rejects_app_or_ingress_drift_without_leaking_ips(self):
+        bad_docs = []
+        for mutator in (
+            lambda d: "not-a-dict",
+            lambda d: {**d, "name": "ca-other"},
+            lambda d: {**d, "location": "West Europe"},
+            lambda d: {**d, "properties": {**d["properties"], "workloadProfileName": "Dedicated"}},
+            lambda d: {**d, "properties": {**d["properties"], "template": {"scale": {"minReplicas": 1, "maxReplicas": 1}}}},
+            lambda d: {**d, "properties": {**d["properties"], "template": {"scale": {"minReplicas": 0, "maxReplicas": 2}}}},
+            lambda d: {**d, "properties": {**d["properties"], "template": {"scale": {"minReplicas": False, "maxReplicas": True}}}},
+            lambda d: {**d, "properties": {**d["properties"], "configuration": {"ingress": {"allowInsecure": True, "ipSecurityRestrictions": [HOME, UNIVERSITY]}}}},
+            lambda d: {**d, "properties": {**d["properties"], "configuration": {"ingress": {"allowInsecure": False, "ipSecurityRestrictions": [HOME, UNIVERSITY, RUNNER]}}}},
+            lambda d: {**d, "properties": {**d["properties"], "configuration": {"ingress": {"allowInsecure": False, "ipSecurityRestrictions": [HOME]}}}},
+        ):
+            bad_docs.append(mutator(self._valid_app()))
+        for bad in bad_docs:
+            with self.subTest(bad=bad):
+                with patch("sys.stdin", io.StringIO(json.dumps(bad))), patch("sys.stderr", new_callable=io.StringIO) as err:
+                    code = main(["--assert-app"])
+                self.assertEqual(code, 1)
+                self.assertNotIn("192.0.2.10", err.getvalue())
+                self.assertNotIn("198.51.100.20", err.getvalue())
                 self.assertTrue(err.getvalue().strip())
 
 

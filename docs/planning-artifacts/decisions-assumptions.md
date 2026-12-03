@@ -478,6 +478,12 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-138 | After reviewing the green post-merge run (`47091990280`, 5/5 jobs) of [PR #166](https://github.com/Aymenchaghoub/etaye/pull/166), Aymen explicitly authorizes setting `STAGING_PROMOTE=true` in the GitHub `staging` environment and executing the first controlled automatic promotion from `main` without artificial code changes, subject to preflight verification of the run artifacts, active/candidate traffic split, dual permanent operator rules, clean ingress, migration compatibility and no concurrent delivery. | Activate `STAGING_PROMOTE=true`, trigger `deliver-staging.yml` from `main`, verify automatic promotion to 100%, image digests, `SourceSha`, authenticated HTTPS operation on `staging.etaye.app`, certificate and dual-IP retention, cleanup and schema state. Do not retire the legacy `demo` path yet ([D-84](deferred-work.md)), do not modify DNS, certificate or production, keep `D-80`, `D-81` and `D-85` open until evidenced, do not start `D-34` or M3, and keep `development_authorized = false`. |
 
+## PR #167 merge, D-84 step 1 and non-additive migration study — 2026-12-03
+
+| ID | User decision | Consequence |
+|---|---|---|
+| UD-139 | Aymen authorizes: (A) merging [PR #167](https://github.com/Aymenchaghoub/etaye/pull/167) after final checks, syncing `main` (`45e2415`) and updating the local cockpit; (B) executing step 1 of [D-84](deferred-work.md) to give story 11.6's read-only Azure identity and guard-rail assertion an independent workflow path off `deploy-demo.yml` without removing the old assertion before its replacement is proven live; and (C) conducting a read-only study and HTML decision page comparing replacement options for non-additive migrations without starting implementation. | Extend `verify-staging-identity.yml` / `tools/verify_staging_identity.sh` with `tools/staging_ingress.py --assert-app` while keeping `deploy-demo.yml`, `demo`, `basic`, `visitor-auth`, `STAGING_PROMOTE=true`, `staging.etaye.app`, certificate and dual operator rules intact; keep `D-80`, `D-81` and `D-85` open; do not start `D-34` or M3; keep `development_authorized = false`. |
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |

@@ -1,7 +1,9 @@
 name: Verify the staging identity
 
-# Read-only proof of AT-047 (story 11.2, ADR-017 choice 5): what the Azure identity of the GitHub environment `staging`
-# may do, and that no other job gets it. Manual dispatch only; it changes nothing in Azure.
+# Read-only proof of AT-047 (story 11.2, ADR-017 choice 5) and story 11.6 live guard rails (D-84 step 1): what the
+# Azure identity of the GitHub environment `staging` may do, that no other job gets it, and that the live staging app
+# keeps its 0..1 replica envelope, HTTPS-only ingress, dual permanent operator allowlist and zero residual runner rules.
+# Manual dispatch only; it changes nothing in Azure and does not depend on `deploy-demo.yml`.
 #
 # - `staging` is bound to the environment `staging`: the identity signs in, may do exactly the approved actions on the
 #   staging app, cannot read the resource group, and the demo identity is refused. It has no `if`: dispatched from a

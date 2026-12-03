@@ -2,6 +2,14 @@
 
 Updated: 2026-12-03. Owner: Aymen Chaghoub.
 
+## PR #167 merged, D-84 step 1 implemented and non-additive study prepared — 2026-12-03
+
+Under [UD-139](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), [PR #167](https://github.com/Aymenchaghoub/etaye/pull/167) was squash-merged into `main` (`45e2415`), `main` was synced, the merged docs worktree was removed cleanly, and `Etaye-Ordre-US-Suivi.html` was rebuilt cleanly.
+
+**D-84 step 1 (story 11.6 standalone read-only assertion):** `tools/staging_ingress.py --assert-app` and `tools/verify_staging_identity.sh` now enforce story 11.6's live Container App and ingress guard rails (`ca-etaye-demo`, `belgiumcentral`, `Consumption`, `0..1` replicas, `allowInsecure: false`, dual permanent operator `/32` rules, zero `ci-runner-*`) inside the independent [`verify-staging-identity.yml`](../.github/workflows/verify-staging-identity.yml) path (`contents: read` at workflow level, `id-token: write` scoped strictly to OIDC proof jobs, zero Azure writes). Local unit and simulated negative drift tests (`677` tooling tests, `93%` coverage) passed, a live Azure `az rest --method get` read-back of `ca-etaye-demo` passed `staging_ingress.py --assert-app`, and live GitHub Actions baseline run [`47099210241`](https://github.com/Aymenchaghoub/etaye/actions/runs/47099210241) on `main` (`45e2415`) confirmed `staging` OIDC + `no_environment` refusal. Because `staging` enforces `main`-only deployment branch policy, end-to-end GitHub OIDC execution of the updated check awaits merging this PR and running `verify-staging-identity.yml` on `main`. Legacy `stage=false` in `deploy-demo.yml` remains intact.
+
+**Non-additive migration study:** Read-only analysis completed in [the HTML decision page](design/reviews/2026-12-03-non-additive-migrations-review.html) comparing options 1–3, recommending Option 2 (dedicated manual `staging` workflow using signed receipts and sharing concurrency `etaye-staging-delivery`). No `demo` resources, `visitor-auth`, `basic`, DNS, certificate, `STAGING_PROMOTE`, `D-80`, `D-81`, `D-85`, `D-34`, or M3 were altered; `development_authorized = false`.
+
 ## First controlled automatic promotion on staging — 2026-12-03
 
 [PR #166](https://github.com/Aymenchaghoub/etaye/pull/166) (`feat/11-8-staging-domain`) squash-merged to `main` (`2dfcf8d`) after all 16 checks passed on `71472cc`. Under [UD-138](planning-artifacts/decisions-assumptions.md#staging-automatic-promotion-authorization--2026-12-03), Aymen authorized enabling `STAGING_PROMOTE=true` in GitHub environment `staging` and executing the first controlled automatic promotion after preflight checks.
