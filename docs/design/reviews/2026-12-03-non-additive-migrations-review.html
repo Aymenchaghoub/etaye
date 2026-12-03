@@ -162,7 +162,7 @@
 
     <section aria-labelledby="recommendation">
       <h2 id="recommendation">Recommandation pour Étaye</h2>
-      <p class="notice"><strong>Choisir l’Option 2</strong> (workflow manuel dédié sous <code>staging</code>, sérialisé sur <code>etaye-staging-delivery</code> et appuyé sur le reçu signé existant) comme cible pour l’étape 4 de <code>D-84</code>. C’est l’option la plus fiable et la plus simple à maintenir : elle isole les DDL cassantes hors du flux <code>push</code>, supprime le risque de concurrence avec <code>deliver-staging.yml</code>, évite de dépendre de <code>D-81</code> et permet d’achever proprement <code>D-84</code>.</p>
+      <p class="notice"><strong>Choisir l’Option 2</strong> (workflow manuel dédié sous <code>staging</code>, sérialisé sur <code>etaye-staging-delivery</code> et appuyé sur le reçu signé existant) comme cible pour l’étape 4 de <code>D-84</code>. C’est l’option la plus fiable et la plus simple à maintenir : elle isole les DDL cassantes hors du flux <code>push</code>, sérialise les exécutions GitHub Actions avec <code>deliver-staging.yml</code>, évite de dépendre de <code>D-81</code> et permet d’achever proprement <code>D-84</code>. Le groupe de concurrence partagé sérialise uniquement les workflows CI ; pour les migrations appliquées localement avant signature du reçu, la règle du runbook interdisant de démarrer une migration manuelle pendant une livraison reste nécessaire (avec mise en pause explicite de <code>STAGING_MIGRATE</code> pendant la fenêtre manuelle).</p>
       <p class="warning"><strong>Calendrier pragmatique :</strong> si aucune migration non additive n’est prévue avant le prochain incrément, l’Option 3 est à écarter ; tu peux soit autoriser la préparation de l’Option 2 dès la suite de <code>D-84</code> (après l’étape 3 sur <code>visitor-auth</code>), soit retenir l’Option 1 comme transition bornée tant que <code>deploy-demo.yml</code> n’est pas retiré.</p>
     </section>
 
@@ -177,10 +177,10 @@
         </fieldset>
         <fieldset>
           <legend>Enchaînement D-84 souhaité ensuite (séparé de ce PR)</legend>
-          <label class="option"><input type="radio" name="next" value="Merger étape 1 puis lancer étape 3"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis préparer l’étape 3</strong> (retrait de <code>basic</code> et <code>visitor-auth</code>).</span></label>
-          <label class="option"><input type="radio" name="next" value="Merger étape 1 puis lancer étape 3 et préparer Option 2"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis enchaîner étape 3 et préparation de l’Option 2.</strong></span></label>
+          <label class="option"><input type="radio" name="next" value="Merger étape 1 + rejouer en réel sur main, puis préparer étape 3"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis préparer l’étape 3</strong> (retrait de <code>basic</code> et <code>visitor-auth</code>).</span></label>
+          <label class="option"><input type="radio" name="next" value="Merger étape 1 + rejouer en réel sur main, puis préparer étape 3 et Option 2"><span><strong>Merger l’étape 1 + rejouer en réel sur <code>main</code>, puis préparer l’étape 3 et la spécification de l’Option 2.</strong></span></label>
         </fieldset>
-        <button type="button" id="recommended">Sélectionner la recommandation (Option 2 + Étape 3 puis Option 2)</button>
+        <button type="button" id="recommended">Sélectionner la recommandation (Option 2 + Préparer étape 3 et Option 2)</button>
         <div class="example">
           <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
           <textarea id="recap" rows="3" readonly>Choisis une option dans chaque groupe pour préparer ta réponse.</textarea>
@@ -208,7 +208,7 @@
     form.addEventListener('change', updateRecap);
     document.querySelector('#recommended').addEventListener('click', () => {
       form.querySelector('input[name="migration"][value="Option 2"]').checked = true;
-      form.querySelector('input[name="next"][value="Merger étape 1 puis lancer étape 3 et préparer Option 2"]').checked = true;
+      form.querySelector('input[name="next"][value="Merger étape 1 + rejouer en réel sur main, puis préparer étape 3 et Option 2"]').checked = true;
       updateRecap();
       recap.focus();
       recap.select();

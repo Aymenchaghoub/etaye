@@ -47,14 +47,16 @@ def assert_staging_app(document, *, allow_runner_rules=False):
         raise ValueError("The staging app properties could not be read.")
     if properties.get("workloadProfileName") != "Consumption":
         raise ValueError("The staging app workload profile must remain Consumption.")
-    scale = (properties.get("template") or {}).get("scale")
+    template = properties.get("template")
+    scale = template.get("scale") if isinstance(template, dict) else None
     if not isinstance(scale, dict):
         raise ValueError("The staging app scale configuration could not be read.")
     min_replicas = scale.get("minReplicas")
     max_replicas = scale.get("maxReplicas")
     if type(min_replicas) is not int or type(max_replicas) is not int or min_replicas != 0 or max_replicas != 1:
         raise ValueError("The staging app scale must remain 0 to 1 replica.")
-    ingress = (properties.get("configuration") or {}).get("ingress")
+    configuration = properties.get("configuration")
+    ingress = configuration.get("ingress") if isinstance(configuration, dict) else None
     if not isinstance(ingress, dict) or ingress.get("allowInsecure") is not False:
         raise ValueError("The staging app ingress must enforce HTTPS only (allowInsecure: false).")
     return operator_rules(ingress.get("ipSecurityRestrictions"), allow_runner_rules=allow_runner_rules)
