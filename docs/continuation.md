@@ -2,6 +2,14 @@
 
 Updated: 2026-12-04. Owner: Aymen Chaghoub.
 
+## Operational CD milestone closure (with reserves) & D-34 Phase 0 packet — 2026-12-04
+
+Under [UD-145](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), [PR #174](https://github.com/Aymenchaghoub/etaye/pull/174) (`408d891`) squash-merged into `main` (`626fcdf`), `etaye-docs-p1` was removed cleanly, and `Etaye-Ordre-US-Suivi.html` was rebuilt:
+- **Operational CD closure with explicit reserves:** Recorded in [UD-145](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03) and [milestone-cd-report.md](implementation-artifacts/milestone-cd-report.md), lifting the sequential hold of `UD-107` for M3 / `D-34` Phase 0 preparation while explicitly preserving **Option P1** and keeping `D-80`, `D-81`, `D-84.4` (live positive Option 2 proof & `deploy-demo.yml` removal), `D-84.5`, and `D-85` open (historical `deploy-demo.yml` & `demo` stay protected).
+- **D-34 Phase 0 packet & M3 sequence (`D-34 -> 4.5 -> 5.2 -> 5.3 -> 5.4 -> 5.1`):** Published [d34-phase0-packet.md](implementation-artifacts/d34-phase0-packet.md) and [D-34 Phase 0 HTML review](design/reviews/2026-12-04-d34-phase0-review.html) analyzing the current `idempotency_receipt` schema/service/tests, M3 schema barriers, 24h `clock_timestamp()` expiration & lazy deletion vs `D-73` batch purge, PostgreSQL least-privilege options (`GRANT DELETE` vs `SECURITY DEFINER`), exact `tools/check_expand_only.py` compatibility (`Option S1` strictly additive vs `Option S2` dropping `fk_idempotency_receipt_patient` via Option 2), `N-1` compatibility, and M3 design review inventory ([story-delivery-order.md](planning-artifacts/story-delivery-order.md#m3--preparation-and-brief)).
+
+**Open state & next actions:** Review/merge the docs PR (`docs/cd-operational-closure-and-d34-phase0`) and submit arbitrations on [the D-34 Phase 0 HTML review page](design/reviews/2026-12-04-d34-phase0-review.html) (`P-A`, `P-B`, and written story authorization for `D-34`). `STAGING_PROMOTE=true`, `STAGING_MIGRATE=true`, `deploy-demo.yml`, `demo`, `D-80`, `D-81`, `D-84.4`/`D-84.5`, `D-85`, and `development_authorized=false` remain unchanged.
+
 ## Option 2 live refusal proofs, PR #173 tag-preservation fix, Option P1 & CD operational closure proposal — 2026-12-04
 
 Under [UD-144](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), [PR #172](https://github.com/Aymenchaghoub/etaye/pull/172) (`a781acf`) and [PR #173](https://github.com/Aymenchaghoub/etaye/pull/173) (`0a74665`) were merged cleanly into `main`, all non-destructive Option 2 / `STAGING_DELIVERY_LOCK` controls were verified live, **Option P1** was recorded, and an Étaye HTML proposal for operational CD closure with reserves and M3 / `D-34` resumption was prepared:

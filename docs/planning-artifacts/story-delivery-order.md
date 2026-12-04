@@ -54,15 +54,16 @@ Inserted by [UD-107](decisions-assumptions.md#environments-model--2026-12-01) an
 
 ### M3 — Preparation and brief
 
-Held until the [continuous-delivery milestone](continuous-delivery-milestone.md) of [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) is closed, by Aymen's instruction ([UD-107](decisions-assumptions.md#environments-model--2026-12-01)). No M3 story starts before then.
+The [continuous-delivery milestone](continuous-delivery-milestone.md) of [ADR-016](../decisions/ADR-016-environments-and-continuous-delivery.md) is **operationally closed with explicit reserves** on `2026-12-04` ([UD-145](decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03)), lifting the sequential hold of [UD-107](decisions-assumptions.md#environments-model--2026-12-01) (while `D-80`, `D-81`, `D-84.4`/`D-84.5`, and `D-85` remain open). Confirmed sequence ([UD-110 B1](decisions-assumptions.md#continuous-delivery-milestone-breakdown--2026-12-01), [ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md), UD-145): **`D-34` (platform story) → `4.5` → `5.2` → `5.3` → `5.4` → `5.1`**. Every item still requires its Phase 0 packet, design review where applicable (`coverage.csv`), and separate written development authorization (`development_authorized = false`).
 
 | Story | Depends on |
 |---|---|
-| [4.5 · Prepare a visit and inspect patient reports](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) | 4.2 |
-| [5.2 · Generate a bounded clinician brief](epics/epic-5.md#story-52-generate-a-bounded-clinician-brief) | 3.2, 3.3, 10.1 |
-| [5.3 · Inspect dated statement support](epics/epic-5.md#story-53-inspect-dated-statement-support) | 5.2 |
-| [5.4 · Handle changed sources and failed tasks](epics/epic-5.md#story-54-handle-changed-sources-and-failed-tasks) | 5.2 |
-| [5.1 · Read a daily preparation workspace](epics/epic-5.md#story-51-read-a-daily-preparation-workspace) | 4.2, 5.2 |
+| `D-34` (platform story, no UI; [Phase 0 packet](../implementation-artifacts/d34-phase0-packet.md)) | Operational CD closure (UD-145); before first M3 idempotent write ([ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md)) |
+| [4.5 · Prepare a visit and inspect patient reports](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) | 4.2, D-34; design review required (`S-17`, `S-27`, `I-05`) |
+| [5.2 · Generate a bounded clinician brief](epics/epic-5.md#story-52-generate-a-bounded-clinician-brief) | 3.2, 3.3, 10.1, D-34; design review required (`S-40`, `I-14`; `S-18` CORE approved) |
+| [5.3 · Inspect dated statement support](epics/epic-5.md#story-53-inspect-dated-statement-support) | 5.2; design review required (`S-13`; `S-18`, `S-21`, `I-09` approved) |
+| [5.4 · Handle changed sources and failed tasks](epics/epic-5.md#story-54-handle-changed-sources-and-failed-tasks) | 5.2; design review required (`S-24`, `S-37`, `S-40`, `I-23`) |
+| [5.1 · Read a daily preparation workspace](epics/epic-5.md#story-51-read-a-daily-preparation-workspace) | 4.2, 5.2 (`S-06`, `S-18`, `I-09` CORE approved under UD-46) |
 
 ### M4 — Consultation to validated report
 
