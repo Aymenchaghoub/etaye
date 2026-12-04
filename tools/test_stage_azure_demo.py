@@ -146,12 +146,12 @@ def stage(app_document=None, revision_document=None, git_diff=0, gate=None, mani
         env.update(scenario)
         if gate:
             env["ETAYE_MIGRATION_GATE"] = gate
-        script = "deliver_staging.sh" if wrapper else "stage_azure_demo.sh"
+        script = {"deliver": "deliver_staging.sh", "non-additive": "stage_non_additive.sh"}.get(wrapper, "deliver_staging.sh") if wrapper else "stage_azure_demo.sh"
         arguments = [str(manifest), SOURCE] if wrapper else [str(manifest), SOURCE, mode]
         result = subprocess.run(["bash", str(TOOLS / script), *arguments], env=env, capture_output=True, text=True,
                                 check=False, cwd=TOOLS.parent)
         files = {}
-        for name in ("demo-revision-evidence.json", "staging-delivery-evidence.json"):
+        for name in ("demo-revision-evidence.json", "staging-delivery-evidence.json", "non-additive-delivery-evidence.json"):
             path = Path(directory) / name
             files[name] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         log = Path(directory, "az.log")
@@ -653,6 +653,177 @@ class DeliveryWrapperTest(unittest.TestCase):
         evidence = files["staging-delivery-evidence.json"]
         self.assertEqual((evidence["outcome"], evidence["exitStatus"]), ("failed", 1))
         self.assertEqual(evidence["detail"]["mode"], "digest-assertion-failed")
+
+
+class DeliveryLockAndOption2Test(unittest.TestCase):
+    AUTH = {"ETAYE_SMOKE_USER": "practitioner@example.test", "ETAYE_SMOKE_PASSWORD": "synthetic-password-not-printed"}
+    VERIFIER_STUB = "#!/usr/bin/env bash\necho aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa nonce-0123456789abcdef\n"
+
+    def run_option2(self, smoke_authenticated="passed", **scenario):
+        with tempfile.TemporaryDirectory() as directory:
+            d = Path(directory)
+            verifier = d / "verifier.sh"
+            verifier.write_text(self.VERIFIER_STUB)
+            verifier.chmod(verifier.stat().st_mode | stat.S_IXUSR)
+            smoke = d / "opt2-smoke.sh"
+            smoke.write_text(
+                f'echo smoke "$@" >> "$STUB_LOG"\n'
+                f'jq -n --arg a {json.dumps(smoke_authenticated)} \'{{mode:"passed",authenticated:$a}}\' > "$RUNNER_TEMP/smoke-evidence.json"\n'
+                'exit "${SMOKE_STATUS:-0}"\n'
+            )
+            smoke.chmod(smoke.stat().st_mode | stat.S_IXUSR)
+            env = {
+                "ETAYE_STAGING_DELIVERY_LOCK": "true",
+                "ETAYE_RECEIPT_VERIFIER": f"bash {verifier}",
+                "ETAYE_SMOKE_COMMAND": f"bash {smoke}",
+                **self.AUTH,
+                **scenario,
+            }
+            return stage(wrapper="non-additive", **env)
+
+    def test_delivery_lock_blocks_automatic_zero_diff_promotions_drills_and_historical_demo(self):
+        # 1. Zero-DB-diff automatic push with STAGING_PROMOTE=true blocked before az login or Neon.
+        r1, f1 = stage(wrapper=True, git_diff=0, ETAYE_STAGING_DELIVERY_LOCK="true", ETAYE_STAGING_PROMOTE="true")
+        self.assertEqual(r1.returncode, 3)
+        self.assertEqual(f1["calls"], [])
+        self.assertEqual(f1["stub"], [])
+        self.assertEqual(f1["staging-delivery-evidence.json"]["detail"]["reason"], "delivery-locked")
+
+        # 2. Manual rollback_drill=true blocked cleanly under lock.
+        r2, f2 = stage(wrapper=True, git_diff=0, GITHUB_EVENT_NAME="workflow_dispatch", ETAYE_ROLLBACK_DRILL="true", ETAYE_STAGING_DELIVERY_LOCK="true")
+        self.assertEqual(r2.returncode, 3)
+        self.assertEqual(f2["calls"], [])
+        self.assertEqual(f2["staging-delivery-evidence.json"]["detail"]["reason"], "delivery-locked")
+
+        # 3. Automatic workflow cannot bypass the lock even if ETAYE_ALLOW_DELIVERY_LOCK=true is injected.
+        r3, f3 = stage(wrapper=True, git_diff=0, ETAYE_STAGING_DELIVERY_LOCK="true", ETAYE_ALLOW_DELIVERY_LOCK="true")
+        self.assertEqual(r3.returncode, 3)
+        self.assertEqual(f3["calls"], [])
+
+        # 4. Historical deploy-demo.yml (no migration gate) blocked by live Azure tags.DeliveryLock="true".
+        locked_app = app()
+        locked_app["tags"]["DeliveryLock"] = "true"
+        r4, f4 = stage(app_document=locked_app, git_diff=1)
+        self.assertEqual(r4.returncode, 3)
+        self.assertIsNone(f4["patch"])
+        self.assertEqual(f4["demo-revision-evidence.json"]["reason"], "delivery-locked")
+
+        # 5. Ambiguous lock values fail closed on both GitHub env and Azure tag.
+        r5, f5 = stage(wrapper=True, ETAYE_STAGING_DELIVERY_LOCK="maybe")
+        self.assertEqual(r5.returncode, 1)
+        self.assertEqual(f5["calls"], [])
+        self.assertEqual(f5["staging-delivery-evidence.json"]["detail"]["reason"], "delivery-lock-ambiguous")
+
+        ambig_app = app()
+        ambig_app["tags"]["DeliveryLock"] = "invalid"
+        r6, f6 = stage(app_document=ambig_app)
+        self.assertEqual(r6.returncode, 1)
+        self.assertIsNone(f6["patch"])
+        self.assertEqual(f6["demo-revision-evidence.json"]["reason"], "delivery-lock-ambiguous")
+
+    def test_real_expand_only_gate_still_refuses_non_additive_sql_in_deliver_staging(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory) / "repo"
+            repo.mkdir()
+            for cmd in (
+                ["git", "init", "--quiet"],
+                ["git", "config", "user.name", "F"],
+                ["git", "config", "user.email", "f@example.test"],
+            ):
+                subprocess.run(cmd, cwd=repo, check=True)
+            mig = repo / "apps/api/src/main/resources/db/migration"
+            mig.mkdir(parents=True)
+            (mig / "V19__init.sql").write_text("CREATE TABLE t (a INT);\n")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "--quiet", "-m", "v19"], cwd=repo, check=True)
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+            (mig / "V20__drop.sql").write_text("ALTER TABLE t DROP COLUMN a;\n")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "--quiet", "-m", "v20"], cwd=repo, check=True)
+            cand = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+            res = subprocess.run(
+                ["python3", str(TOOLS / "check_expand_only.py"), base, cand],
+                cwd=repo, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res.returncode, 3)
+            self.assertIn("a dropped column", res.stdout + res.stderr)
+
+    def test_option2_requires_lock_stages_smoke_and_explicit_promotion(self):
+        # Unlocked Option 2 (GitHub lock off) refuses to run.
+        r_unlocked, f_unlocked = self.run_option2(ETAYE_STAGING_DELIVERY_LOCK="false")
+        self.assertEqual(r_unlocked.returncode, 3)
+        self.assertEqual(f_unlocked["non-additive-delivery-evidence.json"]["detail"]["reason"], "delivery-lock-required")
+
+        # Split-brain lock (GitHub=true while Azure tags.DeliveryLock is absent/false) also refuses to run.
+        r_split, f_split = self.run_option2(app_document=app())
+        self.assertEqual(r_split.returncode, 3)
+        self.assertEqual(f_split["non-additive-delivery-evidence.json"]["detail"]["reason"], "delivery-lock-required")
+        self.assertIsNone(f_split["patch"])
+
+        # Mid-flight SourceSha mutation between initial read and pre-PATCH check records concurrent-change-before-patch.
+        with tempfile.TemporaryDirectory() as d:
+            d_path = Path(d)
+            raced_app = d_path / "raced_app.json"
+            raced = app()
+            raced["tags"]["SourceSha"] = "c" * 40
+            raced_app.write_text(json.dumps(raced), encoding="utf-8")
+            az_wrap = d_path / "az"
+            az_wrap.write_text(
+                '#!/usr/bin/env bash\n'
+                'if [ "${3:-}" = "get" ] && [ -e "$AZ_LOG" ]; then cat "$RACED_APP"; exit 0; fi\n'
+                'exec "$REAL_AZ" "$@"\n',
+                encoding="utf-8",
+            )
+            az_wrap.chmod(az_wrap.stat().st_mode | stat.S_IXUSR)
+            (d_path / "run").mkdir(exist_ok=True)
+            manifest = prepare(d_path / "run", app(), revision())
+            real_az = d_path / "run/bin/az"
+            env = environment(d_path / "run", 0)
+            env.update({"PATH": f"{d_path}:{env['PATH']}", "REAL_AZ": str(real_az), "RACED_APP": str(raced_app)})
+            res_race = subprocess.run(["bash", str(TOOLS / "stage_azure_demo.sh"), str(manifest), SOURCE, "true"],
+                                      env=env, capture_output=True, text=True, check=False, cwd=TOOLS.parent)
+            self.assertEqual(res_race.returncode, 1)
+            ev_race = json.loads((d_path / "run/demo-revision-evidence.json").read_text(encoding="utf-8"))
+            self.assertEqual(ev_race["mode"], "concurrent-change-before-patch")
+            self.assertFalse((d_path / "run/az.log.patchbody").exists())
+
+        # Promote=false stages at 0%, runs authenticated smoke, records receipt SHA + nonce.
+        locked = app()
+        locked["tags"]["DeliveryLock"] = "true"
+        r_staged, f_staged = self.run_option2(app_document=locked, after=locked, ETAYE_NON_ADDITIVE_PROMOTE="false")
+        self.assertEqual(r_staged.returncode, 0, r_staged.stderr)
+        ev = f_staged["non-additive-delivery-evidence.json"]
+        self.assertEqual(ev["outcome"], "staged")
+        self.assertEqual(ev["detail"]["mode"], "staged-no-traffic")
+        self.assertEqual(ev["detail"]["receiptNonce"], "nonce-0123456789abcdef")
+        self.assertEqual(ev["smoke"]["authenticated"], "passed")
+        self.assertEqual(f_staged["switches"], [])
+
+        # Promote=true moves 100% traffic when authenticated smoke passed.
+        promoted = app()
+        promoted["tags"]["SourceSha"] = SOURCE
+        promoted["tags"]["DeliveryLock"] = "true"
+        promoted["properties"]["configuration"]["ingress"]["traffic"] = [{"revisionName": REVISION, "weight": 100, "latestRevision": False}]
+        r_prom, f_prom = self.run_option2(app_document=locked, after=locked, promoted=promoted, ETAYE_NON_ADDITIVE_PROMOTE="true")
+        self.assertEqual(r_prom.returncode, 0, r_prom.stderr)
+        self.assertEqual(f_prom["non-additive-delivery-evidence.json"]["detail"]["mode"], "promoted")
+        self.assertEqual(len(f_prom["switches"]), 1)
+
+        # Promote=true refuses when authenticated smoke was skipped (candidate stays at 0%).
+        r_skip, f_skip = self.run_option2(smoke_authenticated="skipped", app_document=locked, after=locked, ETAYE_NON_ADDITIVE_PROMOTE="true")
+        self.assertEqual(r_skip.returncode, 1)
+        self.assertEqual(f_skip["non-additive-delivery-evidence.json"]["detail"]["mode"], "authenticated-smoke-required")
+        self.assertEqual(f_skip["switches"], [])
+
+        # Promotion read-back mismatch triggers safe rollback to activeRevision + activeSha.
+        bad_prom = app()
+        bad_prom["tags"]["SourceSha"] = ACTIVE
+        bad_prom["tags"]["DeliveryLock"] = "true"
+        r_fail, f_fail = self.run_option2(app_document=locked, after=locked, promoted=bad_prom, restored=locked, ETAYE_NON_ADDITIVE_PROMOTE="true")
+        self.assertEqual(r_fail.returncode, 1)
+        self.assertEqual(f_fail["non-additive-delivery-evidence.json"]["detail"]["mode"], "promotion-failed")
+        self.assertEqual(len(f_fail["switches"]), 2)
+        self.assertEqual(json.loads(f_fail["switches"][1])["tags"]["SourceSha"], ACTIVE)
 
 
 if __name__ == "__main__":

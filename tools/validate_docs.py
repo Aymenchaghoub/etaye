@@ -202,6 +202,15 @@ def check_application_scope(root, errors):
             workflows.add("deliver-staging.yml")
         if "11.4" in authorized_stories and (root / ".github/workflows/verify-staging-database.yml").is_file():
             workflows.add("verify-staging-database.yml")
+        non_additive_authorized = bool(re.search(
+            r"^[ \t]*\|[ \t]*UD-143[ \t]*\|", decisions, re.MULTILINE
+        ))
+        if (
+            "11.7" in authorized_stories
+            and non_additive_authorized
+            and (root / ".github/workflows/stage-staging-non-additive.yml").is_file()
+        ):
+            workflows.add("stage-staging-non-additive.yml")
     else:
         forbidden += ("package.json", "apps", "infra")
     workflow_dir = root / ".github/workflows"

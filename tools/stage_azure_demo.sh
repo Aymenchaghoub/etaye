@@ -28,6 +28,36 @@ if [[ "${ETAYE_ROLLBACK_DRILL:-}" == true ]]; then
     drill=true
 fi
 
+evidence="$RUNNER_TEMP/demo-revision-evidence.json"
+allow_locked=false
+if [[ "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 && "${ETAYE_ALLOW_DELIVERY_LOCK:-}" == true ]]; then
+    allow_locked=true
+fi
+
+# Enforce STAGING_DELIVERY_LOCK before OIDC login or any Neon/Azure read/write, including zero-DB-diff promotions and drills.
+lock_var=${ETAYE_STAGING_DELIVERY_LOCK:-}
+case "$lock_var" in
+    ""|false)
+        if [[ "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 ]]; then
+            echo 'STAGING_DELIVERY_LOCK=true is required before running the non-additive staging workflow.' >&2
+            jq -n --arg sha "$source" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-required",sourceSha:$sha}' > "$evidence"
+            exit 3
+        fi
+        ;;
+    true)
+        if [[ "$allow_locked" != true ]]; then
+            echo 'Staging deliveries are locked (STAGING_DELIVERY_LOCK=true): halting before DB or Azure writes.' >&2
+            jq -n --arg sha "$source" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-locked",sourceSha:$sha}' > "$evidence"
+            exit 3
+        fi
+        ;;
+    *)
+        echo "Ambiguous STAGING_DELIVERY_LOCK value: refusing delivery (fail closed)." >&2
+        jq -n --arg sha "$source" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-ambiguous",sourceSha:$sha}' > "$evidence"
+        exit 1
+        ;;
+esac
+
 # Whatever happens, the temporary template is removed; and when the staging fails after a migration, the backup taken before it
 # is restored (tools/migrate_lib.sh). The status of the script is never changed by the cleanup.
 payload=
@@ -83,6 +113,52 @@ read_app_settled() {
     done
     return 1
 }
+check_azure_lock() { # app_json, context_sha, [after_effects]
+    local lock_tag after_effects=${3:-false}
+    lock_tag=$(jq -r '.tags.DeliveryLock // ""' <<<"$1")
+    case "$lock_tag" in
+        ""|false)
+            if [[ "$allow_locked" == true ]]; then
+                echo 'Azure live tag DeliveryLock=true is required for Option 2 (split-brain lock refused).' >&2
+                if [[ "$after_effects" == true ]]; then
+                    record_failure delivery-lock-required-midflight "$1" null
+                    exit 1
+                fi
+                jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-required",sourceSha:$sha}' > "$evidence"
+                exit 3
+            fi
+            return 0
+            ;;
+        true)
+            if [[ "$allow_locked" == true ]]; then
+                return 0
+            fi
+            echo 'Azure live tag DeliveryLock=true is active: refusing staged delivery.' >&2
+            if [[ "$after_effects" == true ]]; then
+                record_failure delivery-locked-midflight "$1" null
+                exit 1
+            fi
+            jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-locked",sourceSha:$sha}' > "$evidence"
+            exit 3
+            ;;
+        *)
+            echo 'Azure live tag DeliveryLock has an ambiguous value: refusing delivery.' >&2
+            if [[ "$after_effects" == true ]]; then
+                record_failure delivery-lock-ambiguous-midflight "$1" null
+                exit 1
+            fi
+            jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-ambiguous",sourceSha:$sha}' > "$evidence"
+            exit 1
+            ;;
+    esac
+}
+# What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
+record_failure() {
+    jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '
+        {app:.name,mode:$mode,sourceSha:$sha,activeSourceSha:.tags.SourceSha,latestRevision:.properties.latestRevisionName,
+         latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
+    ' <<<"$2" > "$evidence"
+}
 before=$(read_app)
 jq -e '
     .name == "ca-etaye-demo" and
@@ -94,8 +170,8 @@ jq -e '
 ' <<<"$before" >/dev/null
 ingress_guard="$(dirname -- "${BASH_SOURCE[0]}")/staging_ingress.py"
 runner_rules=()
-if [[ "$stage" == true && "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
-    # The automatic smoke owns stale runner cleanup. Manual and read-only runs have no such cleanup.
+if [[ "$stage" == true && ( "${ETAYE_MIGRATION_GATE:-}" == migrate || "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 ) ]]; then
+    # Automatic and Option 2 smokes own stale runner cleanup. Legacy manual and read-only runs have no such cleanup.
     runner_rules=(--allow-runner-rules)
 fi
 operator_snapshot=$(python3 "$ingress_guard" "${runner_rules[@]}" <<<"$before")
@@ -103,12 +179,12 @@ operator_ingress_unchanged() { # app document, optional flag for a staging poll 
     local current
     current=$(python3 "$ingress_guard" "${@:2}" <<<"$1") && [[ "$current" == "$operator_snapshot" ]]
 }
-evidence="$RUNNER_TEMP/demo-revision-evidence.json"
 if [[ "$stage" == false ]]; then
     jq '{app:.name,mode:"oidc-read-only",location, latest:.properties.latestRevisionName,
          ready:.properties.latestReadyRevisionName}' <<<"$before" > "$evidence"
     exit 0
 fi
+check_azure_lock "$before" "$source"
 
 # Pin traffic to the previously tested revision before staging. The operator uses the
 # restricted revision URL and the browser suite before any separate traffic promotion.
@@ -122,7 +198,14 @@ traffic_pin=$(jq -er '.properties.configuration.ingress.traffic[]
     | select(.weight == 100 and (.revisionName | type == "string")) | .revisionName' <<<"$before")
 git merge-base --is-ancestor "$active_source" "$source"
 receipt_digest=
-if [[ "$drill" != true ]] && git diff --quiet "$active_source" "$source" -- apps/api/src/main/resources/db; then
+receipt_nonce=
+if [[ "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 ]]; then
+    receipt_meta=$(${ETAYE_RECEIPT_VERIFIER:-bash tools/verify_demo_migration_receipt.sh} --version 2 "$manifest" "$source" "$active_source" "$traffic_pin")
+    receipt_digest=${receipt_meta%% *}
+    receipt_nonce=${receipt_meta#* }
+    [[ "$receipt_digest" =~ ^[a-f0-9]{64}$ && -n "$receipt_nonce" && "$receipt_nonce" != "$receipt_digest" ]] ||
+        { echo 'Unexpected output from v2 migration receipt verifier.' >&2; exit 1; }
+elif [[ "$drill" != true ]] && git diff --quiet "$active_source" "$source" -- apps/api/src/main/resources/db; then
     [[ -z "${DEMO_MIGRATION_RECEIPT:-}" ]] ||
         { echo 'This release has no database changes and takes no migration receipt.' >&2; exit 1; }
 elif [[ "${ETAYE_MIGRATION_GATE:-}" == stop ]]; then
@@ -167,16 +250,18 @@ elif [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
         echo 'Only demonstration seeds changed: nothing to apply to the staging schema.'
     fi
 else
-    receipt_digest=$(bash tools/verify_demo_migration_receipt.sh "$manifest" "$source" "$active_source" "$traffic_pin")
+    receipt_digest=$(${ETAYE_RECEIPT_VERIFIER:-bash tools/verify_demo_migration_receipt.sh} "$manifest" "$source" "$active_source" "$traffic_pin")
 fi
+# Re-verify live Azure lock and active pin right before template PATCH to shrink concurrent mutation races.
+prepatch=$(read_app)
+check_azure_lock "$prepatch" "$source" true
+jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
+    .tags.SourceSha == $sha and
+    any(.properties.configuration.ingress.traffic[]; .weight == 100 and .revisionName == $pin)
+' <<<"$prepatch" >/dev/null ||
+    { echo 'Live staging active revision or SourceSha changed before staging PATCH.' >&2; record_failure concurrent-change-before-patch "$prepatch" null; exit 1; }
+before=$prepatch
 payload=$(mktemp "$RUNNER_TEMP/demo-template.XXXXXX")
-# What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
-record_failure() {
-    jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '
-        {app:.name,mode:$mode,sourceSha:$sha,activeSourceSha:.tags.SourceSha,latestRevision:.properties.latestRevisionName,
-         latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
-    ' <<<"$2" > "$evidence"
-}
 # Point 100 % of the traffic at one revision and write the matching source tag; the whole traffic list is replaced.
 switch_traffic() { # revision, source sha
     local body
@@ -201,7 +286,7 @@ web=$(jq -er '.images.web.reference' "$manifest")
 revision="git-${source:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
 # In the automatic chain the candidate's edge accepts its own revision label address (story 11.9): one exact name in the domain of the app.
 candidate_host=
-if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
+if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate || "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 ]]; then
     app_fqdn=$(jq -r '.properties.configuration.ingress.fqdn // ""' <<<"$before")
     [[ "$app_fqdn" =~ ^ca-etaye-demo\.[a-z0-9.-]+$ ]] && candidate_host="ca-etaye-demo---candidate.${app_fqdn#*.}"
 fi
@@ -242,8 +327,8 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
             exit 1
         }
         mode=staged-no-traffic
-        if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate ]]; then
-            # The automatic chain smoke-tests the candidate through its own address before anything else (story 11.5).
+        if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate || "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 ]]; then
+            # Automatic and Option 2 chains smoke-test the candidate through its own address before any promotion (story 11.5 / 11.9).
             candidate_fqdn=$(jq -er '.properties.latestRevisionFqdn | select(type == "string")' <<<"$result") ||
                 { echo 'The address of the candidate revision is not available.' >&2; record_failure smoke-address-missing "$result" null; exit 1; }
             smoke_status=0
@@ -252,10 +337,20 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                 { echo 'The smoke checks failed: the candidate keeps no traffic.' >&2; record_failure smoke-failed "$result" null; exit 1; }
             observed=$(read_app_settled) || { record_failure app-unreadable "$result" null; exit 1; }
             result=$observed
+            check_azure_lock "$result" "$source" true
             operator_ingress_unchanged "$result" ||
                 { echo 'Operator rules or runner cleanup could not be verified after smoke.' >&2; record_failure operator-ingress-changed "$result" null; exit 1; }
-            # The traffic moves only when the operator has enabled it (STAGING_PROMOTE); a failed switch puts it back.
-            if [[ "${ETAYE_STAGING_PROMOTE:-}" == true || "$drill" == true ]]; then
+            promote_requested=false
+            if [[ "${ETAYE_MIGRATION_GATE:-}" == migrate && ( "${ETAYE_STAGING_PROMOTE:-}" == true || "$drill" == true ) ]]; then
+                promote_requested=true
+            elif [[ "${ETAYE_MIGRATION_GATE:-}" == receipt-v2 && "${ETAYE_NON_ADDITIVE_PROMOTE:-}" == true ]]; then
+                [[ -s "$RUNNER_TEMP/smoke-evidence.json" ]] && jq -e '.authenticated == "passed"' "$RUNNER_TEMP/smoke-evidence.json" >/dev/null ||
+                    { echo 'Non-additive promotion requires passing authenticated smoke checks.' >&2
+                      record_failure authenticated-smoke-required "$result" null; exit 1; }
+                promote_requested=true
+            fi
+            # The traffic moves only when authorized (`STAGING_PROMOTE` for automatic, explicit `promote=true` for Option 2); a failed switch puts it back.
+            if [[ "$promote_requested" == true ]]; then
                 switch_traffic "ca-etaye-demo--$revision" "$source" ||
                     { echo 'The traffic switch was refused.' >&2; switch_traffic_retry "$traffic_pin" "$active_source" || true; record_failure promotion-failed "$result" null; exit 1; }
                 # A failed read-back must not empty `result`: the last good read is what the failure evidence reports.
@@ -293,10 +388,11 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                 fi
             fi
         fi
-        jq --arg sha "$source" --arg receipt "$receipt_digest" --arg mode "$mode" '
+        jq --arg sha "$source" --arg receipt "$receipt_digest" --arg nonce "$receipt_nonce" --arg mode "$mode" '
             {app:.name,mode:$mode,sourceSha:$sha,revision:.properties.latestReadyRevisionName,
              traffic:.properties.configuration.ingress.traffic,images:[.properties.template.containers[].image]}
             + (if $receipt == "" then {} else {migrationReceiptSha256:$receipt} end)
+            + (if $nonce == "" then {} else {receiptNonce:$nonce} end)
         ' <<<"$result" > "$evidence"
         exit 0
     fi

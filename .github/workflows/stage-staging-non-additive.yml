@@ -1,0 +1,140 @@
+name: Stage a non-additive release to staging
+
+# Option 2 of D-84 (UD-143, ADR-016 to ADR-018): manual staging workflow for releases whose database migrations cannot
+# run through the automatic expand-only chain (`deliver-staging.yml`). Triggered exclusively by `workflow_dispatch` on
+# protected `main`, serialized with `deliver-staging.yml` and `verify-staging-database.yml` (`etaye-staging-delivery`),
+# gated on `STAGING_DELIVERY_LOCK=true`, a verified Ed25519 v2 receipt (`STAGING_MIGRATION_PUBLIC_KEY`), authenticated
+# smoke checks, and explicit `promote` opt-in.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_run:
+        description: Protected-main release.yml run ID (success) or deliver-staging.yml run ID whose publish and verify jobs succeeded matching source_sha
+        required: true
+        type: string
+      source_sha:
+        description: Full 40-character lowercase Git SHA on protected main
+        required: true
+        type: string
+      migration_receipt:
+        description: Base64 document.signature Ed25519 migration receipt (version 2)
+        required: true
+        type: string
+      promote:
+        description: Switch 100% traffic to the candidate after authenticated smoke passes
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etaye-staging-delivery
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the published release
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check publication workflow identity and verify release attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN: ${{ inputs.release_run }}
+          RELEASE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_RUN" =~ ^[0-9]+$ && "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          workflow_path=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN" | jq -er --arg sha "$RELEASE_SHA" --arg repo "$GITHUB_REPOSITORY" '
+            if .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and (
+                 (.path == ".github/workflows/release.yml" and .event == "workflow_dispatch" and .conclusion == "success")
+                 or (.path == ".github/workflows/deliver-staging.yml"
+                     and (.event == "push" or .event == "workflow_dispatch")
+                     and (.conclusion == "success" or .conclusion == "failure"))
+               )
+            then .path else empty end')
+          signer=${workflow_path##*/}
+          if [[ "$signer" == "deliver-staging.yml" ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN/jobs?per_page=100" | jq -es '
+              (map(.jobs[]) | map({key: .name, value: .conclusion}) | from_entries) as $jobs |
+              ($jobs["Publish the verified candidate to GHCR"] == "success") and
+              ($jobs["Verify the published release again"] == "success")' >/dev/null
+          fi
+          gh run download "$RELEASE_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name "published-release-$RELEASE_SHA" --dir "$RUNNER_TEMP/release"
+          ETAYE_SIGNER_WORKFLOW="$signer" bash tools/verify_published_demo.sh \
+            "$RUNNER_TEMP/release/published-manifest.json" "$RELEASE_SHA"
+      - name: Retain the verified staging input
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: non-additive-deployment-input
+          path: ${{ runner.temp }}/release/published-manifest.json
+          retention-days: 1
+          if-no-files-found: error
+
+  stage:
+    name: Verify receipt, stage candidate and optionally promote
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    needs: verify
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: non-additive-deployment-input
+          path: ${{ runner.temp }}/release
+          digest-mismatch: error
+      - name: Verify signed v2 receipt, stage candidate and run authenticated smoke
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+          RELEASE_SHA: ${{ inputs.source_sha }}
+          ETAYE_MIGRATION_RECEIPT: ${{ inputs.migration_receipt }}
+          ETAYE_STAGING_MIGRATION_PUBLIC_KEY: ${{ vars.STAGING_MIGRATION_PUBLIC_KEY }}
+          ETAYE_STAGING_DELIVERY_LOCK: ${{ vars.STAGING_DELIVERY_LOCK }}
+          ETAYE_NON_ADDITIVE_PROMOTE: ${{ inputs.promote }}
+          ETAYE_SMOKE_USER: ${{ vars.STAGING_SMOKE_USER }}
+          ETAYE_SMOKE_PASSWORD: ${{ secrets.STAGING_SMOKE_PASSWORD }}
+        run: bash tools/stage_non_additive.sh "$RUNNER_TEMP/release/published-manifest.json" "$RELEASE_SHA"
+      - name: Record a failed outcome when the wrapper did not run
+        if: always()
+        env:
+          RELEASE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ -s "$RUNNER_TEMP/non-additive-delivery-evidence.json" ]] ||
+            jq -n --arg sha "$RELEASE_SHA" --arg run "$GITHUB_RUN_ID" \
+              '{outcome:"failed",exitStatus:null,sourceSha:$sha,runId:$run,detail:{mode:"prerequisite-failed"}}' \
+              > "$RUNNER_TEMP/non-additive-delivery-evidence.json"
+      - name: Retain the non-additive staging evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-non-additive-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/non-additive-delivery-evidence.json
+            ${{ runner.temp }}/demo-revision-evidence.json
+            ${{ runner.temp }}/smoke-evidence.json
+          retention-days: 7
+          if-no-files-found: warn

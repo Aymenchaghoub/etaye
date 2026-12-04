@@ -7,6 +7,7 @@ The script file those steps call is reviewed as code and tested with stand-ins (
 
 from database_verify_policy import DATABASE_VERIFY_WORKFLOW
 from delivery_workflow_policy import DELIVERY_WORKFLOW
+from non_additive_workflow_policy import NON_ADDITIVE_WORKFLOW
 from workflow_pinned_steps import check_pinned_steps
 
 IDENTITY_WORKFLOW = "verify-staging-identity.yml"
@@ -20,7 +21,7 @@ IDENTITY_INPUTS = {
 # environment, not a workflow, so no other workflow may use them until its story adds it here, in the same reviewed
 # commit as its own rules.
 RESERVED_ENVIRONMENTS = {
-    "staging": {IDENTITY_WORKFLOW, DELIVERY_WORKFLOW, DATABASE_VERIFY_WORKFLOW},
+    "staging": {IDENTITY_WORKFLOW, DELIVERY_WORKFLOW, DATABASE_VERIFY_WORKFLOW, NON_ADDITIVE_WORKFLOW},
     "ghcr-staging": {DELIVERY_WORKFLOW},
 }
 IDENTITY_WORKFLOW_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}

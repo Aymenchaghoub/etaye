@@ -19,6 +19,7 @@ import ci_scope
 from database_verify_policy import DATABASE_VERIFY_WORKFLOW, check_database_verify_workflow
 from delivery_workflow_policy import DELIVERY_WORKFLOW, check_delivery_workflow
 from identity_workflow_policy import IDENTITY_WORKFLOW, check_identity_workflow, check_staging_reserved
+from non_additive_workflow_policy import NON_ADDITIVE_WORKFLOW, check_non_additive_workflow
 from workflow_pinned_steps import check_pinned_steps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -407,6 +408,8 @@ def check_workflow(name, text):
         check_delivery_workflow(fail, workflow, triggers, declared_refs)
     if name == DATABASE_VERIFY_WORKFLOW:
         check_database_verify_workflow(fail, workflow, triggers, declared_refs)
+    if name == NON_ADDITIVE_WORKFLOW:
+        check_non_additive_workflow(fail, workflow, triggers, declared_refs)
     if promotion:
         if declared_refs:
             fail("production promotion must not read repository secrets")

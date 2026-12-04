@@ -97,14 +97,18 @@ RULES = (
     ("tools/smoke_staging.sh", frozenset({"delivery"})),
     ("tools/smoke_authenticated.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/staging_ingress.py", frozenset({"sonar-tooling", "delivery"})),
-    # The manual database verification is not part of the delivery chain: a change to it is verified by its policy tests.
+    # The manual database verification and Option 2 workflow are not part of the push delivery chain: verified by policy tests.
     (".github/workflows/verify-staging-database.yml", frozenset({"sonar-tooling"})),
+    (".github/workflows/stage-staging-non-additive.yml", frozenset({"sonar-tooling"})),
     ("tools/verify_staging_database.sh", frozenset({"sonar-tooling"})),
+    ("tools/stage_non_additive.sh", frozenset({"sonar-tooling"})),
+    ("tools/staging_delivery_lock.sh", frozenset({"sonar-tooling"})),
     ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/redact_diagnostic.py", frozenset({"sonar-tooling", "delivery"})),
-    # The local rehearsal of the staging migration is run by hand, not by the chain.
+    # The local rehearsals of the staging migrations are run by hand, not by the chain.
     ("tools/rehearse_staging_migration.sh", VERIFICATION),
+    ("tools/rehearse_non_additive_option2.sh", VERIFICATION),
     # Remaining first-party Python tooling and design correction scripts analyzed by SonarQube Tooling.
     ("tools/**/*.py", frozenset({"sonar-tooling"})),
     ("design/corrections/**/*.py", frozenset({"sonar-tooling"})),

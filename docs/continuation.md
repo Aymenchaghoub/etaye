@@ -2,6 +2,15 @@
 
 Updated: 2026-12-04. Owner: Aymen Chaghoub.
 
+## Option 2 non-additive workflow and delivery lock implemented — 2026-12-04
+
+Under [UD-143](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), Option 2 for D-84.4 was implemented on branch `feat/11-7-d84-option2-non-additive` from `main` (`f4c0e5c`):
+- **Workflow & receipt v2:** [`.github/workflows/stage-staging-non-additive.yml`](../.github/workflows/stage-staging-non-additive.yml) (manual `workflow_dispatch` on protected `main`, shared `etaye-staging-delivery` concurrency, `staging` minimal OIDC identity, zero DB write URLs) + [`tools/stage_non_additive.sh`](../tools/stage_non_additive.sh) + `tools/verify_demo_migration_receipt.sh --version 2` (Ed25519 namespace `etaye-staging-migration`, binding `staging`, `ca-etaye-demo`, `api`/`web`/`migrate` digests, Git Flyway blob immutability, `compatibilityMode`, `receiptNonce`, 4h TTL, anti-replay) + [`tools/non_additive_workflow_policy.py`](../tools/non_additive_workflow_policy.py).
+- **Dual delivery lock (`STAGING_DELIVERY_LOCK` + Azure `tags.DeliveryLock`):** [`tools/stage_azure_demo.sh`](../tools/stage_azure_demo.sh) & [`tools/staging_delivery_lock.sh`](../tools/staging_delivery_lock.sh) block automatic pushes, manual dispatches, `rollback_drill`, zero-DB-diff promotions, historical `deploy-demo.yml` (`stage=true`), and ambiguous lock values without allowing other workflows to bypass the lock, while `deliver-staging.yml` keeps `check_expand_only.py` (`exit 3`).
+- **Tests, PG rehearsal & runbook:** Mutation policy tests, receipt v2 tests, lock/stage tests, isolated PostgreSQL 18 + Flyway `DROP COLUMN` / `pg_dump` / `pg_restore` rehearsal (`tools/rehearse_non_additive_option2.sh`), [operator runbook](operations/cloud-demo-runbook.md#non-additive-migrations-and-delivery-lock-option-2-ud-143), and [pre-retirement live validation plan](implementation-artifacts/d84-step4-live-validation-plan.md).
+
+**Open state & next actions:** Review/merge the Option 2 PR after checks, configure `STAGING_MIGRATION_PUBLIC_KEY` and execute the [non-destructive live validation plan](implementation-artifacts/d84-step4-live-validation-plan.md) on `main`, then separately authorize D-84 Steps 4 (`deploy-demo.yml` removal) and 5 (`demo` environment/identity removal). `STAGING_PROMOTE=true`, `staging.etaye.app`, certificate, dual `/32` rules, N/N-1 revisions, `deploy-demo.yml`, `demo`, `D-80`, `D-81`, `D-85`, `D-34`, M3, and `development_authorized=false` remain unchanged.
+
 ## D-84 step 3 retired and verified live — 2026-12-04
 
 Under [UD-142](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), step 3 of [D-84](planning-artifacts/deferred-work.md) (`basic` access profile and `visitor-auth` secret retirement) was executed end-to-end and verified live without breaking `Multiple` revision mode, `staging.etaye.app`, certificate `etaye-staging-20261203`, both permanent `/32` operator rules (`demo-operator`, `operator-university`), or `STAGING_PROMOTE=true`:
