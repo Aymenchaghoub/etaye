@@ -40,16 +40,11 @@ param runtimePassword string
 @description('Password of the non-owner PostgreSQL identity role.')
 param identityPassword string
 
-@secure()
-@description('Visitor entry in the nginx password file, stored as a salted hash.')
-param visitorHash string
-
-@description('Visitor gate for both hostnames. IP-restricted mode assumes the operator-only ingress rules in this template.')
+@description('Visitor gate for both hostnames. IP-restricted mode relies on the permanent operator-only ingress rules in this template.')
 @allowed([
-  'basic'
   'ip-restricted'
 ])
-param edgeAuthMode string = 'basic'
+param edgeAuthMode string = 'ip-restricted'
 
 type CustomDemoDomain = {
   hostname: 'staging.etaye.app'
@@ -90,12 +85,11 @@ resource application 'Microsoft.App/containerApps@2025-07-01' = {
     environmentId: environment.id
     workloadProfileName: 'Consumption'
     configuration: {
-      activeRevisionsMode: 'Single'
+      activeRevisionsMode: 'Multiple'
       maxInactiveRevisions: 3
       secrets: [
         { name: 'db-runtime', value: runtimePassword }
         { name: 'db-identity', value: identityPassword }
-        { name: 'visitor-auth', value: visitorHash }
       ]
       ingress: {
         external: true
@@ -129,23 +123,11 @@ resource application 'Microsoft.App/containerApps@2025-07-01' = {
         minReplicas: 0
         maxReplicas: 1
       }
-      volumes: [
-        {
-          name: 'visitor-auth'
-          storageType: 'Secret'
-          secrets: [
-            { secretRef: 'visitor-auth', path: 'visitors' }
-          ]
-        }
-      ]
       containers: [
         {
           name: 'web'
           image: '${packagePrefix}-web@sha256:${webDigest}'
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
-          volumeMounts: [
-            { volumeName: 'visitor-auth', mountPath: '/run/etaye-secrets' }
-          ]
           env: [
             { name: 'ETAYE_INGRESS_HOST', value: host }
             { name: 'ETAYE_CUSTOM_INGRESS_HOST', value: customHost }

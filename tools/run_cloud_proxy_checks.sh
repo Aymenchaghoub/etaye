@@ -14,24 +14,14 @@ if docker container inspect "$container" >/dev/null 2>&1 || docker image inspect
     echo "Cloud proxy check already has resources for this project." >&2
     exit 1
 fi
-auth=$(mktemp -d)
 cleanup() {
     if [[ $? != 0 ]]; then
         docker logs --tail 15 "$container" >&2 || true
     fi
     docker container rm --force "$container" >/dev/null 2>&1 || true
     docker image rm "$image" >/dev/null 2>&1 || true
-    if [[ -f "$auth/visitors" ]]; then
-        unlink "$auth/visitors"
-    fi
-    rmdir "$auth"
 }
 trap cleanup EXIT
-password=$(openssl rand -hex 24)
-hash=$(printf '%s\n' "$password" | openssl passwd -6 -stdin)
-printf 'demo:%s\n' "$hash" > "$auth/visitors"
-# The nginx worker reads the mounted hash. The directory stays owner-only.
-chmod 644 "$auth/visitors"
 docker build --platform linux/amd64 --target cloud --file infra/demo/web.Dockerfile --tag "$image" .
 # Exercise the maximum length accepted by the startup script and the Nginx host map.
 printf -v label 'a%.0s' {1..63}
@@ -52,18 +42,15 @@ print(json.dumps(record["Id"]), json.dumps(record["Image"]), json.dumps(record.g
 }
 host=$(docker container inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$api")
 check_proxy() {
-    ETAYE_PROXY_TEST_PASSWORD="$password" python3 - "$host" "$1" "$custom_host" <<'PY'
-import base64
+    python3 - "$host" "$1" "$custom_host" <<'PY'
 from contextlib import closing
 import http.client
 from http.cookies import SimpleCookie
 import json
-import os
 import sys
 import time
 
 host, mode, custom_host = sys.argv[1:]
-token = base64.b64encode(("demo:" + os.environ["ETAYE_PROXY_TEST_PASSWORD"]).encode()).decode()
 
 def exchange(path, status, *, method="GET", request_host="127.0.0.1", port=8081, body=None, extra=None):
     headers = {"Host": request_host, **(extra or {})}
@@ -79,9 +66,7 @@ def exchange(path, status, *, method="GET", request_host="127.0.0.1", port=8081,
 
 
 def request(path, status, *, extra=None, **kwargs):
-    headers = {"Authorization": "Basic " + token} if mode == "basic" else {}
-    headers.update(extra or {})
-    return exchange(path, status, extra=headers, **kwargs)
+    return exchange(path, status, extra=extra, **kwargs)
 
 
 deadline = time.monotonic() + 30
@@ -97,9 +82,6 @@ else:
 exchange("/", 421, request_host="other.example.test")
 exchange("/ready", 200, port=8082)
 for hostname in ("127.0.0.1", custom_host):
-    if mode == "basic":
-        _, challenge = exchange("/connexion", 401, request_host=hostname)
-        assert challenge["WWW-Authenticate"] == 'Basic realm="Etaye Demo"'
     notice, headers = request("/", 200, request_host=hostname)
     assert "aucune information personnelle ou médicale réelle".encode() in notice
     assert headers.get_all("X-Frame-Options") == ["DENY"]
@@ -120,40 +102,38 @@ request("/tokens.css", 200)
 request("/etaye-demo-notice.css", 200)
 request("/api/v1/probes/readiness", 200)
 
-if mode == "ip-restricted":
-    login = json.dumps({"email": "missing@example.test", "password": "synthetic-invalid-password"})
-    payload, headers = request("/api/v1/csrf", 200, request_host=custom_host)
-    csrf = json.loads(payload)
-    cookie = SimpleCookie()
-    cookie.load(headers["Set-Cookie"])
-    session = cookie["__Host-etaye-session"]
-    assert session["secure"] and session["httponly"] and session["samesite"].lower() == "lax"
-    assert session["path"] == "/" and not session["domain"]
-    login_headers = {"Content-Type": "application/json", "Cookie": f"{session.key}={session.value}"}
-    request("/api/v1/session", 403, method="POST", request_host=custom_host, body=login, extra=login_headers)
-    login_headers[csrf["headerName"]] = csrf["token"]
-    _, rejected = request("/api/v1/session", 401, method="POST", request_host=custom_host, body=login, extra=login_headers)
-    assert "WWW-Authenticate" not in rejected
-    request("/api/v1/session", 401, request_host=custom_host, extra={"Cookie": login_headers["Cookie"]})
+if "ip-restricted" != mode:
+    sys.exit(f"Expected ip-restricted mode, got {mode!r}")
 
-print(f"PASS cloud proxy ({mode}): both hosts, readiness, visitor gate, headers, session routing and write isolation")
+login = json.dumps({"email": "missing@example.test", "password": "synthetic-invalid-password"})
+payload, headers = request("/api/v1/csrf", 200, request_host=custom_host)
+csrf = json.loads(payload)
+cookie = SimpleCookie()
+cookie.load(headers["Set-Cookie"])
+session = cookie["__Host-etaye-session"]
+assert session["secure"] and session["httponly"] and session["samesite"].lower() == "lax"
+assert session["path"] == "/" and not session["domain"]
+login_headers = {"Content-Type": "application/json", "Cookie": f"{session.key}={session.value}"}
+request("/api/v1/session", 403, method="POST", request_host=custom_host, body=login, extra=login_headers)
+login_headers[csrf["headerName"]] = csrf["token"]
+_, rejected = request("/api/v1/session", 401, method="POST", request_host=custom_host, body=login, extra=login_headers)
+assert "WWW-Authenticate" not in rejected
+request("/api/v1/session", 401, request_host=custom_host, extra={"Cookie": login_headers["Cookie"]})
+
+print(f"PASS cloud proxy ({mode}): both hosts, readiness, headers, session routing and write isolation")
 PY
 }
 
-start_proxy --volume "$auth/visitors:/run/etaye-secrets/visitors:ro,Z"
+start_proxy --env ETAYE_EDGE_AUTH_MODE=ip-restricted
 if [[ -n "$reports" ]]; then
     capture > "$reports/cloud-runtime-before.txt"
 fi
-check_proxy basic
+check_proxy ip-restricted
 if [[ -n "$reports" ]]; then
     capture > "$reports/cloud-runtime-after.txt"
     cmp "$reports/cloud-runtime-before.txt" "$reports/cloud-runtime-after.txt"
 fi
 runtime_id=$(docker container inspect --format '{{.Image}}' "$container")
-docker container rm --force "$container" >/dev/null
-start_proxy --env ETAYE_EDGE_AUTH_MODE=ip-restricted
-test "$(docker container inspect --format '{{.Image}}' "$container")" = "$runtime_id"
-check_proxy ip-restricted
 
 reject_configuration() {
     local message=$1 output
@@ -164,9 +144,9 @@ reject_configuration() {
     fi
     grep -Fxq "$message" <<< "$output"
 }
+reject_configuration "Invalid edge authentication mode." --env ETAYE_EDGE_AUTH_MODE=basic
 reject_configuration "Invalid edge authentication mode." --env ETAYE_EDGE_AUTH_MODE=disabled
 reject_configuration "Invalid custom ingress hostname." --env ETAYE_CUSTOM_INGRESS_HOST=$'demo.example.test\nother.example.test'
-reject_configuration "Missing visitor password file in Basic mode."
 echo "PASS invalid cloud edge settings fail closed"
 
 if [[ -n "$reports" ]]; then

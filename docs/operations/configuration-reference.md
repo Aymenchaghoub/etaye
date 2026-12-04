@@ -21,7 +21,7 @@ Status: first version, story 11.1 (2026-12-01). Names only: this file never hold
 | GitHub repository secret | A credential of a service used by several environments | Workflows |
 | Azure Container App secret | Runtime secrets of the deployed application | The container, through a secret reference |
 | Application property or environment variable | Non-secret behavior of the Spring or Nginx process | The container |
-| Operator private store | Visitor credentials, administrator database credentials | The operator |
+| Operator private store | Administrator database credentials, receipt signing key | The operator |
 
 ## Per-environment names (`infra/azure/environments.bicep`)
 
@@ -49,8 +49,7 @@ Staging keeps the names of the former demo because Azure cannot rename a resourc
 | `app.bicep` | `operatorIpv4` | `@secure()` (deployment input) | Approved home operator IPv4 address for the permanent `demo-operator` `/32` rule |
 | `app.bicep` | `operatorUniversityIpv4` | `@secure()` (deployment input) | Approved university operator IPv4 address for the permanent `operator-university` `/32` rule |
 | `app.bicep` | `runtimePassword`, `identityPassword` | Yes | PostgreSQL role passwords; stored as Container App secrets `db-runtime` and `db-identity` |
-| `app.bicep` | `visitorHash` | Yes | Salted hash of the visitor entry; stored as the Container App secret `visitor-auth` |
-| `app.bicep` | `edgeAuthMode` | No | `basic` (default) or the IP-restricted profile |
+| `app.bicep` | `edgeAuthMode` | No | `ip-restricted` (the retired `basic` fallback was removed in D-84 step 3) |
 | `app.bicep` | `customDemoDomain` | No | Optional `staging.etaye.app` hostname and existing certificate ID |
 | `app.bicep` | `revisionTag` | No | Optional revision label |
 
@@ -88,7 +87,7 @@ The secure parameters come from a mode-0600 file outside Git (see the runbook). 
 
 | Name | Kind | Home | Note |
 | --- | --- | --- | --- |
-| `db-runtime`, `db-identity`, `visitor-auth` | Container App secret | Azure | Written by `app.bicep` from the secure parameters |
+| `db-runtime`, `db-identity` | Container App secret | Azure | Written by `app.bicep` from the secure parameters (`visitor-auth` retired in D-84 step 3) |
 | `ETAYE_INGRESS_HOST`, `ETAYE_CUSTOM_INGRESS_HOST`, `ETAYE_EDGE_AUTH_MODE` | Environment variable | Nginx container | Ingress host and edge authentication mode |
 | `SERVER_ADDRESS` | Environment variable | API container | Loopback only |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` | Environment variable | API container | Direct Neon URL with hostname verification and channel binding |

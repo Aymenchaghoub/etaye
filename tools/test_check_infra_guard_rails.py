@@ -76,6 +76,12 @@ class InfraGuardRailsTest(unittest.TestCase):
             "external: true", "external: true\n        allowInsecure: true", 1)
         weakened = APP + "\n" + second.replace("allowInsecure: false", "")
         self.assertFails(weakened, "allowInsecure")
+        single_second = APP + "\n" + second.replace("activeRevisionsMode: 'Multiple'", "activeRevisionsMode: 'Single'")
+        self.assertFails(single_second, "activeRevisionsMode")
+        missing_mode = APP + "\n" + second.replace("activeRevisionsMode: 'Multiple'", "")
+        self.assertFails(missing_mode, "no activeRevisionsMode")
+        unrelated = APP.replace("activeRevisionsMode: 'Multiple'", "") + "\nvar unrelated = {\n  activeRevisionsMode: 'Multiple'\n}\n"
+        self.assertFails(unrelated, "no activeRevisionsMode")
 
     def test_parameter_files_cannot_choose_an_unapproved_profile_or_a_wide_range(self):
         self.assertTrue(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'open'"))
@@ -109,12 +115,14 @@ class InfraGuardRailsTest(unittest.TestCase):
         self.assertFails(hardcoded, "both permanent operator rules")
 
     def test_the_allow_list_is_found_whatever_the_decorator_order_and_must_exist(self):
-        reordered = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'basic'\n  'ip-restricted'\n  'open'\n])\n@description('x')\nparam edgeAuthMode")
+        reordered = APP.replace("@allowed([\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'ip-restricted'\n  'basic'\n])\n@description('x')\nparam edgeAuthMode")
         self.assertNotEqual(reordered, APP)
         self.assertFails(reordered, "approved access profile")
-        removed = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\n", "")
+        removed = APP.replace("@allowed([\n  'ip-restricted'\n])\n", "")
         self.assertNotEqual(removed, APP)
         self.assertFails(removed, "no readable @allowed list")
+        self.assertIn("not an approved access profile", "\n".join(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'basic'")))
+        self.assertIn("activeRevisionsMode", "\n".join(guard.check_template("infra/azure/app.bicep", APP.replace("activeRevisionsMode: 'Multiple'", "activeRevisionsMode: 'Single'"))))
 
     def test_templates_in_subdirectories_are_checked_and_named_by_their_path(self):
         import tempfile

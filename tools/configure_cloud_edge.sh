@@ -43,13 +43,8 @@ fi
 
 # The directory is overridable only for the tests of this script.
 config=${ETAYE_EDGE_CONFIG_DIR:-/etc/nginx/cloud-conf}
-case "${ETAYE_EDGE_AUTH_MODE-basic}" in
-    basic)
-        [ -r /run/etaye-secrets/visitors ] || fail "Missing visitor password file in Basic mode."
-        printf '%s\n' 'auth_basic "Etaye Demo";' 'auth_basic_user_file /run/etaye-secrets/visitors;' > "$config/visitor-auth.inc"
-        ;;
+case "${ETAYE_EDGE_AUTH_MODE-ip-restricted}" in
     ip-restricted)
-        printf '%s\n' 'auth_basic off;' > "$config/visitor-auth.inc"
         ;;
     *) fail "Invalid edge authentication mode." ;;
 esac

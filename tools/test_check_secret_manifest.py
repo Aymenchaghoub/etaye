@@ -69,8 +69,26 @@ class SecretManifestTest(unittest.TestCase):
         self.assertFails(problems, "looks like a value")
         self.assertEqual(2, len([p for p in problems if "looks like a value" in p]))
 
+    def mounted_fixture(self):
+        manifest = mutated(lambda item: item["containerApp"]["secrets"].append(
+            {"name": "mounted-key", "mountedAs": "/run/etaye-secrets", "rotation": "receipt-signing-key"}
+        ))
+        bicep = BICEP.replace(
+            "{ name: 'db-identity', value: identityPassword }",
+            "{ name: 'db-identity', value: identityPassword }\n        { name: 'mounted-key', value: mountedKey }",
+        ).replace(
+            "          env: [\n            { name: 'ETAYE_INGRESS_HOST'",
+            "          volumeMounts: [\n            {\n              volumeName: 'mounted-key'\n              mountPath: '/run/etaye-secrets'\n            }\n          ]\n          env: [\n            { name: 'ETAYE_INGRESS_HOST'",
+        ).replace(
+            "      scale: {",
+            "      volumes: [\n        {\n          name: 'mounted-key'\n          storageType: 'Secret'\n          secrets: [ { secretRef: 'mounted-key', path: 'mounted' } ]\n        }\n      ]\n      scale: {",
+        )
+        self.assertIn("volumeMounts:", bicep)
+        self.assertIn("volumes:", bicep)
+        return manifest, bicep
+
     def test_a_multi_line_secret_declaration_is_read(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        {\n          name: 'extra-key'\n          value: extraKey\n        }")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        {\n          name: 'extra-key'\n          value: extraKey\n        }")
         self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
         env = BICEP.replace("{ name: 'ETAYE_IDENTITY_PASSWORD', secretRef: 'db-identity' }", "{\n  name: 'ETAYE_IDENTITY_PASSWORD'\n  secretRef: 'db-runtime'\n}")
         self.assertFails(self.problems(bicep=env), "ETAYE_IDENTITY_PASSWORD")
@@ -78,30 +96,31 @@ class SecretManifestTest(unittest.TestCase):
     def test_a_secrets_list_that_cannot_be_read_fails_instead_of_passing(self):
         unreadable = BICEP.replace("name: 'db-runtime', value:", "value: runtimePassword, name_: 'db-runtime', other:")
         unreadable = unreadable.replace("{ name: 'db-identity', value: identityPassword }", "{ value: identityPassword, label: 'db-identity' }")
-        unreadable = unreadable.replace("{ name: 'visitor-auth', value: visitorHash }", "{ value: visitorHash, label: 'visitor-auth' }")
         self.assertFails(self.problems(bicep=unreadable), "cannot be read by these rules")
 
     def test_a_mounted_path_the_template_does_not_mount_fails(self):
-        self.assertFails(self.problems(bicep=BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere'")), "does not put that secret in a volume mounted there")
+        manifest, bicep = self.mounted_fixture()
+        self.assertEqual([], self.problems(manifest=manifest, bicep=bicep))
+        self.assertFails(self.problems(manifest=manifest, bicep=bicep.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere'")), "does not put that secret in a volume mounted there")
 
     def test_a_declaration_with_the_value_first_is_still_read(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        {\n          value: extraValue\n          name: 'extra-key'\n        }")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        {\n          value: extraValue\n          name: 'extra-key'\n        }")
         self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
 
     def test_one_unreadable_entry_among_readable_ones_fails(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { label: 'odd', value: oddValue }")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        { label: 'odd', value: oddValue }")
         self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
 
     def test_a_variable_among_the_secrets_entries_fails_instead_of_being_skipped(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        extraSecret")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        extraSecret")
         self.assertNotEqual(bicep, BICEP)
         self.assertFails(self.problems(bicep=bicep), "1 secrets list entry(ies) cannot be read")
 
     def test_a_bracket_inside_a_string_does_not_hide_a_secrets_entry(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'extra-key', value: ']' }")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        { name: 'extra-key', value: ']' }")
         self.assertNotEqual(bicep, BICEP)
         self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
-        braces = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }", "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'other-key', value: '}{[' }")
+        braces = BICEP.replace("{ name: 'db-identity', value: identityPassword }", "{ name: 'db-identity', value: identityPassword }\n        { name: 'other-key', value: '}{[' }")
         self.assertFails(self.problems(bicep=braces), "declares the secret other-key")
 
     def test_an_unterminated_secrets_list_fails(self):
@@ -109,22 +128,24 @@ class SecretManifestTest(unittest.TestCase):
         self.assertEqual(check._list_objects("secrets: [ 'it\\'s ]', x ]", "secrets"), ["'it\\'s ]'", "x"])
 
     def test_a_commented_out_mount_is_not_a_mount(self):
-        bicep = BICEP.replace("mountPath: '/run/etaye-secrets'", "// mountPath: '/run/etaye-secrets'\n          mountPath: '/run/elsewhere'")
-        self.assertNotEqual(bicep, BICEP)
-        self.assertFails(self.problems(bicep=bicep), "does not put that secret in a volume mounted there")
-        block = BICEP.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere' /* mountPath: '/run/etaye-secrets' */")
-        self.assertFails(self.problems(bicep=block), "does not put that secret in a volume mounted there")
+        manifest, base_bicep = self.mounted_fixture()
+        bicep = base_bicep.replace("mountPath: '/run/etaye-secrets'", "// mountPath: '/run/etaye-secrets'\n          mountPath: '/run/elsewhere'")
+        self.assertNotEqual(bicep, base_bicep)
+        self.assertFails(self.problems(manifest=manifest, bicep=bicep), "does not put that secret in a volume mounted there")
+        block = base_bicep.replace("mountPath: '/run/etaye-secrets'", "mountPath: '/run/elsewhere' /* mountPath: '/run/etaye-secrets' */")
+        self.assertFails(self.problems(manifest=manifest, bicep=block), "does not put that secret in a volume mounted there")
 
     def test_a_double_slash_inside_a_string_is_not_a_comment(self):
         self.assertEqual(check.strip_bicep_comments("a: 'https://x/y' // note"), "a: 'https://x/y' ")
 
     def test_the_secret_must_be_in_the_volume_that_is_mounted(self):
-        swapped = BICEP.replace("{ secretRef: 'visitor-auth', path: 'visitors' }", "{ secretRef: 'db-runtime', path: 'visitors' }")
-        self.assertNotEqual(swapped, BICEP)
-        self.assertFails(self.problems(bicep=swapped), "does not put that secret in a volume mounted there")
-        renamed = BICEP.replace("volumeName: 'visitor-auth'", "volumeName: 'another-volume'")
-        self.assertNotEqual(renamed, BICEP)
-        self.assertFails(self.problems(bicep=renamed), "does not put that secret in a volume mounted there")
+        manifest, base_bicep = self.mounted_fixture()
+        swapped = base_bicep.replace("{ secretRef: 'mounted-key', path: 'mounted' }", "{ secretRef: 'db-runtime', path: 'mounted' }")
+        self.assertNotEqual(swapped, base_bicep)
+        self.assertFails(self.problems(manifest=manifest, bicep=swapped), "does not put that secret in a volume mounted there")
+        renamed = base_bicep.replace("volumeName: 'mounted-key'", "volumeName: 'another-volume'")
+        self.assertNotEqual(renamed, base_bicep)
+        self.assertFails(self.problems(manifest=manifest, bicep=renamed), "does not put that secret in a volume mounted there")
 
     def test_yaml_workflows_are_scanned_too(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -154,8 +175,8 @@ class SecretManifestTest(unittest.TestCase):
         self.assertFails(self.problems(mutated(drop)), "STAGING_DB_OWNER_URL is read by verify-staging-database.yml")
 
     def test_a_secret_declared_by_the_template_but_not_listed_fails(self):
-        bicep = BICEP.replace("{ name: 'visitor-auth', value: visitorHash }",
-                              "{ name: 'visitor-auth', value: visitorHash }\n        { name: 'extra-key', value: extraKey }")
+        bicep = BICEP.replace("{ name: 'db-identity', value: identityPassword }",
+                              "{ name: 'db-identity', value: identityPassword }\n        { name: 'extra-key', value: extraKey }")
         self.assertFails(self.problems(bicep=bicep), "declares the secret extra-key")
 
     def test_a_listed_container_secret_the_template_lacks_fails(self):
