@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Phase 0 D-34 : cycle de vie des reçus, compatibilité expand-only et feuille de route M3</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; overflow-wrap: normal; }
+    tbody th { font-weight: 500; min-inline-size: 10rem; overflow-wrap: normal; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="muted">Phase 0 D-34 &amp; ordre M3 · UD-145 · 4 décembre 2026 · état vérifié sur <code>main</code> (<code>626fcdf</code>)</p>
+    <h1>Paquet Phase 0 de <code>D-34</code> (reçus d’idempotence), compatibilité <code>check_expand_only.py</code> et revues M3</h1>
+    <p class="intro">Après clôture opérationnelle du jalon CD avec réserves (<code>UD-145</code>), cette page présente la spécification Phase 0 de la story plateforme <code>D-34</code> (<a href="../../decisions/ADR-015-idempotency-receipt-lifecycle.md">ADR-015</a>, <code>UD-106</code>), son analyse exacte face au garde-fou <a href="../../../tools/check_expand_only.py"><code>check_expand_only.py</code></a>, l’ordre confirmé <code>D-34 → 4.5 → 5.2 → 5.3 → 5.4 → 5.1</code> et les arbitrages requis avant toute autorisation de développement.</p>
+
+    <p class="notice"><strong>Périmètre strict respecté :</strong> aucune migration lancée, aucun code applicatif modifié, <code>development_authorized=false</code>, <code>STAGING_PROMOTE=true</code> / <code>STAGING_MIGRATE=true</code> conservées, <code>D-80</code>/<code>D-81</code>/<code>D-84.4</code>/<code>D-84.5</code>/<code>D-85</code> maintenus ouverts, <code>deploy-demo.yml</code> &amp; <code>demo</code> préservés.</p>
+    <p><a href="../../implementation-artifacts/d34-phase0-packet.md">Paquet Phase 0 complet (Markdown)</a> · <a href="../../planning-artifacts/story-delivery-order.md#m3--preparation-and-brief">Ordre M3 mis à jour</a></p>
+
+    <section aria-labelledby="current-state">
+      <h2 id="current-state">1. État actuel observé &amp; mur de schéma pour M3</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Code et migrations actuels (<code>V1</code>, <code>V16</code>, <code>V18</code>, <code>V19</code>)</h3>
+          <ul class="references">
+            <li>Table <code>public.idempotency_receipt</code> sous <code>FORCE RLS</code> (<code>etaye.practice_id</code>), clé unique <code>(actor_id, practice_id, operation, key_digest)</code>, verrou <code>pg_advisory_xact_lock</code> (<code>IdempotencyService.java</code>).</li>
+            <li><code>etaye_runtime</code> ne détient que <code>SELECT, INSERT</code> (<code>PracticeIsolationTest.java:183</code>).</li>
+            <li><code>expires_at</code> est fixé à <code>CURRENT_TIMESTAMP + INTERVAL '24 hours'</code> mais jamais vérifié en lecture (<code>BookingHttpTest.java:143, 267</code> testent le rejeu même expiré).</li>
+            <li>Horloges hétérogènes (<code>CURRENT_TIMESTAMP</code> dans <code>idempotency_receipt</code> vs <code>clock_timestamp()</code> dans <code>appointment</code>), et aucun index sur <code>expires_at</code> ni sur les colonnes FK.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Pourquoi M3 est bloqué aujourd’hui</h3>
+          <ul class="references">
+            <li><code>ck_idempotency_receipt_scheduling_target</code> (<code>V19</code>) autorise <code>response_appointment</code> uniquement pour les 6 opérations de planning et exige <code>response_appointment IS NULL</code> pour toute autre opération.</li>
+            <li>La seule autre colonne cible, <code>response_resource</code>, est contrainte par <code>fk_idempotency_receipt_patient</code> (<code>REFERENCES patient(practice_id, id)</code>).</li>
+            <li><strong>Conséquence :</strong> aucune écriture M3 (soumission/acquittement <code>4.5</code>, génération/acquittement de brief <code>5.2</code>, ni future consultation <code>6.x</code>) ne peut enregistrer son reçu dans <code>idempotency_receipt</code> en l’état.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="expand-only">
+      <h2 id="expand-only">2. Analyse exacte face à <code>tools/check_expand_only.py</code></h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">Modification SQL requise par D-34</th><th scope="col">Verdict <code>check_expand_only.py</code></th><th scope="col">Conséquence livraison &amp; compatibilité N-1</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Index <code>expires_at</code> &amp; index FK</th>
+            <td><span class="pill ok">PASS</span> (<code>create index</code>, ligne 22)</td>
+            <td>100 % additif, compatible N-1.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>GRANT DELETE</code> ou <code>CREATE FUNCTION ... SECURITY DEFINER</code> + <code>GRANT EXECUTE</code></th>
+            <td><span class="pill ok">PASS</span> (<code>grant</code> / <code>create function</code> sans <code>OR REPLACE</code>)</td>
+            <td>100 % additif ; la fonction <code>SECURITY DEFINER</code> (A2) n’expose même pas de <code>DELETE</code> direct sur table à N-1.</td>
+          </tr>
+          <tr>
+            <th scope="row">Option S1 · Colonnes nullables génériques + nouvelle contrainte <code>CHECK</code> dédiée M3</th>
+            <td><span class="pill ok">PASS</span> (<code>ALTER_ADDITIVE</code> lignes 32–33, zéro <code>DROP CONSTRAINT</code>)</td>
+            <td>Livraison automatique directe via <code>deliver-staging.yml</code>. Garde <code>fk_idempotency_receipt_patient</code> intact ; N-1 ignore les nouvelles colonnes nullables.</td>
+          </tr>
+          <tr>
+            <th scope="row">Option S2 · Suppression en place de <code>fk_idempotency_receipt_patient</code> (<code>DROP CONSTRAINT</code> sans recréation homonyme)</th>
+            <td><span class="pill warn">REFUSÉ (<code>exit 3</code>)</span> (ligne 113)</td>
+            <td>Bloqué par <code>deliver-staging.yml</code>. Nécessite <strong>Option 2 (<code>stage-staging-non-additive.yml</code>)</strong> sous <code>STAGING_DELIVERY_LOCK</code> en <code>compatibilityMode: "n-1-compatible"</code> (<code>activeCompatible: true</code>), produisant aussi la 1re preuve positive live d’Option 2.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="m3-design">
+      <h2 id="m3-design">3. Ordre M3 confirmé et revues design requises (<code>docs/design/coverage.csv</code>)</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">Ordre</th><th scope="col">Story</th><th scope="col">Écrans &amp; interactions</th><th scope="col">État design actuel &amp; porte préalable</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">1 · <code>D-34</code></th>
+            <td>Cycle de vie &amp; généralisation idempotence</td>
+            <td>Aucune surface UI</td>
+            <td><span class="pill ok">Sans UI</span> · Arbitrages <code>P-A</code>/<code>P-B</code> + autorisation écrite avant développement.</td>
+          </tr>
+          <tr>
+            <th scope="row">2 · <code>4.5</code></th>
+            <td>Préparation visite &amp; lecture clinicien</td>
+            <td><code>S-17</code>, <code>S-27</code>, <code>I-05</code></td>
+            <td><span class="pill warn">Revues requises</span> · <code>S-17</code>, <code>S-27</code>, <code>I-05</code> sont <code>Ready for design</code> (SAMPLED) + <code>D-34</code> requis.</td>
+          </tr>
+          <tr>
+            <th scope="row">3 · <code>5.2</code></th>
+            <td>Synthèse clinicienne bornée</td>
+            <td><code>S-18</code>, <code>S-40</code>, <code>I-14</code></td>
+            <td><span class="pill warn">Revues partielles</span> · <code>S-18</code> approuvé CORE (<code>UD-46</code>) ; <code>S-40</code> et <code>I-14</code> <code>Ready for design</code> (SAMPLED).</td>
+          </tr>
+          <tr>
+            <th scope="row">4 · <code>5.3</code></th>
+            <td>Inspection des sources datées</td>
+            <td><code>S-13</code>, <code>S-18</code>, <code>S-21</code>, <code>I-09</code></td>
+            <td><span class="pill warn">Revue S-13 + D-42</span> · <code>S-18</code>, <code>S-21</code>, <code>I-09</code> approuvés CORE ; <code>S-13</code> <code>Ready for design</code> + popover <code>D-42</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">5 · <code>5.4</code></th>
+            <td>Sources modifiées &amp; tâches en échec</td>
+            <td><code>S-24</code>, <code>S-37</code>, <code>S-40</code>, <code>I-23</code></td>
+            <td><span class="pill warn">Revues requises</span> · Tous les 4 sont <code>Ready for design</code> (SAMPLED).</td>
+          </tr>
+          <tr>
+            <th scope="row">6 · <code>5.1</code></th>
+            <td>Espace quotidien de préparation</td>
+            <td><code>S-06</code>, <code>S-18</code>, <code>I-09</code></td>
+            <td><span class="pill ok">Design CORE approuvé</span> · Approuvés sous <code>UD-46</code> (captures multi-largeurs <code>AT-019-C</code> à produire à la livraison).</td>
+          </tr>
+        </tbody>
+      </table></div>
+      <p class="muted" style="margin-top:var(--espace-3)">Toutes les surfaces non encore approuvées relèvent de l’exception documentée hors-Figma (<code>docs/design/design-system.md</code> §14) jusqu’à leur revue explicite avant autorisation de chaque story.</p>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">4. Arbitrages Phase 0 soumis avant autorisation de développement de <code>D-34</code></h2>
+      <form id="choices">
+        <fieldset>
+          <legend>P-A · Privilège PostgreSQL minimal de suppression paresseuse</legend>
+          <label class="option"><input type="radio" name="pa" value="A2 (Recommandée) — Fonction SECURITY DEFINER delete_expired_idempotency_receipt gardant etaye_runtime à SELECT, INSERT" checked><span><strong>Option A2 (Recommandée, moindre privilège) :</strong> fonction <code>CREATE FUNCTION public.delete_expired_idempotency_receipt(...) SECURITY DEFINER</code> vérifiant <code>practice_id = current_setting('etaye.practice_id')</code> et <code>expires_at &lt;= clock_timestamp()</code> uniquement ; <code>etaye_runtime</code> conserve uniquement <code>SELECT, INSERT</code> sur <code>idempotency_receipt</code>.</span></label>
+          <label class="option"><input type="radio" name="pa" value="A1 — GRANT DELETE direct sur idempotency_receipt à etaye_runtime sous FORCE RLS"><span><strong>Option A1 :</strong> <code>GRANT DELETE ON public.idempotency_receipt TO etaye_runtime</code> sous <code>FORCE RLS</code> (conforme littéralement à <code>ADR-015</code> D1 ; met à jour <code>PracticeIsolationTest</code> pour autoriser <code>DELETE</code>).</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>P-B · Stratégie de généralisation schéma M3 &amp; mode de livraison</legend>
+          <label class="option"><input type="radio" name="pb" value="S1 (Additif) — Nouvelles colonnes nullables M3 sur idempotency_receipt (livraison automatique deliver-staging.yml)" checked><span><strong>Option S1 (Strictement additif, <code>check_expand_only.py PASS</code>) :</strong> conserver <code>fk_idempotency_receipt_patient</code> intact et ajouter des colonnes nullables (<code>response_target_type</code>, <code>response_target_id</code>, <code>response_metadata</code>) + nouvelle contrainte <code>CHECK</code> M3 + index <code>expires_at</code>/FK. Passe automatiquement par <code>deliver-staging.yml</code> sans <code>STAGING_DELIVERY_LOCK</code>.</span></label>
+          <label class="option"><input type="radio" name="pb" value="S2 (Non additif) — DROP CONSTRAINT fk_idempotency_receipt_patient sur response_resource via Option 2 (stage-staging-non-additive.yml)"><span><strong>Option S2 (Non additif, <code>exit 3</code>) :</strong> supprimer <code>fk_idempotency_receipt_patient</code> pour unifier <code>response_resource</code> dès maintenant et livrer via <strong>Option 2</strong> (<code>stage-staging-non-additive.yml</code> + <code>STAGING_DELIVERY_LOCK</code> + reçu v2), ce qui fournit également la première preuve positive réelle d’Option 2.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Autorisation éventuelle de développement de D-34 (<code>development_authorized</code> reste <code>false</code>)</legend>
+          <label class="option"><input type="radio" name="auth" value="Approuver l'architecture Phase 0 (P-A/P-B) et autoriser l'implémentation de D-34 uniquement (development_authorized=false)"><span><strong>Approuver les choix Phase 0 et autoriser le développement de <code>D-34</code> uniquement</strong> (story plateforme enregistrée dans la liste autorisée avec <code>development_authorized=false</code>).</span></label>
+          <label class="option"><input type="radio" name="auth" value="Approuver uniquement les choix P-A/P-B et attendre avant d'autoriser le développement de D-34"><span><strong>Trancher <code>P-A</code> / <code>P-B</code> seulement</strong>, sans autoriser encore le développement de <code>D-34</code>.</span></label>
+        </fieldset>
+
+        <button type="button" id="recommended">Sélectionner la recommandation (A2 + S1 + Autoriser D-34)</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="3" readonly></textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const data = new FormData(form);
+      const decision = data.get('auth') || 'En attente de décision';
+      recap.value = `Phase 0 D-34 — P-A: ${data.get('pa')} ; P-B: ${data.get('pb')} ; Décision: ${decision}. Conserver development_authorized=false.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('fieldset').forEach(fs => {
+        const first = fs.querySelector('input[type="radio"]');
+        if (first) first.checked = true;
+      });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
