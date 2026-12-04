@@ -109,12 +109,14 @@ class InfraGuardRailsTest(unittest.TestCase):
         self.assertFails(hardcoded, "both permanent operator rules")
 
     def test_the_allow_list_is_found_whatever_the_decorator_order_and_must_exist(self):
-        reordered = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'basic'\n  'ip-restricted'\n  'open'\n])\n@description('x')\nparam edgeAuthMode")
+        reordered = APP.replace("@allowed([\n  'ip-restricted'\n])\nparam edgeAuthMode", "@allowed([\n  'ip-restricted'\n  'basic'\n])\n@description('x')\nparam edgeAuthMode")
         self.assertNotEqual(reordered, APP)
         self.assertFails(reordered, "approved access profile")
-        removed = APP.replace("@allowed([\n  'basic'\n  'ip-restricted'\n])\n", "")
+        removed = APP.replace("@allowed([\n  'ip-restricted'\n])\n", "")
         self.assertNotEqual(removed, APP)
         self.assertFails(removed, "no readable @allowed list")
+        self.assertIn("not an approved access profile", "\n".join(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'basic'")))
+        self.assertIn("activeRevisionsMode", "\n".join(guard.check_template("infra/azure/app.bicep", APP.replace("activeRevisionsMode: 'Multiple'", "activeRevisionsMode: 'Single'"))))
 
     def test_templates_in_subdirectories_are_checked_and_named_by_their_path(self):
         import tempfile

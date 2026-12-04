@@ -40,12 +40,6 @@ Written rotation for every secret of the delivery chain and of the staging appli
 - **Rotate:** as for `db-runtime`, with the identity role. A missing or empty value must stop the application at startup rather than fall back to a default (guard rail of story 11.6, test `DataSourceConfigSecretTest`).
 - **Impact while rotating:** as for `db-runtime`.
 
-## visitor-auth
-
-- **What:** the Container App secret `visitor-auth`, the salted hash of the visitor Basic credentials, mounted as the file `/run/etaye-secrets/visitors` by the edge. The plain password stays in the operator's private store. **Cadence:** every 90 days, when a visitor leaves, or on leak.
-- **Rotate:** generate a new visitor password, compute its salted hash outside the repository, pass the hash as the secure parameter `visitorHash` of `app.bicep`, activate a candidate revision, check that the new credentials open the edge and the old ones receive 401, then switch the traffic. The profile `ip-restricted` has no Basic challenge and no visitor secret in use.
-- **Impact while rotating:** visitors need the new password after the switch.
-
 ## receipt-signing-key
 
 - **What:** the private key with which the operator signs the migration receipt of the `demo` environment. It lives on the operator's workstation only; the matching public key is the variable `DEMO_MIGRATION_PUBLIC_KEY`. **Cadence:** every year, when the workstation changes, or on leak. The `demo` environment is retired by story 11.7, which removes this key.

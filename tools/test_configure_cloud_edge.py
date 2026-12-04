@@ -59,6 +59,17 @@ class EdgeHostsTest(unittest.TestCase):
         result, _ = configure(ETAYE_CANDIDATE_INGRESS_HOST="")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_default_mode_is_ip_restricted_and_retired_basic_mode_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = {"PATH": os.environ["PATH"], "ETAYE_EDGE_CONFIG_DIR": directory, "ETAYE_INGRESS_HOST": HOST}
+            default_run = subprocess.run(["sh", str(SCRIPT)], env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(default_run.returncode, 0, default_run.stderr)
+        for bad_mode in ("basic", "disabled", ""):
+            with self.subTest(bad_mode=bad_mode):
+                result, _ = configure(ETAYE_EDGE_AUTH_MODE=bad_mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Invalid edge authentication mode.", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

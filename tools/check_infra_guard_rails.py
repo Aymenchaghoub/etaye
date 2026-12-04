@@ -14,7 +14,7 @@ from staging_ingress import OPERATOR_RULE_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = "infra/azure"
-APPROVED_PROFILES = {"basic", "ip-restricted"}
+APPROVED_PROFILES = {"ip-restricted"}
 MAX_REPLICAS = 1
 OPERATOR_PARAMETERS = {"demo-operator": "operatorIpv4", "operator-university": "operatorUniversityIpv4"}
 
@@ -91,6 +91,8 @@ def check_template(name, text):
             problems.append(f"{name}: the Container App declares no ingress block that these rules can read")
         if not re.search(r"\bmaxReplicas\s*:", text):
             problems.append(f"{name}: the Container App declares no maxReplicas that these rules can read")
+        if not re.search(r"\bactiveRevisionsMode\s*:\s*'Multiple'", text):
+            problems.append(f"{name}: the Container App must keep activeRevisionsMode: 'Multiple'")
     for ingress in ingresses:
         external = re.search(r"\bexternal\s*:\s*([^\s,\n]+)", ingress)
         if external and external.group(1) not in ("true", "false"):
