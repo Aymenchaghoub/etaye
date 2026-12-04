@@ -97,9 +97,12 @@ RULES = (
     ("tools/smoke_staging.sh", frozenset({"delivery"})),
     ("tools/smoke_authenticated.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/staging_ingress.py", frozenset({"sonar-tooling", "delivery"})),
-    # The manual database verification is not part of the delivery chain: a change to it is verified by its policy tests.
+    # The manual database verification and Option 2 workflow are not part of the push delivery chain: verified by policy tests.
     (".github/workflows/verify-staging-database.yml", frozenset({"sonar-tooling"})),
+    (".github/workflows/stage-staging-non-additive.yml", frozenset({"sonar-tooling"})),
     ("tools/verify_staging_database.sh", frozenset({"sonar-tooling"})),
+    ("tools/stage_non_additive.sh", frozenset({"sonar-tooling"})),
+    ("tools/staging_delivery_lock.sh", frozenset({"sonar-tooling"})),
     ("tools/check_expand_only.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/db_connection.py", frozenset({"sonar-tooling", "delivery"})),
     ("tools/redact_diagnostic.py", frozenset({"sonar-tooling", "delivery"})),

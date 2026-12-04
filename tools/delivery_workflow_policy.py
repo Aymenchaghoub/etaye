@@ -147,6 +147,7 @@ DELIVERY_STEPS = (
                         'STAGING_DB_OWNER_URL': '${{ secrets.STAGING_DB_OWNER_URL }}',
                         'STAGING_DB_ADMIN_URL': '${{ secrets.STAGING_DB_ADMIN_URL }}',
                         'ETAYE_STAGING_MIGRATE': '${{ vars.STAGING_MIGRATE }}',
+                        'ETAYE_STAGING_DELIVERY_LOCK': '${{ vars.STAGING_DELIVERY_LOCK }}',
                         'ETAYE_STAGING_PROMOTE': '${{ vars.STAGING_PROMOTE }}',
                         'ETAYE_SMOKE_USER': '${{ vars.STAGING_SMOKE_USER }}',
                         'ETAYE_SMOKE_PASSWORD': '${{ secrets.STAGING_SMOKE_PASSWORD }}',

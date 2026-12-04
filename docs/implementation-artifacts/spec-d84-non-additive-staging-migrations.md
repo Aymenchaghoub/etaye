@@ -1,6 +1,6 @@
 # Specification — Dedicated manual staging workflow for non-additive migrations (D-84 Step 4 / Option 2)
 
-Status: **Architecture option validated by Aymen (`Option 2`, 2026-12-04); implementation NOT authorized yet.** No workflow code, Bicep change, migration, or `demo` retirement has started.
+Status: **Implemented under `UD-143` (2026-12-04) on Option 2 branch/PR; awaiting PR review/merge and [pre-retirement live validation](d84-step4-live-validation-plan.md) before D-84 Steps 4–5.** No `deploy-demo.yml` or `demo` removal and no real Neon non-additive DDL has run.
 
 ## 1. Goal and non-goals
 
@@ -80,4 +80,4 @@ Signed `receipt.json` must validate against `STAGING_MIGRATION_PUBLIC_KEY` and b
 
 1. **Policy & guard-rail unit tests:** Mutation suite on `stage-staging-non-additive.yml` (triggers, permissions, environment `staging`, concurrency `etaye-staging-delivery`, SHA-256 pinned steps, zero DB write secrets, `actionlint`, `zizmor`, `secrets-manifest.json`, `secrets-rotation.md`).
 2. **Receipt & staging negative tests (fixtures):** Expired TTL (`> 4h`), invalid Ed25519 signature, wrong `environment` / `app` / `candidateSha` / `activeSha` / `activeRevision`, mismatched `api` or `web` or `migrate` digest, modified existing `V*__*.sql`, missing `backupRestored`/`flywayValidated`, invalid `compatibilityMode`, replay attempt (`candidateSha == activeSha`), and verification that `deliver-staging.yml` still halts at `exit 3` on non-additive SQL.
-3. **Pre-retirement live proof (`D-84` Step 4 prerequisite):** One end-to-end live staging run (e.g. a benign reversible or synthetic rehearsal migration, or documented controlled test explicitly authorized by Aymen) passing receipt verification, candidate staging, authenticated smoke, and cleanup before removing `deploy-demo.yml` and Step 5 (`demo` environment).
+3. **Non-destructive Option 2 live validation (`D-84` Step 4 prerequisite):** Option 2 (`stage-staging-non-additive.yml`, `STAGING_DELIVERY_LOCK`, Ed25519 v2 receipts, and isolated PostgreSQL 18 + Flyway rehearsal `tools/rehearse_non_additive_option2.sh`) is implemented on its review PR (`UD-143`). Follow the [pre-retirement live validation plan](d84-step4-live-validation-plan.md) before authorizing Step 4 (`deploy-demo.yml` removal) and Step 5 (`demo` environment removal); no real Neon non-additive DDL is authorized without a separate HTML validation gate.

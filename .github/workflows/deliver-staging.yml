@@ -284,6 +284,8 @@ jobs:
           ETAYE_ROLLBACK_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback_drill && 'true' || 'false' }}
           # Off until the operator turns it on, after the verification workflow passed: the live migration of the staging database.
           ETAYE_STAGING_MIGRATE: ${{ vars.STAGING_MIGRATE }}
+          # Set to `true` during a manual non-additive migration window (UD-143): halts automatic/manual deliveries before DB or Azure writes.
+          ETAYE_STAGING_DELIVERY_LOCK: ${{ vars.STAGING_DELIVERY_LOCK }}
         run: bash tools/deliver_staging.sh "$RUNNER_TEMP/release/published-manifest.json" "$GITHUB_SHA"
       - name: Record a failed outcome when the wrapper did not run
         if: always()
