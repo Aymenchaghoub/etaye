@@ -749,10 +749,43 @@ class DeliveryLockAndOption2Test(unittest.TestCase):
             self.assertIn("a dropped column", res.stdout + res.stderr)
 
     def test_option2_requires_lock_stages_smoke_and_explicit_promotion(self):
-        # Unlocked Option 2 refuses to run.
+        # Unlocked Option 2 (GitHub lock off) refuses to run.
         r_unlocked, f_unlocked = self.run_option2(ETAYE_STAGING_DELIVERY_LOCK="false")
         self.assertEqual(r_unlocked.returncode, 3)
         self.assertEqual(f_unlocked["non-additive-delivery-evidence.json"]["detail"]["reason"], "delivery-lock-required")
+
+        # Split-brain lock (GitHub=true while Azure tags.DeliveryLock is absent/false) also refuses to run.
+        r_split, f_split = self.run_option2(app_document=app())
+        self.assertEqual(r_split.returncode, 3)
+        self.assertEqual(f_split["non-additive-delivery-evidence.json"]["detail"]["reason"], "delivery-lock-required")
+        self.assertIsNone(f_split["patch"])
+
+        # Mid-flight SourceSha mutation between initial read and pre-PATCH check records concurrent-change-before-patch.
+        with tempfile.TemporaryDirectory() as d:
+            d_path = Path(d)
+            raced_app = d_path / "raced_app.json"
+            raced = app()
+            raced["tags"]["SourceSha"] = "c" * 40
+            raced_app.write_text(json.dumps(raced), encoding="utf-8")
+            az_wrap = d_path / "az"
+            az_wrap.write_text(
+                '#!/usr/bin/env bash\n'
+                'if [ "${3:-}" = "get" ] && [ -e "$AZ_LOG" ]; then cat "$RACED_APP"; exit 0; fi\n'
+                'exec "$REAL_AZ" "$@"\n',
+                encoding="utf-8",
+            )
+            az_wrap.chmod(az_wrap.stat().st_mode | stat.S_IXUSR)
+            (d_path / "run").mkdir(exist_ok=True)
+            manifest = prepare(d_path / "run", app(), revision())
+            real_az = d_path / "run/bin/az"
+            env = environment(d_path / "run", 0)
+            env.update({"PATH": f"{d_path}:{env['PATH']}", "REAL_AZ": str(real_az), "RACED_APP": str(raced_app)})
+            res_race = subprocess.run(["bash", str(TOOLS / "stage_azure_demo.sh"), str(manifest), SOURCE, "true"],
+                                      env=env, capture_output=True, text=True, check=False, cwd=TOOLS.parent)
+            self.assertEqual(res_race.returncode, 1)
+            ev_race = json.loads((d_path / "run/demo-revision-evidence.json").read_text(encoding="utf-8"))
+            self.assertEqual(ev_race["mode"], "concurrent-change-before-patch")
+            self.assertFalse((d_path / "run/az.log.patchbody").exists())
 
         # Promote=false stages at 0%, runs authenticated smoke, records receipt SHA + nonce.
         locked = app()

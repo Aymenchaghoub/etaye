@@ -29,7 +29,6 @@ MUTATIONS = (
      "may read only ['STAGING_SMOKE_PASSWORD']"),
     ("        run: bash tools/stage_non_additive.sh \"$RUNNER_TEMP/release/published-manifest.json\" \"$RELEASE_SHA\"\n",
      "        run: echo bypass\n", "steps differ from the approved records"),
-    ("    defaults:\n", "", "no-op-placeholder"),
 )
 
 
@@ -39,8 +38,6 @@ class NonAdditiveWorkflowPolicyTest(unittest.TestCase):
 
     def test_every_security_and_structure_mutation_is_rejected(self):
         for target, replacement, fragment in MUTATIONS:
-            if target == "    defaults:\n":
-                continue
             with self.subTest(fragment=fragment):
                 mutated = WORKFLOW.replace(target, replacement, 1)
                 self.assertNotEqual(mutated, WORKFLOW)
@@ -50,8 +47,12 @@ class NonAdditiveWorkflowPolicyTest(unittest.TestCase):
     def test_unapproved_defaults_env_and_extra_job_key_are_rejected(self):
         with_env = WORKFLOW.replace("concurrency:\n", "env:\n  BASH_ENV: /tmp/x\nconcurrency:\n", 1)
         self.assertTrue(any("top-level key outside" in p for p in policy.check_workflow(NAME, with_env)))
+        with_wf_defaults = WORKFLOW.replace("concurrency:\n", "defaults:\n  run:\n    shell: bash\nconcurrency:\n", 1)
+        self.assertTrue(any("top-level key outside" in p for p in policy.check_workflow(NAME, with_wf_defaults)))
         with_job_env = WORKFLOW.replace("    timeout-minutes: 15\n", "    env:\n      X: 1\n    timeout-minutes: 15\n", 1)
         self.assertTrue(any("key outside the approved" in p for p in policy.check_workflow(NAME, with_job_env)))
+        with_job_defaults = WORKFLOW.replace("    timeout-minutes: 15\n", "    defaults:\n      run:\n        shell: bash\n    timeout-minutes: 15\n", 1)
+        self.assertTrue(any("key outside the approved" in p for p in policy.check_workflow(NAME, with_job_defaults)))
 
 
 if __name__ == "__main__":

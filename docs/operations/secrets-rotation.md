@@ -42,6 +42,6 @@ Written rotation for every secret of the delivery chain and of the staging appli
 
 ## receipt-signing-key
 
-- **What:** the private key with which the operator signs the migration receipt of the `demo` environment. It lives on the operator's workstation only; the matching public key is the variable `DEMO_MIGRATION_PUBLIC_KEY`. **Cadence:** every year, when the workstation changes, or on leak. The `demo` environment is retired by story 11.7, which removes this key.
-- **Rotate:** create a new key pair with `ssh-keygen`, update the variable `DEMO_MIGRATION_PUBLIC_KEY` of the `demo` environment, sign the next receipt with the new key and securely delete the old private key. A receipt signed with the old key is refused after the variable changes.
-- **Impact while rotating:** a receipt in flight must be signed again (a receipt is valid for 24 hours).
+- **What:** the offline Ed25519 private key on the operator's workstation used to sign non-additive migration receipts (`DEMO_MIGRATION_PUBLIC_KEY` in `demo` under namespace `etaye-demo-migration` until D-84 step 4, and `STAGING_MIGRATION_PUBLIC_KEY` in `staging` under namespace `etaye-staging-migration` for Option 2 `stage-staging-non-additive.yml`).
+- **Rotate:** create a new Ed25519 key pair with `ssh-keygen -t ed25519`, update `STAGING_MIGRATION_PUBLIC_KEY` in `staging` (and `DEMO_MIGRATION_PUBLIC_KEY` in `demo` while active), sign the next receipt with the new private key, and securely delete the old private key. A receipt signed with the old key is refused immediately after the variable changes.
+- **Impact while rotating:** any in-flight receipt must be signed again (Option 2 v2 receipts expire after 4 hours / 14 400 s and carry a single-use `receiptNonce`; legacy v1 `demo` receipts expire after 24 hours).

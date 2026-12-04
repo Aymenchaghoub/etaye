@@ -117,7 +117,14 @@ check_azure_lock() { # app_json, context_sha
     local lock_tag
     lock_tag=$(jq -r '.tags.DeliveryLock // ""' <<<"$1")
     case "$lock_tag" in
-        ""|false) return 0 ;;
+        ""|false)
+            if [[ "$allow_locked" == true ]]; then
+                echo 'Azure live tag DeliveryLock=true is required for Option 2 (split-brain lock refused).' >&2
+                jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-required",sourceSha:$sha}' > "$evidence"
+                exit 3
+            fi
+            return 0
+            ;;
         true)
             if [[ "$allow_locked" == true ]]; then
                 return 0
@@ -132,6 +139,13 @@ check_azure_lock() { # app_json, context_sha
             exit 1
             ;;
     esac
+}
+# What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
+record_failure() {
+    jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '
+        {app:.name,mode:$mode,sourceSha:$sha,activeSourceSha:.tags.SourceSha,latestRevision:.properties.latestRevisionName,
+         latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
+    ' <<<"$2" > "$evidence"
 }
 before=$(read_app)
 jq -e '
@@ -233,16 +247,9 @@ jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
     .tags.SourceSha == $sha and
     any(.properties.configuration.ingress.traffic[]; .weight == 100 and .revisionName == $pin)
 ' <<<"$prepatch" >/dev/null ||
-    { echo 'Live staging active revision or SourceSha changed before staging PATCH.' >&2; record_failure concurrent-change-before-patch "$prepatch" null 2>/dev/null || true; exit 1; }
+    { echo 'Live staging active revision or SourceSha changed before staging PATCH.' >&2; record_failure concurrent-change-before-patch "$prepatch" null; exit 1; }
 before=$prepatch
 payload=$(mktemp "$RUNNER_TEMP/demo-template.XXXXXX")
-# What a failed staging leaves is read back from the app: the traffic and the source tag a reviewer must find unchanged.
-record_failure() {
-    jq --arg mode "$1" --arg sha "$source" --argjson created "$3" '
-        {app:.name,mode:$mode,sourceSha:$sha,activeSourceSha:.tags.SourceSha,latestRevision:.properties.latestRevisionName,
-         latestReady:.properties.latestReadyRevisionName,traffic:.properties.configuration.ingress.traffic,createdImages:$created}
-    ' <<<"$2" > "$evidence"
-}
 # Point 100 % of the traffic at one revision and write the matching source tag; the whole traffic list is replaced.
 switch_traffic() { # revision, source sha
     local body
