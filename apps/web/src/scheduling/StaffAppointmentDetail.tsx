@@ -353,7 +353,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
             {feedback === 'stale' ? 'Actualiser le rendez-vous' : 'Réessayer'}
           </Action></div>
         </> : !eligible && feedback === 'refreshed' && !outcome ? (appointment.state === 'CANCELLED'
-          ? <Notice title="Ce rendez-vous a été annulé">La demande de présence a été refusée. Le détail ci-dessus affiche le statut actualisé.</Notice>
+          ? <Notice title="Ce rendez-vous a été annulé">Le détail ci-dessus affiche le statut actualisé.</Notice>
           : <p role="status">Le détail est à jour.</p>) : eligible && <>
           {feedback === 'refreshed' && <p role="status">Le détail est à jour. Choisissez l’action à effectuer sur ce rendez-vous.</p>}
           {feedback === 'too-early' && <Notice title="La fin n’a pas été enregistrée">L’heure prévue du rendez-vous n’est pas encore atteinte.</Notice>}

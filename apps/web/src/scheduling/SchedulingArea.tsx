@@ -282,6 +282,7 @@ function ScheduleWorkspace(props: AreaProps & {
   const [restoredAttendance] = useState(() => patient ? undefined : readAttendance(scope));
   const [draft, setDraft] = useState<Draft>(restored?.draft ?? blankDraft);
   const [uncertain, setUncertain] = useState<BookingAttempt | undefined>(restored?.attempt);
+  const [registrationQuery, setRegistrationQuery] = useState('');
   const [view, setView] = useState<View>(() => {
     if (!restored) return restoredAttendance ? 'detail' : 'list';
     if (restored.registration) return 'registration';
@@ -380,6 +381,7 @@ function ScheduleWorkspace(props: AreaProps & {
   const hasDraft = (dirty && Boolean(draft.slot || draft.unavailable || draft.patient || draft.reason || uncertain || registration))
     || cancelling;
   const discard = useCallback(() => {
+    setRegistrationQuery('');
     saveBooking(scope, undefined);
     setDraft(blankDraft);
     setUncertain(undefined);
@@ -477,12 +479,14 @@ function ScheduleWorkspace(props: AreaProps & {
   function closeBooking() { attemptExit(() => { discard(); backToList(); }); }
 
   function backToBooking() {
+    setRegistrationQuery('');
     setRegistration(undefined);
     setView('booking');
     slots.refresh();
   }
 
   function choose(person: SchedulingPatient, registered = false) {
+    setRegistrationQuery('');
     setDraft((previous) => ({ ...previous, patient: person }));
     setView('booking');
     setRegistration(undefined);
@@ -630,11 +634,15 @@ function ScheduleWorkspace(props: AreaProps & {
       </>;
   } else if (view === 'directory') {
     content = <SchedulingDirectory practiceId={practice} expire={expire} choose={choose}
-      register={() => setView('registration')} back={backToBooking} retained={retained} />;
+      register={() => { setRegistrationQuery(''); setView('registration'); }} back={backToBooking} retained={retained}
+      initialQuery={registrationQuery} />;
   } else if (view === 'registration') {
     content = <SchedulingRegistration practiceId={practice} expire={expire} allowed={context.scheduling?.canRegisterPatient === true}
       choose={choose} back={backToBooking} retained={retained} restored={registration}
-      remember={rememberRegistration} />;
+      remember={rememberRegistration} reviewExpired={(query) => {
+        setRegistrationQuery(query);
+        setView('directory');
+      }} />;
   } else if (patient && view === 'offers') {
     content = <>
       <div><Secondary onClick={closeBooking}>Retour à mes rendez-vous</Secondary></div>

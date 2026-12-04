@@ -208,6 +208,26 @@ test('verifying a lost reply preserves the original outcome through a partial re
   await accessible(page);
 });
 
+test('expired attendance verification reads the appointment without another write', async ({ page }) => {
+  const data = await fixture(page);
+  let writes = 0;
+  await page.route(`**${visitPath}/check-in`, (route) => {
+    writes += 1;
+    data.setDetail({ ...visit, version: 1, state: 'CHECKED_IN', checkedInAt: earlyArrival });
+    return route.abort('failed');
+  });
+  await page.getByRole('button', { name: 'Enregistrer l’arrivée' }).click();
+  const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
+  await expect(verify).toBeVisible();
+  const before = data.reads();
+  await page.clock.setFixedTime(new Date('2026-12-01T09:01:00Z'));
+  await verify.click();
+  await expect(page.getByText('Arrivée enregistrée', { exact: true })).toBeVisible();
+  await expect(verify).toHaveCount(0);
+  expect(data.reads()).toBeGreaterThan(before);
+  expect(writes).toBe(1);
+});
+
 test('a withdrawn grant clears appointment facts and the unresolved attempt', async ({ page }) => {
   const data = await fixture(page);
   let requests = 0;

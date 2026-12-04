@@ -10,7 +10,7 @@ import { clockTime, EntryHeader, Notice, patientName, Skeleton } from './patient
 import { useShell } from './PractitionerShell';
 import { patientsPath, recordPath } from './routes';
 
-type Phase = 'idle' | 'saving' | 'verifying' | 'confirmed' | 'failed' | 'unconfirmed' | 'rechecked' | 'limited' | 'restricted' | 'gone';
+type Phase = 'idle' | 'saving' | 'verifying' | 'confirmed' | 'failed' | 'unconfirmed' | 'limited' | 'restricted' | 'gone';
 type Duplicate = { candidates: SchedulingPatient[]; changed: boolean };
 type ServerField = 'lastName' | 'firstName' | 'dateOfBirth' | 'contactEmail' | 'phone';
 
@@ -171,7 +171,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [duplicate, setDuplicate] = useState<Duplicate>();
-  const [rechecked, setRechecked] = useState<Patient[]>([]);
+  const [attemptExpired, setAttemptExpired] = useState(false);
   const [conflict, setConflict] = useState<{ current?: Patient } | undefined>(() => (restored.stale ? { current: patient } : undefined));
   const [wait, setWait] = useState(0);
   // The attempt and the confirmed candidates survive an unmount with the draft, so an unresolved send is replayed with its key.
@@ -216,8 +216,8 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
     // Any edit invalidates the duplicate warning and the previous field errors; the server re-evaluates on submit.
     setDuplicate(undefined);
     setErrors([]);
-    if (phase === 'failed' || phase === 'unconfirmed' || phase === 'rechecked') setPhase('idle');
-  }, [phase]);
+    if (phase === 'failed' || (phase === 'unconfirmed' && !attemptExpired)) setPhase('idle');
+  }, [attemptExpired, phase]);
 
   const fieldError = useMemo(() => {
     const map = new Map<string, string>();
@@ -255,7 +255,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   }
 
   async function submit(named?: string[]) {
-    if (busy) return;
+    if (busy || attemptExpired) return;
     const problems: FieldError[] = [];
     const lastName = values.lastName.trim();
     const firstName = values.firstName.trim();
@@ -290,16 +290,9 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   async function create(payload: PatientRegistration, controller: AbortController, confirmation: boolean) {
     const retained = keys.current.snapshot();
     if (retained && receiptRetryExpired(retained.sentAt)) {
-      setPhase('verifying');
-      const current = await accountApi.searchPatients(practiceId, { q: payload.lastName }, controller.signal);
-      if (controller.signal.aborted) return;
-      if (!current.ok) { handleFailure(current.status, current.retryAfter, current.problem); return; }
-      keys.current.reset();
-      confirmed.current = undefined;
-      writeDraft(scope, formId, { values });
       request.current = null;
-      setRechecked(current.data.items);
-      setPhase('rechecked');
+      setAttemptExpired(true);
+      setPhase('unconfirmed');
       return;
     }
     const key = keys.current.keyFor(payload);
@@ -307,12 +300,19 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
     writeDraft(scope, formId, { values, confirmed: confirmed.current, attempt });
     let result = await accountApi.createPatient(practiceId, payload, key, controller.signal);
     if (controller.signal.aborted) return;
-    if (!result.ok && result.status === 0 && attempt && !receiptRetryExpired(attempt.sentAt)) {
-      // The response may have been lost after the commit: replay the same key to learn the outcome, never a new attempt.
-      setPhase('verifying');
-      result = await accountApi.createPatient(practiceId, payload, key, controller.signal);
-      if (controller.signal.aborted) return;
-      if (!result.ok && result.status === 0) { setPhase('unconfirmed'); return; }
+    if (!result.ok && result.status === 0 && attempt) {
+      // A response lost after commit is only replayable inside the receipt window.
+      if (!receiptRetryExpired(attempt.sentAt)) {
+        setPhase('verifying');
+        result = await accountApi.createPatient(practiceId, payload, key, controller.signal);
+        if (controller.signal.aborted) return;
+      }
+      if (!result.ok && result.status === 0) {
+        request.current = null;
+        setAttemptExpired(receiptRetryExpired(attempt.sentAt));
+        setPhase('unconfirmed');
+        return;
+      }
     }
     if (result.ok) { finish('created', result.data); return; }
     if (result.status === 409 && result.code === 'DUPLICATE_PATIENT' && result.problem?.candidates?.length) {
@@ -476,17 +476,10 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
     {phase === 'failed' && <Notice kind="critique" alert title="L’enregistrement a échoué">
       Vos informations sont conservées. Réessayez dans un instant.
     </Notice>}
-    {phase === 'rechecked' && <Notice kind="info" title="Liste des patients vérifiée">
-      <p>Le délai de vérification du premier envoi est passé. Consultez les dossiers trouvés avant de continuer.</p>
-      {rechecked.length ? <ul>{rechecked.map((match) => <li key={match.recordId}>
-        <a href={recordPath(base, match.recordId)} onClick={(event) => {
-          event.preventDefault();
-          shell.navigate(recordPath(base, match.recordId));
-        }}>{patientName(match)} · {candidateLine(match)}</a>
-      </li>)}</ul> : <p>Aucun dossier trouvé pour ce nom.</p>}
-    </Notice>}
     {phase === 'unconfirmed' && <Notice kind="critique" alert title="Enregistrement non confirmé">
-      Nous n’avons pas pu vérifier si l’enregistrement a abouti. Vos informations sont conservées. Vous pouvez vérifier le résultat de cet envoi.
+      {attemptExpired
+        ? 'Le délai de vérification est passé. Revenez à la liste des patients pour rechercher ce dossier.'
+        : 'Nous n’avons pas pu vérifier si l’enregistrement a abouti. Vos informations sont conservées. Vous pouvez vérifier le résultat de cet envoi.'}
     </Notice>}
     {phase === 'limited' && <Notice kind="attention" alert title="Trop de tentatives">
       Patientez {wait > 0 ? `${wait} secondes` : 'un instant'} avant de réessayer. Vos informations sont conservées.
@@ -547,7 +540,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
         L’espace patient n’est pas créé ici : une invitation séparée est envoyée par l’équipe soignante.
       </p>
       <div className="etaye-ligne">
-        <button className="etaye-bouton etaye-bouton--principal etaye-bouton--stable" type="submit" disabled={busy}
+        <button className="etaye-bouton etaye-bouton--principal etaye-bouton--stable" type="submit" disabled={busy || attemptExpired}
           aria-busy={busy || undefined}>{submitLabel}</button>
         {/* Disabled while a request is in flight: leaving then would offer to discard input that may already be saved. */}
         <button className="etaye-bouton etaye-bouton--discret" type="button" disabled={busy}

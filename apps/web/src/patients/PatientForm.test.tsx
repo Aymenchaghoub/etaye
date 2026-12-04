@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccessContext, Patient, Session } from '../api/generated/types.gen';
-import { clearPatientMemory } from './memory';
+import { clearPatientMemory, writeDraft } from './memory';
 import { PatientForm } from './PatientForm';
 import { PractitionerShell } from './PractitionerShell';
 
@@ -109,6 +109,42 @@ describe('PatientForm', () => {
     expect(alert).toContain('Adresse e-mail : format incorrect');
     expect(alert).toContain('Téléphone : trop long');
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps restored expired creation unconfirmed and withholds new writes', async () => {
+    writeDraft('unit-scope', 'new', {
+      values: { lastName: 'Martin', firstName: 'Claire', day: '12', month: '04', year: '1988', phone: '', email: '' },
+      attempt: { body: '{}', key: 'synthetic-attempt-key', sentAt: Date.now() - 24 * 60 * 60 * 1000 },
+    });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const user = userEvent.setup();
+    renderForm({ mode: 'new' });
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Enregistrer l’identité' });
+    await user.click(save);
+    expect(screen.getByText('Enregistrement non confirmé')).toBeDefined();
+    expect(screen.getByText(/Revenez à la liste des patients/)).toBeDefined();
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Prénom/), { target: { value: 'Camille' } });
+    expect(save.disabled).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a network response lost at the expiry deadline unconfirmed', async () => {
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      if ((input as Request).method === 'GET') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'tok' });
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 24 * 60 * 60 * 1000);
+      throw new Error('Synthetic connection loss');
+    });
+    vi.stubGlobal('fetch', fetch);
+    const user = userEvent.setup();
+    renderForm({ mode: 'new' });
+    for (const [label, value] of [[/Nom de naissance/, 'Martin'], [/Prénom/, 'Claire'], ['Jour', '12'], ['Mois', '04'], ['Année', '1988']] as const) {
+      await user.type(screen.getByLabelText(label), value);
+    }
+    await user.click(screen.getByRole('button', { name: 'Enregistrer l’identité' }));
+    expect(await screen.findByText('Enregistrement non confirmé')).toBeDefined();
+    expect(fetch.mock.calls.filter(([input]) => (input as Request).method === 'POST')).toHaveLength(1);
   });
 
   it('handles duplicate candidates, confirms creation, and verifies after network loss', async () => {

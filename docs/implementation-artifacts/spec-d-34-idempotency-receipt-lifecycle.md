@@ -60,13 +60,15 @@ One independent read-only Codex CLI review ran on `f73f9f34df9e225973b81d4c80481
 
 | Finding | Disposition and evidence |
 | --- | --- |
-| An unresolved booking retry can become a fresh write after expiry. | Fixed within D-34. Retained receipt-backed Web attempts record the first send and switch to current authorized reads at 24 hours. The old action is withheld. |
+| An unresolved booking retry can become a fresh write after expiry. | Fixed within D-34. Retained receipt-backed Web attempts record the first send and use existing authorized read paths at 24 hours. The old action is withheld. |
 | A PostgreSQL clock-timestamp test sets expiry at the clock boundary in a prior SQL statement. | Both production comparisons are inclusive. PostgreSQL tests check exact TTL arithmetic and active/expired behavior; a later SQL statement cannot reproduce the same wall clock instant deterministically. The browser test fixes its clock and asserts the exact boundary. |
 | The packet implied zero interruption during schema change. | Corrected the packet to record the table lock and the duration in the isolated rehearsal. |
 | Expired cancellation and registration guards lacked direct evidence. | `CancellationHttpTest` checks both domain outcomes and retained expired receipt. The two-version HTTP rehearsal checks registration `DUPLICATE_PATIENT` and the rollback. |
 
+CodeRabbit reviewed `a669ae70f452caeccd2ab19542314bd12875a58f` in [review 6194227374](https://github.com/Aymenchaghoub/etaye/pull/176#pullrequestreview-6194227374). The clinical identity form keeps the existing unconfirmed state for an expired attempt or a lost response at the deadline. The scheduling flow opens its existing paginated directory, with a birth-date lookup for one-letter names. Cancellation reapplies the current reason on read completion. The wrapper command below now uses the API working directory explicitly.
+
 ## Verification
 
-- `apps/api/./mvnw -B -ntp verify` from `apps/api` with Java 25.
+- `./mvnw -B -ntp verify` from `apps/api` with Java 25.
 - `python3 tools/check_expand_only.py` with the serving and candidate revisions, and `python3 tools/validate_docs.py`.
 - Isolated PostgreSQL rehearsal using the N−1 and candidate packages. Capture V19 and V20 Flyway information, preserved data, real-role permissions and HTTP outcomes.
