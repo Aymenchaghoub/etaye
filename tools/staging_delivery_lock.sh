@@ -59,6 +59,19 @@ read_azure_lock() {
     az rest --method get --url "$app_url" --only-show-errors --output json | jq -r '.tags.DeliveryLock // ""'
 }
 
+patch_azure_lock() {
+    local target=$1 current pre_sha post_doc body
+    current=$(az rest --method get --url "$app_url" --only-show-errors --output json)
+    pre_sha=$(jq -r '.tags.SourceSha // ""' <<<"$current")
+    body=$(jq -nc --arg val "$target" --argjson cur "$current" '{tags: (($cur.tags // {}) + {DeliveryLock: $val})}')
+    az rest --method patch --url "$app_url" --body "$body" --only-show-errors --output none
+    if [[ -n "$pre_sha" ]]; then
+        post_doc=$(az rest --method get --url "$app_url" --only-show-errors --output json)
+        [[ $(jq -r '.tags.SourceSha // ""' <<<"$post_doc") == "$pre_sha" ]] ||
+            { echo "Azure SourceSha tag drifted during DeliveryLock patch." >&2; return 1; }
+    fi
+}
+
 active_runs_count() {
     local total=0 wf count
     for wf in deliver-staging.yml verify-staging-database.yml stage-staging-non-additive.yml deploy-demo.yml; do
@@ -104,7 +117,7 @@ case "$action" in
         ;;
     acquire)
         gh variable set STAGING_DELIVERY_LOCK --repo "$repo" --env staging --body true
-        az rest --method patch --url "$app_url" --body '{"tags":{"DeliveryLock":"true"}}' --only-show-errors --output none
+        patch_azure_lock true
         runs=$(active_runs_count)
         if [[ "$runs" -ne 0 ]]; then
             echo "WARNING: $runs staging/demo workflow run(s) still active — wait for completion before manual DDL." >&2
@@ -120,7 +133,7 @@ case "$action" in
             echo "Refusing release while $runs staging/demo workflow run(s) remain active." >&2
             exit 1
         fi
-        az rest --method patch --url "$app_url" --body '{"tags":{"DeliveryLock":"false"}}' --only-show-errors --output none
+        patch_azure_lock false
         gh variable delete STAGING_DELIVERY_LOCK --repo "$repo" --env staging 2>/dev/null || true
         gh_val=$(read_gh_lock)
         az_val=$(read_azure_lock)

@@ -808,6 +808,7 @@ class DeliveryLockAndOption2Test(unittest.TestCase):
         self.assertEqual(r_prom.returncode, 0, r_prom.stderr)
         self.assertEqual(f_prom["non-additive-delivery-evidence.json"]["detail"]["mode"], "promoted")
         self.assertEqual(len(f_prom["switches"]), 1)
+        self.assertEqual(json.loads(f_prom["switches"][0])["tags"]["DeliveryLock"], "true")
 
         # Promote=true refuses when authenticated smoke was skipped (candidate stays at 0%).
         r_skip, f_skip = self.run_option2(smoke_authenticated="skipped", app_document=locked, after=locked, ETAYE_NON_ADDITIVE_PROMOTE="true")

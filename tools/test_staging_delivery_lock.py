@@ -45,14 +45,23 @@ method=$3
 body=""
 while [ $# -gt 0 ]; do case "$1" in --body) body=$2 ;; esac; shift; done
 if [ "$method" = "get" ]; then
-  val=$(cat "$STATE/az_lock")
-  if [ "$val" = "MISSING" ]; then
-    echo '{"tags":{"SourceSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}'
+  if [ -f "$STATE/az_tags.json" ]; then
+    printf '{"tags":%s}\n' "$(cat "$STATE/az_tags.json")"
   else
-    printf '{"tags":{"SourceSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","DeliveryLock":"%s"}}\n' "$val"
+    val=$(cat "$STATE/az_lock")
+    if [ "$val" = "MISSING" ]; then
+      echo '{"tags":{"SourceSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}'
+    else
+      printf '{"tags":{"SourceSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","DeliveryLock":"%s"}}\n' "$val"
+    fi
   fi
 else
-  python3 -c 'import json, sys; print(json.loads(sys.argv[1])["tags"]["DeliveryLock"], end="")' "$body" > "$STATE/az_lock"
+  python3 -c 'import json, os, sys
+tags = json.loads(sys.argv[1])["tags"]
+state = os.environ["STATE"]
+open(state + "/az_tags.json", "w").write(json.dumps(tags))
+open(state + "/az_lock", "w").write(tags.get("DeliveryLock", "MISSING"))
+open(state + "/az_sha", "w").write(tags.get("SourceSha", "MISSING"))' "$body"
 fi
 """
 
@@ -82,6 +91,9 @@ class StagingDeliveryLockTest(unittest.TestCase):
                 ["bash", str(LOCK_SCRIPT), action],
                 env=env, capture_output=True, text=True, check=False,
             )
+            sha_file = state / "az_sha"
+            if res.returncode == 0 and sha_file.exists():
+                self.assertEqual(sha_file.read_text(), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
             return res, (state / "gh_lock").read_text(), (state / "az_lock").read_text()
 
     def test_acquire_status_and_release_lifecycle(self):
