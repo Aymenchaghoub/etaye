@@ -102,23 +102,25 @@ request("/tokens.css", 200)
 request("/etaye-demo-notice.css", 200)
 request("/api/v1/probes/readiness", 200)
 
-if mode == "ip-restricted":
-    login = json.dumps({"email": "missing@example.test", "password": "synthetic-invalid-password"})
-    payload, headers = request("/api/v1/csrf", 200, request_host=custom_host)
-    csrf = json.loads(payload)
-    cookie = SimpleCookie()
-    cookie.load(headers["Set-Cookie"])
-    session = cookie["__Host-etaye-session"]
-    assert session["secure"] and session["httponly"] and session["samesite"].lower() == "lax"
-    assert session["path"] == "/" and not session["domain"]
-    login_headers = {"Content-Type": "application/json", "Cookie": f"{session.key}={session.value}"}
-    request("/api/v1/session", 403, method="POST", request_host=custom_host, body=login, extra=login_headers)
-    login_headers[csrf["headerName"]] = csrf["token"]
-    _, rejected = request("/api/v1/session", 401, method="POST", request_host=custom_host, body=login, extra=login_headers)
-    assert "WWW-Authenticate" not in rejected
-    request("/api/v1/session", 401, request_host=custom_host, extra={"Cookie": login_headers["Cookie"]})
+if "ip-restricted" != mode:
+    sys.exit(f"Expected ip-restricted mode, got {mode!r}")
 
-print(f"PASS cloud proxy ({mode}): both hosts, readiness, visitor gate, headers, session routing and write isolation")
+login = json.dumps({"email": "missing@example.test", "password": "synthetic-invalid-password"})
+payload, headers = request("/api/v1/csrf", 200, request_host=custom_host)
+csrf = json.loads(payload)
+cookie = SimpleCookie()
+cookie.load(headers["Set-Cookie"])
+session = cookie["__Host-etaye-session"]
+assert session["secure"] and session["httponly"] and session["samesite"].lower() == "lax"
+assert session["path"] == "/" and not session["domain"]
+login_headers = {"Content-Type": "application/json", "Cookie": f"{session.key}={session.value}"}
+request("/api/v1/session", 403, method="POST", request_host=custom_host, body=login, extra=login_headers)
+login_headers[csrf["headerName"]] = csrf["token"]
+_, rejected = request("/api/v1/session", 401, method="POST", request_host=custom_host, body=login, extra=login_headers)
+assert "WWW-Authenticate" not in rejected
+request("/api/v1/session", 401, request_host=custom_host, extra={"Cookie": login_headers["Cookie"]})
+
+print(f"PASS cloud proxy ({mode}): both hosts, readiness, headers, session routing and write isolation")
 PY
 }
 

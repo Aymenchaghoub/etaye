@@ -21,7 +21,7 @@ Status: first version, story 11.1 (2026-12-01). Names only: this file never hold
 | GitHub repository secret | A credential of a service used by several environments | Workflows |
 | Azure Container App secret | Runtime secrets of the deployed application | The container, through a secret reference |
 | Application property or environment variable | Non-secret behavior of the Spring or Nginx process | The container |
-| Operator private store | Visitor credentials, administrator database credentials | The operator |
+| Operator private store | Administrator database credentials, receipt signing key | The operator |
 
 ## Per-environment names (`infra/azure/environments.bicep`)
 

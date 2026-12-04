@@ -85,14 +85,18 @@ def check_template(name, text):
         if not modes <= APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
     ingresses = _blocks(text, "ingress")
-    if "Microsoft.App/containerApps" in text:
+    app_count = len(re.findall(r"Microsoft\.App/containerApps", text))
+    if app_count:
         # A refactor that hides the ingress or the scale from these text rules must fail, never pass by finding nothing.
         if not ingresses:
             problems.append(f"{name}: the Container App declares no ingress block that these rules can read")
         if not re.search(r"\bmaxReplicas\s*:", text):
             problems.append(f"{name}: the Container App declares no maxReplicas that these rules can read")
-        if not re.search(r"\bactiveRevisionsMode\s*:\s*'Multiple'", text):
-            problems.append(f"{name}: the Container App must keep activeRevisionsMode: 'Multiple'")
+        if len(re.findall(r"\bactiveRevisionsMode\s*:", text)) < app_count:
+            problems.append(f"{name}: a Container App declares no activeRevisionsMode that these rules can read")
+    for mode in re.findall(r"\bactiveRevisionsMode\s*:\s*([^\s\n]+)", text):
+        if mode != "'Multiple'":
+            problems.append(f"{name}: activeRevisionsMode must be 'Multiple', found {mode}")
     for ingress in ingresses:
         external = re.search(r"\bexternal\s*:\s*([^\s,\n]+)", ingress)
         if external and external.group(1) not in ("true", "false"):

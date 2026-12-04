@@ -76,6 +76,10 @@ class InfraGuardRailsTest(unittest.TestCase):
             "external: true", "external: true\n        allowInsecure: true", 1)
         weakened = APP + "\n" + second.replace("allowInsecure: false", "")
         self.assertFails(weakened, "allowInsecure")
+        single_second = APP + "\n" + second.replace("activeRevisionsMode: 'Multiple'", "activeRevisionsMode: 'Single'")
+        self.assertFails(single_second, "activeRevisionsMode")
+        missing_mode = APP + "\n" + second.replace("activeRevisionsMode: 'Multiple'", "")
+        self.assertFails(missing_mode, "no activeRevisionsMode")
 
     def test_parameter_files_cannot_choose_an_unapproved_profile_or_a_wide_range(self):
         self.assertTrue(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'open'"))
