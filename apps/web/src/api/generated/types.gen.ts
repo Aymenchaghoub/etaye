@@ -1187,7 +1187,7 @@ export type DocumentVersionPageWritable = {
 export type IfMatch = string;
 
 /**
- * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+ * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
  */
 export type IdempotencyKey = string;
 
@@ -2071,7 +2071,7 @@ export type SuspendMembershipData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -2196,7 +2196,7 @@ export type IssueInvitationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -2258,7 +2258,7 @@ export type RevokeInvitationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -2333,7 +2333,7 @@ export type ResendInvitationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -2462,7 +2462,7 @@ export type CreatePatientData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -2897,7 +2897,7 @@ export type AppendAssertionData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -3013,7 +3013,7 @@ export type CorrectAssertionData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -3149,7 +3149,7 @@ export type AppendMeasurementData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -3212,7 +3212,7 @@ export type CorrectMeasurementData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -3398,7 +3398,7 @@ export type AppendLabResultData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -3570,7 +3570,7 @@ export type CorrectLabResultData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -3696,7 +3696,7 @@ export type UploadRecordDocumentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -3810,7 +3810,7 @@ export type CreateAvailabilityData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -4050,7 +4050,7 @@ export type BookAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -4160,7 +4160,7 @@ export type RescheduleAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -4235,7 +4235,7 @@ export type CancelAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -4358,7 +4358,7 @@ export type AcknowledgePreparationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -4433,7 +4433,7 @@ export type StartConsultationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -4614,7 +4614,7 @@ export type CreateDocumentDraftData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -4846,7 +4846,7 @@ export type DeriveNewDraftData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -4921,7 +4921,7 @@ export type ValidateDocumentVersionData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -4996,7 +4996,7 @@ export type AcknowledgeBriefData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5121,7 +5121,7 @@ export type RequestGenerationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -5231,7 +5231,7 @@ export type RetryProcessingTaskData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5306,7 +5306,7 @@ export type CancelProcessingTaskData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5381,7 +5381,7 @@ export type PublishVersionData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -5443,7 +5443,7 @@ export type ReplacePublicationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5518,7 +5518,7 @@ export type WithdrawPublicationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5593,7 +5593,7 @@ export type RequestExportData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -5756,7 +5756,7 @@ export type AppointmentCheckInData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5831,7 +5831,7 @@ export type AppointmentCompleteData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5906,7 +5906,7 @@ export type AppointmentNoShowData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -5981,7 +5981,7 @@ export type CompleteConsultationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6056,7 +6056,7 @@ export type CancelConsultationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6131,7 +6131,7 @@ export type SubmitDocumentForReviewData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6206,7 +6206,7 @@ export type RequestDocumentChangesData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6334,7 +6334,7 @@ export type BookOwnAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -6397,7 +6397,7 @@ export type MoveOwnAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6473,7 +6473,7 @@ export type CancelOwnAppointmentData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
         /**
@@ -6670,7 +6670,7 @@ export type SubmitOwnPreparationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -6886,7 +6886,7 @@ export type ExportOwnPublicationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -7136,7 +7136,7 @@ export type ResetSyntheticDemoData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };
@@ -7348,7 +7348,7 @@ export type RegisterSchedulingPatientData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Scoped to account/practice/operation/body hash. Same key/body returns prior outcome; changed body 409.
+         * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
     };

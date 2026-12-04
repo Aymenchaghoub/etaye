@@ -119,7 +119,7 @@ Error responses are declared per operation, never copied onto all of them. A GET
 | PATIENT_OVERLAP | 409 | The patient record already has an overlapping active appointment (UD-23) |
 | APPOINTMENT_NOT_CANCELLABLE | 422 | The appointment is not BOOKED, so this command cannot cancel it (story 4.3) |
 | CANCELLATION_CUTOFF | 422 | The appointment start is not after the server time (story 4.3, UD-92 A1) |
-| IDEMPOTENCY_CONFLICT | 409 | Same idempotency key with a different body |
+| IDEMPOTENCY_CONFLICT | 409 | Same active idempotency key with a different body |
 | DEMO_RESET_IN_PROGRESS | 409 or 503 | A concurrent reset is in progress or a fixture request arrived during the reset |
 | LAST_ADMINISTRATOR | 409 | The change would remove the last active practice administrator |
 | STALE_VERSION | 412 | The `If-Match` version is not the current one |
@@ -181,7 +181,7 @@ Offers are anonymous and tie an active practitioner to an exact pair of instants
 
 List date ranges use inclusive `from` and exclusive `to` against the appointment or offer start. Maximum span is 31 days for offers and 366 days for appointments. Defaults cover the 31 days from now for offers and the 30 days before to 90 days after now for appointments. Cursors bind the scope and filters. The practitioner carrier has only ID and display name. An empty offer page still carries the practice zone.
 
-A committed create returns 201 and an ETag. Appointment, audit, outbox and receipt commit together. Verify an ambiguous response with the original body and idempotency key under current access. An identical replay returns the committed result. A changed body with the same key returns 409 `IDEMPOTENCY_CONFLICT`.
+A committed create returns 201 and an ETag. Appointment, audit, outbox and receipt commit together. Within the 24-hour receipt window, verify an ambiguous response with the original body and idempotency key under current access. An identical replay returns the committed result. A changed body with the same key returns 409 `IDEMPOTENCY_CONFLICT`.
 
 ## Appointment cancellation (story 4.3)
 
@@ -221,7 +221,7 @@ Initial recurring availability supports only an explicitly validated weekly patt
 
 ## Concurrency and retries
 
-Single versioned aggregates expose a quoted ETag; lists, tokens, acknowledgements and binary content do not. All declared mutable aggregates require exact If-Match; no wildcard. A creation uses an idempotency key with current actor/practice/operation/body hash. Same key/body returns same resource/outcome, changed body 409. Never cache passwords/raw tokens in idempotency storage. After network ambiguity, look up current operation/resource outcome before requesting a fresh business action. An idempotent command still rechecks current access on retrieval; it cannot replay sensitive data after revocation. **Receipt lifecycle (decided under UD-106, [ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md); not yet enforced):** a receipt is valid for 24 hours. After that a repeated key is a new request and the business guards decide; a client must read the current state before resending an old request.
+Single versioned aggregates expose a quoted ETag; lists, tokens, acknowledgements and binary content do not. All declared mutable aggregates require exact If-Match; no wildcard. A creation uses an idempotency key with current actor/practice/operation/body hash. Same key/body returns same resource/outcome, changed body 409. Never cache passwords/raw tokens in idempotency storage. After network ambiguity, look up current operation/resource outcome before requesting a fresh business action. An idempotent command still rechecks current access on retrieval; it cannot replay sensitive data after revocation. **Receipt lifecycle ([ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md), D-34):** a receipt is valid for 24 hours from creation by the database clock. After that a repeated key is a new request and the business guards decide; a client must read the current state before resending an old request.
 
 Booking constraint conflict is 409; outdated edit is 412. Publication replacement uses one atomic transaction, not two separate publish/unpublish calls. Audit and outbox receipt commit together. Asynchronous acceptance is 202, polling Task shows safe status/failure/result ID. Late cancelled/stale lease output cannot commit. Retry creates bounded attempt/new candidate and preserves human edits. No successful empty summary on timeout.
 

@@ -122,16 +122,26 @@ class DemoFixtureManagedTest {
             assertThat(throughCarrier.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
             // Booking (V16), cancellation (V18) and attendance (V19) are pending after the carrier migration.
-            var schedulingMigrations = flyway.info().pending();
+            var throughAttendance = Flyway.configure()
+                    .dataSource(databaseUrl(pg, DEMO_DATABASE), OWNER, ownerPassword)
+                    .locations("classpath:db/migration").target("19").load();
+            var schedulingMigrations = throughAttendance.info().pending();
             assertThat(schedulingMigrations).extracting(info -> info.getVersion().getVersion()).containsExactly("16", "18", "19");
-            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(schedulingMigrations.length);
-            flyway.validate();
+            assertThat(throughAttendance.migrate().migrationsExecuted).isEqualTo(schedulingMigrations.length);
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(1L);
             assertIsolation(pg, DEMO_DATABASE, true);
 
             seedAttendance(owner);
+            assertThat(flyway.migrate().targetSchemaVersion).isEqualTo("20");
+            flyway.validate();
+            assertSuccess(seed(pg, DEMO_DATABASE));
+            assertThat(jdbc(pg, DEMO_DATABASE, BOOTSTRAP_ROOT, pg.getPassword()).queryForObject("""
+                    SELECT count(*) FROM public.idempotency_receipt
+                    WHERE key_digest = 'test-key' AND response_version = 1 AND response_recorded_at IS NOT NULL
+                        AND response_target_type IS NULL AND response_target_id IS NULL AND response_metadata IS NULL
+                    """, Integer.class)).isEqualTo(1);
             reset(runtime, managed);
             assertIsolation(pg, DEMO_DATABASE, true);
             assertThat(managed.version()).isEqualTo(new DemoFixture.Version("etaye-design-v1", 2L));
@@ -152,7 +162,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(13);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(14);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");
