@@ -62,10 +62,9 @@ read_azure_lock() {
 active_runs_count() {
     local total=0 wf count
     for wf in deliver-staging.yml verify-staging-database.yml stage-staging-non-additive.yml deploy-demo.yml; do
-        for status in in_progress queued waiting requested pending; do
-            count=$(gh run list --repo "$repo" --workflow "$wf" --status "$status" --json databaseId --jq 'length')
-            total=$((total + count))
-        done
+        count=$(gh run list --repo "$repo" --workflow "$wf" --limit 50 --json status \
+            --jq '[.[] | select(.status == "in_progress" or .status == "queued" or .status == "waiting" or .status == "requested" or .status == "pending")] | length')
+        total=$((total + count))
     done
     printf '%s' "$total"
 }

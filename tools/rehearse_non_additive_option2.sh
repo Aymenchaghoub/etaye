@@ -108,9 +108,10 @@ pass "non-additive V20 applied and validated via Flyway"
 # Simulate DB recovery to pre-V20 baseline.
 psql_cmd "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
 docker run --rm --user "$(id -u):$(id -g)" --network "$network" -v "$work:/backup:z" -e PGPASSWORD="$db_password" "$pg_image" \
-    pg_restore -h "$server" -U postgres -d etaye_demo_cloud --no-password --clean --if-exists /backup/pre_v20.dump >/dev/null 2>&1 || true
+    pg_restore -h "$server" -U postgres -d etaye_demo_cloud --no-password --exit-on-error /backup/pre_v20.dump >/dev/null
+restored_cols=$(psql_cmd "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='opt2_synthetic_note' AND column_name='legacy_note'")
 restored_fingerprint=$(psql_cmd "SELECT count(*) || ':' || string_agg(label || '=' || coalesce(legacy_note,''), ',' ORDER BY id) FROM public.opt2_synthetic_note")
-[[ "$restored_fingerprint" == "$baseline_fingerprint" ]] || fail "restore mismatch: $restored_fingerprint != $baseline_fingerprint"
+[[ "$restored_cols" == "1" && "$restored_fingerprint" == "$baseline_fingerprint" ]] || fail "restore mismatch: cols=$restored_cols data=$restored_fingerprint"
 pass "simulated DB failure recovery restored exact V19 schema and synthetic row"
 
 # Re-apply V20 cleanly for signed receipt verification.

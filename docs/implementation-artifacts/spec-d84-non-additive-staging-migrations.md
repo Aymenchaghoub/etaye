@@ -26,7 +26,7 @@ Replace `deploy-demo.yml`'s non-additive migration path before executing Steps 4
 ### 3.1 Trigger, permissions, and identity
 - **Workflow:** Dedicated manual file `.github/workflows/stage-staging-non-additive.yml`, triggered exclusively by `workflow_dispatch` on protected `main` (`if: github.ref == 'refs/heads/main' && github.ref_protected`).
 - **Inputs:**
-  - `release_run` (`string`, required): successful protected-`main` `deliver-staging.yml` or `release.yml` publication run ID matching `source_sha`.
+  - `release_run` (`string`, required): protected-`main` `release.yml` run ID (`conclusion == "success"`) or `deliver-staging.yml` run ID whose `Publish the verified candidate to GHCR` and `Verify the published release again` jobs both completed with `conclusion == "success"` (even when `stage` exited `3` with `migration-not-additive`) matching `source_sha`.
   - `source_sha` (`string`, required): full 40-hex commit SHA on `main`.
   - `migration_receipt` (`string`, required): base64-encoded `document.signature` Ed25519 receipt.
   - `promote` (`boolean`, default `false`): explicit opt-in to switch 100% traffic after authenticated smoke passes (otherwise stages at 0% with `candidate` smoke only).

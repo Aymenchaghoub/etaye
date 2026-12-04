@@ -113,13 +113,17 @@ read_app_settled() {
     done
     return 1
 }
-check_azure_lock() { # app_json, context_sha
-    local lock_tag
+check_azure_lock() { # app_json, context_sha, [after_effects]
+    local lock_tag after_effects=${3:-false}
     lock_tag=$(jq -r '.tags.DeliveryLock // ""' <<<"$1")
     case "$lock_tag" in
         ""|false)
             if [[ "$allow_locked" == true ]]; then
                 echo 'Azure live tag DeliveryLock=true is required for Option 2 (split-brain lock refused).' >&2
+                if [[ "$after_effects" == true ]]; then
+                    record_failure delivery-lock-required-midflight "$1" null
+                    exit 1
+                fi
                 jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-required",sourceSha:$sha}' > "$evidence"
                 exit 3
             fi
@@ -130,11 +134,19 @@ check_azure_lock() { # app_json, context_sha
                 return 0
             fi
             echo 'Azure live tag DeliveryLock=true is active: refusing staged delivery.' >&2
+            if [[ "$after_effects" == true ]]; then
+                record_failure delivery-locked-midflight "$1" null
+                exit 1
+            fi
             jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-locked",sourceSha:$sha}' > "$evidence"
             exit 3
             ;;
         *)
             echo 'Azure live tag DeliveryLock has an ambiguous value: refusing delivery.' >&2
+            if [[ "$after_effects" == true ]]; then
+                record_failure delivery-lock-ambiguous-midflight "$1" null
+                exit 1
+            fi
             jq -n --arg sha "$2" '{app:"ca-etaye-demo",mode:"not-staged",reason:"delivery-lock-ambiguous",sourceSha:$sha}' > "$evidence"
             exit 1
             ;;
@@ -242,7 +254,7 @@ else
 fi
 # Re-verify live Azure lock and active pin right before template PATCH to shrink concurrent mutation races.
 prepatch=$(read_app)
-check_azure_lock "$prepatch" "$source"
+check_azure_lock "$prepatch" "$source" true
 jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
     .tags.SourceSha == $sha and
     any(.properties.configuration.ingress.traffic[]; .weight == 100 and .revisionName == $pin)
@@ -325,7 +337,7 @@ for ((attempt = 1; attempt <= ${ETAYE_STAGE_POLL_ATTEMPTS:-40}; attempt++)); do
                 { echo 'The smoke checks failed: the candidate keeps no traffic.' >&2; record_failure smoke-failed "$result" null; exit 1; }
             observed=$(read_app_settled) || { record_failure app-unreadable "$result" null; exit 1; }
             result=$observed
-            check_azure_lock "$result" "$source"
+            check_azure_lock "$result" "$source" true
             operator_ingress_unchanged "$result" ||
                 { echo 'Operator rules or runner cleanup could not be verified after smoke.' >&2; record_failure operator-ingress-changed "$result" null; exit 1; }
             promote_requested=false

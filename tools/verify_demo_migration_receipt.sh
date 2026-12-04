@@ -80,8 +80,9 @@ if [[ "$receipt_version" == 1 ]]; then
     exit 0
 fi
 
-[[ "$source" != "$active_source" ]] || { echo 'Candidate SHA must differ from active SHA (replay refused).' >&2; exit 1; }
-git merge-base --is-ancestor "$active_source" "$source"
+[[ "$source" != "$active_source" ]] || { echo 'Candidate SHA must match an unpromoted target (candidateSha == activeSha refused).' >&2; exit 1; }
+git merge-base --is-ancestor "$active_source" "$source" ||
+    { echo 'Active SHA is not an ancestor of candidate SHA.' >&2; exit 1; }
 
 api=$(jq -er '.images.api.reference' "$manifest")
 web=$(jq -er '.images.web.reference' "$manifest")
@@ -89,7 +90,8 @@ migrator=$(jq -er '.images.migrate.reference' "$manifest")
 for image in "$api:api" "$web:web" "$migrator:migrate"; do
     ref=${image%:*}
     kind=${image##*:}
-    [[ "$ref" =~ ^ghcr\.io/aymenchaghoub/etaye-${kind}@sha256:[a-f0-9]{64}$ ]]
+    [[ "$ref" =~ ^ghcr\.io/aymenchaghoub/etaye-${kind}@sha256:[a-f0-9]{64}$ ]] ||
+        { echo "Unexpected $kind image reference in the published manifest." >&2; exit 1; }
 done
 
 before_entries=$(schema_entries "$active_source")

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       release_run:
-        description: Successful protected-main deliver-staging.yml or release.yml publication run ID matching source_sha
+        description: Protected-main release.yml run ID (success) or deliver-staging.yml run ID whose publish and verify jobs succeeded matching source_sha
         required: true
         type: string
       source_sha:
@@ -57,12 +57,20 @@ jobs:
           set -euo pipefail
           [[ "$RELEASE_RUN" =~ ^[0-9]+$ && "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]
           workflow_path=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN" | jq -er --arg sha "$RELEASE_SHA" --arg repo "$GITHUB_REPOSITORY" '
-            if ((.path == ".github/workflows/deliver-staging.yml" and (.event == "push" or .event == "workflow_dispatch"))
-                or (.path == ".github/workflows/release.yml" and .event == "workflow_dispatch"))
-               and .head_sha == $sha and .head_branch == "main"
-               and .conclusion == "success" and .head_repository.full_name == $repo
+            if .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and (
+                 (.path == ".github/workflows/release.yml" and .event == "workflow_dispatch" and .conclusion == "success")
+                 or (.path == ".github/workflows/deliver-staging.yml"
+                     and (.event == "push" or .event == "workflow_dispatch")
+                     and (.conclusion == "success" or .conclusion == "failure"))
+               )
             then .path else empty end')
           signer=${workflow_path##*/}
+          if [[ "$signer" == "deliver-staging.yml" ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN/jobs?per_page=100" | jq -es '
+              (map(.jobs[]) | map({key: .name, value: .conclusion}) | from_entries) as $jobs |
+              ($jobs["Publish the verified candidate to GHCR"] == "success") and
+              ($jobs["Verify the published release again"] == "success")' >/dev/null
+          fi
           gh run download "$RELEASE_RUN" --repo "$GITHUB_REPOSITORY" \
             --name "published-release-$RELEASE_SHA" --dir "$RUNNER_TEMP/release"
           ETAYE_SIGNER_WORKFLOW="$signer" bash tools/verify_published_demo.sh \

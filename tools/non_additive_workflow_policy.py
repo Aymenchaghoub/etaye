@@ -38,7 +38,7 @@ NON_ADDITIVE_STEPS = {
                 "RELEASE_RUN": "${{ inputs.release_run }}",
                 "RELEASE_SHA": "${{ inputs.source_sha }}",
             },
-            "run": "a3624694629824aac4007d9df15e8fc211f74aa2c566e17152697692b0b54093",
+            "run": "8a168335380badac8afadd317536fdb63c9b71a1888f43047e36df0062db37df",
         },
         {
             "name": "Retain the verified staging input",

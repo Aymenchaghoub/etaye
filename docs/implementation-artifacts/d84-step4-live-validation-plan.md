@@ -19,11 +19,11 @@ Because `rehearse_non_additive_option2.sh` already exercises real PostgreSQL 18 
    - Run `bash tools/staging_delivery_lock.sh release` and confirm `UNLOCKED` and live `https://staging.etaye.app` (`200/200/401/301`).
    - Dispatch `stage-staging-non-additive.yml` while **unlocked** (even with any receipt) -> confirm `exit 3`, `reason: "delivery-lock-required"`.
 
-## 2. Optional real-migration live proof (Only if required for Step 4 sign-off)
+## 2. Mandatory positive end-to-end Option 2 live validation before deleting `deploy-demo.yml`
 
-If Aymen later decides that a true non-additive migration run through `stage-staging-non-additive.yml` against Neon staging is mandatory before deleting `deploy-demo.yml`:
+Section 1 proves the refusal gates (`delivery-locked`, invalid receipt, `delivery-lock-required`) without altering Neon. Before D-84 Step 4 permanently removes `deploy-demo.yml`, **at least one positive end-to-end live run of `stage-staging-non-additive.yml`** (staging with a valid Ed25519 v2 receipt, `candidate` authenticated smoke passing, promotion/cleanup verified) is mandatory so the replacement is never retired on negative proofs alone:
 
-- **Mandatory separate HTML validation gate:** A separate local HTML review page (built with Étaye tokens) must first be presented and explicitly approved by Aymen, naming:
+- **Mandatory separate HTML validation gate (if Neon DDL is executed):** Because Option 2 receipt verification requires monotonic forward growth in `apps/api/src/main/resources/db/migration` (`max(before) < min(after)`), executing a real harmless/reversible DDL migration (`V20` + rollback `V21` or DB restore plan) on Neon staging **must not proceed without a dedicated HTML review page** (built with Étaye tokens) explicitly approved by Aymen beforehand, specifying:
   1. The exact harmless reversible DDL (`V20` migration diff, synthetic-only impact, and rollback `V21` or DB restore plan);
   2. Fresh `pg_dump --format=custom` backup creation + `pg_restore --list` + isolated restore verification before DDL;
   3. Neon 6-hour point-in-time branch restore readiness (`D-81` remains manual fallback);

@@ -27,8 +27,13 @@ detail=null
 [[ -s "$staged_evidence" ]] && detail=$(jq -c . "$staged_evidence" 2>/dev/null || echo null)
 smoke=null
 [[ -s "$smoke_evidence" ]] && smoke=$(jq -c . "$smoke_evidence" 2>/dev/null || echo null)
+write_status=0
 jq -n --arg outcome "$outcome" --argjson status "$status" --arg sha "$source" --arg run "${GITHUB_RUN_ID:-}" \
     --argjson detail "$detail" --argjson smoke "$smoke" \
-    '{outcome:$outcome,exitStatus:$status,sourceSha:$sha,runId:$run,detail:$detail,smoke:$smoke}' > "$result"
+    '{outcome:$outcome,exitStatus:$status,sourceSha:$sha,runId:$run,detail:$detail,smoke:$smoke}' > "$result" || write_status=$?
+if [[ "$write_status" -ne 0 ]]; then
+    echo "Failed to write non-additive delivery evidence to $result." >&2
+    [[ "$status" -eq 0 ]] && status="$write_status"
+fi
 echo "Non-additive staging delivery: $outcome (exit $status)"
 exit "$status"

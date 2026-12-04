@@ -17,6 +17,10 @@ case "$1:$2" in
       echo "gh: Not Found (HTTP 404)" >&2
       exit 1
     fi
+    if [ "$val" = "ERROR" ]; then
+      echo "gh: Bad Gateway (HTTP 502)" >&2
+      exit 1
+    fi
     printf '%s\n' "$val"
     ;;
   variable:set)
@@ -111,6 +115,11 @@ class StagingDeliveryLockTest(unittest.TestCase):
         res_busy_release, gh_after, az_after = self.run_lock("release", gh_initial="true", az_initial="true", busy="deploy-demo.yml")
         self.assertNotEqual(res_busy_release.returncode, 0)
         self.assertEqual((gh_after, az_after), ("true", "true"))
+
+        res_transient_err, _, _ = self.run_lock("status", gh_initial="ERROR", az_initial="MISSING")
+        self.assertNotEqual(res_transient_err.returncode, 0)
+        self.assertIn("502", res_transient_err.stderr)
+        self.assertNotIn("UNLOCKED", res_transient_err.stdout)
 
 
 if __name__ == "__main__":
