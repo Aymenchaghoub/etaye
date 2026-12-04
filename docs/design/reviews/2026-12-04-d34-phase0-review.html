@@ -217,7 +217,8 @@
     }
     function updateRecap() {
       const data = new FormData(form);
-      recap.value = `Phase 0 D-34 — P-A: ${data.get('pa')} ; P-B: ${data.get('pb')} ; Décision: ${data.get('auth')}. Conserver development_authorized=false.`;
+      const decision = data.get('auth') || 'En attente de décision';
+      recap.value = `Phase 0 D-34 — P-A: ${data.get('pa')} ; P-B: ${data.get('pb')} ; Décision: ${decision}. Conserver development_authorized=false.`;
     }
     setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
     theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
