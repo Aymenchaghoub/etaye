@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { AttemptKey, newIdempotencyKey } from './attempt-key';
+import { describe, expect, it, vi } from 'vitest';
+import { AttemptKey, newIdempotencyKey, receiptRetryExpired } from './attempt-key';
 
 function counter() {
   let n = 0;
@@ -30,6 +30,25 @@ describe('idempotency key per attempt', () => {
     // The named record IDs are a set: their order does not make a new attempt.
     expect(keys.keyFor({ ...body, confirmedDistinctRecordIds: ['a', 'b'] })).toBe(confirmed);
     expect(keys.keyFor({ ...body, confirmedDistinctRecordIds: ['a', 'b', 'c'] })).not.toBe(confirmed);
+  });
+
+  it('keeps the first-send time across retries and expires exactly at 24 hours', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
+      const keys = new AttemptKey(counter());
+      const body = { firstName: 'Claire' };
+      const key = keys.keyFor(body);
+      const attempt = keys.snapshot()!;
+      vi.setSystemTime(new Date('2026-12-02T09:59:59.999Z'));
+      expect(keys.keyFor(body)).toBe(key);
+      expect(keys.snapshot()).toEqual(attempt);
+      expect(receiptRetryExpired(attempt.sentAt)).toBe(false);
+      vi.setSystemTime(new Date('2026-12-02T10:00:00Z'));
+      expect(receiptRetryExpired(attempt.sentAt)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('starts over after a reset', () => {

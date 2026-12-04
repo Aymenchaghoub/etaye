@@ -421,6 +421,30 @@ test('a failed search recovers and a lost confirmation retries the identical req
   await accessible(page);
 });
 
+test('checking a lost booking at 24 hours reads the agenda without sending a second write', async ({ page }) => {
+  const dialog = await agenda(page);
+  await page.route(`**${path}/scheduling/patients?*`, (route) => route.fulfill({ json: { items: [claire], nextCursor: null } }));
+  let writes = 0;
+  await page.route(`**${path}/appointments`, (route) => {
+    writes += 1;
+    return route.abort('failed');
+  });
+  const lookup = dialog.getByRole('combobox', { name: 'Patient' });
+  await lookup.fill('Martin');
+  await expect(dialog.getByText('1 résultat affiché.')).toBeVisible();
+  await lookup.press('ArrowDown');
+  await lookup.press('Enter');
+  await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(dialog.getByText(/La confirmation n’a pas été reçue/)).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-01T07:00:00Z'));
+  const agendaRead = page.waitForRequest((request) => request.method() === 'GET' && request.url().includes(`${path}/appointments?`));
+  await dialog.getByRole('button', { name: 'Vérifier la réservation' }).click();
+  await agendaRead;
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Consultez les rendez-vous actualisés avant de confirmer une nouvelle réservation.')).toBeVisible();
+  expect(writes).toBe(1);
+});
+
 test('booking controls stay reachable in a short viewport', async ({ page }) => {
   await page.setViewportSize({ width: 840, height: 220 });
   const dialog = await agenda(page);

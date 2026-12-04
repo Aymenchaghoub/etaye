@@ -7,7 +7,7 @@ import { ACCOUNT_PATH } from '../auth/session-work';
 import { AuthLogo, FocusedHeading } from '../auth/AuthComponents';
 import { setLeaveGuard } from '../patients/leave-guard';
 import { PractitionerShell, useShell } from '../patients/PractitionerShell';
-import { newIdempotencyKey } from '../patients/attempt-key';
+import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
 import { SchedulingCombobox, SchedulingDirectory, SchedulingRegistration } from './SchedulingIdentity';
 import StaffAppointmentDetail from './StaffAppointmentDetail';
@@ -521,12 +521,20 @@ function ScheduleWorkspace(props: AreaProps & {
 
   async function confirm() {
     if (request.current || !allowed || invalidAccess) return;
+    if (uncertain && receiptRetryExpired(uncertain.sentAt)) {
+      discard();
+      backToList();
+      appointments.refresh();
+      slots.refresh();
+      setStatus('Consultez les rendez-vous actualisés avant de confirmer une nouvelle réservation.');
+      return;
+    }
     const body = uncertain?.body ?? appointmentBody(draft, ownRecord);
     if (!body) {
       setFailure(!patient && !draft.patient ? 'Sélectionnez un patient pour continuer.' : 'Choisissez un horaire proposé.');
       return;
     }
-    const attempt = uncertain ?? { body, key: newIdempotencyKey() };
+    const attempt = uncertain ?? { body, key: newIdempotencyKey(), sentAt: Date.now() };
     saveBooking(scope, { draft, attempt, ownRecord });
     const active = new AbortController();
     request.current = active;
@@ -696,6 +704,7 @@ function ScheduleWorkspace(props: AreaProps & {
         <button ref={opening} className="etaye-bouton etaye-bouton--principal" type="button"
           onClick={() => setView(patient ? 'offers' : 'booking')}>Prendre rendez-vous</button>
       </header>
+      {view === 'list' && status && <p role="status">{status}</p>}
       {!patient && context.displayRole !== 'CLINICAL' && <Notice title="Accès planification" warning={false}>
         Consultez les informations nécessaires à l’organisation des rendez-vous.</Notice>}
       {!patient && <section className="etaye-pile" aria-label="Dates et créneaux">

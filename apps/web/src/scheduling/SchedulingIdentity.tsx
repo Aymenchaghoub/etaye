@@ -3,7 +3,7 @@ import { ComboBox, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'rea
 import { accountApi } from '../api/browser';
 import type { SchedulingPatient, SchedulingPatientPage } from '../api/generated/types.gen';
 import { FocusedHeading } from '../auth/AuthComponents';
-import { AttemptKey } from '../patients/attempt-key';
+import { AttemptKey, receiptRetryExpired } from '../patients/attempt-key';
 import { formatDate, parseBirthDate } from '../patients/date';
 import { hasContactEmailShape } from '../patients/contact-email';
 import { patientName } from '../patients/patient-ui';
@@ -171,6 +171,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
   const [values, setValues] = useState(restored?.values ?? empty);
   const [failure, setFailure] = useState('');
   const [candidates, setCandidates] = useState(restored?.candidates);
+  const [rechecked, setRechecked] = useState<SchedulingPatient[]>();
   const [pending, setPending] = useState(false);
   const [uncertain, setUncertain] = useState(restored?.uncertain);
   const [refused, setRefused] = useState(false);
@@ -197,6 +198,7 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
     setValues(updated);
     remember({ values: updated });
     setCandidates(undefined);
+    setRechecked(undefined);
     setFailure('');
   }
 
@@ -218,6 +220,26 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
     active.current = request;
     setPending(true);
     setFailure('');
+    const retained = idempotency.current.snapshot();
+    if (retained && receiptRetryExpired(retained.sentAt)) {
+      const current = await accountApi.lookupSchedulingPatient(practiceId, body.lastName, undefined, request.signal);
+      if (request.signal.aborted) return;
+      active.current = undefined;
+      setPending(false);
+      if (!current.ok) {
+        if (current.status === 401) expire();
+        else if (current.status === 403 || current.status === 404) setRefused(true);
+        else setFailure('Impossible de vérifier les dossiers du cabinet. Réessayez dans un instant.');
+        return;
+      }
+      idempotency.current.reset();
+      setUncertain(undefined);
+      setCandidates(undefined);
+      setRechecked(current.data.items);
+      remember({ values });
+      setFailure('Le délai de vérification du premier envoi est passé. Consultez les dossiers avant une nouvelle inscription.');
+      return;
+    }
     const key = idempotency.current.keyFor(body);
     const attempt = idempotency.current.snapshot();
     remember({ values, candidates, uncertain: body, attempt });
@@ -278,6 +300,14 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
         {field('email', 'E-mail (facultatif)', { max: 255 })}
         {field('phone', 'Téléphone (facultatif)', { max: 40 })}
       </fieldset>
+      {rechecked && <section className="schedule-box">
+        <h2>Dossiers trouvés</h2>
+        {rechecked.length ? <ul className="schedule-list">{rechecked.map((match) => <li key={match.recordId}>
+          <span>{patientName(match)} · {formatDate(match.dateOfBirth)}</span>
+          <button type="button" className="etaye-bouton etaye-bouton--secondaire" disabled={locked}
+            onClick={() => { remember(undefined); choose(match, false); }}>Sélectionner</button>
+        </li>)}</ul> : <p>Aucun dossier trouvé pour ce nom.</p>}
+      </section>}
       {candidates && <section className="schedule-box">
         <h2>Doublon possible</h2>
         <p>Vérifiez les identités de ce cabinet avant d’inscrire une nouvelle personne.</p>

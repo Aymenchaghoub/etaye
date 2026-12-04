@@ -1,9 +1,8 @@
 import { parseDate } from '@internationalized/date';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Appointment, SchedulingPatient, Slot } from '../api/generated/types.gen';
-import type { AttendanceAttempt } from '../api/browser';
 import { appointmentBody, attendanceTime, canCancel, collectPages, dayLabel, isUpcoming, keepSchedulingScope, localDay, range,
-  readAttendance, readBooking, reasonProblem, saveAttendance, saveBooking, slotKey, timeRange } from './scheduling';
+  readAttendance, readBooking, reasonProblem, saveAttendance, saveBooking, slotKey, timeRange, type RetainedAttendanceAttempt } from './scheduling';
 import { schedulingPath, schedulingRoute } from './routes';
 
 const record = '12345678-1234-1234-1234-123456789abc';
@@ -51,7 +50,7 @@ describe('scheduling date and transport values', () => {
     saveBooking('b/practice-one', { draft: { slot, reason: 'ignored' } });
     expect(readBooking('a/practice-one')).toBeUndefined();
     const draft = { slot, reason: 'Retained', patient };
-    saveBooking('a/practice-one', { draft, attempt: { body: appointmentBody(draft)!, key: 'fixed-key' } });
+    saveBooking('a/practice-one', { draft, attempt: { body: appointmentBody(draft)!, key: 'fixed-key', sentAt: 123 } });
     keepSchedulingScope('a/practice-one');
     expect(readBooking('a/practice-one')?.attempt?.key).toBe('fixed-key');
     keepSchedulingScope('a/practice-two');
@@ -60,7 +59,7 @@ describe('scheduling date and transport values', () => {
   });
 
   it('keeps the original attendance attempt only in the same account and grant', () => {
-    const exact: AttendanceAttempt = { appointmentId: record, action: 'complete', key: 'fixed-key', version: 1 };
+    const exact: RetainedAttendanceAttempt = { appointmentId: record, action: 'complete', key: 'fixed-key', version: 1, sentAt: 123 };
     keepSchedulingScope('a/practice-one');
     saveAttendance('b/practice-one', exact);
     expect(readAttendance('a/practice-one')).toBeUndefined();

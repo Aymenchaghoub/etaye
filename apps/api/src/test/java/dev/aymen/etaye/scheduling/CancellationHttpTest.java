@@ -207,6 +207,14 @@ class CancellationHttpTest extends AbstractPostgresTest {
         assertThat(body(replay)).isEqualTo(body(first));
         assertThat(body(cancel(portal, url, key, "\"0\"", "Another synthetic reason"))).containsEntry("code", "IDEMPOTENCY_CONFLICT");
         assertThat(body(cancel(portal, url, key, "\"1\"", REASON))).containsEntry("code", "IDEMPOTENCY_CONFLICT");
+        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() WHERE operation = 'cancelOwnAppointment'");
+        var expiredReplay = cancel(portal, url, key, "\"0\"", REASON);
+        assertThat(code(expiredReplay)).isEqualTo(412);
+        assertThat(body(expiredReplay)).containsEntry("code", "STALE_VERSION");
+        var expiredChanged = cancel(portal, url, key, "\"1\"", REASON);
+        assertThat(code(expiredChanged)).isEqualTo(422);
+        assertThat(body(expiredChanged)).containsEntry("code", "APPOINTMENT_NOT_CANCELLABLE");
+        assertThat(count("idempotency_receipt", " AND operation='cancelOwnAppointment' AND expires_at <= clock_timestamp()")).isEqualTo(1);
         assertThat(count("audit_event", " AND event_type='APPOINTMENT_CANCELLED'")).isEqualTo(1);
         assertThat(count("outbox_event", " AND event_type='APPOINTMENT_CANCELLED'")).isEqualTo(1);
         assertThat(count("idempotency_receipt", " AND operation='cancelOwnAppointment'")).isEqualTo(1);

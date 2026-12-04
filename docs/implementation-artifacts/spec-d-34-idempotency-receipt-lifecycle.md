@@ -45,7 +45,7 @@ The existing practice, actor, operation and key lock and the current resource au
 
 - [x] `apps/api/src/main/resources/db/migration/V20__idempotency_receipt_lifecycle.sql` adds the function, target fields, constraints and indexes. Given the existing owner and runtime roles, checks verify ownership, forced RLS, execute access, and selective deletion.
 - [x] `apps/api/src/main/java/dev/aymen/etaye/infrastructure/idempotency/IdempotencyService.java` writes an exact duration from a single database time sample, consumes expired keys, and supports generic targets. Given a fresh or historical receipt, tests exercise expiry, metadata, access and rollback.
-- [ ] `docs/contracts/openapi.yaml` and the generated SDK describe the lifecycle. Given the V19 deployment and V20 migration rehearsal, both application releases run historical operations on V20 and Flyway validates V20.
+- [x] `docs/contracts/openapi.yaml` and the generated SDK describe the lifecycle. Given the V19 deployment and V20 migration rehearsal, both application releases run historical operations on V20 and Flyway validates V20.
 - [ ] `docs/implementation-artifacts/d34-phase0-packet.md` and `docs/continuation.md` record execution, GitHub review and staging evidence. Given a successful delivery, the running revision, schema and authenticated smoke are independently checked.
 
 ## Implementation Notes
@@ -55,6 +55,15 @@ The storage vocabulary follows the current API resources `Preparation`, `Documen
 ## Spec Change Log
 
 ## Review Triage Log
+
+One independent read-only Codex CLI review ran on `f73f9f34df9e225973b81d4c804816b64b2fd94b` and covered silent failures, edge cases and acceptance criteria.
+
+| Finding | Disposition and evidence |
+| --- | --- |
+| An unresolved booking retry can become a fresh write after expiry. | Fixed within D-34. Retained receipt-backed Web attempts record the first send and switch to current authorized reads at 24 hours. The old action is withheld. |
+| A PostgreSQL clock-timestamp test sets expiry at the clock boundary in a prior SQL statement. | Both production comparisons are inclusive. PostgreSQL tests check exact TTL arithmetic and active/expired behavior; a later SQL statement cannot reproduce the same wall clock instant deterministically. The browser test fixes its clock and asserts the exact boundary. |
+| The packet implied zero interruption during schema change. | Corrected the packet to record the table lock and the duration in the isolated rehearsal. |
+| Expired cancellation and registration guards lacked direct evidence. | `CancellationHttpTest` checks both domain outcomes and retained expired receipt. The two-version HTTP rehearsal checks registration `DUPLICATE_PATIENT` and the rollback. |
 
 ## Verification
 

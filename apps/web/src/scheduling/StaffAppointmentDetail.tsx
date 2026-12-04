@@ -3,7 +3,7 @@ import { parseDate } from '@internationalized/date';
 import { accountApi, type AttendanceAttempt } from '../api/browser';
 import type { Appointment, AppointmentAttendanceOutcome } from '../api/generated/types.gen';
 import { FocusedHeading } from '../auth/AuthComponents';
-import { newIdempotencyKey } from '../patients/attempt-key';
+import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
 import { Skeleton } from '../patients/patient-ui';
 import { useShell } from '../patients/PractitionerShell';
 import { attendanceTime, bookingStatus, canCancel, dayLabel, localDay, readAttendance, saveAttendance, timeRange } from './scheduling';
@@ -153,12 +153,20 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
 
   async function write(action: AttendanceAttempt['action'], replay = attempt) {
     if (request.current || detail?.version === undefined && !replay || retryAt > Date.now()) return;
+    if (replay && receiptRetryExpired(replay.sentAt)) {
+      saveAttendance(scope, undefined);
+      setAttempt(undefined);
+      setForm(false);
+      setChecked(false);
+      await refresh();
+      return;
+    }
     if (!replay && action === 'complete' && !checked) {
       setInvalid(true);
       focus('confirmation');
       return;
     }
-    const exact = replay ?? { appointmentId: id, action, version: detail!.version!, key: newIdempotencyKey() };
+    const exact = replay ?? { appointmentId: id, action, version: detail!.version!, key: newIdempotencyKey(), sentAt: Date.now() };
     const active = new AbortController();
     request.current = active;
     saveAttendance(scope, exact);

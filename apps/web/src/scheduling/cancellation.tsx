@@ -4,12 +4,12 @@ import { parseDate } from '@internationalized/date';
 import { accountApi, type AccountResult } from '../api/browser';
 import type { Appointment } from '../api/generated/types.gen';
 import { AuthLogo } from '../auth/AuthComponents';
-import { newIdempotencyKey } from '../patients/attempt-key';
+import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
 import { canCancel, collectPages, dayLabel, localDay, reasonProblem, timeRange, type ReasonProblem } from './scheduling';
 
 export type CancelPhase = 'form' | ReasonProblem | 'pending' | 'stale' | 'refreshed' | 'cutoff' | 'terminal' | 'limited'
   | 'unavailable' | 'uncertain' | 'discard' | 'uncertain-exit';
-type Attempt = { key: string; version: number; reason: string };
+type Attempt = { key: string; version: number; reason: string; sentAt: number };
 export type CancelDraft = { appointment: Appointment; reason: string; phase: CancelPhase; before: CancelPhase;
   attempt?: Attempt; uncertain: boolean; notice?: string;
   /** The request may have reached the server before the failure (a 503): leaving asks for an explicit re-read. */
@@ -88,6 +88,7 @@ export function useCancellation(handlers: Handlers) {
 
   async function send(current: CancelDraft, attempt: Attempt) {
     if (request.current) return;
+    if (receiptRetryExpired(attempt.sentAt)) { await refresh(); return; }
     const active = new AbortController();
     request.current = active;
     setDraft({ ...current, attempt, phase: 'pending', before: current.phase, notice: undefined });
@@ -127,7 +128,7 @@ export function useCancellation(handlers: Handlers) {
     const problem = reasonProblem(reason);
     if (problem) { setDraft({ ...draft, phase: problem, before: problem }); return; }
     const reuse = draft.attempt && draft.attempt.reason === reason && draft.attempt.version === draft.appointment.version;
-    void send(draft, reuse ? draft.attempt! : { key: newIdempotencyKey(), version: draft.appointment.version, reason });
+    void send(draft, reuse ? draft.attempt! : { key: newIdempotencyKey(), version: draft.appointment.version, reason, sentAt: Date.now() });
   }
 
   async function refresh() {

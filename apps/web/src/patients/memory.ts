@@ -1,3 +1,4 @@
+import type { AttemptSnapshot } from './attempt-key';
 import type { Patient } from '../api/generated/types.gen';
 import { clearRecordMemory } from '../record/memory';
 
@@ -12,14 +13,13 @@ export type DraftValues = {
   lastName: string; firstName: string; day: string; month: string; year: string; phone: string; email: string;
 };
 /** The request attempt of one body: the key it was sent with, so an unresolved send is replayed, not duplicated. */
-export type AttemptState = { body: string; key: string };
 export type DraftRecord = {
   values: DraftValues;
   /** Version of the patient the correction was based on, so a newer saved version is compared, never overwritten. */
   baseVersion?: number;
   /** Record IDs of the candidates a person judged distinct; part of the registration body and of its key. */
   confirmed?: string[];
-  attempt?: AttemptState;
+  attempt?: AttemptSnapshot;
 };
 /** The patient a save just returned, shown once on the list (pinned if the page does not contain it). */
 export type Confirmation = { kind: 'created' | 'updated'; patient: Patient };

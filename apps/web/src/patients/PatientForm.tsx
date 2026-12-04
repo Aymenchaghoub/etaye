@@ -3,14 +3,14 @@ import { accountApi } from '../api/browser';
 import type { Patient, PatientRegistration, SchedulingPatient } from '../api/generated/types.gen';
 import { ErrorSummary, type FieldError } from '../auth/AuthComponents';
 import { ageLabel, formatDate, isoToParts, parseBirthDate } from './date';
-import { AttemptKey } from './attempt-key';
+import { AttemptKey, receiptRetryExpired } from './attempt-key';
 import { hasContactEmailShape } from './contact-email';
 import { clearDraft, type DraftValues, readDraft, rememberConfirmation, takeConfirmation, writeDraft } from './memory';
 import { clockTime, EntryHeader, Notice, patientName, Skeleton } from './patient-ui';
 import { useShell } from './PractitionerShell';
 import { patientsPath, recordPath } from './routes';
 
-type Phase = 'idle' | 'saving' | 'verifying' | 'confirmed' | 'failed' | 'unconfirmed' | 'limited' | 'restricted' | 'gone';
+type Phase = 'idle' | 'saving' | 'verifying' | 'confirmed' | 'failed' | 'unconfirmed' | 'rechecked' | 'limited' | 'restricted' | 'gone';
 type Duplicate = { candidates: SchedulingPatient[]; changed: boolean };
 type ServerField = 'lastName' | 'firstName' | 'dateOfBirth' | 'contactEmail' | 'phone';
 
@@ -171,6 +171,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
   const [duplicate, setDuplicate] = useState<Duplicate>();
+  const [rechecked, setRechecked] = useState<Patient[]>([]);
   const [conflict, setConflict] = useState<{ current?: Patient } | undefined>(() => (restored.stale ? { current: patient } : undefined));
   const [wait, setWait] = useState(0);
   // The attempt and the confirmed candidates survive an unmount with the draft, so an unresolved send is replayed with its key.
@@ -215,7 +216,7 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
     // Any edit invalidates the duplicate warning and the previous field errors; the server re-evaluates on submit.
     setDuplicate(undefined);
     setErrors([]);
-    if (phase === 'failed' || phase === 'unconfirmed') setPhase('idle');
+    if (phase === 'failed' || phase === 'unconfirmed' || phase === 'rechecked') setPhase('idle');
   }, [phase]);
 
   const fieldError = useMemo(() => {
@@ -287,11 +288,26 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
   }
 
   async function create(payload: PatientRegistration, controller: AbortController, confirmation: boolean) {
+    const retained = keys.current.snapshot();
+    if (retained && receiptRetryExpired(retained.sentAt)) {
+      setPhase('verifying');
+      const current = await accountApi.searchPatients(practiceId, { q: payload.lastName }, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!current.ok) { handleFailure(current.status, current.retryAfter, current.problem); return; }
+      keys.current.reset();
+      confirmed.current = undefined;
+      writeDraft(scope, formId, { values });
+      request.current = null;
+      setRechecked(current.data.items);
+      setPhase('rechecked');
+      return;
+    }
     const key = keys.current.keyFor(payload);
-    writeDraft(scope, formId, { values, confirmed: confirmed.current, attempt: keys.current.snapshot() });
+    const attempt = keys.current.snapshot();
+    writeDraft(scope, formId, { values, confirmed: confirmed.current, attempt });
     let result = await accountApi.createPatient(practiceId, payload, key, controller.signal);
     if (controller.signal.aborted) return;
-    if (!result.ok && result.status === 0) {
+    if (!result.ok && result.status === 0 && attempt && !receiptRetryExpired(attempt.sentAt)) {
       // The response may have been lost after the commit: replay the same key to learn the outcome, never a new attempt.
       setPhase('verifying');
       result = await accountApi.createPatient(practiceId, payload, key, controller.signal);
@@ -460,8 +476,17 @@ function IdentityForm({ mode, scope, practiceId, base, patient, expire }: {
     {phase === 'failed' && <Notice kind="critique" alert title="L’enregistrement a échoué">
       Vos informations sont conservées. Réessayez dans un instant.
     </Notice>}
+    {phase === 'rechecked' && <Notice kind="info" title="Liste des patients vérifiée">
+      <p>Le délai de vérification du premier envoi est passé. Consultez les dossiers trouvés avant de continuer.</p>
+      {rechecked.length ? <ul>{rechecked.map((match) => <li key={match.recordId}>
+        <a href={recordPath(base, match.recordId)} onClick={(event) => {
+          event.preventDefault();
+          shell.navigate(recordPath(base, match.recordId));
+        }}>{patientName(match)} · {candidateLine(match)}</a>
+      </li>)}</ul> : <p>Aucun dossier trouvé pour ce nom.</p>}
+    </Notice>}
     {phase === 'unconfirmed' && <Notice kind="critique" alert title="Enregistrement non confirmé">
-      Nous n’avons pas pu vérifier si l’enregistrement a abouti. Vos informations sont conservées ; réessayez, un même envoi ne crée jamais deux dossiers.
+      Nous n’avons pas pu vérifier si l’enregistrement a abouti. Vos informations sont conservées. Vous pouvez vérifier le résultat de cet envoi.
     </Notice>}
     {phase === 'limited' && <Notice kind="attention" alert title="Trop de tentatives">
       Patientez {wait > 0 ? `${wait} secondes` : 'un instant'} avant de réessayer. Vos informations sont conservées.
