@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Clôture opérationnelle du jalon CD (avec réserves) et reprise métier M3 / D-34</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; overflow-wrap: normal; }
+    tbody th { font-weight: 500; min-inline-size: 10rem; overflow-wrap: normal; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="muted">Livraison continue &amp; reprise produit · Décision C · 4 décembre 2026 · état vérifié sur <code>main</code> (<code>0a74665</code>)</p>
+    <h1>Proposition de clôture opérationnelle du jalon CD (avec réserves) et reprise M3 / D-34</h1>
+    <p class="intro">En application de l’arbitrage <strong>Option P1</strong> (pas de migration artificielle <code>V20</code>/<code>V21</code> sur <code>main</code>), cette proposition lève le blocage séquentiel posé par <code>UD-107</code> afin de reprendre le travail métier sans affaiblir la traçabilité ni clôturer à tort les points non encore éprouvés en réel. Chaque capacité, risque résiduel, travail différé, condition de reprise et prochaine story suit uniquement les faits vérifiés du dépôt.</p>
+
+    <p class="notice"><strong>Invariants actifs conservés :</strong> <code>STAGING_PROMOTE=true</code>, <code>STAGING_MIGRATE=true</code>, <code>staging.etaye.app</code> (certificat <code>etaye-staging-20261203</code>, mode <code>Multiple</code>, deux règles <code>/32</code> opérateur), <code>deploy-demo.yml</code> &amp; <code>demo</code> conservés sous verrou/approbation, aucune écriture sur la production ni démarrage anticipé de <code>D-34</code> ou M3, <code>development_authorized=false</code>.</p>
+
+    <section aria-labelledby="proven">
+      <h2 id="proven">1. Capacités CD prouvées (live vs isolé / statique)</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">Capacité (Epic 11 &amp; Option 2)</th><th scope="col">Prouvé en réel (GitHub / Neon / Azure)</th><th scope="col">Couvert en isolé / unitaire / inspection uniquement</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Identité, moindre privilège &amp; séparation d’environnements (11.1, 11.2, 11.6, D-84.1)</th>
+            <td><code>verify-staging-identity.yml</code> (#47230113664, #47315210274) : <code>id-etaye-staging-delivery</code> restreint à <code>ca-etaye-demo</code>, refus <code>demo</code> et hors-environnement (<code>AADSTS700213</code>), refus <code>rg-etaye-demo</code> (<code>AuthorizationFailed</code>), garde-rails 11.6.</td>
+            <td>Tests unitaires de dérive d’identité/rôles/ingress simulée (<code>test_verify_staging_identity.py</code>) et politiques statiques (<code>identity_workflow_policy.py</code>).</td>
+          </tr>
+          <tr>
+            <th scope="row">Chaîne automatique build → GHCR → staging → smoke → promotion (11.3, 11.5, 11.9)</th>
+            <td>Runs <code>deliver-staging.yml</code> (#47094563841, #47312160632, #47334561383, #47339149584) : attestations SLSA/CycloneDX, digests vérifiés, 11/11 contrôles smoke + isolation authentifiée inter-pratiques sur <code>candidate</code>, nettoyage <code>ci-runner-*</code>, promotion automatique à 100 % sous <code>STAGING_PROMOTE=true</code>.</td>
+            <td>Politique de workflow et couverture unitaire de <code>promote_release.py</code>, <code>smoke_staging.sh</code>, <code>smoke_authenticated.py</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Migrations additives &amp; préflight DB (11.4)</th>
+            <td>Migration V15→V19 (#46905958467) et contrôles lecture seule TLS <code>verify-full</code> PostgreSQL 18 + privilèges admin/owner (#46909945421, #47338577181 à <code>flywayVersion: 19</code>).</td>
+            <td>Porte statique <code>check_expand_only.py</code> (pas de preuve dynamique de compatibilité N-1, voir D-80). Restauration en place sur Neon échouée une fois sans cause élucidée (voir D-81).</td>
+          </tr>
+          <tr>
+            <th scope="row">Domaine privé, TLS DNS-01, dual IP &amp; retrait <code>basic</code> / <code>visitor-auth</code> (11.8, D-84.3)</th>
+            <td><code>staging.etaye.app</code> (Let’s Encrypt SNI, expir. 2027-03-03), deux règles <code>/32</code>, suppression live de <code>visitor-auth</code> (#47315210274), rollback applicatif <code>N → N-1 → N</code> réel sur révisions sans volume (#47312160632).</td>
+            <td>Répétition de détachement/rattachement DNS et SNI documentée mais non rejouée en réel (voir D-85).</td>
+          </tr>
+          <tr>
+            <th scope="row">Migrations non additives &amp; double verrou (D-84.4 Option 2, PR #172 + PR #173)</th>
+            <td>Acquisition/libération sans perte de <code>SourceSha</code> rejouée depuis <code>main</code> (<code>0a74665</code> après #47341402334), refus automatique sous verrou (#47336827274 <code>exit 3</code>), rejet cryptographique d’un reçu invalide contre <code>STAGING_MIGRATION_PUBLIC_KEY</code> (#47338308410 <code>exit 255</code>), refus hors verrou (#47338836484 <code>exit 3</code>), file <code>etaye-staging-delivery</code>.</td>
+            <td><strong>Preuve positive bout en bout</strong> (reçu v2 valide + smoke authentifié + bascule) prouvée en isolé PG 18 + Flyway (<code>rehearse_non_additive_option2.sh</code>) et tests unitaires (<code>test_stage_azure_demo.py</code>), <strong>non encore prouvée en réel</strong> (différée sous Option P1). Blocage effectif de <code>deploy-demo.yml</code> (<code>stage=true</code>) couvert par tests unitaires (<code>check_azure_lock</code> ligne 187) + garde d’approbation <code>demo</code>, non déclenché en réel.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="risks">
+      <h2 id="risks">2. Risques résiduels, usage exceptionnel de <code>deploy-demo.yml</code> et maîtrise</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Conditions d’utilisation exceptionnelle de <code>deploy-demo.yml</code></h3>
+          <ul class="references">
+            <li><strong>Périmètre restreint :</strong> conservé temporairement comme filet historique sous Option P1 uniquement tant que le premier run positif réel de <code>stage-staging-non-additive.yml</code> n’a pas eu lieu. Aucune livraison ordinaire ne doit l’utiliser.</li>
+            <li><strong>Garde double contre toute interférence sous verrou :</strong> (1) l’environnement GitHub <code>demo</code> impose une approbation manuelle obligatoire d’Aymen (<code>required_reviewers</code>) et limite le déploiement à <code>main</code> ; (2) dès son appel en mode <code>stage=true</code>, <code>tools/stage_azure_demo.sh</code> vérifie <code>tags.DeliveryLock</code> (ligne 187) avant toute mutation de révision et refuse l’exécution (<code>exit 3</code>, <code>delivery-locked</code>) tant que <code>DeliveryLock=true</code>.</li>
+            <li><strong>Limites connues :</strong> <code>deploy-demo.yml</code> utilise son groupe de concurrence propre (<code>etaye-demo-delivery</code>), ne nettoie pas les règles runner car il ne fait pas de smoke automatisé, et ne doit jamais être approuvé sur <code>demo</code> pendant qu’un verrou <code>STAGING_DELIVERY_LOCK</code> est posé (<code>staging_delivery_lock.sh release</code> bloque aussi si un run <code>deploy-demo.yml</code> est actif/en attente).</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Autres risques résiduels &amp; parades</h3>
+          <ul class="references">
+            <li><strong>Migrations additives cassant N-1 (D-80) :</strong> atténué par <code>check_expand_only.py</code> + smoke authentifié <code>deliver-staging.yml</code>, mais compatibilité dynamique non exécutée contre N-1 ; parade : en cas d’anomalie, conserver la révision et corriger en avant ou restaurer.</li>
+            <li><strong>Restauration en place Neon non prouvée en réel (D-81) :</strong> <code>pg_dump</code> + <code>pg_restore</code> validés sur PostgreSQL 18 isolé, mais l’échec passé sur Neon reste non élucidé ; parade : avant toute migration non additive sur Neon, confirmer le point PITR Neon (fenêtre 6 h) + copie de restauration isolée vérifiée.</li>
+            <li><strong>Adresse université dynamique &amp; fenêtre d’exécution :</strong> la règle <code>operator-university</code> reste un <code>/32</code> fixe (pas d’élargissement automatique) ; mise à jour manuelle via Azure si l’adresse change.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="deferred">
+      <h2 id="deferred">3. État des travaux différés et conditions de reprise de D-84</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">ID</th><th scope="col">État exact (aucune clôture sans preuve)</th><th scope="col">Condition de reprise / clôture</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">D-80</th>
+            <td><span class="pill warn">Ouvert</span> · Contrôle statique expand-only en CI uniquement.</td>
+            <td>Construire un job DB jetable démarrant l’image API N-1 sur le schéma candidat si un incident ou besoin produit l’exige.</td>
+          </tr>
+          <tr>
+            <th scope="row">D-81</th>
+            <td><span class="pill warn">Ouvert</span> · Restauration en place non prouvée sur Neon.</td>
+            <td>Sous fenêtre explicite : reproduire et diagnostiquer la restauration Neon avec le rôle <code>etaye_admin</code> et vérifier l’historique Flyway.</td>
+          </tr>
+          <tr>
+            <th scope="row">D-84</th>
+            <td><span class="pill warn">En cours (étapes 1–3 closes, 4 partielle P1, 5 ouverte)</span> · D-84.1, D-84.2, D-84.3 terminées ; Option 2 (D-84.4) implémentée et validée en négatif live + isolé PG 18, preuve positive différée sous P1 ; D-84.5 ouverte.</td>
+            <td><strong>Reprise à la première vraie migration non additive (&gt; V19) :</strong> 1) verrou <code>acquire</code> + sauvegarde Neon + PITR ; 2) exécuter le DDL autorisé + <code>flyway validate</code> ; 3) signer le reçu v2 et exécuter <code>stage-staging-non-additive.yml</code> en réel (<code>promote=false</code> puis <code>promote=true</code>) ; 4) avec cette preuve positive réelle, autoriser D-84.4 (suppression <code>deploy-demo.yml</code>) puis D-84.5 (suppression environnement <code>demo</code>, identité/rôle Azure).</td>
+          </tr>
+          <tr>
+            <th scope="row">D-85</th>
+            <td><span class="pill warn">Ouvert</span> · Rejeu live de détachement DNS / SNI <code>staging.etaye.app</code> non exécuté.</td>
+            <td>Fenêtre de maintenance explicite autorisant un test temporaire DNS/SNI ; le rollback trafic rapide sur révision sans volume reste opérationnel.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="d34-m3">
+      <h2 id="d34-m3">4. Prérequis/critères de D-34 et ordre recommandé pour M3</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>D-34 · Cycle de vie des reçus d’idempotence (<a href="../../decisions/ADR-015-idempotency-receipt-lifecycle.md">ADR-015</a>, UD-106)</h3>
+          <ul class="references">
+            <li><strong>Placement obligatoire :</strong> story plateforme dédiée à découper et livrer <strong>avant la première story M3 qui ajoute une écriture idempotente</strong> (UD-110 B1, ADR-015 F1).</li>
+            <li><strong>Prérequis &amp; points à trancher en Phase 0 :</strong> lecture complète des sources requises, horloge unique (<code>clock_timestamp()</code> vs <code>CURRENT_TIMESTAMP</code>), privilège <code>DELETE</code> sur <code>idempotency_receipt</code> ou fonction <code>SECURITY DEFINER</code> dédiée, cible générique multi-ressources/opérations (actuellement liée à <code>patient</code> et aux 6 opérations V16/V18/V19), index <code>expires_at</code> + clés étrangères.</li>
+            <li><strong>Critères d’acceptation attendus :</strong> fenêtre 24 h, suppression paresseuse dans la même transaction sous verrou consultatif lors d’une réutilisation expirée puis décision par les garde-fous métier (sans code d’expiration dédié), 409 conservé dans les 24 h sur corps différent, aucun 500, isolation par cabinet (<code>practice_id</code>), rollback préservant le reçu expiré si la transaction échoue, tests limites/concurrence/contrats et mise à jour <code>test-strategy.md</code>. <em>Note : la purge par lots reste liée à l’exécuteur D-73, et le hash HMAC secret (D-72) précède toute donnée réelle.</em></li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Ordre recommandé des prochaines stories M3 (<a href="../../planning-artifacts/story-delivery-order.md">story-delivery-order.md</a>)</h3>
+          <ol class="references">
+            <li><strong>Story plateforme D-34 (backend/Flyway, sans surface UI) :</strong> lève le blocage structurel de la table <code>idempotency_receipt</code> avant toute écriture M3 (et constitue un candidat naturel pour la première vraie migration sur <code>staging</code>).</li>
+            <li><strong>Story 4.5 · Préparation visite patient &amp; lecture clinicien</strong> (dépend de 4.2 ; surfaces <code>S-17</code>, <code>S-27</code>, <code>I-05</code> <code>Ready for design</code> : revue design préalable requise).</li>
+            <li><strong>Story 5.2 · Synthèse clinicienne bornée</strong> (dépend de 3.2, 3.3, 10.1 ; <code>S-18</code> approuvé CORE, <code>S-40</code> et <code>I-14</code> à revoir en design).</li>
+            <li><strong>Story 5.3 · Inspection des sources datées</strong> (dépend de 5.2 ; <code>S-18</code>/<code>I-09</code>/<code>S-21</code> approuvés, <code>S-13</code> à revoir en design).</li>
+            <li><strong>Story 5.4 · Sources modifiées et tâches en échec</strong> (dépend de 5.2 ; <code>S-24</code>, <code>S-37</code>, <code>S-40</code>, <code>I-23</code> à revoir en design).</li>
+            <li><strong>Story 5.1 · Espace quotidien de préparation</strong> (dépend de 4.2 et 5.2 ; <code>S-06</code>, <code>S-18</code>, <code>I-09</code> déjà approuvés CORE sous UD-46).</li>
+          </ol>
+          <p class="muted" style="margin-bottom:0">Chaque story M3 conserve son paquet Phase 0, sa revue design (sous exception hors-Figma documentée section 14 de <code>design-system.md</code>) et son autorisation écrite distincte.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">5. Validation proposée pour la clôture opérationnelle CD et la suite</h2>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Clôture opérationnelle du jalon CD (levée du gel M3 UD-107)</legend>
+          <label class="option"><input type="radio" name="cd" value="Clôturer opérationnellement le jalon CD avec réserves explicites (Option P1 retenue ; D-80, D-81, D-84.4 preuve positive / D-84.5 et D-85 maintenus ouverts)" checked><span><strong>Clôturer opérationnellement le jalon CD avec les réserves ci-dessus :</strong> acter le socle staging fonctionnel, maintenir <code>D-80</code>, <code>D-81</code>, <code>D-84</code> (étapes 4–5 sous P1) et <code>D-85</code> explicitement ouverts, et lever le gel bloquant l’ouverture des phases 0 M3 / D-34.</span></label>
+          <label class="option"><input type="radio" name="cd" value="Maintenir le jalon CD bloquant et reporter la reprise M3 / D-34"><span><strong>Ne pas clôturer opérationnellement le jalon CD</strong> et maintenir le gel de M3 / D-34.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>B · Prochaine préparation autorisée (<code>development_authorized</code> reste <code>false</code>)</legend>
+          <label class="option"><input type="radio" name="next" value="Préparer le paquet Phase 0 de la story plateforme D-34 en premier (sans lancer le développement)" checked><span><strong>Préparer d’abord le paquet Phase 0 de D-34</strong> (cadrage technique, découpage de story et arbitrage des points ouverts ADR-015), sans autoriser le développement.</span></label>
+          <label class="option"><input type="radio" name="next" value="Préparer en parallèle le paquet Phase 0 de D-34 et la revue design / Phase 0 de la story 4.5 (sans lancer le développement)"><span><strong>Préparer le paquet Phase 0 de D-34 et la revue design de la story 4.5</strong>, sans autoriser le développement.</span></label>
+          <label class="option"><input type="radio" name="next" value="S'arrêter après l'enregistrement des décisions et le bilan sans ouvrir de Phase 0"><span><strong>S’arrêter ici</strong> après enregistrement des décisions sans démarrer de Phase 0.</span></label>
+        </fieldset>
+
+        <button type="button" id="recommended">Sélectionner la recommandation (Clôture CD avec réserves + Phase 0 D-34)</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="3" readonly></textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const data = new FormData(form);
+      recap.value = `Décision C — ${data.get('cd')} ; Suite : ${data.get('next')}. Conserver STAGING_PROMOTE=true, STAGING_MIGRATE=true et development_authorized=false.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('fieldset').forEach(fs => {
+        const first = fs.querySelector('input[type="radio"]');
+        if (first) first.checked = true;
+      });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>

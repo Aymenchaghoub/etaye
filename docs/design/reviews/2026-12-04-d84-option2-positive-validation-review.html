@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · D-84 Option 2 : preuves négatives, cycle de vie du reçu et choix de validation positive</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: light; }
+    :root[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 400 15px/22px var(--font-texte); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    header { border-bottom: var(--trait-filet) solid var(--filet); }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    header img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); font: 500 26px/32px var(--font-document); }
+    h2 { margin: 0 0 var(--espace-3); font: 500 22px/28px var(--font-texte); }
+    h3, legend { margin: var(--espace-4) 0 var(--espace-2); font: 500 16px/24px var(--font-texte); }
+    legend { margin-block-start: 0; }
+    p, ul, ol { margin: 0 0 var(--espace-3); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    code { font: 400 13px/18px var(--font-donnee); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, textarea { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button { min-block-size: var(--cible-patient); cursor: pointer; }
+    .muted { color: var(--encre-2); }
+    .intro { max-inline-size: 78ch; }
+    section { margin-block-start: var(--espace-8); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .panel, fieldset { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    fieldset { margin: 0 0 var(--espace-4); }
+    .notice { padding: var(--espace-3) var(--espace-4); background: var(--accent-fond); border-inline-start: var(--trait-focus) solid var(--accent); }
+    .warning { padding: var(--espace-3) var(--espace-4); background: var(--attention-fond); border-inline-start: var(--trait-focus) solid var(--attention); }
+    .critical { padding: var(--espace-3) var(--espace-4); background: var(--critique-fond); border-inline-start: var(--trait-focus) solid var(--critique); }
+    .option { display: flex; align-items: flex-start; gap: var(--espace-3); min-block-size: var(--cible-patient); padding-block: var(--espace-2); }
+    .option input { flex: none; margin-block-start: var(--espace-1); accent-color: var(--accent); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    thead th { background: var(--surface-2); font-weight: 500; overflow-wrap: normal; }
+    tbody th { font-weight: 500; min-inline-size: 10rem; overflow-wrap: normal; }
+    .pill { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-3); border: var(--trait-filet) solid var(--filet-controle); font-size: 13px; line-height: 20px; white-space: nowrap; }
+    .pill.ok { background: var(--accent-fond); }
+    .pill.warn { background: var(--attention-fond); }
+    .example { background: var(--surface-2); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); padding: var(--espace-3); margin-block: var(--espace-3); }
+    textarea { display: block; inline-size: 100%; margin-block: var(--espace-2); resize: vertical; }
+    .references { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .columns { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel, fieldset { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="muted">Livraison continue · D-84 étape 4 / Option 2 · 4 décembre 2026 · état vérifié sur <code>main</code> (<code>a781acf</code>) et PR correctif #173</p>
+    <h1>Validation positive de bout en bout — Option 2 avant retrait de <code>deploy-demo.yml</code></h1>
+    <p class="intro">Les contrôles négatifs live sur GitHub/Azure et la répétition isolée PostgreSQL 18 + Flyway ont validé le verrou <code>STAGING_DELIVERY_LOCK</code> et les refus de garde-fous, tout en révélant un défaut réel de préservation des tags Azure lors du verrouillage (corrigé sur la PR #173). Cette page étudie comment produire la preuve positive obligatoire de <code>stage-staging-non-additive.yml</code> sans polluer <code>main</code>, vérifie le cycle de vie du reçu entre <code>promote=false</code> et <code>promote=true</code>, et détaille la procédure de sauvegarde/restauration si une migration réelle sur Neon est retenue.</p>
+
+    <p class="notice"><strong>Invariants vérifiés et conservés :</strong> <code>STAGING_PROMOTE=true</code>, <code>STAGING_MIGRATE=true</code>, domaine <code>staging.etaye.app</code>, certificat <code>etaye-staging-20261203</code>, deux règles IP opérateur (<code>demo-operator</code> et <code>operator-university</code>), mode <code>Multiple</code>, secrets Azure <code>db-identity</code> / <code>db-runtime</code>, <code>deploy-demo.yml</code> / <code>demo</code> non encore retirés, <code>D-80</code>/<code>D-81</code>/<code>D-85</code> ouverts, <code>development_authorized=false</code>.</p>
+
+    <section aria-labelledby="prereq">
+      <h2 id="prereq">1. Constat vérifié sur le terrain (PR #173 requise avant toute preuve positive)</h2>
+      <div class="warning">
+        <p><strong>Défaut réel capturé lors de la validation live (#47336574719) :</strong> <code>az rest --method patch --body '{"tags":{"DeliveryLock":"true"}}'</code> dans <code>tools/staging_delivery_lock.sh</code> remplace l’objet complet <code>.tags</code> sur Azure Container Apps et supprimait <code>SourceSha</code>. Le même écrasement affectait <code>release</code> et <code>switch_traffic</code> dans <code>tools/stage_azure_demo.sh</code> (qui effacerait <code>DeliveryLock=true</code> lors d’une promotion sous verrou).</p>
+        <p style="margin-bottom:0"><strong>Correction prête (PR #173, commit <code>0d68b58</code>) :</strong> lecture et fusion préalable des tags existants (<code>.tags + {DeliveryLock:...}</code> et <code>.tags + {SourceSha:...}</code>) avec assertion post-PATCH de non-régression de <code>SourceSha</code>.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="impossibility">
+      <h2 id="impossibility">2. Peut-on produire la preuve positive sans migration permanente sur <code>main</code> ?</h2>
+      <div class="columns">
+        <article class="panel">
+          <h3>Verrous techniques vérifiés dans le code</h3>
+          <ul class="references">
+            <li><a href="../../../.github/workflows/stage-staging-non-additive.yml"><code>stage-staging-non-additive.yml</code></a> exige <code>github.ref == 'refs/heads/main' &amp;&amp; github.ref_protected</code> et un <code>release_run</code> signé sur <code>main</code> pointant vers l’environnement <code>staging</code> (Neon principal).</li>
+            <li><a href="../../../tools/verify_demo_migration_receipt.sh"><code>verify_demo_migration_receipt.sh --version 2</code></a> (lignes 97–106) lit les arbres Git à <code>activeSha</code> (<code>V1..V19</code>) et <code>candidateSha</code>, et exige strictement <code>($after | length) &gt; ($before | length)</code> ainsi qu’une version Flyway supérieure à <code>max(before) = 19</code>.</li>
+            <li><code>AGENTS.md</code> et <code>check_expand_only.py</code> imposent l’immutabilité de toute migration déjà appliquée : un fichier <code>V20__*.sql</code> appliqué sur staging ne peut plus être supprimé ni modifié de Git.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Conclusion factuelle sur la faisabilité</h3>
+          <ul class="references">
+            <li><strong>Sans aucun fichier <code>V20__*.sql</code> sur <code>main</code> :</strong> il est <strong>mathématiquement impossible</strong> qu’un run live de <code>stage-staging-non-additive.yml</code> passe <code>verify_demo_migration_receipt.sh --version 2</code>.</li>
+            <li><strong>Sur une branche jetable ou PR :</strong> bloqué par la règle <code>main</code> protégée et le fait que <code>staging</code> pointe vers Neon principal (pas une branche Neon éphémère).</li>
+            <li><strong>Conséquence :</strong> soit l’on attend la <strong>prochaine vraie migration non additive</strong> de la feuille de route avant de supprimer <code>deploy-demo.yml</code> (Option P1), soit l’on exécute dès maintenant une migration technique réversible dédiée (<code>V20</code>/<code>V21</code>), en acceptant sa présence permanente dans l’historique Flyway et <code>db/migration/</code> (Option P2).</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="options">
+      <h2 id="options">3. Options comparées pour la preuve positive avant retrait de <code>deploy-demo.yml</code></h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr>
+            <th scope="col">Option</th>
+            <th scope="col">Principe</th>
+            <th scope="col">Impact sur <code>main</code> &amp; Neon</th>
+            <th scope="col">Impact sur D-84 étape 4</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><span class="pill ok">P1 · Recommandée</span><br>Attendre une vraie migration non additive</th>
+            <td>Conserver <code>PR #172</code> + <code>PR #173</code> en production sur <code>main</code> avec preuves négatives live + répétition isolée PG 18 (<code>rehearse_non_additive_option2.sh</code>), et exécuter le premier run positif réel lors du premier besoin applicatif légitime &gt; <code>V19</code>.</td>
+            <td><strong>Zéro migration artificielle</strong> dans <code>db/migration/</code> et <code>flyway_schema_history</code> ; zéro DDL inutile sur Neon staging.</td>
+            <td><code>deploy-demo.yml</code> reste présent mais verrouillé (<code>required_reviewers</code> + <code>DeliveryLock=true</code>) jusqu’au premier vrai run positif, puis est supprimé à l’étape 4.</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="pill warn">P2 · Alternative</span><br>Migration technique synthétique dédiée (<code>V20</code> / <code>V21</code>)</th>
+            <td>Introduire sur <code>main</code> une table technique synthétique isolée (ex. <code>opt2_probe_marker</code> sans lien métier) ajoutée en <code>V20</code> puis supprimée en <code>V21</code> (ou colonne synthétique ajoutée en <code>V20</code> puis supprimée par <code>DROP COLUMN</code> en <code>V21</code>) pour déclencher <code>migration-not-additive</code> et exercer <code>stage-staging-non-additive.yml</code> live.</td>
+            <td>Ajoute de façon <strong>permanente</strong> les fichiers <code>V20</code> et <code>V21</code> dans Git et dans <code>flyway_schema_history</code> sur Neon staging.</td>
+            <td>Permet d’obtenir la preuve positive live immédiatement et de supprimer <code>deploy-demo.yml</code> / <code>demo</code> dans la foulée.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="receipt-lifecycle">
+      <h2 id="receipt-lifecycle">4. Cohérence vérifiée du cycle de vie du reçu entre <code>promote=false</code> et <code>promote=true</code></h2>
+      <div class="panel">
+        <p>Analyse directe de <a href="../../../tools/verify_demo_migration_receipt.sh"><code>verify_demo_migration_receipt.sh</code></a>, <a href="../../../tools/stage_azure_demo.sh"><code>stage_azure_demo.sh</code></a> et <a href="../../../tools/test_stage_azure_demo.py"><code>test_stage_azure_demo.py</code></a> :</p>
+        <ol class="references">
+          <li><strong>Dispatch 1 — <code>promote=false</code> (sous verrou <code>STAGING_DELIVERY_LOCK=true</code>) :</strong>
+            <ul>
+              <li>Le reçu v2 lie <code>candidateSha</code>, <code>activeSha</code> (<code>N</code>), <code>activeRevision</code> (<code>ca-etaye-demo--...</code> à 100 %), les digests <code>api</code>/<code>web</code>/<code>migrate</code>, <code>schemaBefore</code>/<code>schemaAfter</code>, <code>receiptNonce</code> et <code>verifiedAt</code> (TTL maximal <code>14 400 s</code> = 4 h).</li>
+              <li><code>stage_azure_demo.sh</code> déploie la révision candidate <code>ca-etaye-demo--git-&lt;sha12&gt;-&lt;run1&gt;-1</code> à <strong>0 %</strong>, exécute les 11 contrôles smoke (y compris authentifiés) sur l’URL candidate puis nettoie la règle IP runner et le label <code>candidate</code>.</li>
+              <li>Comme <code>promote=false</code>, <strong><code>switch_traffic</code> n’est pas appelé</strong> : le trafic 100 % et <code>tags.SourceSha</code> restent épinglés sur <code>N</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Dispatch 2 — <code>promote=true</code> (pour le même couple <code>release_run</code> / <code>source_sha</code>) :</strong>
+            <ul>
+              <li>Parce que <code>tags.SourceSha</code> et <code>activeRevision</code> sont restés à <code>N</code> après le dispatch 1, <strong>le même reçu signé v2 reste cryptographiquement valide dans la fenêtre de 4 h</strong> (aucune invalidation prématurée) ; si la fenêtre de 4 h est dépassée, l’opérateur génère simplement un nouveau reçu v2 (nouveau <code>receiptNonce</code> et <code>verifiedAt</code>) depuis son poste.</li>
+              <li>Le workflow crée une révision <code>-&lt;run2&gt;-1</code> (mêmes digests signés), ré-exécute les contrôles smoke et vérifie <code>smoke-evidence.json</code> (<code>.authenticated == "passed"</code>), puis bascule 100 % du trafic et met à jour <code>tags.SourceSha = candidateSha</code> (tout en conservant <code>DeliveryLock=true</code> après PR #173).</li>
+            </ul>
+          </li>
+          <li><strong>Anti-rejeu après promotion et limite constatée :</strong>
+            <ul>
+              <li>Dès que <code>promote=true</code> réussit, <code>active_source == candidateSha</code> et <code>activeRevision</code> a changé : tout rejeu ultérieur du reçu (y compris dans les 4 h) est bloqué par <code>candidateSha == activeSha refused</code> (ligne 83) et par la vérification de <code>activeRevision</code> (ligne 119).</li>
+              <li><strong>Observation honnête :</strong> enchaîner deux dispatchs (<code>promote=false</code> puis <code>promote=true</code>) laisse deux révisions actives aux mêmes digests (<code>-&lt;run1&gt;-1</code> à 0 % et <code>-&lt;run2&gt;-1</code> à 100 %), dont l’opérateur ou la rétention ACA nettoie la plus ancienne ; en revanche, lancer directement <code>promote=true</code> reste sûr puisque le smoke authentifié s’exécute avant le basculement du trafic.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="ddl-plan">
+      <h2 id="ddl-plan">5. Si une migration réelle (Option P2) était choisie : intérêt, impact, sauvegarde et récupération</h2>
+      <div class="scroll"><table>
+        <thead>
+          <tr><th scope="col">Aspect</th><th scope="col">Spécification exacte si P2 autorisée</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Intérêt &amp; contenu minimal</th>
+            <td>Prouver en réel sur Neon + GitHub + Azure le flux <code>check_expand_only.py</code> (blocage automatique <code>exit 3</code>) -&gt; verrou <code>acquire</code> -&gt; sauvegarde/restauration -&gt; reçu Ed25519 v2 -&gt; <code>stage-staging-non-additive.yml</code>. Exemple minimal non métier : <code>V20</code> (table synthétique dédiée) puis <code>V21__retire_opt2_probe.sql</code> avec <code>DROP COLUMN</code> / <code>DROP TABLE</code> non destructif pour le domaine clinique.</td>
+          </tr>
+          <tr>
+            <th scope="row">Impact sur les révisions <code>N</code> et <code>N-1</code></th>
+            <td>En <code>compatibilityMode: "maintenance-window"</code> (<code>activeCompatible: false</code>), aucune donnée patient réelle n’existe sur staging (données synthétiques exclusivement) et l’objet supprimé n’est lu par aucune révision applicative <code>N</code> ou <code>N-1</code> (compatibilité préservée à 100 %).</td>
+          </tr>
+          <tr>
+            <th scope="row">Sauvegarde avant DDL</th>
+            <td>Acquisition du double verrou (<code>staging_delivery_lock.sh acquire</code>, PR #173 requis), arrêt d’exécution concurrente (<code>Active runs: 0</code>), sauvegarde complète par rôle admin Neon <code>pg_dump --format=custom --no-owner --no-privileges</code> vérifiée par <code>pg_restore --list</code> et test de restauration isolé, plus relevé de l’instant exact pour la branche PITR Neon (fenêtre 6 h, fallback manuel <code>D-81</code>).</td>
+          </tr>
+          <tr>
+            <th scope="row">Procédure de récupération si incident</th>
+            <td>1) Maintenir <code>STAGING_DELIVERY_LOCK=true</code> ; 2) restaurer la sauvegarde <code>pg_restore --clean --if-exists --exit-on-error</code> (ou créer une branche Neon au point PITR antérieur à <code>V21</code>) ; 3) vérifier <code>flyway validate</code> et l’état des données synthétiques via <code>verify-staging-database.yml</code> ; 4) conserver le trafic à 100 % sur la révision saine <code>N</code> (ou basculer vers <code>N-1</code> sans migration pending) ; 5) ne libérer le verrou qu’après <code>smoke_staging.sh</code> vert.</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section aria-labelledby="decide">
+      <h2 id="decide">6. Décisions soumises à ton accord explicite</h2>
+      <form id="choices">
+        <fieldset>
+          <legend>A · Correctif technique PR #173 (préservation des tags Azure)</legend>
+          <label class="option"><input type="radio" name="pr173" value="Fusionner PR #173 (0d68b58) et vérifier main" checked><span><strong>Autoriser la fusion de la PR #173</strong> dès que ses contrôles CI et la revue CodeRabbit sont verts, synchroniser <code>main</code>, nettoyer <code>etaye-d84-tagfix</code> et re-tester <code>acquire</code>/<code>release</code> sans perte de <code>SourceSha</code>.</span></label>
+          <label class="option"><input type="radio" name="pr173" value="Attendre avant fusion PR #173"><span><strong>Attendre</strong> avant de fusionner la PR #173.</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>B · Stratégie de preuve positive avant retrait de <code>deploy-demo.yml</code> (D-84 étape 4)</legend>
+          <label class="option"><input type="radio" name="pos" value="P1 — Pas de migration artificielle sur main ; attendre la première vraie migration non additive pour la preuve positive avant de supprimer deploy-demo.yml" checked><span><strong>Option P1 (Recommandée) :</strong> ne pas introduire de migration artificielle permanente sur <code>main</code>. Considérer D-84.4 implémentée et verrouillée (Option 2 prête), conserver <code>deploy-demo.yml</code> verrouillé en sécurité jusqu’à la première vraie migration non additive du produit, puis retirer l’ancien chemin.</span></label>
+          <label class="option"><input type="radio" name="pos" value="P2 — Préparer une PR de migration technique synthétique réversible (V20/V21) avec procédure de sauvegarde complète pour prouver Option 2 live et clore D-84.4/5 maintenant"><span><strong>Option P2 :</strong> préparer la PR de migration technique synthétique réversible (<code>V20</code>/<code>V21</code> sans objet métier) et soumettre le plan d’exécution exact Neon + reçu v2 avant toute exécution réelle.</span></label>
+          <label class="option"><input type="radio" name="pos" value="Reporter la décision sur la validation positive"><span><strong>Reporter</strong> la décision sur la validation positive.</span></label>
+        </fieldset>
+
+        <button type="button" id="recommended">Sélectionner la recommandation (PR #173 + Option P1)</button>
+        <div class="example">
+          <label for="recap"><strong>Réponse à reprendre dans la conversation</strong></label>
+          <textarea id="recap" rows="3" readonly></textarea>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const theme = document.querySelector('#theme');
+    const form = document.querySelector('#choices');
+    const recap = document.querySelector('#recap');
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'sombre' : 'clair';
+      theme.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    function updateRecap() {
+      const data = new FormData(form);
+      const pr173 = data.get('pr173');
+      const pos = data.get('pos');
+      recap.value = `D-84 Option 2 : ${pr173} ; Validation positive : ${pos}. Conserver STAGING_PROMOTE=true, domaine, certificat, deux règles IP et mode Multiple.`;
+    }
+    setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+    theme.addEventListener('click', () => setTheme(root.dataset.theme === 'clair'));
+    form.addEventListener('change', updateRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      form.querySelectorAll('fieldset').forEach(fs => {
+        const first = fs.querySelector('input[type="radio"]');
+        if (first) first.checked = true;
+      });
+      updateRecap();
+      recap.focus();
+      recap.select();
+    });
+    updateRecap();
+  </script>
+</body>
+</html>
