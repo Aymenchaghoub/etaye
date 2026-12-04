@@ -1,6 +1,18 @@
 # Session continuation
 
-Updated: 2026-12-03. Owner: Aymen Chaghoub.
+Updated: 2026-12-04. Owner: Aymen Chaghoub.
+
+## D-84 step 1 closed live, step 3 validation page and Option 2 lock — 2026-12-04
+
+Under [UD-141](planning-artifacts/decisions-assumptions.md#pr-167-merge-d-84-step-1-and-non-additive-migration-study--2026-12-03), [PR #168](https://github.com/Aymenchaghoub/etaye/pull/168) (`7d980f0`) was squash-merged into `main` (`134d82b`), `main` was fast-forwarded, `etaye-d84-step1` was removed cleanly, and `Etaye-Ordre-US-Suivi.html` was regenerated cleanly.
+
+**D-84 step 1 closed (`47230113664` on `main` `134d82b`):** Live OIDC run [`47230113664`](https://github.com/Aymenchaghoub/etaye/actions/runs/47230113664) of [`verify-staging-identity.yml`](../.github/workflows/verify-staging-identity.yml) (`include_other_environment=false`) succeeded end-to-end: `Federate as the staging identity` logged all six `PASS` checks (`demo` client refused `AADSTS700213`, `staging` client signed in, effective RBAC actions equal approved list, app read, resource group `AuthorizationFailed`, and `PASS the live staging app matches the 11.6 guard rails`), and `Refuse a job without an environment` confirmed `AADSTS700213` refusal on `:ref:refs/heads/main`. Combined with the `677` local unit/negative fixture tests, step 1 of [D-84](planning-artifacts/deferred-work.md) is complete; legacy `deploy-demo.yml` (`stage=false`) remains untouched until step 4. *(Note: the automatic post-merge delivery run `47227615748` hit a transient `ContainerAppOperationInProgress` conflict while writing the runner rule, kept traffic safely pinned at `100%` on `ca-etaye-demo--git-2dfcf8ddb86e-47094563841-1`, and was retried.)*
+
+**Step 3 preparation and Option 2 lock verification:**
+- [Step 3 HTML validation page](design/reviews/2026-12-04-d84-step3-basic-retirement-review.html) and [step 3 checklist](implementation-artifacts/d84-step3-basic-retirement-prep.md) record that all 13 currently active `ip-restricted` revisions on `ca-etaye-demo` still declare `volumes: ["visitor-auth"]` and `mounts: ["visitor-auth"]` (only inactive `ca-etaye-demo--review-basic-161959` ever used `basic`), requiring a `Multiple`-mode REST patch removing `visitor-auth` volumes/mounts, traffic validation, and deactivation of legacy-mount rollback revisions before `az containerapp secret remove`.
+- Code inspection of `tools/stage_azure_demo.sh:125` and `tools/migrate_lib.sh:270` proved that suspending `STAGING_MIGRATE` alone does **not** block concurrent `deliver-staging.yml` runs when `apps/api/src/main/resources/db` has no diff (including `STAGING_PROMOTE=true` promotions). [Option 2 specification](implementation-artifacts/spec-d84-non-additive-staging-migrations.md#32-manual-workstation-migration-window-protection-outside-github-actions) now requires an explicit `STAGING_DELIVERY_LOCK` environment variable checked before any staging, smoke, or promotion action (`exit 3`, `delivery-locked`).
+
+**Next actions:** Review/merge this documentation PR, approve step 3 execution via the HTML validation page, and authorize Option 2 implementation separately; `STAGING_PROMOTE=true`, `demo`, `visitor-auth`, `deploy-demo.yml`, `D-80`, `D-81`, `D-85`, `D-34`, M3, and `development_authorized=false` remain unchanged.
 
 ## PR #167 merged, D-84 step 1 implemented and non-additive study prepared — 2026-12-03
 
