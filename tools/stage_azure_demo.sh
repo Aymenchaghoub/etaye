@@ -262,11 +262,12 @@ jq -e --arg pin "$traffic_pin" --arg sha "$active_source" '
     { echo 'Live staging active revision or SourceSha changed before staging PATCH.' >&2; record_failure concurrent-change-before-patch "$prepatch" null; exit 1; }
 before=$prepatch
 payload=$(mktemp "$RUNNER_TEMP/demo-template.XXXXXX")
-# Point 100 % of the traffic at one revision and write the matching source tag; the whole traffic list is replaced.
+# Point 100 % of the traffic at one revision and write the matching source tag while preserving existing tags (e.g. DeliveryLock).
 switch_traffic() { # revision, source sha
-    local body
-    body=$(jq -nc --arg revision "$1" --arg sha "$2" \
-        '{tags:{SourceSha:$sha},properties:{configuration:{ingress:{traffic:[{revisionName:$revision,weight:100,latestRevision:false}]}}}}')
+    local tags_base body
+    tags_base=$(jq -c '.tags // {}' <<<"${result:-$before}")
+    body=$(jq -nc --arg revision "$1" --arg sha "$2" --argjson tags "$tags_base" \
+        '{tags:($tags + {SourceSha:$sha}),properties:{configuration:{ingress:{traffic:[{revisionName:$revision,weight:100,latestRevision:false}]}}}}')
     az rest --method patch --url "$url?$version" --body "$body" --only-show-errors --output none
 }
 # Putting the traffic back is idempotent, so unlike the forward switch it is retried: Azure refuses a change while the app is still
