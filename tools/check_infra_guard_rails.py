@@ -19,22 +19,25 @@ MAX_REPLICAS = 1
 OPERATOR_PARAMETERS = {"demo-operator": "operatorIpv4", "operator-university": "operatorUniversityIpv4"}
 
 
-def _block(text, key):
-    """The balanced `{ ... }` or `[ ... ]` that follows `key:` the first time, or None."""
-    match = re.search(rf"\b{re.escape(key)}\s*:\s*([\[{{])", text)
-    if not match:
-        return None
-    opener = match.group(1)
+def _balanced_at(text, begin):
+    """Return the balanced `{ ... }` or `[ ... ]` starting at index `begin`, or None."""
+    opener = text[begin]
     closer = "]" if opener == "[" else "}"
     depth = 0
-    for index in range(match.end() - 1, len(text)):
+    for index in range(begin, len(text)):
         if text[index] == opener:
             depth += 1
         elif text[index] == closer:
             depth -= 1
             if depth == 0:
-                return text[match.end() - 1:index + 1]
+                return text[begin:index + 1]
     return None
+
+
+def _block(text, key):
+    """The balanced `{ ... }` or `[ ... ]` that follows `key:` the first time, or None."""
+    match = re.search(rf"\b{re.escape(key)}\s*:\s*([\[{{])", text)
+    return _balanced_at(text, match.end() - 1) if match else None
 
 
 def _strip_comments(text):
@@ -51,18 +54,18 @@ def _blocks(text, key):
         if not match:
             return found
         begin = start + match.end() - 1
-        opener = text[begin]
-        closer = "]" if opener == "[" else "}"
-        depth = 0
-        for index in range(begin, len(text)):
-            if text[index] == opener:
-                depth += 1
-            elif text[index] == closer:
-                depth -= 1
-                if depth == 0:
-                    found.append(text[begin:index + 1])
-                    break
+        block = _balanced_at(text, begin)
+        if block is not None:
+            found.append(block)
         start = begin + 1
+
+
+def _container_app_blocks(text):
+    """Every `Microsoft.App/containerApps` resource `{ ... }` block in the template."""
+    return [
+        block for match in re.finditer(r"\bresource\s+\w+\s+'Microsoft\.App/containerApps@[^']+'\s*=\s*\{", text)
+        if (block := _balanced_at(text, match.end() - 1)) is not None
+    ]
 
 
 def check_template(name, text):
@@ -85,18 +88,25 @@ def check_template(name, text):
         if not modes <= APPROVED_PROFILES:
             problems.append(f"{name}: edgeAuthMode allows {sorted(modes - APPROVED_PROFILES)}, which is not an approved access profile")
     ingresses = _blocks(text, "ingress")
-    app_count = len(re.findall(r"Microsoft\.App/containerApps", text))
-    if app_count:
-        # A refactor that hides the ingress or the scale from these text rules must fail, never pass by finding nothing.
+    apps = _container_app_blocks(text)
+    if "Microsoft.App/containerApps" in text:
+        # A refactor that hides the ingress, configuration or scale from these text rules must fail, never pass by finding nothing.
+        if not apps:
+            problems.append(f"{name}: a Container App resource block cannot be read by these rules")
         if not ingresses:
             problems.append(f"{name}: the Container App declares no ingress block that these rules can read")
         if not re.search(r"\bmaxReplicas\s*:", text):
             problems.append(f"{name}: the Container App declares no maxReplicas that these rules can read")
-        if len(re.findall(r"\bactiveRevisionsMode\s*:", text)) < app_count:
+    for app in apps:
+        configuration = _block(app, "configuration")
+        if configuration is None:
+            problems.append(f"{name}: a Container App declares no configuration block that these rules can read")
+            continue
+        mode = re.search(r"\bactiveRevisionsMode\s*:\s*([^\s\n]+)", configuration)
+        if mode is None:
             problems.append(f"{name}: a Container App declares no activeRevisionsMode that these rules can read")
-    for mode in re.findall(r"\bactiveRevisionsMode\s*:\s*([^\s\n]+)", text):
-        if mode != "'Multiple'":
-            problems.append(f"{name}: activeRevisionsMode must be 'Multiple', found {mode}")
+        elif mode.group(1) != "'Multiple'":
+            problems.append(f"{name}: activeRevisionsMode must be 'Multiple', found {mode.group(1)}")
     for ingress in ingresses:
         external = re.search(r"\bexternal\s*:\s*([^\s,\n]+)", ingress)
         if external and external.group(1) not in ("true", "false"):

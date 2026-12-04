@@ -80,6 +80,8 @@ class InfraGuardRailsTest(unittest.TestCase):
         self.assertFails(single_second, "activeRevisionsMode")
         missing_mode = APP + "\n" + second.replace("activeRevisionsMode: 'Multiple'", "")
         self.assertFails(missing_mode, "no activeRevisionsMode")
+        unrelated = APP.replace("activeRevisionsMode: 'Multiple'", "") + "\nvar unrelated = {\n  activeRevisionsMode: 'Multiple'\n}\n"
+        self.assertFails(unrelated, "no activeRevisionsMode")
 
     def test_parameter_files_cannot_choose_an_unapproved_profile_or_a_wide_range(self):
         self.assertTrue(guard.check_parameters("p.bicepparam", "param edgeAuthMode = 'open'"))
