@@ -11,6 +11,7 @@
 .preparation-answers dd { margin: 0; white-space: pre-wrap; }
 .preparation-answers dt { font-weight: 500; }
 .preparation-statement { background: var(--papier); }
+.preparation-exit .etaye-bouton { min-block-size: var(--cible-patient); }
 @media (max-width: 760px) {
   .preparation-comparison { grid-template-columns: minmax(0, 1fr); }
   .preparation-exit.schedule-overlay { padding: var(--espace-6) var(--espace-4); background: var(--voile); }

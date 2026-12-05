@@ -183,6 +183,8 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const [exit, setExit] = useState<() => void>();
   const keepEditing = useRef<HTMLButtonElement>(null);
   const [compare, setCompare] = useState<View | undefined>(() => retained && retained.version !== initial.etag ? initial : undefined);
+  const editor = useRef<HTMLDivElement>(null);
+  const focusAfterComparison = useRef(false);
   const comparisonHeading = useRef<HTMLHeadingElement>(null);
   const [blocked, setBlocked] = useState(Boolean(retained && (retained.blocked || retained.version !== initial.etag)));
   const [uncertain, setUncertain] = useState(Boolean(retained?.unconfirmed));
@@ -197,7 +199,13 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => { if (exit) keepEditing.current?.focus(); }, [exit]);
-  useEffect(() => { if (compare) comparisonHeading.current?.focus(); }, [compare]);
+  useEffect(() => {
+    if (compare) comparisonHeading.current?.focus();
+    else if (focusAfterComparison.current) {
+      focusAfterComparison.current = false;
+      (editor.current?.querySelector('textarea') ?? editor.current?.querySelector('h1'))?.focus();
+    }
+  }, [compare]);
   useEffect(() => {
     const value = { saved: Boolean(snapshot.data.draft), unsaved: touched, unconfirmed: uncertain || busy };
     props.onRecovery(value);
@@ -266,6 +274,8 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
         setNote(ambiguous ? 'Le résultat de l’opération n’est pas confirmé. Vérifiez la version enregistrée avant de poursuivre.'
           : result.status === 412 ? 'La préparation a changé. Votre saisie est conservée pour la comparaison.'
             : 'Cette opération a été refusée. Vérifiez l’état actuel de la préparation.');
+      } else if (result.code === 'INVALID_PARAMETER' || result.code === 'VALIDATION_FAILED') {
+        setNote('Vérifiez les réponses. Elles peuvent contenir un caractère non accepté ou dépasser la longueur autorisée. Votre saisie est conservée.');
       } else setNote('L’opération a échoué. Votre saisie reste affichée.');
       return;
     }
@@ -289,7 +299,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const latest = data.submissions[0];
   const currentWindow = compare?.data.visit.window ?? data.visit.window;
   return <PortalShell {...props} guard={guard} pending={busy} preparationBack={back}>
-    <div className="etaye-pile etaye-pile--6 preparation-page">
+    <div ref={editor} className="etaye-pile etaye-pile--6 preparation-page">
       <div><Action disabled={busy} onClick={() => guard(back)}>Retour à mes rendez-vous</Action></div>
       <FocusedHeading>Préparer ma visite</FocusedHeading>
       <VisitHeader visit={compare?.data.visit ?? data.visit} original={data.draft?.originalStartAt ?? latest?.originalStartAt} />
@@ -306,12 +316,16 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
           </div>
           <div className="preparation-actions">
             {currentWindow === 'OPEN' && <Action onClick={() => {
-              setSnapshot(compare); setCompare(undefined); setBlocked(false); setUncertain(false); setConfirmed(false);
+              focusAfterComparison.current = true;
+              setSnapshot(compare); setCompare(undefined); setBlocked(false); setUncertain(false); setConfirmed(false); setShareError(false);
               setNote('Votre saisie est conservée. Enregistrez-la ou partagez-la quand vous êtes prêt.');
             }}>Poursuivre avec ma saisie</Action>}
             <Action onClick={() => {
+              focusAfterComparison.current = true;
               setSnapshot(compare); setAnswers(initialAnswers(compare.data)); setCompare(undefined);
-              setBlocked(false); setUncertain(false); setConfirmed(false); setNote('Version enregistrée affichée.');
+              setView(compare.data.draft || !compare.data.submissions.length ? 'edit' : 'read');
+              setBlocked(false); setUncertain(false); setConfirmed(false); setShareError(false);
+              setNote('Version enregistrée affichée.');
             }}>Reprendre la version enregistrée</Action>
           </div>
         </section>}

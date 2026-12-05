@@ -233,6 +233,69 @@ class PreparationHttpTest extends AbstractPostgresTest {
         assertThat(write(portal, HttpMethod.POST, own, "\"1\"", key, SHARE).getStatusCode().value()).isEqualTo(201);
     }
 
+    @Test
+    void failedAcknowledgementRollsBackAndAnExpiredReceiptCannotRepeatTheReading() throws Exception {
+        assertProblem(write(portal, HttpMethod.PATCH, own, null, null, ANSWERS), 428, "PRECONDITION_REQUIRED");
+        assertThat(write(portal, HttpMethod.POST, own, "\"0\"", key(), SHARE).getStatusCode().value()).isEqualTo(201);
+        assertProblem(write(staff, HttpMethod.POST, cabinet + "/acknowledge", null, key(), null), 428, "PRECONDITION_REQUIRED");
+        String key = key();
+        executeAsOwner("ALTER TABLE outbox_event ADD CONSTRAINT test_acknowledgement_refusal "
+                + "CHECK (event_type <> 'PREPARATION_ACKNOWLEDGED') NOT VALID");
+        try {
+            assertThat(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key, null)
+                    .getStatusCode().value()).isEqualTo(500);
+            assertThat(read(staff, cabinet).getHeaders().getETag()).isEqualTo("\"1\"");
+            assertThat(count("preparation_acknowledgement", "true")).isZero();
+            assertThat(count("audit_event", "event_type='PREPARATION_ACKNOWLEDGED'")).isZero();
+            assertThat(count("outbox_event", "event_type='PREPARATION_ACKNOWLEDGED'")).isZero();
+            assertThat(count("idempotency_receipt", "operation='acknowledgePreparation'")).isZero();
+        } finally {
+            executeAsOwner("ALTER TABLE outbox_event DROP CONSTRAINT test_acknowledgement_refusal");
+        }
+        assertThat(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key, null)
+                .getStatusCode().value()).isEqualTo(200);
+        inPractice("UPDATE idempotency_receipt SET expires_at=clock_timestamp() WHERE operation='acknowledgePreparation'");
+        assertProblem(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key, null), 412, "STALE_VERSION");
+        assertThat(count("preparation_acknowledgement", "true")).isEqualTo(1);
+    }
+
+    @Test
+    void competingSendsDoNotCopyPriorHistoryToAReplacementLink() throws Exception {
+        assertProblem(write(portal, HttpMethod.PATCH, own, "\"0\"", null,
+                Map.of("concerns", "Questions\f fictives")), 400, "INVALID_PARAMETER");
+        String csrf = (String) read(portal, "/api/v1/csrf").getBody().get("token");
+        var start = new CyclicBarrier(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(portal, HttpMethod.POST, own, "\"0\"", key(), SHARE, csrf);
+            });
+            var second = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(portal, HttpMethod.POST, own, "\"0\"", key(), SHARE, csrf);
+            });
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS).getStatusCode().value(),
+                    second.get(15, TimeUnit.SECONDS).getStatusCode().value())).containsExactlyInAnyOrder(201, 412);
+        }
+        assertThat(write(portal, HttpMethod.PATCH, own, "\"1\"", null, ANSWERS).getStatusCode().value()).isEqualTo(200);
+        UUID replacement = account("Synthetic replacement patient");
+        inPractice("""
+                UPDATE portal_link SET state='REVOKED' WHERE account_id='%s';
+                INSERT INTO portal_link (account_id, practice_id, record_id, verified_by, state)
+                    VALUES ('%s','%s','%s','%s','ACTIVE');
+                """.formatted(patient, replacement, practice, record, actor));
+        String replacementSession = sessions.createSessionCookie(replacement);
+        assertThat(read(portal, own).getStatusCode().value()).isEqualTo(404);
+        var replacementView = read(replacementSession, own);
+        assertThat(replacementView.getHeaders().getETag()).isEqualTo("\"0\"");
+        assertThat(replacementView.getBody()).containsEntry("submissions", List.of()).doesNotContainKey("draft");
+        assertThat(count("preparation_submission", "true")).isEqualTo(1);
+        assertThat(read(staff, cabinet).getBody().get("submissions")).asList().hasSize(1);
+        inPractice("UPDATE appointment SET state='COMPLETED' WHERE id='" + appointment + "'");
+        assertProblem(write(replacementSession, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS), 422, "PREPARATION_CLOSED");
+        assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", false);
+    }
+
     private static UUID account(String name) { return createAccountAsOwner(UUID.randomUUID() + "@example.test", name); }
     private String withGrant(UUID scope, String... capabilities) {
         UUID account = account("Synthetic staff");

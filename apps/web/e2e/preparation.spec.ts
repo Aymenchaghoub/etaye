@@ -84,6 +84,7 @@ test('private saves do not change the cabinet view and a stale save must be comp
     await concerns(tab).fill('Saisie fictive à reprendre');
     await tab.getByRole('button', { name: 'Retour à mes rendez-vous' }).click();
     await expect(tab.getByRole('button', { name: 'Continuer la saisie' })).toBeFocused();
+    expect((await tab.getByRole('button', { name: 'Continuer la saisie' }).boundingBox())?.height).toBeGreaterThanOrEqual(48);
     await tab.keyboard.press('Escape');
     await expect(concerns(tab)).toHaveValue('Saisie fictive à reprendre');
     await expect(tab.getByRole('button', { name: 'Retour à mes rendez-vous' })).toBeFocused();
@@ -103,6 +104,7 @@ test('private saves do not change the cabinet view and a stale save must be comp
     await expect(tab.getByText('Deuxième saisie fictive')).toBeVisible();
     await tab.getByRole('button', { name: 'Poursuivre avec ma saisie' }).click();
     await expect(concerns(tab)).toHaveValue('Deuxième saisie fictive');
+    await expect(concerns(tab)).toBeFocused();
     await tab.getByRole('button', { name: 'Envoyer au cabinet' }).click();
     await expect(tab.getByRole('alert')).toContainText('Confirmez le partage');
     await tab.getByRole('checkbox', { name: /J’accepte de partager/ }).check();

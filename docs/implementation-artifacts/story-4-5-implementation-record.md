@@ -23,4 +23,11 @@ Application revision `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a` passed all 354 M
 
 The local package scan reported zero High or Critical findings for the API, Web and migration images. The disposable PostgreSQL image reported 90 High and two Critical occurrences. This package-only image retains the existing [PostgreSQL baseline exposure and review triggers](../operations/deployment-readiness.md#7-sboms-trivy-0762-image-scans-and-ghcr-release-design). Azure uses a managed PostgreSQL service. No deployment configuration was changed.
 
-The required independent review uses one guarded Zcode run on GLM-5.4. The guarded review started against `f2e66b2dee776d324ab9655f42f31399c8551d93`. Its local session `sess_63fe0868-b034-46f9-90ed-93e1171a4a5d` read the inputs before the first process exited. The same session was resumed.
+The required independent review uses one guarded Zcode run on GLM-5.4. The guarded review used local session `sess_63fe0868-b034-46f9-90ed-93e1171a4a5d`.
+
+
+## Independent BMAD review
+
+Zcode CLI runtime 0.18.0 ran one guarded GLM-5.4 review in an isolated directory on `f2e66b2dee776d324ab9655f42f31399c8551d93`. Editing, execution and delegation were disabled. Two interrupted streams were resumed in the same local session. The report covered silent failures, edge cases and acceptance criteria. The reviewer read the text diff and supporting records. The review did not execute checks or inspect binary captures, and unchanged dependency implementations were outside its file inputs. See the [finding triage](spec-4-5-visit-preparation.md#review-triage-log).
+
+The follow-up explains answer validation failures, restores focus after comparison, carries the patient target-size token into the exit dialog, and verifies the acknowledgement rollback and receipt expiry alongside additional PostgreSQL and browser cases. This is the remediation of the single reviewed candidate. The original source SHA and follow-up revisions remain separately traceable.

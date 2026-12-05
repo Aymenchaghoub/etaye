@@ -58,6 +58,26 @@ Aymen approved this exact draft at `cd2c301e31aeecaf17e1a71d1909550cce370f99`. T
 
 ## Review Triage Log
 
+One guarded GLM-5.4 review covered `f2e66b2dee776d324ab9655f42f31399c8551d93`. The implementing agent checked the findings against current sources and tests.
+
+| Angle | Finding | Verdict and disposition |
+| --- | --- | --- |
+| Silent failures | Unsupported characters leave users without a useful message. | Confirmed, low. The patient sees the validation reason category and keeps the entered text. Tests cover server refusal and the visible notice. |
+| Silent failures | Status of invalid parameter and missing preconditions lacked confirmation. | Evidence gap closed. HTTP tests assert 400 for an unsupported character and 428 for draft save, submit and acknowledge without a precondition. |
+| Silent failures | An acknowledgement outbox failure lacked an atomic rollback test. | Evidence gap closed. An injected outbox refusal rolls back the acknowledgement, cabinet ETag, audit and receipt. |
+| Silent failures | The 24-hour acknowledgement retry had no test. | Evidence gap closed. An expired receipt with the old ETag returns 412 and the durable acknowledgement count stays at one. |
+| Silent failures | Draft existence stays invisible to the cabinet. | Verified by identical cabinet responses and ETags and zero preparation events on draft save. |
+| Edge cases | A future appointment state could be unknown to `Window.valueOf`. | No reachable failure with the current V16 state constraint. The enum covers completed, cancelled and no-show, and the encounter fence is handled separately. A future schema change introducing another state must define its window. |
+| Edge cases | Replacement grants cannot read prior portal submissions. | Confirmed scope. The patient contract already binds history and draft to the current grant and author. The cabinet can still read submitted history. The replacement-grant test verifies the boundary. |
+| Edge cases | Whitespace-only changes can yield an idempotency conflict. | Expected exact-body semantics under the approved scope and D-34. Storage normalizes blank text to absent; reusing an active key with changed request input returns 409. |
+| Edge cases | Choosing a version in the comparison drops keyboard focus. | Confirmed, low. Focus goes to the first editable response or the heading. Reopening an already-sent statement shows its read view. The existing `ErrorSummary` already focuses itself for sharing errors, and browser assertions cover both behaviors. |
+| Edge cases | Share locks on reads can make cancellation wait. | Accepted to preserve consistent lifecycle and projection reads in the scoped transaction. Each read performs bounded local queries while holding the lock. |
+| Edge cases | The expiry notice is based on the last save this tab confirmed. | Expected. The neutral notice describes local confirmation. A fresh exact-scope read after reconnect determines recovery. |
+| Acceptance | Alternate portal identity, completed appointment, concurrent sends and stale send lacked direct evidence. | Evidence added for a replacement identity, completed appointment and simultaneous sends (201 and 412). The expiry test also asserts stale submit directly. |
+| Acceptance | Capture revision, tablet sample and target size were uncertain. | The original capture revision and reviewed commit have identical application sources. Tablet captures cover the two key responsive states; the sampled desktop and mobile take the state-specific evidence. The patient exit modal now uses the approved target token, verified at 48 px in Chromium. |
+| Acceptance | Review input did not contain several unchanged dependencies or live captures. | Scope limit recorded. The implementation verification covers the shared command outcomes and the opened runtime comparisons. |
+| Acceptance | The continuation names a different branch from the implementation record. | The two names referred to separate planning and build worktrees. Continuation records each role and the implementation head explicitly. |
+
 ## Verification
 
 - Run API `./mvnw -B -ntp verify`, Web `verify`, `build` and smoke, exact real package journeys, tooling and document checks. Exercise 409, 412, 428 and 422 refusals and 24-hour retry reconciliation.
