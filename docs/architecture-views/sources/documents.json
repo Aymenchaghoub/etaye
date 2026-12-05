@@ -4,21 +4,21 @@
   "meta": {
     "title": "Étaye — evidence, drafts and publication",
     "locale": "en",
-    "output": ".archify/architecture-etaye-built-status-20261125-095552/documents.html",
+    "output": "docs/architecture-views/site/documents.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "git@github.com:Aymenchaghoub/etaye.git",
-      "revision": "e48f0f8dcdfb3bb6f79fa9156dd15120624e199b",
+      "revision": "fd80ef21f59df3016aec6454dc40af17a67e70e6",
       "link_mode": "local-only"
     },
-    "subtitle": "“Built” and “Partly” mark code on main as of 25 Nov 2026; unmarked nodes are planned."
+    "subtitle": "“Built” and “Partly” mark code on main as of 5 Dec 2026; unmarked elements are planned."
   },
   "components": [
     {
       "id": "sources",
       "type": "database",
       "label": "Source revisions",
-      "sublabel": "Partly · dated sources, read-only",
+      "sublabel": "Partly · evidence reads",
       "pos": [
         40,
         40
@@ -29,22 +29,22 @@
       ],
       "sources": [
         {
-          "path": "docs/planning-artifacts/business-rules.md",
-          "line": 88,
-          "end_line": 118
+          "path": "docs/contracts/README.md",
+          "line": 37,
+          "end_line": 43
         },
         {
-          "path": "apps/api/src/main/resources/db/migration/V9__record_evidence.sql",
-          "line": 14,
-          "end_line": 66
+          "path": "docs/contracts/README.md",
+          "line": 55,
+          "end_line": 59
         },
         {
-          "path": "apps/api/src/main/java/dev/aymen/etaye/records/web/RecordEvidenceController.java",
-          "line": 34,
-          "end_line": 70
+          "path": "docs/contracts/README.md",
+          "line": 71,
+          "end_line": 79
         }
       ],
-      "tag": "Writes in I2 · Immutable · new facts → STALE"
+      "tag": "Dated · immutable revisions"
     },
     {
       "id": "snapshot",
@@ -67,8 +67,8 @@
         },
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 116,
-          "end_line": 118
+          "line": 122,
+          "end_line": 124
         }
       ],
       "tag": "One practice + record"
@@ -116,8 +116,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 116,
-          "end_line": 141
+          "line": 122,
+          "end_line": 147
         },
         {
           "path": "docs/planning-artifacts/data-dictionary.md",
@@ -143,8 +143,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 116,
-          "end_line": 118
+          "line": 122,
+          "end_line": 124
         },
         {
           "path": "docs/planning-artifacts/decisions-assumptions.md",
@@ -170,8 +170,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 143,
-          "end_line": 145
+          "line": 149,
+          "end_line": 151
         }
       ],
       "tag": "Never validated / published"
@@ -192,8 +192,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 131,
-          "end_line": 143
+          "line": 137,
+          "end_line": 149
         }
       ],
       "tag": "CLINICAL_VALIDATE + CURRENT"
@@ -214,8 +214,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 135,
-          "end_line": 141
+          "line": 141,
+          "end_line": 147
         },
         {
           "path": "docs/planning-artifacts/data-dictionary.md",
@@ -241,8 +241,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 147,
-          "end_line": 163
+          "line": 153,
+          "end_line": 169
         },
         {
           "path": "docs/planning-artifacts/data-dictionary.md",
@@ -295,8 +295,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 169,
-          "end_line": 175
+          "line": 175,
+          "end_line": 181
         },
         {
           "path": "docs/planning-artifacts/data-dictionary.md",
@@ -322,8 +322,8 @@
       "sources": [
         {
           "path": "docs/planning-artifacts/business-rules.md",
-          "line": 169,
-          "end_line": 171
+          "line": 175,
+          "end_line": 177
         },
         {
           "path": "docs/planning-artifacts/data-dictionary.md",
@@ -430,9 +430,9 @@
       "dot": "cyan",
       "title": "Source and generation ownership",
       "items": [
-        "Brief: the server derives its entire source manifest from the record watermark; deterministic composition creates cited facts, gaps and contradictions.",
-        "Reports/explanations: the requester selects a bounded source subset; relevant exclusions carry reasons. An explanation is separately authored and reviewed; a report does not automatically become one.",
-        "Built: dated source revisions and clinical assertions with their read operations (story 3.2, seeded by the demonstration). Appending and correcting assertions waits for increment 2 (D-60); every other node in this view is planned."
+        "Built reads cover dated chronology, assertions, measurements and laboratory results. New clinical writes for those histories follow their owning stories.",
+        "4.5 design is approved. A patient shares an exact dated version only by explicit action. The cabinet learns nothing about private drafts.",
+        "Under the planned flow the server derives the brief source manifest and the clinician acknowledges an exact version."
       ]
     },
     {

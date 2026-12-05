@@ -8,5 +8,14 @@ RUN sed -e 's/^Components:.*/Components: main/' \
     && apt-get -o Dir::Etc::sourcelist=/tmp/main.sources -o Dir::Etc::sourceparts=- \
        install -y --only-upgrade --no-install-recommends apt libapt-pkg6.0t64 libbrotli1 libssl3t64 openssl \
     && rm -rf /var/lib/apt/lists/* /tmp/main.sources
+# Keep the PostgreSQL driver and module used by the local and release jobs. Flyway registers
+# database modules at startup, so remove the unused modules together with their drivers.
+RUN set -eu; \
+    set -- /flyway/drivers/postgresql-*.jar; \
+    test "$#" -eq 1; \
+    test -f "$1"; \
+    find /flyway/drivers -type f -name '*.jar' ! -path "$1" -delete; \
+    find /flyway/lib/flyway -maxdepth 1 -type f -name 'flyway-database-*.jar' \
+        ! -name 'flyway-database-postgresql-*.jar' -delete
 COPY apps/api/src/main/resources/db/migration /flyway/schema
 COPY apps/api/src/main/resources/db/demo /flyway/demo

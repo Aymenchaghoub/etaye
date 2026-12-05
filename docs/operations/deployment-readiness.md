@@ -147,6 +147,24 @@ Exact-main [Package run 45895449895](https://github.com/Aymenchaghoub/etaye/acti
 
 Re-evaluate all material rows on each upstream digest, a credible update to reachability, or before authorizing any release that ships the image. Retain the JSON reports and compare equivalent images using one scanner DB snapshot. Scanner counts record occurrences and do not establish exploitability.
 
+### PostgreSQL-only Flyway runtime
+
+The pre-M3 maintenance updates the runtime filesystem of the pinned Flyway 13.13.0 image. It keeps one PostgreSQL JDBC driver and the Flyway PostgreSQL module. It removes the JDBC JARs outside that scope, including the nested Couchbase and GCP bundles, and omits the other Flyway database modules. Flyway registers these modules during startup, so the module and driver inventory must be changed together. License files and the normal Flyway entry point remain available. The removed files remain in the upstream OCI layers and cannot be loaded from the final container filesystem.
+
+The repository's PostgreSQL 18 demonstration image installs the Debian OpenSSL update alongside the existing zstd update. The official PostgreSQL base and refreshed base use the same PostgreSQL 18.7 release. The staging database runs on managed Neon and is outside the distribution packages tested here. [Debian OpenSSL security advisory](https://security-tracker.debian.org/tracker/DSA-6682-1)
+
+Trivy 0.76.2 used a fixed vulnerability database (2026-12-05 07:03 UTC) and Java database (2026-12-05 00:59 UTC) across the before/after comparison.
+
+| Image | Before (high / critical) | After (high / critical) |
+| --- | ---: | ---: |
+| Flyway | 16 / 0 | 0 / 0 |
+| PostgreSQL demonstration package | 96 / 2 | 90 / 2 |
+| Released API and cloud Web | 0 / 0 each | Same released digests |
+
+The PostgreSQL package has OpenSSL `3.5.10-1~deb13u1` and zstd `1.5.7+dfsg-1+deb13u1`. The six removed high occurrences were CVE-2026-107494 and CVE-2026-124709 across the three OpenSSL binary packages. Both PostgreSQL base digests (`c69930380214` pinned and `64c8b0d31e4a` evaluated) returned 98 high and two critical occurrences before the derived image's updates. The derived image retains the two critical observations above for libxml2 and the `gosu` binary and the remaining OS and Go inventory. The compatible refreshed base offered no reduction. GitHub returned zero open Dependabot and CodeQL alerts at the time of this check.
+
+Using the published migrator to build a V19 PostgreSQL schema, the candidate reported V20 as the only pending migration, applied it as `etaye_owner`, passed validation and applied zero migrations on the second invocation. `etaye_runtime` still has only `INSERT` and `SELECT` on `idempotency_receipt`. The rehearsal uses the existing V20 SQL and a disposable database.
+
 ## 8. Rollback runbook
 
 Every deployment promotes an immutable container image digest verified by CI (`api`, `web`, `migrate`) — never a source rebuild during promotion or mutable `:latest` tag.

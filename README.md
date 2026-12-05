@@ -9,21 +9,14 @@
 
 ## Current scope
 
-Twelve stories of increment 1 are merged, listed in merge order. The [API guide](docs/contracts/README.md#runtime-coverage) lists the operations served so far.
+**23 of 54 stories are merged.** The web application serves the workflows below with synthetic accounts and records.
 
-- **Story 10.1** delivers a runnable Spring Boot, React and PostgreSQL foundation. It includes a technical readiness page, practice-scoped patient and record API operations, session and CSRF foundations, and an audit trail for access denials. [PR #33](https://github.com/Aymenchaghoub/etaye/pull/33) · [Implementation record](docs/implementation-artifacts/story-10-1-implementation-record.md)
-- **Story 10.2** adds the OpenAPI-generated TypeScript client, version discovery, and the token generator for the light and dark web themes. [PR #44](https://github.com/Aymenchaghoub/etaye/pull/44) · [Implementation record](docs/implementation-artifacts/story-10-2-implementation-record.md)
-- **Story 1.2** adds Web sign-in, access recovery with an optional local test inbox, and session expiry and return. [PR #45](https://github.com/Aymenchaghoub/etaye/pull/45) · [Implementation record](docs/implementation-artifacts/story-1-2-implementation-record.md)
-- **Story 1.1** adds activation of a team or patient-portal invitation, which creates the intended membership or record-local portal link. [PR #49](https://github.com/Aymenchaghoub/etaye/pull/49) · [Implementation record](docs/implementation-artifacts/story-1-1-implementation-record.md)
-- **Story 1.3** adds the practice context selector and its switch, with a fresh authorization check on every selection. [PR #50](https://github.com/Aymenchaghoub/etaye/pull/50) · [Implementation record](docs/implementation-artifacts/story-1-3-implementation-record.md)
-- **Story 9.1** adds the local demonstration package with three fictional journeys and a reset to a published fixture. [PR #52](https://github.com/Aymenchaghoub/etaye/pull/52) · [Implementation record](docs/implementation-artifacts/story-9-1-implementation-record.md)
-- **Story 1.4** adds the guided isolation proof and an adversarial isolation matrix measured in the `API verify` job. [PR #58](https://github.com/Aymenchaghoub/etaye/pull/58) · [Implementation record](docs/implementation-artifacts/story-1-4-implementation-record.md)
-- **Story 3.1** adds the practitioner shell with patient search, registration with the duplicate rule, and correction under `If-Match`. [PR #59](https://github.com/Aymenchaghoub/etaye/pull/59) · [Implementation record](docs/implementation-artifacts/story-3-1-implementation-record.md)
-- **Story 3.2** adds read-only exploration of a record: the dated chronology, explicit assertions, sources and a view at a past instant. [PR #68](https://github.com/Aymenchaghoub/etaye/pull/68) · [Implementation record](docs/implementation-artifacts/story-3-2-implementation-record.md)
-- **Story 3.3** adds measurement readings, eligible trends and the correction history. [PR #71](https://github.com/Aymenchaghoub/etaye/pull/71) · [Implementation record](docs/implementation-artifacts/story-3-3-implementation-record.md)
-- **Story 3.4** adds laboratory results with supplied intervals, dated sources and the correction history. [PR #105](https://github.com/Aymenchaghoub/etaye/pull/105) · [Implementation record](docs/implementation-artifacts/story-3-4-implementation-record.md)
-- **Story 4.2** lets staff and linked patients book an offered slot. Concurrent requests produce one appointment and preserve the losing user's input. [PR #111](https://github.com/Aymenchaghoub/etaye/pull/111) · [Implementation record](docs/implementation-artifacts/story-4-2-implementation-record.md)
-- The consultation workspace, documents and publication, the patient portal pages and the Expo client are planned. [Story delivery order](docs/planning-artifacts/story-delivery-order.md) · [Roadmap](docs/planning-artifacts/roadmap.md) · [Design coverage](docs/design/coverage.csv)
+- **Access and isolation.** Sign-in, recovery, invitation activation, and practice selection. Current capability and record ownership govern each request, with PostgreSQL row-level security reinforcing practice isolation. [API guide](docs/contracts/README.md#runtime-coverage) · [Isolation evidence](docs/operations/cicd-deployment-strategy.md#coverage-and-dependency-checks)
+- **Patient records.** Practitioners can search and register patients, correct identity details, and inspect dated sources, assertions, measurements and laboratory results. [Record evidence](docs/contracts/README.md#record-evidence-reads-story-32-ud-67)
+- **Scheduling.** Staff and linked patients can book and cancel appointments. Staff can record arrival and completion. Receipt-backed writes can replay within 24 hours under current access. [Scheduling contract](docs/contracts/README.md#fixed-grid-appointment-booking-story-42) · [D-34 delivery](docs/implementation-artifacts/d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05)
+- **Staging.** GitHub Actions verifies and signs OCI digests, runs additive Flyway migrations against Neon PostgreSQL, and promotes an Azure Container Apps revision after candidate smoke passes. The smoke account enables authenticated and cross-practice isolation checks, both of which passed for D-34. [Restricted staging](https://staging.etaye.app) · [CD milestone and open reserves](docs/implementation-artifacts/milestone-cd-report.md)
+
+Next is **story 4.5, visit preparation and acknowledgement**. Its design is approved and individual development authorization is pending. The clinician brief, consultation authoring, document publication and native app follow their own delivery gates. [Story 4.5 Phase 0](docs/implementation-artifacts/story-4-5-phase-0.md) · [Delivery order](docs/planning-artifacts/story-delivery-order.md)
 
 ## Run the local demonstration
 
@@ -39,7 +32,9 @@ Run these from the repository root to verify the current checkout:
 
 ```sh
 (cd apps/api && ./mvnw -B -ntp verify)
+bash tools/install_corepack.sh
 corepack pnpm install --frozen-lockfile
+corepack pnpm --filter etaye-web verify
 corepack pnpm --filter etaye-web build
 (cd apps/web && corepack pnpm exec playwright install chromium && corepack pnpm test:smoke)
 python3 tools/validate_docs.py
@@ -56,7 +51,7 @@ The API suite uses PostgreSQL through Testcontainers. Browser smoke tests exerci
 
 ## Architecture
 
-The overview shows the web and mobile clients, Spring Boot modules, PostgreSQL and external services. A node marked **Built** or **Partly** has code on `main`; every other node is planned.
+The five views cover the system, module ownership, evidence and publication, access and isolation, and deployment. **Built** and **Partly** identify capabilities with code on the reviewed main revision.
 
 [![Étaye system architecture, built and planned](docs/architecture-views/overview.svg)](https://aymenchaghoub.github.io/etaye/)
 
