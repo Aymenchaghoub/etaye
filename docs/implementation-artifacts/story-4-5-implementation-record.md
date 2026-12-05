@@ -1,6 +1,6 @@
 # Story 4.5 implementation record
 
-Story 4.5 implements private visit preparation and exact-version read acknowledgement. See the [Phase 0 packet](story-4-5-phase-0.md), [approved BMAD spec](spec-4-5-visit-preparation.md) and [story](../planning-artifacts/epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports). Aymen approved A1, B1 and C1 under UD-147 and authorized development under UD-148. The global development gate remains false. The implementation is local on `feat/4.5-build`, based on `05593bddea845a91c441955c25337c26c1932d5a` in `/home/aymen.chaghoub/Projets/etaye-story-4-5-build`.
+Story 4.5 implements private visit preparation and exact-version read acknowledgement. See the [Phase 0 packet](story-4-5-phase-0.md), [approved BMAD spec](spec-4-5-visit-preparation.md) and [story](../planning-artifacts/epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports). Aymen approved A1, B1 and C1 under UD-147 and authorized development under UD-148. The global development gate remains false. The implementation was built in `feat/4.5-build` and fast-forwarded into the local story branch `feat/4.5-visit-preparation`, based on `05593bddea845a91c441955c25337c26c1932d5a` in `/home/aymen.chaghoub/Projets/etaye-story-4-5-build`.
 
 ## Implementation decisions
 
@@ -32,4 +32,20 @@ Zcode CLI runtime 0.18.0 ran one guarded GLM-5.4 review in an isolated directory
 
 The follow-up explains answer validation failures, restores focus after comparison, carries the patient target-size token into the exit dialog, and verifies the acknowledgement rollback and receipt expiry alongside additional PostgreSQL and browser cases. This is the remediation of the single reviewed candidate. The original source SHA and follow-up revisions remain separately traceable.
 
-The post-review source revision is `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`. Both focused packaged browser journeys, all eleven stubbed preparation cases and all seven focused preparation API tests pass. The real PostgreSQL outage test passed through the Vite readiness page and the packaged API after a failed attempt against the demo warmup route, which redirects away from the readiness page. The full API, full Web including combined branch coverage, and fresh package reruns on the post-review application are tracked separately.
+The post-review source revision is `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`. Both focused packaged browser journeys, all eleven stubbed preparation cases and all seven focused preparation API tests pass. The real PostgreSQL outage test passed through the Vite readiness page and the packaged API after a failed attempt against the demo warmup route, which redirects away from the readiness page. The full verification on that application revision is recorded below.
+
+
+## Final local verification — 2026-12-06
+
+| Check | Result at application revision `f5cea8fed4b0d80786703de1d53837d0b3ea2a14` |
+| --- | --- |
+| API `clean verify` | 356 passed with no failures, errors or skips. JaCoCo floors met. Changed executable lines 244 of 249, 98.0%. |
+| Web lint, generated SDK check, types and packaged build | Passed with the pinned Node and pnpm versions. |
+| Web Vitest | 197 passed across 26 files. Changed measured TypeScript lines 7 of 7. |
+| Browser and combined coverage | 312 of 316 passed in the full instrumented run, including all 11 preparation tests. Four historical cases timed out during concurrent API/package checks. All four passed in the separate single-worker run. Combined reports from the two runs on the same sources reached 96.55% line and 85.15% branch coverage. The first run remains recorded as failed. |
+| Fresh local package and cloud proxy | 20 real browser journeys succeeded without flakes or skips. The authenticated practice and portal journeys, verified security headers, cloud reverse proxy and invalid configuration refusals passed. The two preparation flows also passed separately. |
+| Flyway | V21 passed the additive guard. The two-version PostgreSQL rehearsal verified legacy data and writes and persistence of both preparation receipts through an application rollback. |
+| Image scan | Zero High or Critical findings for API, Web and the migrator. PostgreSQL's local development image retained 90 High and two Critical occurrences under the existing upstream reserve. |
+| Documentation and workflow | Documentary validation and actionlint passed. The implementation tooling run passed 690 tests, and the final focused scope, validation and migration guard reruns passed 116 tests. |
+
+The local Zcode report digest is `f7a9270f3716ef46e58459603f0bb78be04fddfcd7c09a95a42be9b63860dae2`. The running application is available from the [local review page](../design/reviews/2026-12-05-story-4-5-running-review.html) and the original [approval record](../planning-artifacts/decisions-assumptions.md#story-45-development-authorization-and-final-review--2026-12-05). Aymen's running-interface validation is pending. GitHub required checks, manual CodeRabbit review and any subsequent merge have no 4.5 run or PR at this checkpoint.

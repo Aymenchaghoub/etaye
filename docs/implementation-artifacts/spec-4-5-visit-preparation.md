@@ -2,7 +2,7 @@
 title: 'Prepare a visit and acknowledge the patient submission'
 type: 'feature'
 created: '2026-12-05'
-status: 'in-review'
+status: 'done'
 baseline_commit: '05593bddea845a91c441955c25337c26c1932d5a'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -48,7 +48,7 @@ A linked patient prepares an exact appointment privately and explicitly shares a
 - [x] `apps/api/src/main/resources/db/migration/V21__visit_preparation.sql` and the `records`/`scheduling` modules. Add scoped draft, encounter fence, immutable submissions and append-only acknowledgements. Establish composite ownership and forced RLS. Lock in receipt-key, current grant, appointment and preparation order. Reuse the exact portal grant lock and add a scoped clinical grant guard. Keep drafts bound to the author even if the record receives a new link. Resolve typed `PREPARATION` receipts to the original outcome under current access. Include no preparation text in receipt, audit or outbox payloads.
 - [x] `apps/web/src/scheduling`, `auth`, and a preparation workspace. Keep clinical read independent of SCHEDULE_MANAGE. Connect authentic appointments and present empty, loading, read-only, long, error and restricted states. Preserve conflict input and focus. Reconcile unresolved writes before retry, including expired receipts.
 - [x] `apps/api/src/test`, `apps/web/tests`, `apps/web/e2e`, and `tools/run_package_smoke.sh`. Given an exact linked patient, when they save or send, then only explicit sharing changes the cabinet projection. Given concurrent writes, revoked access, receipt expiry or a failed atomic effect, then the final database state and response honor the matrix. Given an authorized keyboard user in either theme, then all applicable states preserve shell, focus and readable controls at the audited sizes.
-- [ ] `docs/implementation-artifacts/story-4-5-implementation-record.md`. Record test, migration and opened comparison evidence. Run the final three-angle review once via guarded Zcode GLM-5.4 per UD-148. Verify and disposition its findings.
+- [x] `docs/implementation-artifacts/story-4-5-implementation-record.md`. Record test, migration and opened comparison evidence. Run the final three-angle review once via guarded Zcode GLM-5.4 per UD-148. Verify and disposition its findings.
 
 ## Implementation Notes
 
