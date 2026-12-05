@@ -1,6 +1,6 @@
 # Story 4.5 running UI captures
 
-Chromium captured the packaged API, Web and PostgreSQL running the application code at `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`. All accounts and visits are synthetic. The [interactive review](../../design/reviews/2026-12-05-story-4-5-running-review.html) selects all 60 captures and links to the approved specimens. The reference links and sizes are inventoried in the [Phase 0 evidence](../../design/reviews/2026-12-04-story-4-5-visual-evidence.md).
+Chromium captured the packaged API, Web and PostgreSQL running the application code at `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`. All accounts and visits are synthetic. The [interactive review](../../design/reviews/2026-12-05-story-4-5-running-review.html) selects all 76 captures and links to the approved specimens. The reference links and sizes are inventoried in the [Phase 0 evidence](../../design/reviews/2026-12-04-story-4-5-visual-evidence.md).
 
 | Opened state | Light | Dark |
 | --- | --- | --- |
@@ -18,3 +18,12 @@ Chromium captured the packaged API, Web and PostgreSQL running the application c
 Opened the empty S-27 and long S-17 captures at 1440 × 1024, 1024 × 768, 768 × 1024, 390 × 844 and 320 × 844 in both themes. Opened the exit dialog, conflict, field error, access refusal, draft, acknowledgement, cancellation and expiry pairs at 1440 × 1024 and 390 × 844. The package checks found no horizontal overflow in the captured states and no Axe violations at 390 × 844 in either theme. The browser test verified focus on the comparison heading, initial focus in the exit dialog, and focus and input restoration after Escape. The expiry screen was exercised against the real Spring Session database and showed no private answer text.
 
 S-27 uses the patient paper shell and exposes the implemented appointment and preparation tabs. S-17 uses the practitioner shell and existing identity banner with a separate authorized record read. Its allergy and source actions belong to their existing record screens. The running acknowledgement is an author/date/version statement. I-05 uses the original editing/exit pattern in the patient shell. The neutral expiry notice implements B1 before returning to the existing sign-in flow. The running interface is awaiting Aymen's approval.
+
+The I-05 keyboard-focus captures were replaced after the review at `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`. The additional S-27 and S-17 loading and failed-read samples were captured and opened at the same revision, at 1440 × 1024 and 390 × 844 in both themes. The capture harness held the preparation read and returned a synthetic 503. Sign-in, booking, recovery after **Réessayer**, and the I-05 interaction ran through the real application. The patient and cabinet shells stayed visible during recovery, and Axe and horizontal overflow checks passed. The focused I-05 action measured at least 48 px.
+
+| Follow-up state | Light | Dark |
+| --- | --- | --- |
+| S-27 loading at 390 × 844 | [Capture](S-27-loading-390-light.webp) | [Capture](S-27-loading-390-dark.webp) |
+| S-27 failed read at 390 × 844 | [Capture](S-27-failed-read-390-light.webp) | [Capture](S-27-failed-read-390-dark.webp) |
+| S-17 loading at 390 × 844 | [Capture](S-17-loading-390-light.webp) | [Capture](S-17-loading-390-dark.webp) |
+| S-17 failed read at 390 × 844 | [Capture](S-17-failed-read-390-light.webp) | [Capture](S-17-failed-read-390-dark.webp) |
