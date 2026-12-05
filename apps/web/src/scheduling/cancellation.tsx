@@ -4,12 +4,12 @@ import { parseDate } from '@internationalized/date';
 import { accountApi, type AccountResult } from '../api/browser';
 import type { Appointment } from '../api/generated/types.gen';
 import { AuthLogo } from '../auth/AuthComponents';
-import { newIdempotencyKey } from '../patients/attempt-key';
+import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
 import { canCancel, collectPages, dayLabel, localDay, reasonProblem, timeRange, type ReasonProblem } from './scheduling';
 
 export type CancelPhase = 'form' | ReasonProblem | 'pending' | 'stale' | 'refreshed' | 'cutoff' | 'terminal' | 'limited'
   | 'unavailable' | 'uncertain' | 'discard' | 'uncertain-exit';
-type Attempt = { key: string; version: number; reason: string };
+type Attempt = { key: string; version: number; reason: string; sentAt: number };
 export type CancelDraft = { appointment: Appointment; reason: string; phase: CancelPhase; before: CancelPhase;
   attempt?: Attempt; uncertain: boolean; notice?: string;
   /** The request may have reached the server before the failure (a 503): leaving asks for an explicit re-read. */
@@ -122,15 +122,16 @@ export function useCancellation(handlers: Handlers) {
 
   function submit() {
     if (!draft || request.current) return;
+    if (draft.attempt && receiptRetryExpired(draft.attempt.sentAt)) { void refresh(true); return; }
     if (draft.phase === 'uncertain' && draft.attempt) { void send(draft, draft.attempt); return; }
     const reason = draft.reason.trim();
     const problem = reasonProblem(reason);
     if (problem) { setDraft({ ...draft, phase: problem, before: problem }); return; }
     const reuse = draft.attempt && draft.attempt.reason === reason && draft.attempt.version === draft.appointment.version;
-    void send(draft, reuse ? draft.attempt! : { key: newIdempotencyKey(), version: draft.appointment.version, reason });
+    void send(draft, reuse ? draft.attempt! : { key: newIdempotencyKey(), version: draft.appointment.version, reason, sentAt: Date.now() });
   }
 
-  async function refresh() {
+  async function refresh(expired = false) {
     if (!draft || request.current) return;
     const current = draft;
     const active = new AbortController();
@@ -141,17 +142,17 @@ export function useCancellation(handlers: Handlers) {
     if (!result.ok) {
       if (result.status === 401) latest.current.expire();
       else if (result.status === 403 || result.status === 404) latest.current.denied();
-      else setDraft({ ...current, notice: 'Impossible d’actualiser le rendez-vous. Réessayez dans un instant.' });
+      else setDraft((latestDraft) => latestDraft && { ...latestDraft, notice: 'Impossible d’actualiser le rendez-vous. Réessayez dans un instant.' });
       return;
     }
     latest.current.refreshed(result.data);
     if (canCancel(result.data)) {
-      setDraft({ ...current, appointment: result.data, phase: 'refreshed', before: 'refreshed', attempt: undefined,
-        uncertain: false, notice: undefined });
+      setDraft((latestDraft) => latestDraft && { ...latestDraft, appointment: result.data, phase: 'refreshed', before: 'refreshed',
+        attempt: undefined, uncertain: false, notice: undefined });
     } else {
       const started = result.data.state === 'BOOKED';
-      setDraft({ ...current, appointment: result.data, phase: started ? 'cutoff' : 'terminal', before: 'terminal',
-        attempt: undefined, uncertain: false, notice: undefined });
+      setDraft((latestDraft) => latestDraft && { ...latestDraft, appointment: result.data, phase: started ? 'cutoff' : 'terminal',
+        before: 'terminal', attempt: undefined, uncertain: false, sent: expired || latestDraft.sent, notice: undefined });
     }
   }
 
@@ -262,7 +263,9 @@ export function CancelDialog({ state, visible = true, patient, patientName, prac
             ? 'L’annulation a pu être enregistrée. Vérifiez le rendez-vous avant toute nouvelle demande.'
             : 'Le motif saisi sera effacé.'}</p> : <>
             {message && <div className={`schedule-notice${message[2] ? ' schedule-warning' : ''}`} role="status">
-              <strong>{message[0]}</strong><p>{message[1]}</p></div>}
+              <strong>{message[0]}</strong>
+              <p>{draft.sent && (phase === 'cutoff' || phase === 'terminal')
+                ? 'Consultez l’état actuel du rendez-vous.' : message[1]}</p></div>}
             {invalid && <div className="cancel-error" id="reason-summary" tabIndex={-1} role="alert" ref={summary}>
               <strong>Un champ à corriger</strong>
               <a className="cancel-link" href="#cancel-reason" onClick={(event) => { event.preventDefault(); field.current?.focus(); }}>Motif d’annulation</a></div>}

@@ -8,7 +8,8 @@ export const bookingStatus: Readonly<Record<string, string>> = {
 };
 
 export type Draft = { slot?: Slot; unavailable?: Slot; unavailableForRecord?: string; patient?: SchedulingPatient; reason: string };
-export type BookingAttempt = { body: AppointmentCreate; key: string };
+export type BookingAttempt = { body: AppointmentCreate; key: string; sentAt: number };
+export type RetainedAttendanceAttempt = AttendanceAttempt & { sentAt: number };
 export type RegistrationFields = { firstName: string; lastName: string; day: string; month: string; year: string; email: string; phone: string };
 export type RegistrationDraft = { values: RegistrationFields; candidates?: SchedulingPatient[];
   uncertain?: PatientRegistration; attempt?: AttemptSnapshot };
@@ -16,7 +17,7 @@ export type SavedBooking = { draft: Draft; attempt?: BookingAttempt; ownRecord?:
 
 let activeScope: string | undefined;
 let booking: SavedBooking | undefined;
-let attendance: AttendanceAttempt | undefined;
+let attendance: RetainedAttendanceAttempt | undefined;
 
 export function keepSchedulingScope(scope: string | undefined) {
   if (activeScope !== scope) {
@@ -38,7 +39,7 @@ export function readAttendance(scope: string) {
   return activeScope === scope ? attendance : undefined;
 }
 
-export function saveAttendance(scope: string, value: AttendanceAttempt | undefined) {
+export function saveAttendance(scope: string, value: RetainedAttendanceAttempt | undefined) {
   if (activeScope === scope) attendance = value;
 }
 

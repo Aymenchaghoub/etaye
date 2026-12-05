@@ -3,7 +3,7 @@ import { ComboBox, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'rea
 import { accountApi } from '../api/browser';
 import type { SchedulingPatient, SchedulingPatientPage } from '../api/generated/types.gen';
 import { FocusedHeading } from '../auth/AuthComponents';
-import { AttemptKey } from '../patients/attempt-key';
+import { AttemptKey, receiptRetryExpired } from '../patients/attempt-key';
 import { formatDate, parseBirthDate } from '../patients/date';
 import { hasContactEmailShape } from '../patients/contact-email';
 import { patientName } from '../patients/patient-ui';
@@ -120,11 +120,11 @@ export function SchedulingCombobox({ practiceId, expire, choose, selected, disab
   </div>;
 }
 
-export function SchedulingDirectory({ practiceId, expire, choose, register, back, retained }: LookupProps & {
-  register: () => void; back: () => void; retained?: string;
+export function SchedulingDirectory({ practiceId, expire, choose, register, back, retained, initialQuery = '' }: LookupProps & {
+  register: () => void; back: () => void; retained?: string; initialQuery?: string;
 }) {
-  const [text, setText] = useState('');
-  const [query, setQuery] = useState('');
+  const [text, setText] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery);
   const lookup = usePatientLookup(practiceId, query, expire);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -163,10 +163,11 @@ export function SchedulingDirectory({ practiceId, expire, choose, register, back
 
 const empty: RegistrationFields = { firstName: '', lastName: '', day: '', month: '', year: '', email: '', phone: '' };
 
-export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, restored, remember }: Omit<LookupProps, 'choose'> & {
+export function SchedulingRegistration({ practiceId, allowed, expire, choose, back, retained, restored, remember, reviewExpired }: Omit<LookupProps, 'choose'> & {
   choose: (patient: SchedulingPatient, registered: boolean) => void;
   allowed: boolean; back: () => void; retained?: string; restored?: RegistrationDraft;
   remember: (value: RegistrationDraft | undefined) => void;
+  reviewExpired: (query: string) => void;
 }) {
   const [values, setValues] = useState(restored?.values ?? empty);
   const [failure, setFailure] = useState('');
@@ -213,6 +214,12 @@ export function SchedulingRegistration({ practiceId, allowed, expire, choose, ba
       body = { firstName: values.firstName.trim(), lastName: values.lastName.trim(), dateOfBirth: birth.iso,
         contactEmail: values.email.trim() || null, phone: values.phone.trim() || null,
         confirmedDistinctRecordIds: confirm ? candidates?.map((candidate) => candidate.recordId) : undefined };
+    }
+    const retained = idempotency.current.snapshot();
+    if (retained && receiptRetryExpired(retained.sentAt)) {
+      remember({ values });
+      reviewExpired(body.lastName.length >= 2 ? body.lastName : body.dateOfBirth);
+      return;
     }
     const request = new AbortController();
     active.current = request;

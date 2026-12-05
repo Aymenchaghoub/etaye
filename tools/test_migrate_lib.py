@@ -2,9 +2,11 @@
 runner, so what it must never do is checked on its text. The behavior itself runs against PostgreSQL and Flyway in
 tools/rehearse_staging_migration.sh, whose output is recorded in the story packet."""
 
+import json
 import re
 import subprocess
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 LIBRARY = Path(__file__).resolve().parents[1] / "tools" / "migrate_lib.sh"
@@ -194,6 +196,31 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("'etaye_owner','etaye_admin','etaye_runtime','etaye_identity','pg_database_owner','neon_superuser'", preflight)
         self.assertIn("else 'other' end", preflight)
 
+
+    def test_d34_never_restores_staging_on_failure(self):
+        for state, expected in (('{"applied":["19","20"]}', ["19", "20"]), ("", "unreadable")):
+            with self.subTest(state=state), TemporaryDirectory() as work:
+                script = '''
+                    source "$1"
+                    migration_state=began
+                    migration_before='["19"]'
+                    migration_pending='["20"]'
+                    _mg_state() { [[ -n "$OBSERVED_STATE" ]] && printf '%s' "$OBSERVED_STATE"; }
+                    _mg_load() { printf '%s\n' 'Unexpected restore connection'; exit 99; }
+                    migration_restore
+                    migration_cleanup
+                '''
+                result = subprocess.run(
+                    ["bash", "-c", script, "test", str(LIBRARY)],
+                    capture_output=True, text=True, check=True,
+                    env={"PATH": "/usr/bin:/bin", "RUNNER_TEMP": work, "OBSERVED_STATE": state},
+                )
+                self.assertNotIn("Unexpected restore connection", result.stdout + result.stderr)
+                evidence = json.loads((Path(work) / "migration-evidence.json").read_text(encoding="utf-8"))
+                self.assertEqual(evidence, {
+                    "mode": "restore-withheld", "appliedBefore": ["19"], "pending": ["20"],
+                    "currentVersions": expected,
+                })
 
     def test_a_failed_restore_says_why_and_reads_back_what_the_database_holds(self):
         restore = CODE[CODE.index("migration_restore()"):CODE.index("migration_cleanup()")]

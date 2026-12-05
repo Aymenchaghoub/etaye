@@ -1,10 +1,10 @@
 {
   "kind": "documentary-validation-only",
-  "date": "2026-12-03",
+  "date": "2026-12-05",
   "ok": true,
   "checks": {
-    "markdownFiles": 195,
-    "localLinks": 3322,
+    "markdownFiles": 200,
+    "localLinks": 3435,
     "apiOperations": 103,
     "apiSchemas": 106,
     "planningStories": 54,
@@ -17,7 +17,7 @@
     "verifiedFigmaExports": 15,
     "offlineMockupFiles": 523,
     "applicationScope": {
-      "mode": "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8",
+      "mode": "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8-D-34",
       "authorizedStories": [
         "10.1",
         "10.2",
@@ -41,11 +41,12 @@
         "11.6",
         "11.7",
         "11.9",
-        "11.8"
+        "11.8",
+        "D-34"
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
-    "projectFilesSecretScanned": 341
+    "projectFilesSecretScanned": 349
   },
   "errors": [],
   "applicationTestsExecuted": false,

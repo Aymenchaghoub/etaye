@@ -134,10 +134,12 @@ def check_application_scope(root, errors):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9",
         ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8"):
             "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8",
+        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8", "D-34"):
+            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8-D-34",
     }
     decision_ids = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56",
                     "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80", "4.2": "UD-88", "4.3": "UD-95",
-                    "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114", "11.3": "UD-116", "11.4": "UD-118", "11.5": "UD-120", "11.6": "UD-124", "11.7": "UD-126", "11.9": "UD-129", "11.8": "UD-132"}
+                    "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114", "11.3": "UD-116", "11.4": "UD-118", "11.5": "UD-120", "11.6": "UD-124", "11.7": "UD-126", "11.9": "UD-129", "11.8": "UD-132", "D-34": "UD-146"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
         config = tomllib.loads((root / "_bmad/custom/config.toml").read_text(encoding="utf-8"))
@@ -231,8 +233,9 @@ def check_application_scope(root, errors):
         decision_id = decision_ids[story]
         rows = re.findall(rf"^[ \t]*\|[ \t]*{decision_id}[ \t]*\|(?:([^|\n]*)\|)?", decisions, re.MULTILINE)
         decision = rows[0].casefold() if len(rows) == 1 else ""
-        if (not re.search(rf"\bauthorized for \*{{0,2}}story {re.escape(story)} only\b\*{{0,2}}", decision)
-                or set(re.findall(r"\b\d{1,2}\.\d{1,2}\b", decision)) != {story}
+        story_pattern = r"\b(?:\d{1,2}\.\d{1,2}|d-\d+)\b" if story.startswith("D-") else r"\b\d{1,2}\.\d{1,2}\b"
+        if (not re.search(rf"\bauthorized for \*{{0,2}}story {re.escape(story.casefold())} only\b\*{{0,2}}", decision)
+                or set(re.findall(story_pattern, decision)) != {story.casefold()}
                 or re.search(r"\b(?:not|never|no\s+longer)(?:\s+\w+){0,3}\s+authorized\b|refus", decision)):
             errors.append(f"Story {story} authorization requires {decision_id} in {register} to authorize only story {story}")
 

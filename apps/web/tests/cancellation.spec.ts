@@ -287,6 +287,56 @@ test('a lost reply is verified with the original request and leaving it offers a
   expect(calls[1]).toMatchObject({ key: calls[0].key, match: '"0"', body: { reason } });
 });
 
+test('expired cancellation verification reads the appointment without another cancellation', async ({ page }) => {
+  let rows = [booked];
+  const reads = await staffFixture(page, () => rows);
+  const calls = await cancelRoute(page, async (_call, route) => {
+    rows = [cancelled(1, { cancellationReason: reason })];
+    return route.abort('failed');
+  });
+  await openStaffDetail(page);
+  const dialog = await openDialog(page);
+  await dialog.getByLabel(/Motif d’annulation/).fill(reason);
+  await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+  await expect(dialog.getByText('Impossible de confirmer le résultat')).toBeVisible();
+  const before = reads.detail;
+  await page.clock.setFixedTime(new Date('2026-12-01T07:00:00Z'));
+  await dialog.getByRole('button', { name: 'Vérifier l’annulation' }).click();
+  await expect(dialog.getByText('Consultez l’état actuel du rendez-vous.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Voir le rendez-vous' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Annulé', { exact: true })).toBeVisible();
+  expect(reads.detail).toBeGreaterThan(before);
+  expect(calls).toHaveLength(1);
+});
+
+for (const status of [200, 503]) {
+  test(`expired cancellation verification keeps edits made during the read (HTTP ${status})`, async ({ page }) => {
+    await staffFixture(page, () => [booked]);
+    const calls = await cancelRoute(page, async (_call, route) => {
+      await route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') });
+    });
+    await openStaffDetail(page);
+    const dialog = await openDialog(page);
+    const field = dialog.getByLabel(/Motif d’annulation/);
+    await field.fill(reason);
+    await dialog.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
+    await expect(dialog.getByText('L’annulation est momentanément indisponible')).toBeVisible();
+
+    const update = 'Motif de remplacement fictif.';
+    await page.route(`**${practice}/appointments/${booked.id}`, async (route) => {
+      await field.fill(update);
+      if (status === 503) await route.fulfill({ status, json: problem(status, 'UNAVAILABLE') });
+      else await route.fulfill({ json: { ...booked, version: 1 }, headers: { ETag: '"1"' } });
+    });
+    await page.clock.setFixedTime(new Date('2026-12-01T07:00:00Z'));
+    await dialog.getByRole('button', { name: 'Réessayer l’annulation' }).click();
+    await expect(dialog.getByText(status === 503 ? 'Actualisation impossible' : 'Rendez-vous actualisé')).toBeVisible();
+    await expect(field).toHaveValue(update);
+    expect(calls).toHaveLength(1);
+  });
+}
+
 test('leaving after a lost reply reads the appointment again only on request', async ({ page }) => {
   let rows = [booked];
   let committed = false;

@@ -140,12 +140,55 @@ class BookingHttpTest extends AbstractPostgresTest {
         var original = booking(claire, nora, start);
         var first = post(portal, own(claire), key, original);
         assertThat(code(first)).isEqualTo(201);
-        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() - interval '1 hour' WHERE practice_id='" + practice + "'");
         assertThat(body(post(portal, own(claire), key, original))).containsEntry("id", body(first).get("id"));
-        assertThat(body(post(portal, own(claire), key, booking(claire, sami, start)))).containsEntry("code", "IDEMPOTENCY_CONFLICT");
+        assertProblem(post(portal, own(claire), key, booking(claire, sami, start)), 409, "IDEMPOTENCY_CONFLICT");
+        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() WHERE operation = 'bookOwnAppointment'");
+        assertProblem(post(portal, own(claire), key, original), 409, "SLOT_CONFLICT");
+        assertProblem(post(portal, own(claire), key, booking(claire, sami, start)), 409, "PATIENT_OVERLAP");
+        assertThat(count("idempotency_receipt", " AND expires_at <= clock_timestamp()")).isEqualTo(1);
         assertThat(body(post(scheduler, path("/appointments"), key(), booking(claire, sami, start)))).containsEntry("code", "PATIENT_OVERLAP");
         assertThat(body(post(scheduler, path("/appointments"), key(), original))).containsEntry("code", "SLOT_CONFLICT");
         assertThat(count("appointment")).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentReuseOfAnExpiredKeyCommitsOneReplacementAfterRollback() throws Exception {
+        String key = key();
+        var original = post(scheduler, path("/appointments"), key, booking(claire, nora, start));
+        assertThat(code(original)).isEqualTo(201);
+        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() WHERE operation = 'bookAppointment'");
+        var next = booking(claire, nora, start.plus(30, ChronoUnit.MINUTES));
+
+        executeAsOwner("ALTER TABLE outbox_event ADD CONSTRAINT test_replacement_failure "
+                + "CHECK (practice_id <> '" + practice + "') NOT VALID");
+        try {
+            assertThat(code(post(scheduler, path("/appointments"), key, next))).isEqualTo(500);
+            assertThat(count("appointment")).isEqualTo(1);
+            assertThat(count("idempotency_receipt", " AND expires_at <= clock_timestamp() AND response_appointment='"
+                    + body(original).get("id") + "'")).isEqualTo(1);
+        } finally {
+            executeAsOwner("ALTER TABLE outbox_event DROP CONSTRAINT test_replacement_failure");
+        }
+
+        String csrf = csrf(scheduler);
+        var barrier = new CyclicBarrier(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            java.util.concurrent.Callable<ResponseEntity<?>> retry = () -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return post(scheduler, path("/appointments"), key, next, csrf);
+            };
+            var first = workers.submit(retry);
+            var second = workers.submit(retry);
+            var results = List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
+            assertThat(results).extracting(BookingHttpTest::code).containsExactly(201, 201);
+            assertThat(body(results.getFirst())).isEqualTo(body(results.getLast()));
+            assertThat(body(results.getFirst()).get("id")).isNotEqualTo(body(original).get("id"));
+        }
+        assertProblem(post(scheduler, path("/appointments"), key, booking(claire, nora, start)), 409, "IDEMPOTENCY_CONFLICT");
+        assertThat(count("appointment")).isEqualTo(2);
+        assertThat(count("audit_event", " AND event_type='APPOINTMENT_BOOKED'")).isEqualTo(2);
+        assertThat(count("outbox_event", " AND event_type='APPOINTMENT_BOOKED'")).isEqualTo(2);
+        assertThat(count("idempotency_receipt")).isEqualTo(1);
     }
 
     @Test
@@ -264,8 +307,6 @@ class BookingHttpTest extends AbstractPostgresTest {
         assertThat(Instant.parse((String) body(completion).get("recordedAt")))
                 .isAfterOrEqualTo(Instant.parse((String) body(detail).get("startAt")));
 
-        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() - interval '1 hour'"
-                + " WHERE operation = 'appointmentCheckIn'");
         var replay = attendance(scheduler, id, "/check-in", arrivalKey, "\"0\"", null);
         assertThat(body(replay)).isEqualTo(body(arrival));
         assertThat(replay.getHeaders().getETag()).isEqualTo("\"1\"");
@@ -273,6 +314,10 @@ class BookingHttpTest extends AbstractPostgresTest {
                 .isEqualTo(body(completion));
         assertProblem(attendance(practitioner, id, "/complete", completionKey, "\"1\"", DECLINED), 409, "IDEMPOTENCY_CONFLICT");
         assertProblem(attendance(scheduler, id, "/check-in", arrivalKey, "\"2\"", null), 409, "IDEMPOTENCY_CONFLICT");
+        inPractice("UPDATE idempotency_receipt SET expires_at = clock_timestamp() - interval '1 hour'"
+                + " WHERE operation = 'appointmentCheckIn'");
+        assertProblem(attendance(scheduler, id, "/check-in", arrivalKey, "\"0\"", null), 412, "STALE_VERSION");
+        assertProblem(attendance(scheduler, id, "/check-in", arrivalKey, "\"2\"", null), 422, "ATTENDANCE_NOT_ALLOWED");
         assertProblem(attendance(scheduler, id, "/check-in", key(), "\"0\"", null), 412, "STALE_VERSION");
         assertThat(items(get(scheduler, path("/appointments?state=COMPLETED")))).singleElement()
                 .satisfies(row -> assertThat(row).doesNotContainKeys("checkedInAt", "attendanceCompletedAt"));

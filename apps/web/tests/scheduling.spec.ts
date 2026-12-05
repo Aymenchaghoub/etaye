@@ -13,18 +13,18 @@ const appointment = (input: AppointmentCreate): Appointment => ({
   createdAt: offer.startAt, updatedAt: offer.startAt, practitionerDisplayName: offer.practitionerDisplayName,
 });
 
-async function scheduleFixture(page: Page, canRegister = true) {
+async function scheduleFixture(page: Page, canRegister = true, expiresAt = '2026-11-30T10:00:00Z') {
   await page.clock.setFixedTime(new Date('2026-11-30T07:00:00Z'));
   const session = { ...snapshot([{ ...staff, scheduling: { canRegisterPatient: canRegister } }]),
-    expiresAt: '2026-11-30T10:00:00Z' };
+    expiresAt };
   await stubApi(page, { session: () => session });
   await page.route(`**${path}/slots?*`, (route) => route.fulfill({ json: { items: [offer], nextCursor: null, timezone: offer.timezone } }));
   await page.route(`**${path}/practitioners`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route(`**${path}/appointments?*`, (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
 }
 
-async function agenda(page: Page, canRegister = true, useHistory = false) {
-  await scheduleFixture(page, canRegister);
+async function agenda(page: Page, canRegister = true, useHistory = false, expiresAt?: string) {
+  await scheduleFixture(page, canRegister, expiresAt);
   await page.goto(useHistory ? base : `${base}/agenda`);
   if (useHistory) await page.getByRole('link', { name: 'Agenda', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Agenda du cabinet' })).toBeVisible();
@@ -421,6 +421,30 @@ test('a failed search recovers and a lost confirmation retries the identical req
   await accessible(page);
 });
 
+test('checking a lost booking at 24 hours reads the agenda without sending a second write', async ({ page }) => {
+  const dialog = await agenda(page);
+  await page.route(`**${path}/scheduling/patients?*`, (route) => route.fulfill({ json: { items: [claire], nextCursor: null } }));
+  let writes = 0;
+  await page.route(`**${path}/appointments`, (route) => {
+    writes += 1;
+    return route.abort('failed');
+  });
+  const lookup = dialog.getByRole('combobox', { name: 'Patient' });
+  await lookup.fill('Martin');
+  await expect(dialog.getByText('1 résultat affiché.')).toBeVisible();
+  await lookup.press('ArrowDown');
+  await lookup.press('Enter');
+  await dialog.getByRole('button', { name: 'Confirmer le rendez-vous' }).click();
+  await expect(dialog.getByText(/La confirmation n’a pas été reçue/)).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-01T07:00:00Z'));
+  const agendaRead = page.waitForRequest((request) => request.method() === 'GET' && request.url().includes(`${path}/appointments?`));
+  await dialog.getByRole('button', { name: 'Vérifier la réservation' }).click();
+  await agendaRead;
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Consultez les rendez-vous actualisés avant de confirmer une nouvelle réservation.')).toBeVisible();
+  expect(writes).toBe(1);
+});
+
 test('booking controls stay reachable in a short viewport', async ({ page }) => {
   await page.setViewportSize({ width: 840, height: 220 });
   const dialog = await agenda(page);
@@ -528,6 +552,55 @@ test('same-account reconnection restores the registration and its original reque
   expect(requests[1]).toEqual(requests[0]);
   expect(requests[2]).toEqual(requests[0]);
 });
+
+for (const result of ['found', 'one-letter name', 'empty', 'unavailable', 'expired session', 'removed access'] as const) {
+  test(`expired scheduler verification uses the current directory (${result})`, async ({ page }) => {
+    const dialog = await agenda(page, true, false, '2026-12-01T10:00:00Z');
+    let writes = 0;
+    let reads = 0;
+    const oneLetter = result === 'one-letter name';
+    await page.route(`**${path}/scheduling/patients`, (route) => {
+      writes += 1;
+      return route.abort('failed');
+    });
+    await page.route(`**${path}/scheduling/patients?*`, (route) => {
+      reads += 1;
+      const params = new URL(route.request().url()).searchParams;
+      expect(params.get('q')).toBe(oneLetter ? '1978-04-18' : 'Martin');
+      if (result === 'unavailable') return route.fulfill({ status: 503, json: problem(503, 'UNAVAILABLE') });
+      if (result === 'expired session') return route.fulfill({ status: 401, json: problem(401, 'SESSION_EXPIRED') });
+      if (result === 'removed access') return route.fulfill({ status: 403, json: problem(403, 'FORBIDDEN') });
+      if (result === 'found' && !params.has('cursor')) {
+        return route.fulfill({ json: { items: [{ ...claire, firstName: 'Camille', recordId: ids(702) }], nextCursor: 'synthetic-next-page' } });
+      }
+      return route.fulfill({ json: { items: result === 'found' ? [claire] : [], nextCursor: null } });
+    });
+    await dialog.getByRole('button', { name: 'Inscrire un patient' }).click();
+    const form = page.getByRole('form', { name: 'Identité du patient' });
+    for (const [label, value] of [['Prénom', 'Claire'], ['Nom', oneLetter ? 'O' : 'Martin'], ['Jour', '18'], ['Mois', '04'], ['Année', '1978']]) {
+      await form.getByLabel(label, { exact: true }).fill(value);
+    }
+    await form.getByRole('button', { name: 'Inscrire le patient' }).click();
+    await expect(form.getByRole('alert')).toHaveText(/peut-être abouti/);
+    await page.clock.setFixedTime(new Date('2026-12-01T07:00:00Z'));
+    await form.getByRole('button', { name: 'Vérifier l’inscription' }).click();
+    if (result === 'expired session') {
+      await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeVisible();
+    } else if (result === 'removed access') {
+      await expect(page.getByText('Votre accès actuel ne permet pas cette recherche.')).toBeVisible();
+    } else if (result === 'unavailable') {
+      await expect(page.getByText('Impossible de charger les résultats.')).toBeVisible();
+    } else if (result === 'found') {
+      await page.getByRole('button', { name: 'Afficher plus' }).click();
+      await page.getByRole('button', { name: 'Sélectionner MARTIN Claire' }).click();
+      await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('MARTIN Claire');
+    } else {
+      await expect(page.getByText('Aucun patient trouvé.')).toBeVisible();
+    }
+    expect(reads).toBe(result === 'found' ? 2 : 1);
+    expect(writes).toBe(1);
+  });
+}
 
 test('explicit duplicate disambiguation returns the created identity to the retained slot', async ({ page }) => {
   const dialog = await agenda(page);

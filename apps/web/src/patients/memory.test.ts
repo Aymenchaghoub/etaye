@@ -15,7 +15,7 @@ const draft: DraftRecord = {
   values: { lastName: 'Dupont', firstName: 'Jeanne', day: '02', month: '06', year: '1985', phone: '', email: '' },
   baseVersion: 7,
   confirmed: ['r-1'],
-  attempt: { body: '{"a":1}', key: 'key-0000000000000001' },
+  attempt: { body: '{"a":1}', key: 'key-0000000000000001', sentAt: 123 },
 };
 const saved = { id: 'p', recordId: 'r' } as Patient;
 
@@ -79,7 +79,7 @@ describe('patient memory', () => {
     writeDraft(a, 'new', draft);
     writeDraft(a, 'record-1', { ...draft, values: { ...draft.values, lastName: 'Martin' }, baseVersion: 3 });
     expect(readDraft(a, 'new')).toEqual(draft);
-    expect(readDraft(a, 'record-1')).toMatchObject({ baseVersion: 3, confirmed: ['r-1'], attempt: { key: 'key-0000000000000001' } });
+    expect(readDraft(a, 'record-1')).toMatchObject({ baseVersion: 3, confirmed: ['r-1'], attempt: { key: 'key-0000000000000001', sentAt: 123 } });
     clearDraft(a, 'new');
     expect(readDraft(a, 'new')).toBeUndefined();
     expect(readDraft(a, 'record-1')?.values.lastName).toBe('Martin');

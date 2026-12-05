@@ -24,7 +24,21 @@ import java.util.UUID;
 @Service
 public class IdempotencyService {
 
+    private static final String IDEMPOTENCY_TTL = "24 hours";
+
     public record VersionedAppointmentReceipt(UUID appointmentId, long version, OffsetDateTime recordedAt) {}
+
+    public enum TargetType { PREPARATION, DOCUMENT_VERSION, PROCESSING_TASK }
+
+    public record GenericReceipt(TargetType targetType, UUID targetId, Long targetVersion) {
+        public GenericReceipt {
+            Objects.requireNonNull(targetType, "targetType must not be null");
+            Objects.requireNonNull(targetId, "targetId must not be null");
+        }
+    }
+
+    private record ReceiptTarget(UUID patientId, UUID appointmentId, Long attendanceVersion,
+                                 OffsetDateTime attendanceRecordedAt, GenericReceipt generic) {}
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -105,10 +119,8 @@ public class IdempotencyService {
     }
 
     /**
-     * Checks if a prior idempotency receipt exists.
-     *
-     * Decision on expiry: until a purge exists, a receipt is replayed whatever its expires_at
-     * (never ignore the unique constraint and never answer 500); recorded as deferred work.
+     * Looks up a receipt under the key lock held by the caller's practice transaction.
+     * The caller must recheck access to any returned resource.
      */
     public Optional<UUID> checkReceipt(UUID practiceId, UUID actorId, String operation,
                                        String keyDigest, String bodyHash) {
@@ -123,6 +135,14 @@ public class IdempotencyService {
                         rs.getLong("response_version"), rs.getObject("response_recorded_at", OffsetDateTime.class)));
     }
 
+    /** Returns the stored target. The caller must authorize and resolve it within the owning record. */
+    public Optional<GenericReceipt> checkGenericReceipt(UUID practiceId, UUID actorId, String operation,
+            String keyDigest, String bodyHash) {
+        return readReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                (rs, _) -> new GenericReceipt(TargetType.valueOf(rs.getString("response_target_type")),
+                        rs.getObject("response_target_id", UUID.class), rs.getObject("target_version", Long.class)));
+    }
+
     private <T> Optional<T> readReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
                                         String bodyHash, RowMapper<T> mapper) {
         Objects.requireNonNull(practiceId, "practiceId must not be null");
@@ -134,11 +154,18 @@ public class IdempotencyService {
         try {
             return jdbcTemplate.queryForObject("""
                 SELECT body_hash, COALESCE(response_appointment, response_resource) AS response_resource,
-                    response_version, response_recorded_at
-                FROM idempotency_receipt
+                    response_version, response_recorded_at, response_target_type, response_target_id,
+                    (response_metadata ->> 'version')::bigint AS target_version,
+                    CASE WHEN expires_at <= clock_timestamp()
+                        THEN public.consume_expired_idempotency_receipt(practice_id, actor_id, operation, key_digest)
+                        ELSE false END AS consumed
+                FROM public.idempotency_receipt
                 WHERE practice_id = ? AND actor_id = ? AND operation = ? AND key_digest = ?
                 """,
                 (rs, rowNum) -> {
+                    if (rs.getBoolean("consumed")) {
+                        return Optional.empty();
+                    }
                     String existingBodyHash = rs.getString("body_hash");
                     if (!Objects.equals(existingBodyHash, bodyHash)) {
                         throw new IdempotencyConflictException("Idempotency key replayed with different request body");
@@ -154,53 +181,64 @@ public class IdempotencyService {
 
     public void recordReceipt(UUID practiceId, UUID actorId, String operation,
                               String keyDigest, String bodyHash, UUID responseResource) {
-        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, responseResource, null, null, null);
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                new ReceiptTarget(Objects.requireNonNull(responseResource, "responseResource must not be null"),
+                        null, null, null, null));
     }
 
     public void recordAppointmentReceipt(UUID practiceId, UUID actorId, String operation,
                                          String keyDigest, String bodyHash, UUID appointmentId) {
-        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, appointmentId, null, null);
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                new ReceiptTarget(null, Objects.requireNonNull(appointmentId, "appointmentId must not be null"),
+                        null, null, null));
     }
 
     public void recordVersionedAppointmentReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
                                                   String bodyHash, VersionedAppointmentReceipt receipt) {
-        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash, null, receipt.appointmentId(),
-                receipt.version(), receipt.recordedAt());
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                new ReceiptTarget(null, receipt.appointmentId(), receipt.version(), receipt.recordedAt(), null));
+    }
+
+    public void recordGenericReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
+                                     String bodyHash, GenericReceipt receipt) {
+        persistReceipt(practiceId, actorId, operation, keyDigest, bodyHash,
+                new ReceiptTarget(null, null, null, null, Objects.requireNonNull(receipt, "receipt must not be null")));
     }
 
     private void persistReceipt(UUID practiceId, UUID actorId, String operation, String keyDigest,
-                                String bodyHash, UUID responseResource, UUID appointmentId,
-                                Long responseVersion, OffsetDateTime responseRecordedAt) {
+                                String bodyHash, ReceiptTarget target) {
         Objects.requireNonNull(practiceId, "practiceId must not be null");
         Objects.requireNonNull(actorId, "actorId must not be null");
         Objects.requireNonNull(operation, "operation must not be null");
         Objects.requireNonNull(keyDigest, "keyDigest must not be null");
         Objects.requireNonNull(bodyHash, "bodyHash must not be null");
-        if (responseResource == null && appointmentId == null) {
-            throw new NullPointerException("responseResource must not be null for a CREATED receipt");
-        }
+        GenericReceipt generic = target.generic();
 
         jdbcTemplate.update("""
-            INSERT INTO idempotency_receipt (
-                id, practice_id, actor_id, operation,
-                key_digest, body_hash, response_resource, response_appointment,
-                response_version, response_recorded_at, outcome, expires_at
-            ) VALUES (
-                gen_random_uuid(), ?, ?, ?,
-                ?, ?, ?, ?,
-                ?, ?, ?, CURRENT_TIMESTAMP + INTERVAL '24 hours'
+            INSERT INTO public.idempotency_receipt (
+                practice_id, actor_id, operation, key_digest, body_hash, response_resource, response_appointment,
+                response_version, response_recorded_at, outcome, response_target_type, response_target_id,
+                response_metadata, created_at, expires_at
             )
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                NULLIF(jsonb_build_object('version', CAST(? AS bigint)), '{"version": null}'::jsonb),
+                created_at, created_at + CAST(? AS interval)
+            FROM (SELECT clock_timestamp() AS created_at) AS receipt_time
             """,
             practiceId,
             actorId,
             operation,
             keyDigest,
             bodyHash,
-            responseResource,
-            appointmentId,
-            responseVersion,
-            responseRecordedAt,
-            responseVersion == null ? "CREATED" : "COMMITTED"
+            target.patientId(),
+            target.appointmentId(),
+            target.attendanceVersion(),
+            target.attendanceRecordedAt(),
+            target.attendanceVersion() == null && generic == null ? "CREATED" : "COMMITTED",
+            generic == null ? null : generic.targetType().name(),
+            generic == null ? null : generic.targetId(),
+            generic == null ? null : generic.targetVersion(),
+            IDEMPOTENCY_TTL
         );
     }
 }
