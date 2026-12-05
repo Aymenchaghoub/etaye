@@ -4,11 +4,19 @@ Updated: 2026-12-05. Owner: Aymen Chaghoub.
 
 ## Pre-M3 repository maintenance — 2026-12-05
 
-Branch `fix/pre-m3-security-and-architecture`, worktree `/tmp/etaye-pre-m3-fd80ef2`, based on `fd80ef21f59df3016aec6454dc40af17a67e70e6`. The repository README and five [architecture views](architecture-views/README.md) reflect the 23 merged stories, D-34 and the approved 4.5 design. Archify 3.2.0 finalized all views with source provenance. The generated viewer pages were opened in light and dark at 1440 × 900 and 2048 × 1320, and the system overview SVG was exported from the viewer.
+Maintenance [PR #178](https://github.com/Aymenchaghoub/etaye/pull/178) merged as `2cccde6ea1d4eacd4a26d1ac9df8cac4529bf7cb` from verified head `9d14e8fa5b247789c1f34bc415f8cdf8f55d028c`. Its worktree and branch were removed after verifying the squash tree. The repository README and five [architecture views](architecture-views/README.md) reflect the 23 merged stories, D-34 and the approved 4.5 design. Archify 3.2.0 finalized all views with source provenance. The generated viewer pages were opened in light and dark at 1440 × 900 and 2048 × 1320, and the system overview SVG was exported from the viewer.
+
+The nine required checks passed on that exact head. The [package run](https://github.com/Aymenchaghoub/etaye/actions/runs/47508125927) exercised role initialization, 18 real-stack journeys, the cloud proxy and image scans. CodeRabbit reviewed the earlier revision and both findings were corrected and resolved. The incremental review was rate limited. The follow-up documentation and rendered diagrams were verified locally. The tooling suite passed 690 tests.
 
 The [Flyway image follow-up](operations/deployment-readiness.md#postgresql-only-flyway-runtime) removes JDBC drivers for database engines outside Étaye's scope. An isolated PostgreSQL rehearsal verified V19 with the released image, V20 with the candidate, Flyway validation, an idempotent second invocation and the existing runtime table grants. The schema files are identical to the D-34 release. The named stories and global development authorization retain the [approved M3 entry state](#m3-entry--story-45-design-approved--2026-12-05).
 
-**Next action.** Confirm the maintenance PR checks and the architecture publication and staging delivery from the merged head. Story 4.5 awaits Aymen's written development authorization.
+The automatic GitHub Pages run stopped in publication after accepting the archive. A new [publication run](https://github.com/Aymenchaghoub/etaye/actions/runs/47508832823) succeeded on the same merged SHA. All six served HTML files, including the index, matched the committed bytes.
+
+The [automatic staging delivery](https://github.com/Aymenchaghoub/etaye/actions/runs/47508586331) completed all five jobs. Candidate scans reported zero High or Critical findings for the API, cloud Web and Flyway images. GHCR published and verified the image and SBOM attestations, including the migrator `sha256:376af5091805e07d163064dc592167dd3bb10d1bb2a981db21fdfc1e26ccb006`. The existing migration was already applied and the delivery made no schema changes. The [read-only Neon check](https://github.com/Aymenchaghoub/etaye/actions/runs/47509004366) returned V20 with all 18 checks passing.
+
+The 11 staging checks passed, including authenticated cross-practice isolation. Azure shows revision `ca-etaye-demo--git-2cccde6ea1d4-47508586331-1` at 100% with the matching `SourceSha`, API and Web digests. Both operator rules remain, the temporary rule and candidate label were removed, and the app retains `Multiple` mode and the existing staging domain and certificate. Verified HTTPS returned `200` for `/connexion` and `401` for the anonymous session endpoint. Both staging flags remain `true`. A compatible revision rollback leaves Neon V20 in place. The cockpit was regenerated and its Chromium checks passed with 23 of 54 stories merged and 4.5 pending authorization.
+
+**Next action.** Ask Aymen for written development authorization for story 4.5 under UD-147. Only after approval can the individual entry and BMAD readiness review proceed. The global development gate remains false.
 
 ## M3 entry — Story 4.5 design approved — 2026-12-05
 
