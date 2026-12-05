@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Revue de la préparation de visite</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    html[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    .top { border-block-end: var(--trait-filet) solid var(--filet); }
+    .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    .top img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); }
+    h2, h3 { margin: 0 0 var(--espace-3); }
+    p, ul, ol, dl { margin: 0 0 var(--espace-3); }
+    p:last-child, ul:last-child, ol:last-child, dl:last-child { margin-block-end: 0; }
+    .intro { max-inline-size: 74ch; }
+    .muted { color: var(--encre-2); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    section { margin-block-start: var(--espace-8); }
+    .panel { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .notice { margin-block: var(--espace-4); padding: var(--espace-3) var(--espace-4); border-inline-start: var(--trait-focus) solid var(--accent); background: var(--accent-fond); }
+    .controls { display: flex; gap: var(--espace-4); align-items: end; flex-wrap: wrap; margin-block-end: var(--espace-3); }
+    .controls label { display: grid; gap: var(--espace-1); }
+    button, select { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button, select { min-block-size: var(--cible-patient); }
+    button { cursor: pointer; }
+    iframe { display: block; inline-size: 100%; block-size: min(68vh, 46rem); min-block-size: 18rem; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); }
+    ul, ol { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    .criteria { margin: 0; }
+    .criteria div + div { border-block-start: var(--trait-filet) solid var(--filet); margin-block-start: var(--espace-3); padding-block-start: var(--espace-3); }
+    dt { font-weight: 500; }
+    dd { margin-inline-start: 0; }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body class="ui-corps">
+  <header class="top">
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="ui-libelle muted">Jalon M3 · Story 4.5</p>
+    <h1 class="patient-titre">Préparer une visite</h1>
+    <p class="intro">Claire prépare son rendez-vous et choisit quand partager ses réponses avec le cabinet. Nora lit la version datée, puis la marque comme lue. La déclaration reste attribuée à Claire.</p>
+    <p class="muted">Design validé le 5 décembre 2026 · autorisation de développement en attente</p>
+    <section aria-labelledby="explorer">
+      <h2 class="ui-titre" id="explorer">Parcourir les maquettes existantes</h2>
+      <div class="controls">
+        <label for="surface">Surface
+          <select id="surface">
+            <option value="S-27">S-27 · Espace patient</option>
+            <option value="S-17">S-17 · Lecture au cabinet</option>
+            <option value="I-05">I-05 · Saisie et récupération</option>
+            <option value="S-02">S-02 · Écran neutre proposé</option>
+            <option value="S-25">S-25 · Accès patient retiré</option>
+          </select>
+        </label>
+        <label for="state">État <select id="state"></select></label>
+        <a id="open-state" href="../../../design/offline-reference/site/ecrans/S-27/vide.html" target="_blank" rel="noopener">Ouvrir à la taille de la fenêtre</a>
+      </div>
+      <p class="muted" id="state-notes" aria-live="polite"></p>
+      <iframe id="preview" title="Maquette Étaye, préparation vide" src="../../../design/offline-reference/site/ecrans/S-27/vide.html"></iframe>
+      <p class="notice">Ces maquettes montrent les références actuelles. La reprise de session, les actions liées au brief et la confirmation de partage sont précisées par les décisions ci-dessous.</p>
+    </section>
+    <section aria-labelledby="proposal">
+      <h2 class="ui-titre" id="proposal">Parcours validé pour 4.5</h2>
+      <div class="grid">
+        <article class="panel">
+          <h3 class="ui-section">Claire prépare son rendez-vous</h3>
+          <ol>
+            <li>Depuis ses rendez-vous, elle ouvre le formulaire du rendez-vous éligible. Chaque réponse est facultative. Le formulaire distingue « Non », « Je ne sais pas », « Je préfère ne pas répondre » et l’absence de réponse.</li>
+            <li>« Enregistrer le brouillon » garde la saisie dans son espace. « Envoyer au cabinet » exige la confirmation explicite du partage avec son cabinet, pour cet envoi.</li>
+            <li>La confirmation affiche la version et l’heure d’envoi. Une modification rouvre un brouillon. La version déjà envoyée reste visible au cabinet jusqu’au prochain envoi.</li>
+          </ol>
+        </article>
+        <article class="panel">
+          <h3 class="ui-section">Nora lit au cabinet</h3>
+          <ol>
+            <li>Depuis le rendez-vous ou le dossier autorisé, elle retrouve la préparation d’origine, son auteur, sa date et la version. L’écran affiche une absence de préparation reçue tant que Claire garde un brouillon privé.</li>
+            <li>« Marquer comme lue » ajoute un accusé qui identifie Nora, la date et la version exacte. Cet accusé confirme la lecture et n’a aucune valeur de validation clinique. Une nouvelle version reste à lire. Une version précédente garde son accusé et son texte.</li>
+            <li>« Ouvrir l’original » présente la déclaration datée. Les actions dédiées au brief sont prévues dans les stories suivantes.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+    <section aria-labelledby="acceptance">
+      <h2 class="ui-titre" id="acceptance">États et critères d’acceptation</h2>
+      <dl class="panel criteria">
+        <div><dt>Accès et confidentialité</dt><dd>Le cabinet reçoit le même état, qu’un brouillon privé existe ou pas. Il n’en reçoit ni indice, ni compteur, ni notification. Une perte de droit masque la préparation. Après expiration de session, l’écran neutre distingue le dernier brouillon enregistré des modifications non enregistrées. Après vérification du même accès et du même rendez-vous, le formulaire retrouve la version dont le serveur avait confirmé l’enregistrement.</dd></div>
+        <div><dt>Enregistrement et erreur</dt><dd>Une erreur laisse la saisie disponible tant que l’accès est valide. Le focus va au résumé d’erreurs puis au champ concerné. Le bouton d’abandon demande confirmation si la saisie a changé.</dd></div>
+        <div><dt>Versions concurrentes</dt><dd>Deux onglets peuvent comparer leur saisie et la version enregistrée. Un enregistrement concurrent protège la version courante. L’onglet resté sur l’ancienne version conserve sa saisie et doit confirmer un nouvel enregistrement après comparaison. Un renvoi dans la fenêtre du reçu conserve le même résultat. Après 24 heures, une lecture de la version actuelle précède toute nouvelle demande.</dd></div>
+        <div><dt>État du rendez-vous</dt><dd>Un changement d’heure sur le même rendez-vous conserve la préparation et affiche les deux horaires. Une annulation, une clôture ou le démarrage de la consultation verrouille l’édition. L’arrivée enregistrée reste une action d’agenda.</dd></div>
+        <div><dt>Lecture et mise en page</dt><dd>Le texte long, son auteur et sa date restent visibles en clair et en sombre. Au clavier ou sur mobile, les actions restent accessibles. Les états vides, chargés, en erreur et restreints conservent le cadre de leur espace.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="decisions">
+      <h2 class="ui-titre" id="decisions">Décision d’Aymen · A1, B1 et C1</h2>
+      <dl class="panel criteria">
+        <div><dt>A1 · Brouillon et partage</dt><dd>Les réponses restent facultatives. Claire choisit de partager chaque envoi. Le cabinet ne reçoit aucune information sur l’existence d’un brouillon privé.</dd></div>
+        <div><dt>B1 · Reprise et saisies concurrentes</dt><dd>L’écran de reconnexion distingue le brouillon enregistré de la saisie non enregistrée. Un conflit laisse la version enregistrée intacte et permet de comparer les deux saisies avant une nouvelle confirmation.</dd></div>
+        <div><dt>C1 · Lecture et état du rendez-vous</dt><dd>L’accusé conserve son auteur, sa date et la version exacte de la déclaration. Il atteste une lecture sans portée de validation clinique.</dd></div>
+      </dl>
+      <p class="muted">L’autorisation de développer la story 4.5 reste à donner séparément.</p>
+    </section>
+    <section aria-labelledby="sources">
+      <h2 class="ui-titre" id="sources">Références</h2>
+      <ul>
+        <li><a href="../../implementation-artifacts/story-4-5-phase-0.md">Paquet Phase 0 et critères AT-018</a></li>
+        <li><a href="2026-12-04-story-4-5-visual-evidence.md">Références Figma et vérifications du rendu</a></li>
+        <li><a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=30-19828">S-17 dans Figma</a> · <a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=32-47553">S-27 dans Figma</a> · <a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=32-70958">I-05 dans Figma</a></li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const references = {
+      'S-27': [
+        ['vide', 'Formulaire vide', 'Les réponses sont facultatives. La confirmation est requise pour partager.'],
+        ['brouillon', 'Brouillon enregistré', 'Le brouillon reste dans l’espace patient.'],
+        ['envoyee', 'Préparation envoyée', 'La déclaration datée reste consultable après envoi.'],
+        ['revision', 'Modification après envoi', 'La version déjà envoyée reste disponible pendant la saisie.'],
+        ['erreur', 'Erreur de partage', 'Le résumé conduit au champ. Les réponses déjà saisies restent présentes.'],
+        ['rdv-change', 'Horaire modifié', 'La préparation reste attachée au même rendez-vous.'],
+        ['session', 'Ancienne maquette de session expirée', 'Pour 4.5, la décision B1 remplace ce formulaire exposé par l’écran neutre de reconnexion.'],
+      ],
+      'S-17': [
+        ['claire', 'Déclaration reçue', 'La praticienne retrouve les mots datés de Claire. Le lien vers le brief appartient au parcours ultérieur.'],
+        ['brouillon-patient', 'Rien reçu du patient', 'Le cabinet reçoit le même état que le patient ait ou non commencé à écrire.'],
+        ['non-soumise', 'Préparation absente', 'L’absence de préparation laisse les informations inconnues.'],
+        ['corrigee', 'Nouvelle version', 'Une nouvelle version conserve l’original et demande sa propre lecture.'],
+        ['lue', 'Version marquée comme lue', 'Le repère identifie la praticienne. La décision C1 ajoute le moment de l’accusé à la version exacte.'],
+        ['longue', 'Texte long', 'La lecture garde les dates, les réponses et leurs origines accessibles.'],
+        ['lien-perime', 'Horaire du rendez-vous modifié', 'Les horaires sont visibles. La préparation reste liée au rendez-vous de départ.'],
+      ],
+      'S-02': [
+        ['patient', 'Connexion patient dans le cadre neutre', 'La décision B1 réutilise l’entrée patient. La préparation reste masquée jusqu’à la vérification du même accès.'],
+        ['retour', 'Message de session expirée', 'Le cadre patient reprend ce message de reprise. Cet exemple de référence montre le cadre professionnel.'],
+      ],
+      'S-25': [
+        ['lien-retire', 'Accès retiré', 'La variante de refus réutilise la sortie autorisée du portail. Elle n’affiche aucun brouillon ni déclaration.'],
+      ],
+      'I-05': [
+        ['ouvert', 'Saisie ouverte', 'Référence du comportement de saisie réutilisé côté patient. L’écran Consultation montré ici relève d’un autre parcours.'],
+        ['erreur', 'Validation du champ', 'Le résumé et le champ ciblé restent accessibles au clavier.'],
+        ['echec', 'Échec de l’enregistrement', 'La personne peut réessayer en gardant son texte.'],
+        ['enregistre', 'Résultat enregistré', 'La confirmation correspond à une écriture confirmée.'],
+        ['annuler', 'Confirmation d’abandon', 'Continuer la saisie reçoit la priorité de focus.'],
+        ['motif', 'Saisie en pleine largeur', 'La forme longue peut passer en pleine largeur sur une petite fenêtre.'],
+      ],
+    };
+    const surface = document.querySelector('#surface');
+    const state = document.querySelector('#state');
+    const preview = document.querySelector('#preview');
+    const themeButton = document.querySelector('#theme');
+
+    function updatePreview() {
+      const [file, label, note] = references[surface.value].find((item) => item[0] === state.value);
+      const path = '../../../design/offline-reference/site/ecrans/' + surface.value + '/' + file + '.html?theme=' + document.documentElement.dataset.theme;
+      preview.src = path;
+      preview.title = 'Maquette ' + surface.value + ' · ' + label;
+      document.querySelector('#open-state').href = path;
+      document.querySelector('#state-notes').textContent = note;
+    }
+
+    function listStates() {
+      state.replaceChildren(...references[surface.value].map(([value, label]) => new Option(label, value)));
+      updatePreview();
+    }
+
+    themeButton.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'clair';
+      document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
+      themeButton.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+      updatePreview();
+    });
+    surface.addEventListener('change', listStates);
+    state.addEventListener('change', updatePreview);
+    listStates();
+  </script>
+</body>
+</html>

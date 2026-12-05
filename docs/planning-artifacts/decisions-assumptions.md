@@ -498,6 +498,8 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 |---|---|---|
 | UD-146 | Aymen confirms operational CD closure and the lift of the UD-107 hold, keeps Option P1 and `deploy-demo.yml` with its dependencies, and authorizes merging PR #175 after its review and required checks. He approves [Phase 0 choices A2 and S1](../design/reviews/2026-12-04-d34-phase0-review.html). Development is authorized for **story D-34 only**, including additive migrations, contracts, reviews, merges and staging verification. | [ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md) supersedes UD-106 D1's direct DELETE grant. The `D-34` platform story is individually authorized, with `development_authorized = false` globally. `D-72`, `D-73`, `D-80`, `D-81`, `D-84.4`, `D-84.5` and `D-85` remain open. No UI surfaces are affected by D-34. M3 work stops at the 4.5 design review gate and requires separate design approval and implementation authorization. |
 
+**Delivery evidence (2026-12-05).** [PR #176](https://github.com/Aymenchaghoub/etaye/pull/176) implemented A2 and S1, and [the automatic run](https://github.com/Aymenchaghoub/etaye/actions/runs/47503942568) applied V20 and promoted the tested revision. The [closure record](../implementation-artifacts/d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05) records the decision-specific evidence. Aymen approved the story 4.5 design under UD-147. Written development authorization is pending.
+
 ## Working assumptions and decisions to revisit
 
 | ID | Classification and working choice | Rationale | Consequences and impact if changed | Owner / explicit revisit trigger |
@@ -531,3 +533,9 @@ The Story 4.4 decisions were originally numbered UD-96/UD-97 in the local phase-
 ## Resolution protocol
 
 Record a new dated row or explicit supersession when Aymen resolves a choice; update the authoritative rules, affected designs, contracts, stories and traceability together. Do not label the whole package “Approved” because an agent has reviewed it. The design coverage tracker owns surface review status; future BMAD implementation tracking owns implementation progress.
+
+## Story 4.5 design approval — 2026-12-05
+
+| ID | User decision | Application |
+| --- | --- | --- |
+| UD-147 | Aymen approved **A1, B1 and C1** in the [story 4.5 design review](../design/reviews/2026-12-04-story-4-5-phase0-review.html). He requires a clear distinction between saved drafts and unsaved edits at session expiry, no silent overwrite in concurrent editing, an acknowledgement tied to its author, timestamp and exact submission version without clinical validation, and no disclosure of a draft's existence to the cabinet. | Scoped approval for the S-17, S-27 and I-05 story 4.5 behavior. The [Phase 0 packet](../implementation-artifacts/story-4-5-phase-0.md) and [AT-018-A–C](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) carry all four requirements. Development authorization for story 4.5 is pending and `development_authorized` stays false. |
