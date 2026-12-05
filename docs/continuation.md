@@ -6,7 +6,7 @@ Updated: 2026-12-05. Owner: Aymen Chaghoub.
 
 [Aymen authorized story 4.5](planning-artifacts/decisions-assumptions.md#story-45-development-authorization-and-final-review--2026-12-05) in the approved design scope. Story 4.5 is individually allowlisted and `development_authorized` is false. The branch `feat/4.5-visit-preparation` uses `/home/aymen.chaghoub/Projets/etaye-story-4-5`, based on `05593bddea845a91c441955c25337c26c1932d5a`. BMAD rendered the installed build workflow. The [Phase 0 packet](implementation-artifacts/story-4-5-phase-0.md) governs acceptance and design verification. The final three-angle review will use the guarded Zcode CLI with GLM-5.4, with no editing, execution or delegation privileges.
 
-**Next action.** The installed BMAD build workflow reached its specification approval checkpoint. Review [the dispatch spec](implementation-artifacts/spec-4-5-visit-preparation.md) before implementation. The plan introduces only the approved story scope. It includes a new additive migration, exact-version contracts and the two existing audience shells. Verify the real UI and obtain its scoped approval under the delivery rules.
+**Next action.** Aymen approved the [dispatch spec](implementation-artifacts/spec-4-5-visit-preparation.md) at `cd2c301e31aeecaf17e1a71d1909550cce370f99`. Implementation is in progress. The isolated BMAD build worktree is `/home/aymen.chaghoub/Projets/etaye-story-4-5-build`. Integrate and verify the resulting revision, then run the guarded Zcode review and present the real UI under the delivery rules.
 
 ## Pre-M3 repository maintenance — 2026-12-05
 

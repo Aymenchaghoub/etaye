@@ -2,7 +2,7 @@
 title: 'Prepare a visit and acknowledge the patient submission'
 type: 'feature'
 created: '2026-12-05'
-status: 'draft'
+status: 'in-progress'
 baseline_commit: '05593bddea845a91c441955c25337c26c1932d5a'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -51,6 +51,8 @@ A linked patient prepares an exact appointment privately and explicitly shares a
 - [ ] `docs/implementation-artifacts/story-4-5-implementation-record.md`. Record test, migration and opened comparison evidence. Run the final three-angle review once via guarded Zcode GLM-5.4 per UD-148. Verify and disposition its findings.
 
 ## Implementation Notes
+
+Aymen approved this exact draft at `cd2c301e31aeecaf17e1a71d1909550cce370f99`. The build handoff implements and verifies before the final review step. The primary agent runs the single Zcode review during that step from the integrated candidate and handles the delivery checkpoints.
 
 ## Spec Change Log
 
