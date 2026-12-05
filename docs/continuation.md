@@ -2,6 +2,14 @@
 
 Updated: 2026-12-05. Owner: Aymen Chaghoub.
 
+## Pre-M3 repository maintenance — 2026-12-05
+
+Branch `fix/pre-m3-security-and-architecture`, worktree `/tmp/etaye-pre-m3-fd80ef2`, based on `fd80ef21f59df3016aec6454dc40af17a67e70e6`. The repository README and five [architecture views](architecture-views/README.md) reflect the 23 merged stories, D-34 and the approved 4.5 design. Archify 3.2.0 finalized all views with source provenance. The generated viewer pages were opened in light and dark at 1440 × 900 and 2048 × 1320, and the system overview SVG was exported from the viewer.
+
+The [Flyway image follow-up](operations/deployment-readiness.md#postgresql-only-flyway-runtime) removes JDBC drivers for database engines outside Étaye's scope. An isolated PostgreSQL rehearsal verified V19 with the released image, V20 with the candidate, Flyway validation, an idempotent second invocation and the existing runtime table grants. The schema files are identical to the D-34 release. The named stories and global development authorization retain the [approved M3 entry state](#m3-entry--story-45-design-approved--2026-12-05).
+
+**Next action.** Confirm the maintenance PR checks and the architecture publication and staging delivery from the merged head. Story 4.5 awaits Aymen's written development authorization.
+
 ## M3 entry — Story 4.5 design approved — 2026-12-05
 
 The CD closure [PR #175](https://github.com/Aymenchaghoub/etaye/pull/175) is on `main` as `96819dde031e3e04d5dc11e74ec2a5b2d35dd427`. [D-34 PR #176](https://github.com/Aymenchaghoub/etaye/pull/176) was squash-merged as `c6c6a49e3e10522edd05b9d4dcaae69ab44ac9a0` from exact head `895adf638cb7ddbea0dc117600fc7c913bdd3ba3`. Its [automatic staging delivery](https://github.com/Aymenchaghoub/etaye/actions/runs/47503942568) applied V20 and promoted `ca-etaye-demo--git-c6c6a49e3e10-47503942568-1` to 100%. The [D-34 closure record](implementation-artifacts/d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05) records the checks, real roles, N−1 verification, reviewed heads and Azure read-back. D-34 is closed. The stage promotion and migration flags are both `true`.
