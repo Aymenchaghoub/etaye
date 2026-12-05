@@ -5334,8 +5334,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="865" y="102" class="t-database" font-size="7" text-anchor="middle">Signed provenance</text>
         </g>
 
-        <g id="node-promotion" data-node-id="promotion" data-node-label="Promotion gate" tabindex="0" role="button" aria-label="Focus Promotion gate, Built · guarded staging, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="Built · guarded staging" data-node-tag="Authenticated smoke" data-node-context="Architecture component">
-          <title>Promotion gate · Built · guarded staging · Architecture component · Authenticated smoke</title>
+        <g id="node-promotion" data-node-id="promotion" data-node-label="Promotion gate" tabindex="0" role="button" aria-label="Focus Promotion gate, Built · guarded staging, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="Built · guarded staging" data-node-tag="Candidate smoke" data-node-context="Architecture component">
+          <title>Promotion gate · Built · guarded staging · Architecture component · Candidate smoke</title>
           <rect x="760" y="280" width="210" height="70" rx="8" class="c-mask"/>
           <rect x="760" y="280" width="210" height="70" rx="8" class="c-security" data-animate="node" style="--step:3" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(766 286) scale(0.6875)">
@@ -5344,7 +5344,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
           <text data-node-label="" data-detail-anchor="" x="865" y="313" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Promotion gate</text>
         <text data-detail="context" x="865" y="329" class="t-muted" font-size="9" text-anchor="middle">Built · guarded staging</text>
-        <text data-detail="fine" x="865" y="342" class="t-security" font-size="7" text-anchor="middle">Authenticated smoke</text>
+        <text data-detail="fine" x="865" y="342" class="t-security" font-size="7" text-anchor="middle">Candidate smoke</text>
         </g>
 
         <g id="node-origin" data-node-id="origin" data-node-label="Staging HTTPS" tabindex="0" role="button" aria-label="Focus Staging HTTPS, Built · restricted HTTPS, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Built · restricted HTTPS" data-node-tag="Operator allowlist" data-node-context="Architecture component">
@@ -5397,8 +5397,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="865" y="582" class="t-database" font-size="7" text-anchor="middle">Never ephemeral host disk</text>
         </g>
 
-        <g id="node-observe" data-node-id="observe" data-node-label="Health and smoke" tabindex="0" role="button" aria-label="Focus Health and smoke, Partly · candidate + scope, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Partly · candidate + scope" data-node-tag="Auth and isolation checks" data-node-context="Architecture component">
-          <title>Health and smoke · Partly · candidate + scope · Architecture component · Auth and isolation checks</title>
+        <g id="node-observe" data-node-id="observe" data-node-label="Health and smoke" tabindex="0" role="button" aria-label="Focus Health and smoke, Partly · candidate + scope, Architecture component" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Partly · candidate + scope" data-node-tag="Smoke account enables auth" data-node-context="Architecture component">
+          <title>Health and smoke · Partly · candidate + scope · Architecture component · Smoke account enables auth</title>
           <rect x="390" y="760" width="210" height="70" rx="8" class="c-mask"/>
           <rect x="390" y="760" width="210" height="70" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(396 766) scale(0.6875)">
@@ -5406,7 +5406,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
           <text data-node-label="" data-detail-anchor="" x="495" y="793" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Health and smoke</text>
         <text data-detail="context" x="495" y="809" class="t-muted" font-size="9" text-anchor="middle">Partly · candidate + scope</text>
-        <text data-detail="fine" x="495" y="822" class="t-backend" font-size="7" text-anchor="middle">Auth and isolation checks</text>
+        <text data-detail="fine" x="495" y="822" class="t-backend" font-size="7" text-anchor="middle">Smoke account enables auth</text>
         </g>
 
         <g id="node-recovery" data-node-id="recovery" data-node-label="Backup and recovery" tabindex="0" role="button" aria-label="Focus Backup and recovery, Partly · backup / rollback, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="Partly · backup / rollback" data-node-tag="Neon restore pending" data-node-context="Architecture component">
@@ -5699,7 +5699,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>The pipeline builds and tests the candidate, then publishes verified OCI digests, provenance and CycloneDX SBOMs to GHCR.</li>
-          <li>Apply Flyway migrations only through the additive gate. Run authenticated candidate smoke before moving traffic, then read the revision and source SHA back.</li>
+          <li>Automatic delivery applies additive Flyway changes. Candidate smoke runs before promotion and includes authenticated isolation checks when the smoke account is configured. The workflow reads back the serving revision and source SHA.</li>
         </ul>
       </div>
 

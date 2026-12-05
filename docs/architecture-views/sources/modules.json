@@ -315,7 +315,7 @@
       "title": "Logical data and physical schema",
       "items": [
         "Identity and access include account, session, practice, membership, invitation and record-local portal link. Device registration is planned.",
-        "V20 stores typed receipt targets for preparation, document versions and processing tasks. Their owning modules resolve the records under current access.",
+        "V20 can store typed receipt targets for preparation, document versions and processing tasks. Their future callers must resolve the resource under current access before replay.",
         "The care module has patient, record, evidence, measurement and laboratory histories. Scheduling owns slots, appointment state and attendance."
       ]
     },

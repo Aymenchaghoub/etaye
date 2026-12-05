@@ -115,7 +115,7 @@
           "end_line": 137
         }
       ],
-      "tag": "Authenticated smoke"
+      "tag": "Candidate smoke"
     },
     {
       "id": "origin",
@@ -235,7 +235,7 @@
           "end_line": 137
         }
       ],
-      "tag": "Auth and isolation checks"
+      "tag": "Smoke account enables auth"
     },
     {
       "id": "recovery",
@@ -373,7 +373,7 @@
       "title": "Automatic release on main",
       "items": [
         "The pipeline builds and tests the candidate, then publishes verified OCI digests, provenance and CycloneDX SBOMs to GHCR.",
-        "Apply Flyway migrations only through the additive gate. Run authenticated candidate smoke before moving traffic, then read the revision and source SHA back."
+        "Automatic delivery applies additive Flyway changes. Candidate smoke runs before promotion and includes authenticated isolation checks when the smoke account is configured. The workflow reads back the serving revision and source SHA."
       ]
     },
     {
