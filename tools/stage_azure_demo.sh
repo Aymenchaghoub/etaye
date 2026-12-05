@@ -58,8 +58,8 @@ case "$lock_var" in
         ;;
 esac
 
-# Whatever happens, the temporary template is removed; and when the staging fails after a migration, the backup taken before it
-# is restored (tools/migrate_lib.sh). The status of the script is never changed by the cleanup.
+# Always remove the temporary template. If staging fails after a migration, apply the recovery policy in
+# tools/migrate_lib.sh. Cleanup preserves the exit status.
 payload=
 finish() {
     local status=$?

@@ -8,7 +8,7 @@ umask 077
 #   0 staged without moving traffic; the database migrated first when the release carries additive migrations (story 11.4)
 #   3 stopped before anything changed: migrations that are not additive, or the database secrets missing
 #   4 the rollback drill of story 11.9: the traffic was switched to the candidate and put back on purpose, proven from a read-back
-#   other: failed; a migration is restored from its backup and nothing is promoted
+#   other: failed; the staging evidence records the database recovery outcome
 # After the staging the candidate is smoke-tested (story 11.5); the traffic moves only when STAGING_PROMOTE is true.
 
 manifest=${1:?Pass the verified release manifest}

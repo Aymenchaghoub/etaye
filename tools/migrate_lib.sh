@@ -3,7 +3,8 @@
 #
 # The migration runs in the GitHub runner with the signed migrator image of the release, against the staging database, and
 # the safety net stays on the runner's disk: a logical backup taken before the first write is restored when a later step
-# of the same job fails, and is never uploaded. Two connection URIs come from the environment, never from a command line:
+# of the same job fails, subject to the D-34 restore restriction below. The backup is never uploaded.
+# Two connection URIs come from the environment, never from a command line:
 #   STAGING_DB_OWNER_URL  the schema owner, which runs Flyway
 #   STAGING_DB_ADMIN_URL  the administrator of the dedicated database, which takes the backup (a schema owner under forced
 #                         row-level security cannot dump every row) and restores it
@@ -254,7 +255,7 @@ migration_preflight() {
 }
 
 # Back up, migrate, validate and prove that a second run changes nothing. Returns 0 when the schema is current, 1 on a failure
-# (after the backup exists the caller must call migration_restore), 3 when the secrets are not available.
+# (after the backup exists the caller must check the recovery policy), 3 when the secrets are not available.
 # A drill uses the candidate image to check and validate the schema before staging, with no backup or database writes.
 migration_begin() {
     local manifest=$1 source=$2 active=$3 drill=${4:-false} state executed
@@ -330,15 +331,26 @@ migration_begin() {
     state=$(_mg_state) || return 1
     migration_record migrated --argjson before "$migration_before" --argjson pending "$migration_pending" \
         --argjson after "$(jq -c .applied <<<"$state")" --arg size "$(stat -c %s "$migration_dir/staging.dump")" \
-        '{mode:$mode,applied:{before:$before,after:$after},pending:$pending,backupBytes:($size|tonumber),idempotent:true}'
+        --argjson checks "$migration_checks" \
+        '{mode:$mode,applied:{before:$before,after:$after},pending:$pending,backupBytes:($size|tonumber),
+          preflightChecks:$checks,idempotent:true}'
     return 0
 }
 
-# Restore the backup when it exists and a step after it failed, then check that the schema is back to where it started.
+# Decide what happens to the database after a failed migration or staging step.
 migration_restore() {
     [[ "$migration_state" == began ]] || return 0
+    local state current
+    # V20 is compatible with the serving release. D-34 authorizes its delivery with a backup and prohibits
+    # replacing the live schemas from that backup even if migration, staging or smoke fails.
+    if jq -e 'index("20") != null' <<<"$migration_pending" >/dev/null; then
+        current=$(_mg_state) && current=$(jq -c .applied <<<"$current") || current='"unreadable"'
+        migration_record restore-withheld --argjson before "$migration_before" --argjson pending "$migration_pending" \
+            --argjson current "$current" '{mode:$mode,appliedBefore:$before,pending:$pending,currentVersions:$current}'
+        echo 'D-34 delivery failed. The staging database was left in place for inspection.' >&2
+        return 0
+    fi
     echo 'A step failed after the backup: restoring the staging database from the backup on the runner.' >&2
-    local state
     # One transaction: drop what the migration created (a plain `pg_restore --clean` cannot, it only knows the objects of the
     # dump), recreate the schemas the way the provisioning does, and replay the dump. If the replay fails, nothing changed.
     if (_mg_load STAGING_DB_ADMIN_URL && _mg_pg sh -c \
@@ -356,7 +368,6 @@ migration_restore() {
     fi
     # The restore is one transaction: when it fails the database keeps the state it had, which the evidence reads back instead of guessing.
     _mg_diagnose
-    local current
     current=$(_mg_state) && current=$(jq -c .applied <<<"$current") || current='"unreadable"'
     migration_record restore-failed --argjson before "$migration_before" --argjson current "$current" \
         '{mode:$mode,expected:$before,currentVersions:$current}'
