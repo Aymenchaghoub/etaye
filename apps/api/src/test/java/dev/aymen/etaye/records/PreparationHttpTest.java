@@ -1,0 +1,276 @@
+package dev.aymen.etaye.records;
+
+import dev.aymen.etaye.AbstractPostgresTest;
+import dev.aymen.etaye.TestSessionHelper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
+
+import java.sql.DriverManager;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class PreparationHttpTest extends AbstractPostgresTest {
+
+    private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {};
+    private static final Map<String, Object> ANSWERS = Map.of("concerns", "Questions fictives", "allergy", "UNKNOWN");
+    private static final Map<String, Object> SHARE = Map.of("answers", ANSWERS, "sharingConfirmed", true);
+
+    @LocalServerPort private int port;
+    @Autowired private TestSessionHelper sessions;
+    private UUID practice;
+    private UUID actor;
+    private UUID patient;
+    private UUID record;
+    private UUID appointment;
+    private String staff;
+    private String portal;
+    private String administrative;
+    private String readOnly;
+    private String unrelated;
+    private String own;
+    private String cabinet;
+
+    @BeforeEach
+    void fixture() {
+        practice = createPracticeAsOwner("Synthetic cabinet");
+        actor = account("Nora fictive");
+        UUID membership = createMembershipAsOwner(actor, practice, "ACTIVE", new String[]{"CLINICAL_READ", "CLINICAL_WRITE"});
+        staff = sessions.createSessionCookie(actor);
+        patient = account("Claire fictive");
+        portal = sessions.createSessionCookie(patient);
+        administrative = withGrant(practice, "TEAM_MANAGE", "SCHEDULE_MANAGE");
+        readOnly = withGrant(practice, "CLINICAL_READ");
+        unrelated = withGrant(createPracticeAsOwner("Other synthetic cabinet"), "CLINICAL_READ", "CLINICAL_WRITE");
+        appointment = UUID.randomUUID();
+        record = UUID.randomUUID();
+        UUID identity = UUID.randomUUID();
+        UUID practitioner = UUID.randomUUID();
+        inPractice("""
+                INSERT INTO patient (id, practice_id, first_name, last_name, date_of_birth)
+                    VALUES ('%s','%s','Claire','Fictive','1978-04-18');
+                INSERT INTO patient_record (id, practice_id, patient_id) VALUES ('%s','%s','%s');
+                INSERT INTO practitioner (id, practice_id, membership_id, display_name) VALUES ('%s','%s','%s','Dr Fictive');
+                INSERT INTO portal_link (account_id, practice_id, record_id, verified_by, state)
+                    VALUES ('%s','%s','%s','%s','ACTIVE');
+                INSERT INTO appointment (id, practice_id, record_id, practitioner_id, start_at, end_at, timezone)
+                    VALUES ('%s','%s','%s','%s',clock_timestamp()+interval '2 days',clock_timestamp()+interval '2 days 30 minutes','Europe/Paris');
+                """.formatted(identity, practice, record, practice, identity, practitioner, practice, membership,
+                patient, practice, record, actor, appointment, practice, record, practitioner));
+        cabinet = "/api/v1/practices/" + practice + "/appointments/" + appointment + "/preparation";
+        own = "/api/v1/portal/practices/" + practice + "/records/" + record + "/appointments/" + appointment + "/preparation";
+    }
+
+    @Test
+    void privateDraftSharesNothingAndAcknowledgementPinsTheSubmittedVersion() throws Exception {
+        var empty = read(staff, cabinet);
+        assertThat(empty.getBody()).containsEntry("submissions", List.of()).doesNotContainKeys("draft", "version");
+        assertThat(read(portal, own).getHeaders().getETag()).isEqualTo("\"0\"");
+        var saved = write(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS);
+        assertThat(saved.getStatusCode().value()).isEqualTo(200);
+        assertThat(saved.getBody()).containsKey("draft");
+        assertThat(saved.getHeaders().getETag()).isEqualTo("\"1\"");
+        assertThat(read(staff, cabinet).getBody()).isEqualTo(empty.getBody());
+        assertThat(read(staff, cabinet).getHeaders().getETag()).isEqualTo(empty.getHeaders().getETag());
+        assertThat(count("audit_event", "event_type LIKE 'PREPARATION_%'")).isZero();
+        assertThat(count("outbox_event", "event_type LIKE 'PREPARATION_%'")).isZero();
+        assertProblem(write(portal, HttpMethod.POST, own, null, key(), SHARE), 428, "PRECONDITION_REQUIRED");
+        assertProblem(write(portal, HttpMethod.POST, own, "\"1\"", key(), Map.of("answers", ANSWERS)), 422, "PREPARATION_SHARING_REQUIRED");
+
+        String submitKey = key();
+        var created = write(portal, HttpMethod.POST, own, "\"1\"", submitKey, SHARE);
+        assertThat(created.getStatusCode().value()).isEqualTo(201);
+        assertThat(created.getHeaders().getETag()).isEqualTo("\"2\"");
+        Map<?, ?> submission = (Map<?, ?>) created.getBody().get("submission");
+        assertThat(submission.get("sourceType")).isEqualTo("PATIENT_REPORTED");
+        assertThat(submission.get("authorId")).isEqualTo(patient.toString());
+        assertThat(submission.get("answers")).isEqualTo(ANSWERS);
+        assertThat(read(portal, own).getBody()).doesNotContainKey("draft");
+        assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", true);
+        assertThat(read(readOnly, cabinet).getBody()).containsEntry("canAcknowledge", false);
+        assertProblem(write(portal, HttpMethod.POST, own, "\"1\"", submitKey,
+                Map.of("answers", Map.of(), "sharingConfirmed", true)), 409, "IDEMPOTENCY_CONFLICT");
+
+        String acknowledgeKey = key();
+        var acknowledgement = write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", acknowledgeKey, null);
+        assertThat(acknowledgement.getStatusCode().value()).isEqualTo(200);
+        assertThat(acknowledgement.getBody()).containsEntry("actorId", actor.toString())
+                .containsEntry("submissionId", submission.get("id")).containsEntry("submissionVersion", 1);
+        assertThat(Instant.parse((String) acknowledgement.getBody().get("acknowledgedAt"))).isBeforeOrEqualTo(Instant.now());
+        assertThat(write(portal, HttpMethod.POST, own, "\"1\"", submitKey, SHARE).getBody()).isEqualTo(created.getBody());
+        var next = write(portal, HttpMethod.POST, own, "\"2\"", key(), Map.of("answers", Map.of(), "sharingConfirmed", true));
+        assertThat(next.getStatusCode().value()).isEqualTo(201);
+        Map<?, ?> nextStatement = (Map<?, ?>) next.getBody().get("submission");
+        assertThat(nextStatement.get("hasInformation")).isEqualTo(false);
+        assertThat(nextStatement.get("version")).isEqualTo(2);
+        assertThat(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", acknowledgeKey, null).getBody())
+                .isEqualTo(acknowledgement.getBody());
+        assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", true);
+        assertThat(count("preparation_submission", "true")).isEqualTo(2);
+        assertThat(count("preparation_acknowledgement", "true")).isEqualTo(1);
+        assertThat(count("idempotency_receipt", "response_target_type='PREPARATION' AND response_resource IS NULL")).isEqualTo(3);
+    }
+
+    @Test
+    void grantChangesHiddenAppointmentAndLifecycleDisableWrites() {
+        assertThat(read(administrative, cabinet).getStatusCode().value()).isEqualTo(403);
+        assertThat(read(unrelated, cabinet).getStatusCode().value()).isEqualTo(404);
+        assertThat(read(portal, own.replace(record.toString(), UUID.randomUUID().toString())).getStatusCode().value()).isEqualTo(404);
+        assertThat(write(readOnly, HttpMethod.POST, cabinet + "/acknowledge", "\"0\"", key(), null)
+                .getStatusCode().value()).isEqualTo(403);
+        inPractice("UPDATE appointment SET state='CHECKED_IN', checked_in_at=clock_timestamp() WHERE id='" + appointment + "'");
+        assertThat(write(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS).getStatusCode().value()).isEqualTo(200);
+        inPractice("INSERT INTO preparation_fence (practice_id, record_id, appointment_id) VALUES ('%s','%s','%s')"
+                .formatted(practice, record, appointment));
+        assertProblem(write(portal, HttpMethod.POST, own, "\"1\"", key(), SHARE), 422, "PREPARATION_CLOSED");
+        assertThat(read(portal, own).getBody()).containsKey("draft");
+        inPractice("UPDATE portal_link SET state='REVOKED' WHERE account_id='" + patient + "'");
+        assertThat(read(portal, own).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void competingSavesAndExpiredSubmitCannotOverwriteCommittedData() throws Exception {
+        String csrf = (String) read(portal, "/api/v1/csrf").getBody().get("token");
+        var start = new CyclicBarrier(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS, csrf);
+            });
+            var second = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(portal, HttpMethod.PATCH, own, "\"0\"", null, Map.of("concerns", "Version concurrente"), csrf);
+            });
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS).getStatusCode().value(),
+                    second.get(15, TimeUnit.SECONDS).getStatusCode().value())).containsExactlyInAnyOrder(200, 412);
+        }
+        assertThat(read(portal, own).getHeaders().getETag()).isEqualTo("\"1\"");
+        assertProblem(write(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS), 412, "STALE_VERSION");
+        String key = key();
+        assertThat(write(portal, HttpMethod.POST, own, "\"1\"", key, SHARE).getStatusCode().value()).isEqualTo(201);
+        inPractice("UPDATE idempotency_receipt SET expires_at=clock_timestamp() WHERE operation='submitOwnPreparation'");
+        assertProblem(write(portal, HttpMethod.POST, own, "\"1\"", key, SHARE), 412, "STALE_VERSION");
+        assertThat(count("preparation_submission", "true")).isEqualTo(1);
+        assertThat(count("idempotency_receipt", "operation='submitOwnPreparation' AND expires_at <= clock_timestamp()")).isEqualTo(1);
+    }
+
+    @Test
+    void competingAcknowledgementsAndCancellationPreserveExactHistory() throws Exception {
+        assertProblem(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"0\"", key(), null),
+                422, "PREPARATION_NOT_SUBMITTED");
+        assertThat(write(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS).getStatusCode().value()).isEqualTo(200);
+        var saved = read(portal, own).getBody();
+        var draft = (Map<?, ?>) saved.get("draft");
+        inPractice("UPDATE appointment SET start_at=start_at+interval '1 hour', end_at=end_at+interval '1 hour'"
+                + " WHERE id='" + appointment + "'");
+        String submitKey = key();
+        var sent = write(portal, HttpMethod.POST, own, "\"1\"", submitKey, SHARE);
+        assertThat(sent.getStatusCode().value()).isEqualTo(201);
+        var submission = (Map<?, ?>) sent.getBody().get("submission");
+        assertThat(submission.get("originalStartAt")).isEqualTo(draft.get("originalStartAt"));
+        var visit = (Map<?, ?>) read(staff, cabinet).getBody().get("visit");
+        assertThat(Instant.parse((String) visit.get("startAt")))
+                .isEqualTo(Instant.parse((String) draft.get("originalStartAt")).plusSeconds(3600));
+
+        String csrf = (String) read(staff, "/api/v1/csrf").getBody().get("token");
+        var start = new CyclicBarrier(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key(), null, csrf);
+            });
+            var second = workers.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                return writeWithCsrf(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key(), null, csrf);
+            });
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS).getStatusCode().value(),
+                    second.get(15, TimeUnit.SECONDS).getStatusCode().value())).containsExactlyInAnyOrder(200, 412);
+        }
+        assertThat(count("preparation_acknowledgement", "true")).isEqualTo(1);
+        assertThat(count("audit_event", "event_type='PREPARATION_ACKNOWLEDGED'")).isEqualTo(1);
+        assertThat(count("outbox_event", "event_type='PREPARATION_ACKNOWLEDGED'")).isEqualTo(1);
+        inPractice("UPDATE appointment SET state='CANCELLED', cancelled_at=clock_timestamp() WHERE id='" + appointment + "'");
+        assertProblem(write(portal, HttpMethod.PATCH, own, "\"2\"", null, ANSWERS), 422, "PREPARATION_CLOSED");
+        assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", false);
+        assertThat(read(portal, own).getBody()).containsKey("submissions");
+        assertThat(write(portal, HttpMethod.POST, own, "\"1\"", submitKey, SHARE).getBody()).isEqualTo(sent.getBody());
+        inPractice("UPDATE portal_link SET state='REVOKED' WHERE account_id='" + patient + "'");
+        assertThat(write(portal, HttpMethod.POST, own, "\"1\"", submitKey, SHARE).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void failedInternalEventLeavesDraftVersionAndReceiptsIntact() throws Exception {
+        String key = key();
+        assertThat(write(portal, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS).getStatusCode().value()).isEqualTo(200);
+        executeAsOwner("ALTER TABLE outbox_event ADD CONSTRAINT test_preparation_refusal "
+                + "CHECK (event_type <> 'PREPARATION_SUBMITTED') NOT VALID");
+        try {
+            assertThat(write(portal, HttpMethod.POST, own, "\"1\"", key, SHARE).getStatusCode().value()).isEqualTo(500);
+            assertThat(read(portal, own).getHeaders().getETag()).isEqualTo("\"1\"");
+            assertThat(read(portal, own).getBody()).containsKey("draft");
+            assertThat(count("preparation_submission", "true")).isZero();
+            assertThat(count("audit_event", "event_type='PREPARATION_SUBMITTED'")).isZero();
+            assertThat(count("idempotency_receipt", "operation='submitOwnPreparation'")).isZero();
+        } finally {
+            executeAsOwner("ALTER TABLE outbox_event DROP CONSTRAINT test_preparation_refusal");
+        }
+        assertThat(write(portal, HttpMethod.POST, own, "\"1\"", key, SHARE).getStatusCode().value()).isEqualTo(201);
+    }
+
+    private static UUID account(String name) { return createAccountAsOwner(UUID.randomUUID() + "@example.test", name); }
+    private String withGrant(UUID scope, String... capabilities) {
+        UUID account = account("Synthetic staff");
+        createMembershipAsOwner(account, scope, "ACTIVE", capabilities);
+        return sessions.createSessionCookie(account);
+    }
+    private void inPractice(String sql) {
+        executeAsOwner("BEGIN; SELECT set_config('etaye.practice_id','" + practice + "',true); " + sql + "; COMMIT;");
+    }
+    private static String key() { return UUID.randomUUID().toString(); }
+    private RestClient client() { return RestClient.create("http://localhost:" + port); }
+    private ResponseEntity<Map<String, Object>> read(String cookie, String route) {
+        return client().get().uri(route).header(HttpHeaders.COOKIE, cookie).retrieve()
+                .onStatus(status -> true, (_, _) -> {}).toEntity(JSON);
+    }
+    private ResponseEntity<Map<String, Object>> write(String cookie, HttpMethod method, String route,
+            String version, String key, Map<String, Object> body) {
+        String csrf = (String) read(cookie, "/api/v1/csrf").getBody().get("token");
+        return writeWithCsrf(cookie, method, route, version, key, body, csrf);
+    }
+    private ResponseEntity<Map<String, Object>> writeWithCsrf(String cookie, HttpMethod method, String route,
+            String version, String key, Map<String, Object> body, String csrf) {
+        var request = client().method(method).uri(route).header(HttpHeaders.COOKIE, cookie).header("X-CSRF-TOKEN", csrf);
+        if (version != null) request.header(HttpHeaders.IF_MATCH, version);
+        if (key != null) request.header("Idempotency-Key", key);
+        if (body != null) request.contentType(MediaType.APPLICATION_JSON).body(body);
+        return request.retrieve().onStatus(status -> true, (_, _) -> {}).toEntity(JSON);
+    }
+    private static void assertProblem(ResponseEntity<Map<String, Object>> result, int status, String code) {
+        assertThat(result.getStatusCode().value()).isEqualTo(status);
+        assertThat(result.getBody()).containsEntry("code", code);
+    }
+    private long count(String table, String where) throws Exception {
+        try (var connection = DriverManager.getConnection(POSTGRES_CONTAINER.getJdbcUrl(), POSTGRES_CONTAINER.getUsername(), POSTGRES_CONTAINER.getPassword());
+             var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT count(*) FROM " + table + " WHERE practice_id='" + practice + "' AND (" + where + ")")) {
+            result.next();
+            return result.getLong(1);
+        }
+    }
+}

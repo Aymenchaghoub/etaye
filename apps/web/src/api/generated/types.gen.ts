@@ -542,26 +542,75 @@ export type Appointment = {
 };
 
 export type PreparationInput = {
-    concerns: string;
-    questions: string;
-    reportedTreatments?: string | null;
+    concerns?: string;
+    questions?: string;
+    allergyDetails?: string;
+    reportedTreatments?: string;
+    allergy?: PreparationChoice;
+    treatmentChange?: PreparationChoice;
 };
 
-export type Preparation = {
-    id: string;
-    version: number;
-    createdAt: string;
-    updatedAt: string;
+export type PreparationChoice = 'YES' | 'NO' | 'UNKNOWN' | 'DECLINED';
+
+export type PreparationSubmitInput = {
+    answers: PreparationInput;
+    sharingConfirmed?: boolean;
+};
+
+export type PreparationVisit = {
     practiceId: string;
     recordId: string;
     appointmentId: string;
-    concerns: string;
-    questions: string;
-    reportedTreatments?: string | null;
+    startAt: string;
+    timezone: string;
+    practitionerDisplayName: string;
+    window: 'OPEN' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW' | 'ENCOUNTER_LOCKED';
+};
+
+export type PreparationDraft = {
+    originalStartAt: string;
+    savedAt: string;
+    answers: PreparationInput;
+};
+
+export type PreparationSubmission = {
+    id: string;
+    version: number;
+    authorId: string;
+    authorDisplayName: string;
     submittedAt: string;
+    originalStartAt: string;
+    answers: PreparationInput;
+    hasInformation: boolean;
     sourceType: 'PATIENT_REPORTED';
-    acknowledgedBy?: string;
-    acknowledgedAt?: string;
+    acknowledgement?: PreparationAcknowledgement;
+};
+
+export type PreparationAcknowledgement = {
+    submissionId: string;
+    submissionVersion: number;
+    actorId: string;
+    actorDisplayName: string;
+    acknowledgedAt: string;
+};
+
+export type PatientPreparation = {
+    visit: PreparationVisit;
+    version: number;
+    draft?: PreparationDraft;
+    submissions: Array<PreparationSubmission>;
+};
+
+export type CabinetPreparation = {
+    visit: PreparationVisit;
+    version?: number;
+    canAcknowledge: boolean;
+    submissions: Array<PreparationSubmission>;
+};
+
+export type PreparationSubmissionOutcome = {
+    version: number;
+    submission: PreparationSubmission;
 };
 
 export type ConsultationCreate = {
@@ -4346,9 +4395,9 @@ export type GetVisitPreparationError = GetVisitPreparationErrors[keyof GetVisitP
 
 export type GetVisitPreparationResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Submitted history only. An absent submission gives the same projection and ETag whether a private draft exists.
      */
-    200: Preparation;
+    200: CabinetPreparation;
 };
 
 export type GetVisitPreparationResponse = GetVisitPreparationResponses[keyof GetVisitPreparationResponses];
@@ -4421,9 +4470,9 @@ export type AcknowledgePreparationError = AcknowledgePreparationErrors[keyof Ack
 
 export type AcknowledgePreparationResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect.
      */
-    200: Preparation;
+    200: PreparationAcknowledgement;
 };
 
 export type AcknowledgePreparationResponse = AcknowledgePreparationResponses[keyof AcknowledgePreparationResponses];
@@ -6586,9 +6635,9 @@ export type ReadOwnPreparationError = ReadOwnPreparationErrors[keyof ReadOwnPrep
 
 export type ReadOwnPreparationResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Private draft and submitted history for the current linked account and exact appointment.
      */
-    200: Preparation;
+    200: PatientPreparation;
 };
 
 export type ReadOwnPreparationResponse = ReadOwnPreparationResponses[keyof ReadOwnPreparationResponses];
@@ -6658,21 +6707,25 @@ export type EditOwnPreparationError = EditOwnPreparationErrors[keyof EditOwnPrep
 
 export type EditOwnPreparationResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Versioned private save. A draft advances its patient revision and has no cabinet-visible effect.
      */
-    200: Preparation;
+    200: PatientPreparation;
 };
 
 export type EditOwnPreparationResponse = EditOwnPreparationResponses[keyof EditOwnPreparationResponses];
 
 export type SubmitOwnPreparationData = {
-    body: PreparationInput;
+    body: PreparationSubmitInput;
     headers: {
         'X-CSRF-TOKEN': string;
         /**
          * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
          */
         'Idempotency-Key': string;
+        /**
+         * Exact optimistic version from ETag; no wildcard.
+         */
+        'If-Match': string;
     };
     path: {
         practiceId: string;
@@ -6705,9 +6758,17 @@ export type SubmitOwnPreparationErrors = {
      */
     409: Problem;
     /**
+     * Stale expected version
+     */
+    412: Problem;
+    /**
      * Semantic validation or disallowed transition
      */
     422: Problem;
+    /**
+     * Missing expected version
+     */
+    428: Problem;
     /**
      * Rate limit or quota exceeded
      */
@@ -6722,9 +6783,9 @@ export type SubmitOwnPreparationError = SubmitOwnPreparationErrors[keyof SubmitO
 
 export type SubmitOwnPreparationResponses = {
     /**
-     * Successful outcome; no automatic review or publication.
+     * Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access.
      */
-    201: Preparation;
+    201: PreparationSubmissionOutcome;
 };
 
 export type SubmitOwnPreparationResponse = SubmitOwnPreparationResponses[keyof SubmitOwnPreparationResponses];

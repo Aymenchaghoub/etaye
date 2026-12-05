@@ -176,3 +176,36 @@ describe('scheduling transport', () => {
     expect(closed.requests).toHaveLength(1);
   });
 });
+
+
+describe('preparation transport', () => {
+  it('keeps patient and cabinet paths, exact version, body and CSRF on preparation operations', async () => {
+    const path = { practiceId: practice, appointmentId: appointment, recordId: record };
+    const { api, requests } = browser((request) => new URL(request.url).pathname === '/api/v1/csrf'
+      ? Response.json({ token: 'synthetic-token' })
+      : Response.json({}, { headers: { ETag: '"2"' } }));
+    const answers = { concerns: 'Brouillon fictif' };
+    await api.ownPreparation(path);
+    await api.cabinetPreparation(practice, appointment);
+    await api.savePreparation(path, '"1"', answers);
+    await api.sendPreparation(path, '"2"', 'synthetic-send-key', { answers, sharingConfirmed: true });
+    await api.acknowledgePreparation(practice, appointment, '"1"', 'synthetic-read-key');
+    const operations = requests.filter((request) => !request.url.endsWith('/csrf'));
+    expect(operations.map((request) => [request.method, request.url, request.cache, request.headers.get('If-Match')])).toEqual([
+      ['GET', `${origin}${own}/${appointment}/preparation`, 'no-store', null],
+      ['GET', `${origin}${staff}/appointments/${appointment}/preparation`, 'no-store', null],
+      ['PATCH', `${origin}${own}/${appointment}/preparation`, 'no-store', '"1"'],
+      ['POST', `${origin}${own}/${appointment}/preparation`, 'no-store', '"2"'],
+      ['POST', `${origin}${staff}/appointments/${appointment}/preparation/acknowledge`, 'no-store', '"1"'],
+    ]);
+    expect(operations.slice(2).map((request) => request.headers.get('X-CSRF-TOKEN'))).toEqual([
+      'synthetic-token', 'synthetic-token', 'synthetic-token',
+    ]);
+    expect(operations.slice(2).map((request) => request.headers.get('Idempotency-Key'))).toEqual([
+      null, 'synthetic-send-key', 'synthetic-read-key',
+    ]);
+    expect(await operations[2].json()).toEqual(answers);
+    expect(await operations[3].json()).toEqual({ answers, sharingConfirmed: true });
+    expect(await operations[4].text()).toBe('');
+  });
+});

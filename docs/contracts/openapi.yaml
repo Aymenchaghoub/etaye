@@ -4054,7 +4054,7 @@
       "get": {
         "operationId": "getVisitPreparation",
         "summary": "getVisitPreparation",
-        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Submitted history only. An absent submission gives the same projection and ETag whether a private draft exists. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "CLINICAL_READ"
         ],
@@ -4080,19 +4080,19 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Submitted history only. An absent submission gives the same projection and ETag whether a private draft exists.",
             "headers": {
               "ETag": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted exact version. Use the current view before a new write."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preparation"
+                  "$ref": "#/components/schemas/CabinetPreparation"
                 }
               }
             }
@@ -4122,7 +4122,7 @@
       "post": {
         "operationId": "acknowledgePreparation",
         "summary": "acknowledgePreparation",
-        "description": "Requires CLINICAL_WRITE. Appends the practitioner acknowledgement of the exact current preparation submission (If-Match). It never changes the patient's authorship, provenance or content; a later patient submission needs its own acknowledgement. Practice IDs select context, never grant authority.",
+        "description": "Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "CLINICAL_WRITE"
         ],
@@ -4157,19 +4157,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
-            "headers": {
-              "ETag": {
-                "schema": {
-                  "type": "string"
-                },
-                "description": "Quoted aggregate version for subsequent mutation."
-              }
-            },
+            "description": "Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preparation"
+                  "$ref": "#/components/schemas/PreparationAcknowledgement"
                 }
               }
             }
@@ -7034,7 +7026,7 @@
       "get": {
         "operationId": "readOwnPreparation",
         "summary": "readOwnPreparation",
-        "description": "Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Private draft and submitted history for the current linked account and exact appointment. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -7069,19 +7061,19 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Private draft and submitted history for the current linked account and exact appointment.",
             "headers": {
               "ETag": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted exact version. Use the current view before a new write."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preparation"
+                  "$ref": "#/components/schemas/PatientPreparation"
                 }
               }
             }
@@ -7109,7 +7101,7 @@
       "patch": {
         "operationId": "editOwnPreparation",
         "summary": "editOwnPreparation",
-        "description": "Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Versioned private save. A draft advances its patient revision and has no cabinet-visible effect. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -7150,19 +7142,19 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Versioned private save. A draft advances its patient revision and has no cabinet-visible effect.",
             "headers": {
               "ETag": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted exact version. Use the current view before a new write."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preparation"
+                  "$ref": "#/components/schemas/PatientPreparation"
                 }
               }
             }
@@ -7212,7 +7204,7 @@
       "post": {
         "operationId": "submitOwnPreparation",
         "summary": "submitOwnPreparation",
-        "description": "Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -7249,23 +7241,26 @@
           },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
           }
         ],
         "responses": {
           "201": {
-            "description": "Successful outcome; no automatic review or publication.",
+            "description": "Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access.",
             "headers": {
               "ETag": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted aggregate version for subsequent mutation."
+                "description": "Quoted exact version. Use the current view before a new write."
               }
             },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preparation"
+                  "$ref": "#/components/schemas/PreparationSubmissionOutcome"
                 }
               }
             }
@@ -7285,8 +7280,14 @@
           "409": {
             "$ref": "#/components/responses/Problem409"
           },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
           "422": {
             "$ref": "#/components/responses/Problem422"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
           },
           "429": {
             "$ref": "#/components/responses/Problem429"
@@ -7300,7 +7301,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PreparationInput"
+                "$ref": "#/components/schemas/PreparationSubmitInput"
               }
             }
           }
@@ -10432,47 +10433,56 @@
         "properties": {
           "concerns": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 5000
           },
           "questions": {
             "type": "string",
-            "minLength": 1,
+            "maxLength": 5000
+          },
+          "allergyDetails": {
+            "type": "string",
             "maxLength": 5000
           },
           "reportedTreatments": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string",
             "maxLength": 5000
+          },
+          "allergy": {
+            "$ref": "#/components/schemas/PreparationChoice"
+          },
+          "treatmentChange": {
+            "$ref": "#/components/schemas/PreparationChoice"
           }
-        },
-        "required": [
-          "concerns",
-          "questions"
+        }
+      },
+      "PreparationChoice": {
+        "type": "string",
+        "enum": [
+          "YES",
+          "NO",
+          "UNKNOWN",
+          "DECLINED"
         ]
       },
-      "Preparation": {
+      "PreparationSubmitInput": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "answers": {
+            "$ref": "#/components/schemas/PreparationInput"
           },
-          "version": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
+          "sharingConfirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "PreparationVisit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
           "practiceId": {
             "type": "string",
             "format": "uuid"
@@ -10485,26 +10495,91 @@
             "type": "string",
             "format": "uuid"
           },
-          "concerns": {
+          "startAt": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 5000
+            "format": "date-time"
           },
-          "questions": {
+          "timezone": {
+            "type": "string"
+          },
+          "practitionerDisplayName": {
+            "type": "string"
+          },
+          "window": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 5000
+            "enum": [
+              "OPEN",
+              "CANCELLED",
+              "COMPLETED",
+              "NO_SHOW",
+              "ENCOUNTER_LOCKED"
+            ]
+          }
+        },
+        "required": [
+          "practiceId",
+          "recordId",
+          "appointmentId",
+          "startAt",
+          "timezone",
+          "practitionerDisplayName",
+          "window"
+        ]
+      },
+      "PreparationDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "originalStartAt": {
+            "type": "string",
+            "format": "date-time"
           },
-          "reportedTreatments": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 5000
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/PreparationInput"
+          }
+        },
+        "required": [
+          "originalStartAt",
+          "savedAt",
+          "answers"
+        ]
+      },
+      "PreparationSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorDisplayName": {
+            "type": "string"
           },
           "submittedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "originalStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/PreparationInput"
+          },
+          "hasInformation": {
+            "type": "boolean"
           },
           "sourceType": {
             "type": "string",
@@ -10512,9 +10587,40 @@
               "PATIENT_REPORTED"
             ]
           },
-          "acknowledgedBy": {
+          "acknowledgement": {
+            "$ref": "#/components/schemas/PreparationAcknowledgement"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "authorId",
+          "authorDisplayName",
+          "submittedAt",
+          "originalStartAt",
+          "answers",
+          "hasInformation",
+          "sourceType"
+        ]
+      },
+      "PreparationAcknowledgement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "submissionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "submissionVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorDisplayName": {
+            "type": "string"
           },
           "acknowledgedAt": {
             "type": "string",
@@ -10522,17 +10628,82 @@
           }
         },
         "required": [
-          "id",
+          "submissionId",
+          "submissionVersion",
+          "actorId",
+          "actorDisplayName",
+          "acknowledgedAt"
+        ]
+      },
+      "PatientPreparation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "visit": {
+            "$ref": "#/components/schemas/PreparationVisit"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "draft": {
+            "$ref": "#/components/schemas/PreparationDraft"
+          },
+          "submissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreparationSubmission"
+            }
+          }
+        },
+        "required": [
+          "visit",
           "version",
-          "createdAt",
-          "updatedAt",
-          "practiceId",
-          "recordId",
-          "appointmentId",
-          "concerns",
-          "questions",
-          "submittedAt",
-          "sourceType"
+          "submissions"
+        ]
+      },
+      "CabinetPreparation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "visit": {
+            "$ref": "#/components/schemas/PreparationVisit"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "canAcknowledge": {
+            "type": "boolean"
+          },
+          "submissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreparationSubmission"
+            }
+          }
+        },
+        "required": [
+          "visit",
+          "canAcknowledge",
+          "submissions"
+        ]
+      },
+      "PreparationSubmissionOutcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "submission": {
+            "$ref": "#/components/schemas/PreparationSubmission"
+          }
+        },
+        "required": [
+          "version",
+          "submission"
         ]
       },
       "ConsultationCreate": {

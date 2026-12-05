@@ -1,6 +1,7 @@
 import type { Session } from '../api/generated/types.gen';
 import { isIsolationPath } from '../isolation/isolation-journey';
 import { patientRoute } from '../patients/routes';
+import { preparationRoute } from '../preparation/routes';
 import { schedulingRoute } from '../scheduling/routes';
 
 export const ACCOUNT_PATH = '/compte';
@@ -8,7 +9,7 @@ const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const grantPath = new RegExp(`^/compte/(pratiques|patient)/(${uuid})$`);
 
 export function isAccountPath(path: string): boolean {
-  return path === ACCOUNT_PATH || grantPath.test(path) || patientRoute(path) !== undefined || schedulingRoute(path) !== undefined;
+  return path === ACCOUNT_PATH || grantPath.test(path) || patientRoute(path) !== undefined || schedulingRoute(path) !== undefined || Boolean(preparationRoute(path));
 }
 
 export function allowsAccountPath(session: Session, path: string): boolean {
@@ -18,7 +19,7 @@ export function allowsAccountPath(session: Session, path: string): boolean {
   // The patient directory belongs to a staff grant: the same current membership gates every sub-route.
   const patients = patientRoute(path);
   if (patients) return session.membershipIds.includes(patients.base.slice(patients.base.lastIndexOf('/') + 1));
-  const schedule = schedulingRoute(path);
+  const schedule = schedulingRoute(path) ?? preparationRoute(path);
   if (schedule) return (schedule.kind === 'PORTAL' ? session.portalLinkIds : session.membershipIds).includes(schedule.grantId);
   const match = grantPath.exec(path);
   if (!match) return false;

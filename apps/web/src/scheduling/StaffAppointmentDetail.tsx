@@ -28,10 +28,10 @@ function Notice({ title, children, action, warning = true }: { title: string; ch
 }
 
 export default function StaffAppointmentDetail({ practice, grant, scope, id, confirmed, externalAppointment, cancelNotice,
-  onVerifyCancel, onCancel, cancelTrigger, cancelling, back, expire, accessChanged, changed }: {
+  onVerifyCancel, onCancel, cancelTrigger, cancelling, back, expire, accessChanged, changed, onPreparation }: {
   practice: string; grant: string; scope: string; id: string; confirmed?: 'booked' | 'cancelled';
   externalAppointment?: Appointment; cancelNotice?: 'unverified' | 'stale' | 'partial';
-  onVerifyCancel?: () => void; onCancel?: (appointment: Appointment) => void;
+  onVerifyCancel?: () => void; onCancel?: (appointment: Appointment) => void; onPreparation?: () => void;
   cancelTrigger?: RefObject<HTMLButtonElement | null>; cancelling?: boolean;
   back: () => void; expire: () => void; accessChanged: () => void; changed: () => void;
 }) {
@@ -311,6 +311,8 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
           {appointment.schedulingReason && <div><dt>Motif du rendez-vous</dt><dd>{appointment.schedulingReason}</dd></div>}
           {appointment.cancellationReason && <div><dt>Motif d’annulation</dt><dd>{appointment.cancellationReason}</dd></div>}
         </dl>
+        {onPreparation && <div><Action busy={Boolean(pending || attempt || form)}
+          onClick={onPreparation}>Préparation de visite</Action></div>}
         {cancelable && <div className="schedule-detail-actions">
           <button ref={cancelTrigger} type="button" className="etaye-bouton etaye-bouton--secondaire"
             onClick={() => onCancel?.(appointment)}>Annuler le rendez-vous</button>

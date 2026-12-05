@@ -130,6 +130,29 @@ public class SchedulingService {
     private record LockedAppointment(long version, String state) {}
     private record Pagination(String scope, int offset, int limit) {}
 
+    public record PreparationAppointment(UUID id, UUID recordId, Instant startAt, String timezone,
+                                         String state, String practitionerDisplayName) {}
+
+    /** Caller holds the exact portal or clinical grant inside the practice transaction. */
+    public PreparationAppointment preparationAppointment(UUID practice, UUID record, UUID id, boolean write) {
+        if (!practice.equals(transactions.getActivePracticeId())) {
+            throw new IllegalStateException("Preparation lookup requires the matching practice transaction");
+        }
+        var values = new MapSqlParameterSource().addValue("practice", practice)
+                .addValue("record", record).addValue("id", id);
+        return named.query("""
+                SELECT a.id, a.record_id, a.start_at, a.timezone, a.state, p.display_name
+                FROM appointment a
+                JOIN practitioner p ON p.practice_id = a.practice_id AND p.id = a.practitioner_id
+                WHERE a.practice_id = :practice AND a.id = :id
+                    AND (CAST(:record AS uuid) IS NULL OR a.record_id = :record)
+                """ + (write ? "FOR UPDATE OF a" : "FOR SHARE OF a"), values,
+                (rs, _) -> new PreparationAppointment(uuid(rs, "id"), uuid(rs, "record_id"),
+                        instant(rs, "start_at"), rs.getString("timezone"), rs.getString("state"),
+                        rs.getString("display_name")))
+                .stream().findFirst().orElseThrow(SchedulingService::hidden);
+    }
+
     public SlotPage slots(UUID practice, UUID actor, Filter filter) {
         return scoped(practice, actor, () -> {
             Access access = access(null, actor);
