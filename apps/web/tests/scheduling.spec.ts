@@ -587,15 +587,15 @@ for (const result of ['found', 'one-letter name', 'empty', 'unavailable', 'expir
     if (result === 'expired session') {
       await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeVisible();
     } else if (result === 'removed access') {
-      await expect(dialog.getByText('Votre accès actuel ne permet pas cette recherche.')).toBeVisible();
+      await expect(page.getByText('Votre accès actuel ne permet pas cette recherche.')).toBeVisible();
     } else if (result === 'unavailable') {
-      await expect(dialog.getByText('Impossible de charger les résultats.')).toBeVisible();
+      await expect(page.getByText('Impossible de charger les résultats.')).toBeVisible();
     } else if (result === 'found') {
-      await dialog.getByRole('button', { name: 'Afficher plus' }).click();
-      await dialog.getByRole('button', { name: 'Sélectionner MARTIN Claire' }).click();
+      await page.getByRole('button', { name: 'Afficher plus' }).click();
+      await page.getByRole('button', { name: 'Sélectionner MARTIN Claire' }).click();
       await expect(dialog.getByRole('combobox', { name: 'Patient' })).toHaveValue('MARTIN Claire');
     } else {
-      await expect(dialog.getByText('Aucun patient trouvé.')).toBeVisible();
+      await expect(page.getByText('Aucun patient trouvé.')).toBeVisible();
     }
     expect(reads).toBe(result === 'found' ? 2 : 1);
     expect(writes).toBe(1);
