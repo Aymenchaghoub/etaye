@@ -22,6 +22,8 @@
     li + li { margin-block-start: var(--espace-2); }
     nav, .choices { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espace-3) var(--espace-5); }
     .choices label { display: grid; min-inline-size: 0; max-inline-size: 100%; gap: var(--espace-1); }
+    .choices select { min-inline-size: 0; inline-size: 100%; }
+    @media (max-width: 480px) { .choices label { inline-size: 100%; } }
     a { color: var(--accent); text-underline-offset: var(--espace-1); }
     :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
     button, select { font: inherit; max-inline-size: 100%; min-block-size: var(--cible-patient); padding: var(--espace-2) var(--espace-3); }
