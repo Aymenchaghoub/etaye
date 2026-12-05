@@ -2,7 +2,7 @@
 title: 'D-34 Idempotency receipt lifecycle'
 type: 'feature'
 created: '2026-12-04'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '96819dde031e3e04d5dc11e74ec2a5b2d35dd427'
@@ -46,7 +46,7 @@ The existing practice, actor, operation and key lock and the current resource au
 - [x] `apps/api/src/main/resources/db/migration/V20__idempotency_receipt_lifecycle.sql` adds the function, target fields, constraints and indexes. Given the existing owner and runtime roles, checks verify ownership, forced RLS, execute access, and selective deletion.
 - [x] `apps/api/src/main/java/dev/aymen/etaye/infrastructure/idempotency/IdempotencyService.java` writes an exact duration from a single database time sample, consumes expired keys, and supports generic targets. Given a fresh or historical receipt, tests exercise expiry, metadata, access and rollback.
 - [x] `docs/contracts/openapi.yaml` and the generated SDK describe the lifecycle. Given the V19 deployment and V20 migration rehearsal, both application releases run historical operations on V20 and Flyway validates V20.
-- [ ] `docs/implementation-artifacts/d34-phase0-packet.md` and `docs/continuation.md` record execution, GitHub review and staging evidence. Given a successful delivery, the running revision, schema and authenticated smoke are independently checked.
+- [x] `docs/implementation-artifacts/d34-phase0-packet.md` and `docs/continuation.md` record execution, GitHub review and staging evidence. Given a successful delivery, the running revision, schema and authenticated smoke are independently checked.
 
 ## Implementation Notes
 
@@ -72,3 +72,5 @@ CodeRabbit reviewed `a669ae70f452caeccd2ab19542314bd12875a58f` in [review 619422
 - `./mvnw -B -ntp verify` from `apps/api` with Java 25.
 - `python3 tools/check_expand_only.py` with the serving and candidate revisions, and `python3 tools/validate_docs.py`.
 - Isolated PostgreSQL rehearsal using the N−1 and candidate packages. Capture V19 and V20 Flyway information, preserved data, real-role permissions and HTTP outcomes.
+
+[Live delivery evidence](d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05) records the merged commit, required checks and promoted revision.

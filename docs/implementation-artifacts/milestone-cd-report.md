@@ -37,10 +37,15 @@ The pinned nginx base ages and fails the vulnerability review (fixed by upgradin
 
 Taken from Git: the authorization of story 11.1 was merged on 2026-12-01 at 15:22 (UTC+1) and the first fully green delivery run (`46917083302`) started on 2026-12-02 at 15:38 UTC, about 25 hours of wall-clock. That is elapsed time, including waits for CI and for the operator, not working effort. **The number of working sessions was not recorded and is not stated** (the estimate of the milestone proposal, 13 to 17 sessions, stays an unmeasured estimate).
 
-## Not proven
+## D-34 automatic delivery — 2026-12-05
 
-The traffic switch and its rollback live; the authenticated checks (D-82); the in-place restore on Neon (D-81); the dynamic proof that the previous release runs on the candidate schema (D-80); the push protection setting is read by hand; the required GitHub checks on stories 11.6 and 11.7 (outage).
+[PR #176](https://github.com/Aymenchaghoub/etaye/pull/176) delivered the additive V20 as `c6c6a49e3e10522edd05b9d4dcaae69ab44ac9a0` through [run 47503942568](https://github.com/Aymenchaghoub/etaye/actions/runs/47503942568). All five delivery jobs passed. The preflight, verified runner backup and Flyway V19 → V20 application passed. Azure promoted `ca-etaye-demo--git-c6c6a49e3e10-47503942568-1` to 100%, with eleven successful candidate checks and both operator rules preserved. The [D-34 closure evidence](d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05) records the exact source, digests, attestations, staging read-back and application rollback evidence.
 
-## Deferred, with resumption triggers
+GitHub's repository settings reported secret scanning and push protection enabled. The current [11.6 PR #161](https://github.com/Aymenchaghoub/etaye/pull/161) and [11.7 PR #162](https://github.com/Aymenchaghoub/etaye/pull/162) check rollups record success for the nine required contexts. The 11.7 documentation PR skips the application Sonar analyses.
 
-D-80, D-81, D-82 and the retirement steps (D-84 of the deferred register); story 11.8 (domain) after 11.6, with its own phase 0 and authorization.
+## Open reserves and their resumption triggers
+
+- D-80 remains the automated previous-release schema check. For D-34 alone, the two real binary versions ran on V20 in an isolated rehearsal.
+- D-81 remains the live Neon in-place restore rehearsal. D-34 withheld destructive restore in its failure path and exercised that behavior on isolated PostgreSQL.
+- D-84.4 and D-84.5 resume after a genuine non-additive product migration exercises the exceptional workflow. Option P1 and the temporary `deploy-demo.yml` path remain in place.
+- D-85 remains the live DNS and SNI binding rollback rehearsal. The D-34 HTTPS observations verify the current binding.
