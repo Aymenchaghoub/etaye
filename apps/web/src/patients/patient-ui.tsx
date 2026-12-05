@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { FocusedHeading } from '../auth/AuthComponents';
+import { ageOn, formatDate } from './date';
 
 /** 'neutre' is the plain banner of the reference: an outlined note with no accent, for a statement that is not a warning. */
 export type NoticeKind = 'attention' | 'critique' | 'info' | 'neutre';
@@ -43,6 +44,22 @@ export function EntryHeader({ title, meta, crumb, actions, focus = true, onCrumb
 /** Last name in capitals then first name, the way the approved references list a person. */
 export function patientName(person: { lastName: string; firstName: string }): string {
   return `${person.lastName.toLocaleUpperCase('fr-FR')} ${person.firstName}`;
+}
+
+export function PatientIdentityBanner({ patient, children }: {
+  patient: { lastName: string; firstName: string; dateOfBirth: string }; children?: ReactNode;
+}) {
+  const years = ageOn(patient.dateOfBirth);
+  return <header aria-label="Patient affiché" className="etaye-banniere">
+    <div>
+      <div className="etaye-banniere__nom">{patientName(patient)}</div>
+      <div className="etaye-banniere__traits">
+        <span>Naissance <span className="etaye-num">{formatDate(patient.dateOfBirth)}</span>{years !== undefined &&
+          <> · <span className="etaye-num">{years}</span> {years <= 1 ? 'an' : 'ans'}</>}</span>
+      </div>
+    </div>
+    {children}
+  </header>;
 }
 
 export function clockTime(at: number): string {

@@ -71,6 +71,7 @@ test('private saves do not change the cabinet view and a stale save must be comp
     const cabinetApi = `/api/v1/practices/${practice}/appointments/${id}/preparation`;
     await staff.goto(cabinetPath);
     await expect(staff.getByText('Aucune préparation reçue pour ce rendez-vous.')).toBeVisible();
+    await expect(staff.getByRole('banner', { name: 'Patient affiché' })).toContainText('MARTIN Claire');
     const before = await staff.request.get(cabinetApi);
     const tab = await other.newPage();
     await other.addCookies(await context.cookies());

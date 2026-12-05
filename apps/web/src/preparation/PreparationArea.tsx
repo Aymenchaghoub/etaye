@@ -2,10 +2,11 @@ import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useS
 import { Button, Dialog, Heading, I18nProvider, Modal, ModalOverlay } from 'react-aria-components';
 import { accountApi, type AccountResult } from '../api/browser';
 import type { AccessContext, CabinetPreparation, PatientPreparation, PreparationChoice, PreparationInput,
-  PreparationSubmission, PreparationVisit, Session } from '../api/generated/types.gen';
+  PreparationSubmission, PreparationVisit, Record as PatientRecord, Session } from '../api/generated/types.gen';
 import { ErrorSummary, FocusedHeading } from '../auth/AuthComponents';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { setLeaveGuard } from '../patients/leave-guard';
+import { PatientIdentityBanner } from '../patients/patient-ui';
 import { PractitionerShell } from '../patients/PractitionerShell';
 import { recordPath } from '../patients/routes';
 import { useRemote, type Remote } from '../record/remote';
@@ -287,7 +288,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const { data } = snapshot;
   const latest = data.submissions[0];
   const currentWindow = compare?.data.visit.window ?? data.visit.window;
-  return <PortalShell {...props} guard={guard} pending={busy}>
+  return <PortalShell {...props} guard={guard} pending={busy} preparationBack={back}>
     <div className="etaye-pile etaye-pile--6 preparation-page">
       <div><Action disabled={busy} onClick={() => guard(back)}>Retour à mes rendez-vous</Action></div>
       <FocusedHeading>Préparer ma visite</FocusedHeading>
@@ -322,7 +323,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
           Modifier ma préparation</Action></div>}
       <Statements items={data.submissions} zone={data.visit.timezone} />
     </div>
-    <ModalOverlay className="schedule-overlay" isOpen={Boolean(exit)} onOpenChange={(open) => { if (!open) setExit(undefined); }}>
+    <ModalOverlay className="schedule-overlay preparation-exit" isOpen={Boolean(exit)} onOpenChange={(open) => { if (!open) setExit(undefined); }}>
       <Modal className="schedule-modal"><Dialog className="schedule-dialog">
         <header><Heading slot="title">Abandonner la saisie ?</Heading></header>
         <div className="schedule-dialog-body"><p>Les modifications saisies seront effacées de cette page. Le dernier brouillon enregistré est conservé.</p></div>
@@ -355,7 +356,7 @@ function PatientArea(props: AreaProps) {
     return view.ok ? { ok: true, data: { target, view: view.data } } : view;
   }, `${props.session.account.id}/${context.grantId}/${appointmentId}`, props.expire);
   return remote.phase === 'ready' ? <PatientEditor props={props} initial={remote.data.view} target={remote.data.target} />
-    : <PortalShell {...props} guard={(next) => next()} pending={false}>
+    : <PortalShell {...props} guard={(next) => next()} pending={false} preparationBack={() => props.select(schedulingPath(props.base))}>
       <FocusedHeading>Préparer ma visite</FocusedHeading>
       <Loading state={remote} retry={retry} back={() => props.select(schedulingPath(props.base))} />
     </PortalShell>;
@@ -363,13 +364,17 @@ function PatientArea(props: AreaProps) {
 
 function CabinetArea(props: AreaProps) {
   const { context, appointmentId } = props;
-  const [remote, retry] = useRemote(async (signal): Promise<AccountResult<{ view: CabinetPreparation; etag: string }>> => {
+  const [remote, retry] = useRemote(async (signal): Promise<AccountResult<{ view: CabinetPreparation; etag: string; patient: PatientRecord['patient'] }>> => {
     const result = await accountApi.cabinetPreparation(context.practiceId, appointmentId, signal);
     if (!result.ok) return result;
     const { data, etag } = result;
     if (data?.visit?.practiceId !== context.practiceId || data.visit.appointmentId !== appointmentId
       || etag !== `"${data.version ?? 0}"` || !Array.isArray(data.submissions)) return failed;
-    return { ok: true, data: { view: data, etag } };
+    const identity = await accountApi.readRecord(context.practiceId, data.visit.recordId, signal);
+    if (!identity.ok) return identity;
+    if (identity.data.id !== data.visit.recordId || identity.data.practiceId !== context.practiceId
+      || identity.data.patient?.practiceId !== context.practiceId) return failed;
+    return { ok: true, data: { view: data, etag, patient: identity.data.patient } };
   }, `${props.session.account.id}/${context.grantId}/${appointmentId}`, props.expire);
   const request = useRef<AbortController | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -397,6 +402,7 @@ function CabinetArea(props: AreaProps) {
 
   return <PractitionerShell {...props} area="schedule"><div className="preparation-page etaye-pile etaye-pile--6">
     <div><Action onClick={back}>Retour à l’agenda</Action></div>
+    {remote.phase === 'ready' && <PatientIdentityBanner patient={remote.data.patient} />}
     <FocusedHeading>Préparation de visite</FocusedHeading>
     {remote.phase !== 'ready' ? <Loading state={remote} retry={retry} back={() => props.select(props.base)} />
         : <>

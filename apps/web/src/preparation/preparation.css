@@ -6,10 +6,13 @@
 .preparation-page textarea { width: 100%; padding-block: var(--espace-2); resize: vertical; }
 .preparation-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); }
 .preparation-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+.preparation-comparison > .schedule-box { align-content: start; }
 .preparation-answers { display: grid; gap: var(--espace-3); margin: 0; }
 .preparation-answers dd { margin: 0; white-space: pre-wrap; }
 .preparation-answers dt { font-weight: 500; }
 .preparation-statement { background: var(--papier); }
 @media (max-width: 760px) {
   .preparation-comparison { grid-template-columns: minmax(0, 1fr); }
+  .preparation-exit.schedule-overlay { padding: var(--espace-6) var(--espace-4); background: var(--voile); }
+  .preparation-exit .schedule-dialog { height: auto; max-height: calc(100dvh - var(--espace-12)); }
 }
