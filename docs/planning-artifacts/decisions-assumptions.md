@@ -539,3 +539,9 @@ Record a new dated row or explicit supersession when Aymen resolves a choice; up
 | ID | User decision | Application |
 | --- | --- | --- |
 | UD-147 | Aymen approved **A1, B1 and C1** in the [story 4.5 design review](../design/reviews/2026-12-04-story-4-5-phase0-review.html). He requires a clear distinction between saved drafts and unsaved edits at session expiry, no silent overwrite in concurrent editing, an acknowledgement tied to its author, timestamp and exact submission version without clinical validation, and no disclosure of a draft's existence to the cabinet. | Scoped approval for the S-17, S-27 and I-05 story 4.5 behavior. The [Phase 0 packet](../implementation-artifacts/story-4-5-phase-0.md) and [AT-018-A–C](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) carry all four requirements. Development authorization for story 4.5 is pending and `development_authorized` stays false. |
+
+## Story 4.5 development authorization and final review — 2026-12-05
+
+| ID | User decision | Application |
+| --- | --- | --- |
+| UD-148 | Aymen confirms that development is authorized for **story 4.5 only** within UD-147. Aymen assigns the final BMAD review to the specified Zcode model. | Use Zcode on GLM-5.4. Add the individual entry, keep `development_authorized = false`, and preserve the A1, B1 and C1 scope in the [Phase 0 packet](../implementation-artifacts/story-4-5-phase-0.md). Run one guarded, read-only Zcode review on the exact candidate with the complete diff, story and verification evidence. Cover silent failures, edge cases and acceptance-criteria compliance. The implementing agent triages the findings. Running UI approval and merge follow the existing delivery rules. |

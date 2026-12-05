@@ -2,6 +2,12 @@
 
 Updated: 2026-12-05. Owner: Aymen Chaghoub.
 
+## Story 4.5 development authorized — 2026-12-05
+
+[Aymen authorized story 4.5](planning-artifacts/decisions-assumptions.md#story-45-development-authorization-and-final-review--2026-12-05) in the approved design scope. Story 4.5 is individually allowlisted and `development_authorized` is false. The branch `feat/4.5-visit-preparation` uses `/home/aymen.chaghoub/Projets/etaye-story-4-5`, based on `05593bddea845a91c441955c25337c26c1932d5a`. BMAD rendered the installed build workflow. The [Phase 0 packet](implementation-artifacts/story-4-5-phase-0.md) governs acceptance and design verification. The final three-angle review will use the guarded Zcode CLI with GLM-5.4, with no editing, execution or delegation privileges.
+
+**Next action.** The installed BMAD build workflow reached its specification approval checkpoint. Review [the dispatch spec](implementation-artifacts/spec-4-5-visit-preparation.md) before implementation. The plan introduces only the approved story scope. It includes a new additive migration, exact-version contracts and the two existing audience shells. Verify the real UI and obtain its scoped approval under the delivery rules.
+
 ## Pre-M3 repository maintenance — 2026-12-05
 
 Maintenance [PR #178](https://github.com/Aymenchaghoub/etaye/pull/178) merged as `2cccde6ea1d4eacd4a26d1ac9df8cac4529bf7cb` from verified head `9d14e8fa5b247789c1f34bc415f8cdf8f55d028c`. Its worktree and branch were removed after verifying the squash tree. The repository README and five [architecture views](architecture-views/README.md) reflect the 23 merged stories, D-34 and the approved 4.5 design. Archify 3.2.0 finalized all views with source provenance. The generated viewer pages were opened in light and dark at 1440 × 900 and 2048 × 1320, and the system overview SVG was exported from the viewer.
