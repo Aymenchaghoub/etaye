@@ -80,7 +80,7 @@ As a linked patient, I want to prepare my visit, and as a practitioner I want to
 
 - Requirements: FR-010, FR-016. Rules: BR-008. Journey: J-06.
 - Design: S-17, S-27; interactions I-05. Acceptance test design: AT-018.
-- Dependencies: Story 4.2 (see [roadmap](../roadmap.md)). Gates: story-specific [design approval UD-147](../decisions-assumptions.md#story-45-design-approval--2026-12-05) recorded for S-17, S-27 and I-05. Aymen's written development authorization is pending.
+- Dependencies: Story 4.2 (see [roadmap](../roadmap.md)). Gates: story-specific [design approval UD-147](../decisions-assumptions.md#story-45-design-approval--2026-12-05) recorded for S-17, S-27 and I-05. Aymen granted [individual development authorization under UD-148](../decisions-assumptions.md#story-45-development-authorization-and-final-review--2026-12-05).
 - Delivery: Increment 1, Red-thread slice (web).
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [access](../access-matrix.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [data](../data-model.md), [contracts](../../contracts/openapi.yaml), [screen catalog](../../design/screen-catalog.md), [test strategy](../../test-artifacts/test-strategy.md).
 - Assumptions: apply relevant A-01–A-12 from the decision register; never treat them as verified facts. Record any changed source/version and resulting AC change in the future story.

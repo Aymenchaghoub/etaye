@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccessContext, Session } from '../api/generated/types.gen';
 import { contextPath, currentContexts } from './access-contexts';
 import { OUTSIDE_PATH, READ_PATH } from '../isolation/isolation-journey';
+import { preparationPath, preparationRoute } from '../preparation/routes';
 import { allowsAccountPath, checkPausedWork, isAccountPath, pauseWork } from './session-work';
 
 const membership = '11111111-1111-4111-8111-111111111111';
@@ -132,5 +133,24 @@ describe('patient directory paths', () => {
     expect(checkPausedWork(paused!, { ...session, membershipIds: [] }, edit)).toEqual({ status: 'grant-changed' });
     expect(checkPausedWork(paused!, session, list)).toEqual({ status: 'grant-changed' });
     expect(pauseWork({ ...session, membershipIds: [] }, edit, undefined)).toBeUndefined();
+  });
+});
+
+
+describe('preparation account routes', () => {
+  it('binds recovery to the current grant and exact visit', () => {
+    const appointment = '99999999-9999-4999-8999-999999999999';
+    const own = preparationPath(portalPath, appointment);
+    const staff = preparationPath(practicePath, appointment);
+    expect(preparationRoute(own)).toEqual({ base: portalPath, kind: 'PORTAL', grantId: portal, appointmentId: appointment });
+    expect(preparationRoute(staff)).toEqual({ base: practicePath, kind: 'MEMBERSHIP', grantId: membership, appointmentId: appointment });
+    expect(preparationRoute(preparationPath(portalPath, 'inconnu'))).toBeNull();
+    expect(isAccountPath(own)).toBe(true);
+    expect(allowsAccountPath(session, staff)).toBe(true);
+    expect(allowsAccountPath({ ...session, portalLinkIds: [] }, own)).toBe(false);
+    const paused = pauseWork(session, own, undefined);
+    if (!paused) throw new Error('Expected an authorized preparation');
+    expect(checkPausedWork(paused, session, own)).toEqual({ status: 'restored', value: undefined });
+    expect(checkPausedWork(paused, session, staff)).toEqual({ status: 'grant-changed' });
   });
 });

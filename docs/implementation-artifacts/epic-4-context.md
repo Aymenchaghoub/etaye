@@ -4,7 +4,7 @@
 
 ## Goal
 
-Let an authorized practice team or linked patient book and manage a genuine appointment, with durable confirmation and recoverable refusals. Preserve appointment ownership, attendance state and the distinction between operational scheduling and a consultation. Capture the patient's preparation with its original source and authorship.
+Let the practice team and linked patients book and manage an actual appointment. Keep appointment identity, timing and attendance distinct from the consultation. Give the patient a private place to prepare for that exact visit and give the practitioner an attributable record of what the patient chose to share.
 
 ## Stories
 
@@ -16,26 +16,25 @@ Let an authorized practice team or linked patient book and manage a genuine appo
 
 ## Requirements & Constraints
 
-- Increment 1 uses a fixed seeded slot grid. The owner decides configurable windows, editable availability and related DST input treatment in increment 2. A displayed slot is an offer. Commit rechecks eligibility.
-- Current scheduling grant and practice ownership are required server-side. Patient self-service resolves a verified link to the precise practice-local record. The availability list carries only safe slot and practitioner information. An administrator needs an explicit scheduling grant. Registration requires a further demographic grant and creates an empty record without clinical or portal access.
-- A booking produces one BOOKED appointment. Half-open active intervals can touch and cannot overlap for either the practitioner or the practice-local patient record. A competing request gets a typed refusal and can recover with its input.
-- Appointment and consultation are different aggregates. Cancellation and attendance use their own commands, and completing an encounter alone confers no report validation or publication.
-- Patient preparation remains a dated, attributable report with no automatic promotion to clinical observation. The practitioner acknowledges the exact submission through an append-only action.
-- Proof includes authorization and denial, deterministic real PostgreSQL races, atomic side effects, real browser paths and separately opened responsive comparisons. All demo and verification data is synthetic.
+- The first increment offers a seeded slot grid. A displayed offer is provisional until the server rechecks it in the booking transaction. Active appointment intervals may touch at their boundaries and must not overlap for either the practitioner or the practice-local patient record. Defer editable availability, voluntary rescheduling and no-show marking to the later Web increment.
+- Staff scheduling operations require a current scheduling grant in the practice. Demographic registration needs its own grant and creates an empty record with no clinical or portal access. A portal account requires an active verified link to the exact local record. Current clinical read permission governs access to a submitted preparation. Recording an acknowledgement requires clinical write permission on that record. Administrative and scheduling grants alone provide no clinical content.
+- Check-in is an attendance event. Encounter start controls the preparation edit boundary. Preserve the association to the same appointment when its time changes, and keep already shared reports readable after the visit is closed under current access rules. A different appointment starts its own preparation.
+- Drafts belong to their patient author. Cabinet projections, counts, history and notifications give identical results for an absent submission whether or not a private draft exists. Patients explicitly choose to share each version. Preserve the original author, date and content of each submitted version, including the distinction between absent, unknown, declined and explicit negative answers. Acknowledgement is an append-only record of who read an exact version and when. A subsequent version has its own reading status. That action provides no clinical validation, publication or change to the original source.
 
 ## Technical Decisions
 
-- Scheduling owns its domain and calls scoped module boundaries for practitioner and record references. Current authorization precedes disclosure. Server capability checks, composite tenant-scoped relationships, nonowner runtime roles and transaction-local forced RLS work together.
-- Keep practice-local dates and zone visible while storing exact instants. Serialize offer rechecks as needed and enforce both active overlap axes in PostgreSQL. Commit the appointment, required success audit, idempotency receipt and outbox event together. Email delivery is a later consumer.
-- Use the additive versioned REST API, generated SDK, same-origin session and CSRF. Create uses an idempotency key, and later mutable operations require exact version guards. Errors use stable problem codes and generic hidden-resource responses. Applied migrations are immutable.
+- Scheduling owns offers, appointments and attendance. Records owns patients and preparation source data. Identity and practices supply the current grants. Use explicit module contracts for scoped reads and guarded writes. Use practice-qualified relationships and forced PostgreSQL row-level security in the same transaction as the application authorization checks, with a nonowner, non-bypass runtime role.
+- Keep practice time zone and precise instants. Serialize competing appointment or preparation transitions and enforce integrity at persistence. Exact expected versions prevent a concurrent update from replacing a newer value. Return a conflict against an outdated version and leave committed data available to its authorized audience. Commit required success audit, durable events and receipt-backed outcomes atomically with the mutation. Carry only the metadata needed to resolve exact versions in those operational rows.
+- Use the versioned REST API, generated SDK and same-origin session and CSRF controls. Bound idempotency by account, practice, operation and payload. Replay still checks current access to the exact resource. Typed receipts support visit preparation and expire after 24 hours. An ambiguous retry continues to use the same request identity and expected version. After expiry reconcile current state before repeating an action. Keep applied migrations immutable and prove compatibility of additive schema changes with the previous application revision.
+- Verify isolation and permission loss, concurrent writes and rollback, and real linked-patient and practitioner journeys against isolated PostgreSQL and HTTP. Use synthetic data throughout. Maintain separate evidence for functional acceptance, responsive fidelity and accessibility.
 
 ## UX & Interaction Patterns
 
-- Staff uses the Étaye work area with the day/week agenda and practice zone. The linked patient's own surface uses the paper shell and accessible day/slot list. Empty, loading, failure and restricted states keep the destination framing wherever the user retains access.
-- Show the offer, selected person and optional scheduling reason before confirmation. Use one overlay and expose an explicit keyboard and mobile equivalent. A refused overlap preserves the person's choice and reason. Recheck a retained slot before another confirmation. A lost reply requires explicit outcome verification of the same request.
-- Planning lookup provides only local demographic selectors. The approved offline references, token bridge and named Figma access exception are versioned sources. French product copy and sampled visual evidence are required.
+- Keep the professional work area and the patient's paper-style shell, with context, date, author and source visible when the viewer has access. On narrow screens preserve those relationships and keep actions reachable. Use existing Étaye tokens, components and French interface copy, with separate loading, empty, read-only, restricted and failed states.
+- A refused appointment operation preserves the selected slot and allowed input. Recheck a retained offer before another confirmation. For an ambiguous response, verify the existing operation outcome before offering a new write.
+- A version conflict preserves the current authorized editor's input in memory and shows the latest saved data for comparison before an explicit subsequent write. A session timeout removes protected content and presents neutral recovery. Explain separately what was last saved and what had remained unsaved. Restore only the server-confirmed draft after rechecking account, active link, practice, record and appointment. Avoid persisting private text in browser storage, URLs or logs.
 
 ## Cross-Story Dependencies
 
-- Story 3.1 provides the scheduling lookup and registration operations. The booking journey owns the restricted Web handoff and return to the retained slot.
-- Booking supports later cancellation, attendance, preparation, daily workspace, patient appointment management and notification delivery. Editable availability and configurable policy use later work. The dependency order is increment 1, then 3, then 2 under ADR-011.
+- The demographic lookup and registration foundation supports booking. Booking supplies the practice-local appointment used by cancellation, attendance and preparation. Source and attendance foundations contribute patient authorship and operational status. The D-34 platform work provides typed, time-bounded receipt outcomes.
+- The encounter workflow owns the future transition that closes preparation editing. The clinician brief can later consume the authorized, versioned preparation projection. Direct brief citation, clinical assertions and publication remain with their owning workflows.

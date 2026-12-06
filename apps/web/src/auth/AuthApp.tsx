@@ -10,6 +10,7 @@ import { isIsolationArea, isIsolationPath, journeyContext, stepOf } from '../iso
 import { interceptLeave } from '../patients/leave-guard';
 import { clearPatientMemory, retainScope, scopeKey } from '../patients/memory';
 import { PatientsArea } from '../patients/PatientsArea';
+import { preparationRoute, type PreparationRecovery, type PreparationWork } from '../preparation/routes';
 import { schedulingRoute } from '../scheduling/routes';
 import { keepSchedulingScope } from '../scheduling/scheduling';
 import { patientRoute } from '../patients/routes';
@@ -22,6 +23,7 @@ import { applyDemoTheme, clearDemoEntry, demoEntry, type FixtureMarker, fixtureC
 import './auth.css';
 
 const SchedulingArea = lazy(() => import('../scheduling/SchedulingArea'));
+const PreparationArea = lazy(() => import('../preparation/PreparationArea'));
 
 type Notice = 'expired' | 'grant-changed' | 'account-changed' | 'demo-reset';
 type Resume = ReturnType<typeof pauseWork<undefined>>;
@@ -55,6 +57,9 @@ export function AuthApp() {
   const [initial, setInitial] = useState<Session>();
   const [retry, setRetry] = useState(0);
   const paused = useRef<Resume>(undefined);
+  const preparationRecovery = useRef<PreparationRecovery | undefined>(undefined);
+  const [preparationReconnected, setPreparationReconnected] = useState(false);
+  const rememberPreparation = useCallback((value: PreparationRecovery) => { preparationRecovery.current = value; }, []);
   const demo = useRef<DemoTracking>({ marker: demoEntry(), freshSignIn: false });
   const requestedPath = new URLSearchParams(window.location.search).get('retour');
   // A patient who reconnects to a journey step returns to the patient sign-in, not the professional one.
@@ -71,6 +76,8 @@ export function AuthApp() {
         return;
       }
       paused.current = undefined;
+      preparationRecovery.current = undefined;
+      setPreparationReconnected(false);
       demo.current.freshSignIn = false;
       setNotice(undefined);
       setReturning(false);
@@ -91,6 +98,8 @@ export function AuthApp() {
 
   const navigateContext = useCallback((target: string, session: Session, replace = false) => {
     if (target === window.location.pathname) return;
+    preparationRecovery.current = undefined;
+    setPreparationReconnected(false);
     setReconnected(false);
     setInitial(session);
     if (replace) window.history.replaceState(null, '', target);
@@ -100,7 +109,10 @@ export function AuthApp() {
 
   const halt = useCallback((reason: Notice, target: string, previous?: Session) => {
     // An expired session keeps the in-memory drafts of the same account for the reconnection; a changed grant does not.
-    if (reason !== 'expired') { clearPatientMemory(); keepSchedulingScope(undefined); }
+    if (reason !== 'expired') {
+      clearPatientMemory(); keepSchedulingScope(undefined); preparationRecovery.current = undefined;
+    }
+    setPreparationReconnected(false);
     paused.current = reason === 'expired' && previous ? pauseWork(previous, target, undefined) : undefined;
     setInitial(undefined);
     setReconnected(false);
@@ -112,6 +124,8 @@ export function AuthApp() {
   const onDemoReset = useCallback((marker: FixtureMarker) => {
     clearPatientMemory();
     keepSchedulingScope(undefined);
+    preparationRecovery.current = undefined;
+    setPreparationReconnected(false);
     clearDemoEntry();
     demo.current = { freshSignIn: false };
     paused.current = undefined;
@@ -124,6 +138,8 @@ export function AuthApp() {
     clearPatientMemory();
     keepSchedulingScope(undefined);
     paused.current = undefined;
+    preparationRecovery.current = undefined;
+    setPreparationReconnected(false);
     setNotice(undefined);
     setReturning(false);
     setReconnected(false);
@@ -148,8 +164,11 @@ export function AuthApp() {
 
     // A journey step and a patient-directory page are client routes: the server's return path only names a grant home,
     // so the paused page itself brings the same account back (checkPausedWork still demands the same account and grant).
-    const pausedStep = work && (isIsolationPath(work.path) || patientRoute(work.path) || schedulingRoute(work.path)) ? work.path : undefined;
-    const step = pausedStep ?? (isIsolationPath(requestedPath) ? requestedPath : undefined);
+    const pausedStep = work && (isIsolationPath(work.path) || patientRoute(work.path) || schedulingRoute(work.path)
+      || preparationRoute(work.path)) ? work.path : undefined;
+    const direct = preparationRoute(path) ? path : requestedPath;
+    const allowedPreparation = direct && preparationRoute(direct) && allowsAccountPath(session, direct) ? direct : undefined;
+    const step = pausedStep ?? allowedPreparation ?? (isIsolationPath(requestedPath) ? requestedPath : undefined);
     const target = step ?? safe;
     // The previous route is restored only after both the identity and current grant match.
     if (work) {
@@ -157,12 +176,14 @@ export function AuthApp() {
       if (result.status !== 'restored') {
         clearPatientMemory();
         keepSchedulingScope(undefined);
+        preparationRecovery.current = undefined;
         setNotice(result.status);
         setJourneyNotice(isIsolationPath(work.path));
         navigate(ACCOUNT_PATH);
         return;
       }
       setReconnected(isIsolationPath(work.path));
+      setPreparationReconnected(Boolean(preparationRoute(work.path)));
     }
     setNotice(undefined);
     setJourneyNotice(false);
@@ -190,6 +211,7 @@ export function AuthApp() {
 
   if (notice) return (
     <SessionNotice reason={notice} standalone={path === ACCOUNT_PATH}
+      preparation={preparationRoute(path)?.kind === 'PORTAL' ? preparationRecovery.current : undefined}
       staffScheduling={schedulingRoute(path)?.kind === 'MEMBERSHIP'} reconnect={() => {
       setNotice(undefined);
       setReturning(true);
@@ -219,12 +241,13 @@ export function AuthApp() {
   if (!isAccountArea(path)) return null;
 
   return <AccountGate key={`${path}-${retry}`} target={path} initial={initial} onHalt={halt} onDemoReset={onDemoReset} leave={leave}
-    enter={navigateContext} demo={demo} askToSignIn={() => setReturning(true)} reconnected={reconnected} />;
+    enter={navigateContext} demo={demo} askToSignIn={() => setReturning(true)} reconnected={reconnected}
+    preparationReconnected={preparationReconnected} rememberPreparation={rememberPreparation} />;
 }
 
-function SessionNotice({ reason, standalone, staffScheduling, reconnect, leave, continueToAccount }: {
+function SessionNotice({ reason, standalone, staffScheduling, reconnect, leave, continueToAccount, preparation }: {
   reason: Exclude<Notice, 'demo-reset'>; standalone: boolean; staffScheduling: boolean;
-  reconnect: () => void; leave: () => void; continueToAccount: () => void;
+  reconnect: () => void; leave: () => void; continueToAccount: () => void; preparation?: PreparationRecovery;
 }) {
   const descriptions = {
     expired: {
@@ -277,13 +300,20 @@ function SessionNotice({ reason, standalone, staffScheduling, reconnect, leave, 
           <FocusedHeading>{notice.title}</FocusedHeading>
         </div>
         <p className="etaye-session-panel__body">{notice.detail}</p>
+        {reason === 'expired' && preparation && <div className="etaye-pile">
+          <p>{preparation.saved ? 'Le dernier brouillon dont l’enregistrement a été confirmé reste disponible après vérification de votre accès.'
+            : 'Aucun enregistrement de brouillon n’a été confirmé dans cette session.'}</p>
+          {preparation.unsaved && <p>Les modifications non enregistrées devront être ressaisies.</p>}
+          {preparation.unconfirmed && <p>Vérifiez sur le serveur le résultat de la dernière demande.</p>}
+        </div>}
         <div className="etaye-session-panel__actions">{actions}</div>
       </section>
     </main>
   );
 }
 
-function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo, askToSignIn, reconnected }: {
+function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo, askToSignIn, reconnected,
+  preparationReconnected, rememberPreparation }: {
   target: string;
   initial?: Session;
   onHalt: (reason: Notice, target: string, previous?: Session) => void;
@@ -293,6 +323,8 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
   enter: (path: string, session: Session, replace?: boolean) => void;
   askToSignIn: () => void;
   reconnected: boolean;
+  preparationReconnected: boolean;
+  rememberPreparation: (value: PreparationRecovery) => void;
 }) {
   const [view, setView] = useState<{ session: Session; contexts: AccessContext[] }>();
   const [rechecking, setRechecking] = useState(reconnected);
@@ -303,6 +335,7 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
   const signIn = useRef(askToSignIn);
   signIn.current = askToSignIn;
   const verifiedAccount = useRef<Session | undefined>(initial);
+  const preparationWork = useRef<PreparationWork | undefined>(undefined);
 
   useEffect(() => {
     if (leaving) return;
@@ -491,6 +524,23 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
         onHalt('expired', target, previous);
       }} />
   );
+  const preparation = preparationRoute(target);
+  const preparationOwner = preparation && contexts.find((context) => contextPath(context) === preparation.base);
+  if (preparation && preparationOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de la préparation…</p></AuthShell>}>
+    <PreparationArea key={`${session.account.id}/${target}`} session={session} context={preparationOwner} contexts={contexts}
+      base={preparation.base} appointmentId={preparation.appointmentId} select={select} signOut={signOut}
+      recovered={preparationReconnected} onRecovery={rememberPreparation} work={preparationWork} accessChanged={() => {
+        preparationWork.current = undefined;
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('grant-changed', target, undefined);
+      }} expire={() => {
+        const previous = verifiedAccount.current;
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('expired', target, previous);
+      }} />
+  </Suspense>;
   if (scheduleOwner) return <Suspense fallback={<AuthShell wide><p role="status">Chargement de vos rendez-vous…</p></AuthShell>}>
     <SchedulingArea key={`${session.account.id}/${scheduleOwner.grantId}`} session={session} context={scheduleOwner}
       contexts={contexts} select={select} signOut={signOut} accessChanged={() => {

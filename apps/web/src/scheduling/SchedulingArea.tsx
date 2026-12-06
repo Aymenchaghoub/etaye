@@ -4,7 +4,7 @@ import { getDayOfWeek, parseDate, today, type CalendarDate } from '@internationa
 import { accountApi, type AccountResult } from '../api/browser';
 import type { AccessContext, Appointment, SchedulingPatient, Session, Slot } from '../api/generated/types.gen';
 import { ACCOUNT_PATH } from '../auth/session-work';
-import { AuthLogo, FocusedHeading } from '../auth/AuthComponents';
+import { FocusedHeading } from '../auth/AuthComponents';
 import { setLeaveGuard } from '../patients/leave-guard';
 import { PractitionerShell, useShell } from '../patients/PractitionerShell';
 import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
@@ -14,6 +14,8 @@ import StaffAppointmentDetail from './StaffAppointmentDetail';
 import { appointmentBody, bookingStatus, canCancel, collectPages, dayLabel, isUpcoming, localDay, range, readAttendance, readBooking,
   saveAttendance, saveBooking, slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
 import { CancelDialog, fetchLatest, focusResultHeading, useCancellation } from './cancellation';
+import { PortalShell } from './PortalShell';
+import { preparationPath } from '../preparation/routes';
 import './scheduling.css';
 
 type AreaProps = { session: Session; context: AccessContext; contexts: AccessContext[];
@@ -85,31 +87,10 @@ export default function SchedulingArea(props: AreaProps) {
   return <PractitionerShell {...props} area="schedule"><StaffSchedule {...props} /></PractitionerShell>;
 }
 
-function PortalShell({ context, session, select, signOut, guard, pending, children }: AreaProps & {
-  guard: (continuation: () => void) => void; pending: boolean; children: ReactNode;
-}) {
-  return <div className="etaye-root etaye-papp etaye-patient schedule-shell">
-    <header className="etaye-ptop"><AuthLogo patient />
-      <p className="etaye-ptop__cabinet">{context.practiceName}<br />{session.account.displayName}</p>
-    </header>
-    <nav className="etaye-ptabs" aria-label="Espace patient">
-      <span aria-current="page">Rendez-vous</span>
-      <button type="button" className="etaye-bouton etaye-bouton--discret" disabled={pending}
-        onClick={() => guard(() => select(ACCOUNT_PATH))}>Changer de contexte</button>
-    </nav>
-    <main className="etaye-pmain">{children}</main>
-    <footer className="etaye-ppied">
-      <span>Démonstration — personnes et données fictives</span>
-      <button type="button" className="etaye-bouton etaye-bouton--discret" disabled={pending}
-        onClick={() => guard(signOut)}>Se déconnecter</button>
-    </footer>
-  </div>;
-}
-
-function AppointmentDetail({ appointment, confirmed, patient, back, cancelable, onCancel, trigger, notice, onVerify }: {
+function AppointmentDetail({ appointment, confirmed, patient, back, cancelable, onCancel, trigger, notice, onVerify, onPreparation }: {
   appointment: Appointment; confirmed?: Confirmed; patient: boolean; back: () => void; cancelable: boolean;
   onCancel: () => void; trigger: RefObject<HTMLButtonElement | null>; notice?: 'unverified' | 'stale' | 'partial';
-  onVerify: () => void;
+  onVerify: () => void; onPreparation: () => void;
 }) {
   const cancelled = appointment.state === 'CANCELLED';
   const started = appointment.state === 'BOOKED' && !canCancel(appointment);
@@ -137,6 +118,7 @@ function AppointmentDetail({ appointment, confirmed, patient, back, cancelable, 
       {appointment.schedulingReason && !(cancelled && patient) && <div><dt>Motif du rendez-vous</dt><dd>{appointment.schedulingReason}</dd></div>}
       {appointment.cancellationReason && !patient && <div><dt>Motif d’annulation</dt><dd>{appointment.cancellationReason}</dd></div>}
     </dl>
+    <div><Secondary onClick={onPreparation}>{cancelled ? 'Consulter ma préparation' : 'Préparer ma visite'}</Secondary></div>
     {cancelable && <div className="schedule-detail-actions">
       <button ref={trigger} type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={onCancel}>Annuler le rendez-vous</button>
     </div>}
@@ -618,7 +600,8 @@ function ScheduleWorkspace(props: AreaProps & {
       <AppointmentDetail appointment={detail} confirmed={confirmed} patient back={backToList}
         cancelable={canCancel(detail)} trigger={cancelTrigger}
         onCancel={() => cancellation.open(detail)} notice={pageNotice}
-        onVerify={() => void verifyDetail(detail.id)} />
+        onVerify={() => void verifyDetail(detail.id)}
+        onPreparation={() => attemptExit(() => props.select(preparationPath(`/compte/patient/${context.grantId}`, detail.id)))} />
       <CancelDialog state={cancellation} patient patientName={detail.patientDisplayName}
         practiceName={context.practiceName} accountName={session.account.displayName} visible={!leavePromptOpen} />
     </>
@@ -628,6 +611,8 @@ function ScheduleWorkspace(props: AreaProps & {
           cancelNotice={pageNotice} onVerifyCancel={() => void verifyDetail(detailId)}
           onCancel={(appointment) => cancellation.open(appointment)} cancelTrigger={cancelTrigger}
           cancelling={cancelling} back={backToList} expire={expire} accessChanged={props.accessChanged}
+          onPreparation={context.displayRole === 'CLINICAL' ? () => attemptExit(() =>
+            props.select(preparationPath(`/compte/pratiques/${context.grantId}`, detailId))) : undefined}
           changed={() => { appointments.refresh(); slots.refresh(); }} />
         <CancelDialog state={cancellation} patient={false} patientName={cancelDraft?.appointment.patientDisplayName}
           practiceName={context.practiceName} accountName={session.account.displayName} visible={!leavePromptOpen} />

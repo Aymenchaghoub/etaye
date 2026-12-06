@@ -3,6 +3,8 @@ import { createClient } from './generated/client';
 import { acceptInvitation, completeRecovery, createPatient, editPatient, getApiMeta, getCsrfToken, getHistorySummary, getPatientRecord, getReadiness, getSession, getSourceRevision, getTimeline, inspectInvitation, listDemoScenarios, listLabAnalytes, listLabResultRevisions, listLabResults, listMeasurementRevisions, listMeasurements, requestRecovery, resetSyntheticDemo, searchPatients, signIn, signOut } from './generated/sdk.gen';
 import { appointmentCheckIn, appointmentComplete, bookAppointment, bookOwnAppointment, cancelAppointment, cancelOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
   listOwnPortalLinks, listPractitioners, registerSchedulingPatient, searchSchedulingPatients } from './generated/sdk.gen';
+import { acknowledgePreparation, editOwnPreparation, getVisitPreparation, readOwnPreparation, submitOwnPreparation } from './generated/sdk.gen';
+import type { PreparationInput, PreparationSubmitInput } from './generated/types.gen';
 import type { AppointmentAttendanceOutcome, AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
 import type { ActivationWritable, CredentialsWritable, PatientEdit, PatientRegistration, Problem, SourceKind, ListLabResultsData, ListLabAnalytesData } from './generated/types.gen';
 
@@ -192,6 +194,31 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
     ownPortalLinks(cursor?: string, signal?: AbortSignal) {
       return accountRequest((deadline) => listOwnPortalLinks({
         client, query: { cursor }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    cabinetPreparation(practiceId: string, appointmentId: string, signal?: AbortSignal) {
+      return accountRequest((deadline) => getVisitPreparation({
+        client, path: { practiceId, appointmentId }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    ownPreparation(path: { practiceId: string; recordId: string; appointmentId: string }, signal?: AbortSignal) {
+      return accountRequest((deadline) => readOwnPreparation({ client, path, signal: deadline, cache: 'no-store' }), signal);
+    },
+    savePreparation(path: { practiceId: string; recordId: string; appointmentId: string }, etag: string,
+      body: PreparationInput, signal?: AbortSignal) {
+      return withCsrf((headers, deadline) => editOwnPreparation({ client, path, body,
+        headers: { ...headers, 'If-Match': etag }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    sendPreparation(path: { practiceId: string; recordId: string; appointmentId: string }, etag: string, key: string,
+      body: PreparationSubmitInput, signal?: AbortSignal) {
+      return withCsrf((headers, deadline) => submitOwnPreparation({ client, path, body,
+        headers: { ...headers, 'If-Match': etag, 'Idempotency-Key': key }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    acknowledgePreparation(practiceId: string, appointmentId: string, etag: string, key: string, signal?: AbortSignal) {
+      return withCsrf((headers, deadline) => acknowledgePreparation({ client, path: { practiceId, appointmentId },
+        headers: { ...headers, 'If-Match': etag, 'Idempotency-Key': key }, signal: deadline, cache: 'no-store',
       }), signal);
     },
     ownAppointments(practiceId: string, recordId: string, query: ListOwnAppointmentsData['query'], signal?: AbortSignal) {

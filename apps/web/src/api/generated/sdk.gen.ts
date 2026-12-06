@@ -868,7 +868,7 @@ export const cancelAppointment = <ThrowOnError extends boolean = false>(options:
 /**
  * getVisitPreparation
  *
- * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Submitted history only. An absent submission gives the same projection and ETag whether a private draft exists. The route identifiers select context; access is checked on every request.
  */
 export const getVisitPreparation = <ThrowOnError extends boolean = false>(options: Options<GetVisitPreparationData, ThrowOnError>): RequestResult<GetVisitPreparationResponses, GetVisitPreparationErrors, ThrowOnError> => (options.client ?? client).get<GetVisitPreparationResponses, GetVisitPreparationErrors, ThrowOnError>({
     security: [{
@@ -883,7 +883,7 @@ export const getVisitPreparation = <ThrowOnError extends boolean = false>(option
 /**
  * acknowledgePreparation
  *
- * Requires CLINICAL_WRITE. Appends the practitioner acknowledgement of the exact current preparation submission (If-Match). It never changes the patient's authorship, provenance or content; a later patient submission needs its own acknowledgement. Practice IDs select context, never grant authority.
+ * Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. An exact retry repeats the original Idempotency-Key and If-Match. The route identifiers select context; access is checked on every request.
  */
 export const acknowledgePreparation = <ThrowOnError extends boolean = false>(options: Options<AcknowledgePreparationData, ThrowOnError>): RequestResult<AcknowledgePreparationResponses, AcknowledgePreparationErrors, ThrowOnError> => (options.client ?? client).post<AcknowledgePreparationResponses, AcknowledgePreparationErrors, ThrowOnError>({
     security: [{
@@ -1466,7 +1466,7 @@ export const cancelOwnAppointment = <ThrowOnError extends boolean = false>(optio
 /**
  * readOwnPreparation
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Private draft and submitted history for the current linked account and exact appointment. The route identifiers select context; access is checked on every request.
  */
 export const readOwnPreparation = <ThrowOnError extends boolean = false>(options: Options<ReadOwnPreparationData, ThrowOnError>): RequestResult<ReadOwnPreparationResponses, ReadOwnPreparationErrors, ThrowOnError> => (options.client ?? client).get<ReadOwnPreparationResponses, ReadOwnPreparationErrors, ThrowOnError>({
     security: [{
@@ -1481,7 +1481,7 @@ export const readOwnPreparation = <ThrowOnError extends boolean = false>(options
 /**
  * editOwnPreparation
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Versioned private save. A draft advances its patient revision and has no cabinet-visible effect. The route identifiers select context; access is checked on every request.
  */
 export const editOwnPreparation = <ThrowOnError extends boolean = false>(options: Options<EditOwnPreparationData, ThrowOnError>): RequestResult<EditOwnPreparationResponses, EditOwnPreparationErrors, ThrowOnError> => (options.client ?? client).patch<EditOwnPreparationResponses, EditOwnPreparationErrors, ThrowOnError>({
     security: [{
@@ -1500,7 +1500,7 @@ export const editOwnPreparation = <ThrowOnError extends boolean = false>(options
 /**
  * submitOwnPreparation
  *
- * Requires VERIFIED_OWN_PORTAL_LINK. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Explicit sharing of a dated immutable version. An exact retry within the receipt lifetime repeats the original Idempotency-Key, If-Match and body. It returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.
  */
 export const submitOwnPreparation = <ThrowOnError extends boolean = false>(options: Options<SubmitOwnPreparationData, ThrowOnError>): RequestResult<SubmitOwnPreparationResponses, SubmitOwnPreparationErrors, ThrowOnError> => (options.client ?? client).post<SubmitOwnPreparationResponses, SubmitOwnPreparationErrors, ThrowOnError>({
     security: [{

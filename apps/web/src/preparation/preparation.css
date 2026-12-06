@@ -1,0 +1,19 @@
+.preparation-page { overflow-wrap: anywhere; min-inline-size: 0; }
+.preparation-fields, .preparation-options { display: grid; gap: var(--espace-3); min-inline-size: 0; border: 0; padding: 0; }
+.preparation-fields legend, .preparation-options legend { padding-block-end: var(--espace-2); }
+.preparation-options label, .preparation-share { display: flex; align-items: center; gap: var(--espace-2); min-block-size: var(--espace-12); }
+.preparation-options input, .preparation-share input { accent-color: var(--encre); inline-size: var(--espace-6); block-size: var(--espace-6); flex: none; }
+.preparation-page textarea { width: 100%; padding-block: var(--espace-2); resize: vertical; }
+.preparation-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); }
+.preparation-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+.preparation-comparison > .schedule-box { align-content: start; }
+.preparation-answers { display: grid; gap: var(--espace-3); margin: 0; }
+.preparation-answers dd { margin: 0; white-space: pre-wrap; }
+.preparation-answers dt { font-weight: 500; }
+.preparation-statement { background: var(--papier); }
+.preparation-exit .etaye-bouton { min-block-size: var(--cible-patient); }
+@media (max-width: 760px) {
+  .preparation-comparison { grid-template-columns: minmax(0, 1fr); }
+  .preparation-exit.schedule-overlay { padding: var(--espace-6) var(--espace-4); background: var(--voile); }
+  .preparation-exit .schedule-dialog { height: auto; max-height: calc(100dvh - var(--espace-12)); }
+}

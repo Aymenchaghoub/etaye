@@ -115,7 +115,7 @@ class DemoFixtureManagedTest {
                     .locations("classpath:db/migration").target("13").load();
             assertThat(throughLabs.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
-            assertIsolation(pg, DEMO_DATABASE, false);
+            assertIsolation(pg, DEMO_DATABASE, false, false);
             var throughCarrier = Flyway.configure()
                     .dataSource(databaseUrl(pg, DEMO_DATABASE), OWNER, ownerPassword)
                     .locations("classpath:db/migration").target("15").load();
@@ -131,10 +131,10 @@ class DemoFixtureManagedTest {
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(1L);
-            assertIsolation(pg, DEMO_DATABASE, true);
+            assertIsolation(pg, DEMO_DATABASE, true, false);
 
             seedAttendance(owner);
-            assertThat(flyway.migrate().targetSchemaVersion).isEqualTo("20");
+            assertThat(flyway.migrate().targetSchemaVersion).isEqualTo("21");
             flyway.validate();
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(jdbc(pg, DEMO_DATABASE, BOOTSTRAP_ROOT, pg.getPassword()).queryForObject("""
@@ -143,7 +143,7 @@ class DemoFixtureManagedTest {
                         AND response_target_type IS NULL AND response_target_id IS NULL AND response_metadata IS NULL
                     """, Integer.class)).isEqualTo(1);
             reset(runtime, managed);
-            assertIsolation(pg, DEMO_DATABASE, true);
+            assertIsolation(pg, DEMO_DATABASE, true, true);
             assertThat(managed.version()).isEqualTo(new DemoFixture.Version("etaye-design-v1", 2L));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(2L);
@@ -153,7 +153,7 @@ class DemoFixtureManagedTest {
             var restored = new DemoFixture(jdbc(pg, RESTORE_DATABASE, RUNTIME, runtimePassword), RESTORE_DATABASE);
             restored.verifyDatabase();
             assertThat(restored.version()).isEqualTo(managed.version());
-            assertIsolation(pg, RESTORE_DATABASE, true);
+            assertIsolation(pg, RESTORE_DATABASE, true, true);
             jdbc(pg, RESTORE_DATABASE, OWNER, ownerPassword)
                     .execute("DROP FUNCTION etaye_demo.reset_fixture(uuid, text, text, text, text)");
             refuses(restored);
@@ -162,7 +162,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(14);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(15);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");
@@ -230,12 +230,14 @@ class DemoFixtureManagedTest {
                 .hasMessage("The demo requires a provisioned synthetic database");
     }
 
-    private void assertIsolation(PostgreSQLContainer pg, String db, boolean scheduling) throws Exception {
+    private void assertIsolation(PostgreSQLContainer pg, String db, boolean scheduling, boolean preparation) throws Exception {
         var owner = jdbc(pg, db, OWNER, ownerPassword);
         var tables = new java.util.ArrayList<>(java.util.List.of(
                 "account", "membership", "patient", "patient_record", "audit_event", "outbox_event",
                 "idempotency_receipt", "portal_link", "invitation", "source_revision", "clinical_assertion", "measurement", "lab_result"));
         if (scheduling) tables.addAll(java.util.List.of("appointment", "practitioner", "schedule_slot"));
+        if (preparation) tables.addAll(java.util.List.of("preparation_fence", "preparation_draft",
+                "preparation_submission", "preparation_acknowledgement"));
         assertThat(owner.queryForList("""
                 SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'public' AND c.relkind = 'r' AND (c.relrowsecurity OR c.relforcerowsecurity)

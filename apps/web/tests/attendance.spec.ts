@@ -19,11 +19,11 @@ const confirmLabel = 'Je confirme que le rendez-vous a eu lieu.';
 
 async function fixture(page: Page, at = '2026-11-30T09:01:00Z', initial = {
   status: 200, detail: visit, wait: Promise.resolve(),
-}, serverDate?: string, fixedClock = true) {
+}, serverDate?: string, fixedClock = true, context: typeof tilleuls = staff) {
   await page.setViewportSize({ width: 390, height: 844 });
   if (fixedClock) await page.clock.setFixedTime(new Date(at));
   else await page.clock.install({ time: new Date(at) });
-  let contexts = [staff];
+  let contexts = [context];
   let detail = initial.detail;
   let status = initial.status;
   let detailReads = 0;
@@ -379,7 +379,7 @@ test('the server rejects completion before the authoritative time', async ({ pag
 
 test('completion verification keeps the original confirmation, version and key', async ({ page }) => {
   const data = await fixture(page, undefined, { status: 200, detail: { ...visit, state: 'CHECKED_IN', version: 1,
-    checkedInAt: earlyArrival }, wait: Promise.resolve() });
+    checkedInAt: earlyArrival }, wait: Promise.resolve() }, undefined, true, { ...staff, displayRole: 'CLINICAL' });
   const requests: string[] = [];
   let releaseWrite = () => {};
   let releaseVerify = () => {};
@@ -397,15 +397,24 @@ test('completion verification keeps the original confirmation, version and key',
     return route.fulfill(outcome('COMPLETED', completion, 2));
   });
   const complete = page.getByRole('button', { name: completeLabel });
+  const preparation = page.getByRole('button', { name: 'Préparation de visite' });
+  const assertPreparationBlocked = async () => {
+    await expect(preparation).toHaveAttribute('aria-disabled', 'true');
+    await preparation.dispatchEvent('click');
+    await expect(page.getByRole('heading', { name: 'Rendez-vous', exact: true })).toBeVisible();
+  };
   await expect(page.getByText('Arrivée enregistrée', { exact: true })).toBeVisible();
   await accessible(page);
   await complete.press('Enter');
+  await assertPreparationBlocked();
   await page.getByRole('checkbox', { name: confirmLabel }).check();
   await complete.press('Enter');
   await expect(page.getByText('Enregistrement de la fin en cours…')).toBeVisible();
+  await assertPreparationBlocked();
   await accessible(page);
   releaseWrite();
   await expect(page.getByText('La fin du rendez-vous a pu être enregistrée.', { exact: false })).toBeVisible();
+  await assertPreparationBlocked();
   await accessible(page);
   const verify = page.getByRole('button', { name: 'Vérifier l’enregistrement' });
   await expect(verify).toBeFocused();

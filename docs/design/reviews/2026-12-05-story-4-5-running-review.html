@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Validation de l’interface 4.5</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    html[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); }
+    .frame { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-5); }
+    header { border-block-end: var(--trait-filet) solid var(--filet); }
+    header .frame { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-3); }
+    header img { display: block; block-size: 22px; }
+    [data-theme="clair"] .dark-logo, [data-theme="sombre"] .light-logo { display: none; }
+    main { padding-block: var(--espace-8); }
+    h1 { margin: 0 0 var(--espace-3); }
+    h2 { margin: var(--espace-7) 0 var(--espace-3); }
+    p, ul { max-inline-size: 76ch; }
+    li + li { margin-block-start: var(--espace-2); }
+    nav, .choices { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espace-3) var(--espace-5); }
+    .choices label { display: grid; min-inline-size: 0; max-inline-size: 100%; gap: var(--espace-1); }
+    .choices select { min-inline-size: 0; inline-size: 100%; }
+    @media (max-width: 480px) { .choices label { inline-size: 100%; } }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    button, select { font: inherit; max-inline-size: 100%; min-block-size: var(--cible-patient); padding: var(--espace-2) var(--espace-3); }
+    button, select { color: var(--encre); background: var(--surface); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); }
+    figure { margin: var(--espace-4) 0 0; }
+    figcaption { margin-block-end: var(--espace-2); }
+    figure img { display: block; max-inline-size: 100%; height: auto; border: var(--trait-filet) solid var(--filet); }
+  </style>
+</head>
+<body class="ui-corps">
+  <header><div class="frame">
+    <div><img class="light-logo" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+      <img class="dark-logo" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye"></div>
+    <button id="theme-toggle" type="button">Passer au thème sombre</button>
+  </div></header>
+  <main class="frame">
+    <h1 class="patient-titre">Préparer une visite · validation 4.5</h1>
+    <p>Les captures proviennent de l’application locale et utilisent uniquement des comptes et des rendez-vous fictifs.</p>
+    <nav aria-label="Accès à la validation">
+      <a href="http://127.0.0.1:4202/demonstration">Ouvrir la démonstration locale</a>
+      <a href="2026-12-04-story-4-5-phase0-review.html">Revoir les choix A1, B1 et C1</a>
+    </nav>
+    <section aria-labelledby="capture-title">
+      <h2 class="ui-titre" id="capture-title">Comparer l’interface et la référence</h2>
+      <div class="choices">
+        <label for="state">État <select id="state"></select></label>
+        <label for="size">Écran <select id="size"></select></label>
+      </div>
+      <figure>
+        <figcaption><a id="original">Ouvrir la capture à sa taille d’origine</a> · <a id="reference">Ouvrir la maquette de référence</a><span id="no-reference" hidden>Pas de maquette de référence pour cet état</span></figcaption>
+        <img id="screenshot" alt="">
+      </figure>
+    </section>
+    <section aria-labelledby="test-title">
+      <h2 class="ui-titre" id="test-title">Parcours à vérifier</h2>
+      <ul>
+        <li>Avec Claire, ouvrez un rendez-vous confirmé et choisissez « Préparer ma visite ». Enregistrez une saisie fictive. Dans le cabinet de Nora, ce rendez-vous affiche toujours « Aucune préparation reçue ».</li>
+        <li>Ouvrez le même rendez-vous dans deux fenêtres avec Claire. Après un premier enregistrement, l’autre fenêtre invite à comparer les versions avant tout nouvel enregistrement.</li>
+        <li>Après une expiration de session, l’écran neutre distingue le brouillon enregistré de la saisie non enregistrée. Après reconnexion de Claire, vérifiez le brouillon récupéré.</li>
+        <li>Confirmez le partage et ouvrez la préparation avec Nora. L’accusé de lecture identifie Nora, l’heure et la version de la déclaration. Il atteste uniquement une lecture.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const states = [
+      ['S-27-empty', 'S-27 · Formulaire vide', 'S-27/vide.html', true],
+      ['S-27-loading', 'S-27 · Chargement', 'S-27/vide.html'],
+      ['S-27-failed-read', 'S-27 · Lecture indisponible', null],
+      ['S-27-draft', 'S-27 · Brouillon enregistré', 'S-27/brouillon.html'],
+      ['S-27-unsaved', 'S-27 · Modifications non enregistrées', null],
+      ['S-27-error', 'S-27 · Confirmation du partage manquante', 'S-27/erreur.html'],
+      ['S-27-conflict', 'S-27 · Comparaison de deux saisies', 'S-27/revision.html'],
+      ['S-27-sent', 'S-27 · Déclaration envoyée', 'S-27/envoyee.html'],
+      ['S-27-closed', 'S-27 · Rendez-vous annulé', null],
+      ['S-17-loading', 'S-17 · Chargement', 'S-17/non-soumise.html'],
+      ['S-17-failed-read', 'S-17 · Lecture indisponible', null],
+      ['S-17-empty', 'S-17 · Aucune déclaration reçue', 'S-17/non-soumise.html'],
+      ['S-17-submitted-long', 'S-17 · Déclaration longue', 'S-17/longue.html', true],
+      ['S-17-read', 'S-17 · Accusé de lecture', 'S-17/lue.html'],
+      ['S-17-restricted', 'S-17 · Préparation inaccessible', 'S-25/lien-retire.html'],
+      ['I-05-focus', 'I-05 · Continuer ou abandonner', 'I-05/annuler.html'],
+      ['S-02-expiry', 'S-02 · Session expirée', 'S-02/retour.html'],
+    ];
+    const sizes = [['1440', '1440 × 1024'], ['1024', '1024 × 768'], ['768', '768 × 1024'], ['390', '390 × 844'], ['320', '320 × 844']];
+    const state = document.querySelector('#state');
+    const size = document.querySelector('#size');
+    const themeToggle = document.querySelector('#theme-toggle');
+    const screenshot = document.querySelector('#screenshot');
+    const original = document.querySelector('#original');
+    const reference = document.querySelector('#reference');
+    const noReference = document.querySelector('#no-reference');
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    document.documentElement.dataset.theme = scheme.matches ? 'sombre' : 'clair';
+    state.replaceChildren(...states.map(([key, label]) => new Option(label, key)));
+    function update() {
+      const [key, label, specimen, all] = states[state.selectedIndex];
+      const oldSize = size.value;
+      const available = all ? sizes : sizes.filter(([width]) => width === '1440' || width === '390');
+      size.replaceChildren(...available.map(([width, dimensions]) => new Option(dimensions, width, false, oldSize === width)));
+      const theme = document.documentElement.dataset.theme;
+      const capture = `../../test-artifacts/story-4-5-runtime/${key}-${size.value}-${theme === 'sombre' ? 'dark' : 'light'}.webp`;
+      screenshot.src = original.href = capture;
+      screenshot.alt = `${label}, ${size.selectedOptions[0].text}, thème ${theme}`;
+      reference.hidden = !specimen;
+      noReference.hidden = Boolean(specimen);
+      if (specimen) reference.href = `../../../design/offline-reference/site/ecrans/${specimen}?theme=${theme}`;
+      themeToggle.textContent = theme === 'sombre' ? 'Passer au thème clair' : 'Passer au thème sombre';
+    }
+    state.addEventListener('change', update);
+    size.addEventListener('change', update);
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'sombre' ? 'clair' : 'sombre';
+      update();
+    });
+    update();
+  </script>
+</body>
+</html>

@@ -29,6 +29,8 @@ reviews:
     # Story 3.3: the same exclusion for its 13 static specimens and its running-UI comparison sheets.
     - "!docs/design/reviews/2026-11-25-story-3-3-specimens/**"
     - "!docs/design/reviews/2026-11-25-story-3-3-runtime/**"
+    # Story 4.5: keep the evidence index and reviewable sources within the file limit.
+    - "!docs/test-artifacts/story-4-5-runtime/*.webp"
     - "!apps/web/src/api/generated/**"
     - "!pnpm-lock.yaml"
     - "!apps/api/mvnw"

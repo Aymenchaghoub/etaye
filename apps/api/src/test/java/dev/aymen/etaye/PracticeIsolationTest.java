@@ -135,7 +135,8 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
         Set<String> rlsTables = Set.of(
                 "account", "membership", "patient", "patient_record", "portal_link", "invitation",
                 "audit_event", "outbox_event", "idempotency_receipt", "source_revision", "clinical_assertion", "measurement", "lab_result",
-                "appointment", "practitioner", "schedule_slot");
+                "appointment", "practitioner", "schedule_slot", "preparation_fence", "preparation_draft",
+                "preparation_submission", "preparation_acknowledgement");
 
         for (String tbl : allRelations) {
             String qualifiedTable = "public." + tbl;
@@ -176,6 +177,10 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                         Map.entry("measurement", Set.of("SELECT")),
                         Map.entry("lab_result", Set.of("SELECT")),
                         Map.entry("appointment", Set.of("SELECT", "INSERT")),
+                        Map.entry("preparation_fence", Set.of("SELECT")),
+                        Map.entry("preparation_draft", Set.of("SELECT", "INSERT")),
+                        Map.entry("preparation_submission", Set.of("SELECT", "INSERT")),
+                        Map.entry("preparation_acknowledgement", Set.of("SELECT", "INSERT")),
                         Map.entry("practitioner", Set.of("SELECT")),
                         Map.entry("schedule_slot", Set.of("SELECT")),
                         Map.entry("audit_event", Set.of("INSERT")),
@@ -242,9 +247,12 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                             "cancellation_reason", "cancelled_at", "checked_in_at", "attendance_completed_at").contains(col)) {
                         // Stories 4.3 and 4.4: only lifecycle columns move, never identity, interval, zone or booking reason.
                         expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
-                    } else if (Set.of("patient", "patient_record", "idempotency_receipt", "appointment").contains(table)) {
+                    } else if ("preparation_draft".equals(table) && Set.of("revision", "saved_at", "answers").contains(col)) {
+                        expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
+                    } else if (Set.of("patient", "patient_record", "idempotency_receipt", "appointment",
+                            "preparation_draft", "preparation_submission", "preparation_acknowledgement").contains(table)) {
                         expectedColPrivs = Set.of("SELECT", "INSERT");
-                    } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result", "practitioner", "schedule_slot").contains(table)) {
+                    } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result", "practitioner", "schedule_slot", "preparation_fence").contains(table)) {
                         expectedColPrivs = Set.of("SELECT");
                     } else if (Set.of("audit_event", "outbox_event").contains(table)) {
                         expectedColPrivs = Set.of("INSERT");

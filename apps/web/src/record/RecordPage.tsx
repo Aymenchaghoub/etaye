@@ -4,8 +4,7 @@ import { accountApi } from '../api/browser';
 import type { HistorySummary, Record as PatientRecord } from '../api/generated/types.gen';
 import { ErrorSummary, type FieldError, FocusedHeading } from '../auth/AuthComponents';
 import { ACCOUNT_PATH } from '../auth/session-work';
-import { ageOn, formatDate } from '../patients/date';
-import { EntryHeader, Notice, patientName, Skeleton } from '../patients/patient-ui';
+import { EntryHeader, Notice, PatientIdentityBanner, patientName, Skeleton } from '../patients/patient-ui';
 import { useShell } from '../patients/PractitionerShell';
 import { historyPath, laboratoryPath, measurementsPath, patientsPath, recordPath } from '../patients/routes';
 import { EMPTY_INSTANT, instantParts, type InstantParts, parseAsOf } from './asof';
@@ -137,19 +136,12 @@ export function RecordPage({ tab, scope, practiceId, base, recordId, zone, zoneK
 }
 
 function Banner({ patient, history, past, zone }: { patient: PatientRecord['patient']; history: Remote<HistorySummary>; past: boolean; zone: string }) {
-  const years = ageOn(patient.dateOfBirth);
   const allergy = history.phase === 'ready' ? history.data.sections.find((section) => section.category === 'ALLERGY') : undefined;
   const words = allergy ? sectionWords('ALLERGY', allergy, past, zone) : undefined;
   const stated = allergy?.state === 'PRESENT' || allergy?.state === 'CONFLICTING';
   const variant = allergy?.state === 'PRESENT' ? '' : allergy?.state === 'CONFLICTING' ? ' etaye-allergies--attention' : ' etaye-allergies--neutre';
   return (
-    <header aria-label="Patient affiché" className="etaye-banniere">
-      <div>
-        <div className="etaye-banniere__nom">{patientName(patient)}</div>
-        <div className="etaye-banniere__traits">
-          <span>Naissance <span className="etaye-num">{formatDate(patient.dateOfBirth)}</span>{years !== undefined && <> · <span className="etaye-num">{years}</span> {years <= 1 ? 'an' : 'ans'}</>}</span>
-        </div>
-      </div>
+    <PatientIdentityBanner patient={patient}>
       <div className={`etaye-allergies${variant}`} role="note">
         <div className="etaye-allergies__titre">
           {stated && <span aria-hidden="true" className="etaye-icone etaye-icone--alerte" />}Allergies
@@ -164,7 +156,7 @@ function Banner({ patient, history, past, zone }: { patient: PatientRecord['pati
             : <span className={`etaye-etat etaye-etat--${words.tone === 'plain' ? 'observe' : words.tone}`}>{words.headline}</span>)}
         </div>
       </div>
-    </header>
+    </PatientIdentityBanner>
   );
 }
 

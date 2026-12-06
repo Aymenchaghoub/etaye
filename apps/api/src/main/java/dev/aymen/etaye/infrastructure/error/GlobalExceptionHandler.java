@@ -162,6 +162,11 @@ public class GlobalExceptionHandler {
         return buildProblem(ex.reason().status(), ex.reason().name(), ex.reason().detail(), ex, request);
     }
 
+    @ExceptionHandler(PreparationRefusalException.class)
+    public ResponseEntity<ApiProblem> handlePreparationRefusal(PreparationRefusalException ex, HttpServletRequest request) {
+        return buildProblem(HttpStatus.UNPROCESSABLE_CONTENT, ex.code(), ex.getMessage(), ex, request);
+    }
+
     @ExceptionHandler(IdempotencyConflictException.class)
     public ResponseEntity<ApiProblem> handleIdempotencyConflict(IdempotencyConflictException ex, HttpServletRequest request) {
         return buildProblem(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Idempotency conflict", ex, request);
