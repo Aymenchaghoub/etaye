@@ -228,6 +228,8 @@ The preflight prints the owners of the two schemas and the owner roles the admin
 
 **Reading a run.** In `staging-delivery-evidence-<attempt>`, `migration-evidence.json` says what happened: `migrated` lists the versions before and after, the pending set and the size of the backup; `nothing-pending` took no backup; `restored` means a step failed after the migration and the backup brought the schema back to `restoredTo`, with the previous revision still holding the traffic; `restore-failed` is the case to act on: restore from the Neon history (six hours) before anything else; `migration-secrets-missing`, `migration-disabled` and `migration-not-additive` stopped the run before any change; `preflight-failed` lists the checks (names and pass or fail) and also changed nothing. A migration that is not additive is applied by hand with a signed receipt, as in the section on releases with database changes.
 
+**V20 and V21 failure recovery.** If the delivery included V20 or V21, `restore-withheld` records the versions still present and the runner leaves Neon in place. Check Azure traffic and Flyway evidence independently. Use the previously rehearsed application rollback if a revision switch is needed. A database restore requires a separate operator decision.
+
 **Local rehearsal** (Docker, throwaway containers, synthetic data): `bash tools/rehearse_staging_migration.sh`.
 
 ## Automatic staging delivery (story 11.3)

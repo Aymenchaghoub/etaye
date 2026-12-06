@@ -314,7 +314,7 @@ migration_begin() {
     (_mg_load STAGING_DB_ADMIN_URL && _mg_pg sh -c 'pg_restore --list /backup/staging.dump >/dev/null') ||
         { echo 'The backup cannot be read back.' >&2; migration_state=none; migration_record backup-unreadable '{mode:$mode}'; return 1; }
 
-    # Additive and idempotent; inside the backed-up window, so a failure after it restores the database.
+    # Keep this additive, idempotent step inside the backed-up window.
     (_mg_load STAGING_DB_ADMIN_URL && _mg_pg psql -X -w -q -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public') ||
         { echo 'The extension btree_gist could not be provisioned by the administrator.' >&2; _mg_show_errors
           migration_record extension-failed --argjson pending "$migration_pending" '{mode:$mode,pending:$pending}'; return 1; }
@@ -341,13 +341,13 @@ migration_begin() {
 migration_restore() {
     [[ "$migration_state" == began ]] || return 0
     local state current
-    # V20 is compatible with the serving release. D-34 authorizes its delivery with a backup and prohibits
-    # replacing the live schemas from that backup even if migration, staging or smoke fails.
-    if jq -e 'index("20") != null' <<<"$migration_pending" >/dev/null; then
+    # V20 and V21 have N-1 compatibility evidence. Their approved staging deliveries preserve the live schemas
+    # after migration, staging or smoke failure. A backup replay could erase writes made by the serving release.
+    if jq -e 'any(.[]; . == "20" or . == "21")' <<<"$migration_pending" >/dev/null; then
         current=$(_mg_state) && current=$(jq -c .applied <<<"$current") || current='"unreadable"'
         migration_record restore-withheld --argjson before "$migration_before" --argjson pending "$migration_pending" \
             --argjson current "$current" '{mode:$mode,appliedBefore:$before,pending:$pending,currentVersions:$current}'
-        echo 'D-34 delivery failed. The staging database was left in place for inspection.' >&2
+        echo 'Delivery failed with a protected schema change. The staging database was left in place for inspection.' >&2
         return 0
     fi
     echo 'A step failed after the backup: restoring the staging database from the backup on the runner.' >&2
