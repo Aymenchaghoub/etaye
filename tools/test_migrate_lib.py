@@ -197,14 +197,21 @@ class MigrateLibraryGuardTest(unittest.TestCase):
         self.assertIn("else 'other' end", preflight)
 
 
-    def test_d34_never_restores_staging_on_failure(self):
-        for state, expected in (('{"applied":["19","20"]}', ["19", "20"]), ("", "unreadable")):
-            with self.subTest(state=state), TemporaryDirectory() as work:
+    def test_compatible_milestone_migrations_never_restore_staging_on_failure(self):
+        cases = (
+            (["19"], ["20"], ["19", "20"]),
+            (["19"], ["20"], "unreadable"),
+            (["20"], ["21"], ["20"]),
+            (["20"], ["21"], ["20", "21"]),
+            (["20"], ["21"], "unreadable"),
+        )
+        for before, pending, observed in cases:
+            with self.subTest(pending=pending, observed=observed), TemporaryDirectory() as work:
                 script = '''
                     source "$1"
                     migration_state=began
-                    migration_before='["19"]'
-                    migration_pending='["20"]'
+                    migration_before=$MIGRATION_BEFORE
+                    migration_pending=$MIGRATION_PENDING
                     _mg_state() { [[ -n "$OBSERVED_STATE" ]] && printf '%s' "$OBSERVED_STATE"; }
                     _mg_load() { printf '%s\n' 'Unexpected restore connection'; exit 99; }
                     migration_restore
@@ -213,13 +220,19 @@ class MigrateLibraryGuardTest(unittest.TestCase):
                 result = subprocess.run(
                     ["bash", "-c", script, "test", str(LIBRARY)],
                     capture_output=True, text=True, check=True,
-                    env={"PATH": "/usr/bin:/bin", "RUNNER_TEMP": work, "OBSERVED_STATE": state},
+                    env={
+                        "PATH": "/usr/bin:/bin",
+                        "RUNNER_TEMP": work,
+                        "MIGRATION_BEFORE": json.dumps(before),
+                        "MIGRATION_PENDING": json.dumps(pending),
+                        "OBSERVED_STATE": "" if observed == "unreadable" else json.dumps({"applied": observed}),
+                    },
                 )
                 self.assertNotIn("Unexpected restore connection", result.stdout + result.stderr)
                 evidence = json.loads((Path(work) / "migration-evidence.json").read_text(encoding="utf-8"))
                 self.assertEqual(evidence, {
-                    "mode": "restore-withheld", "appliedBefore": ["19"], "pending": ["20"],
-                    "currentVersions": expected,
+                    "mode": "restore-withheld", "appliedBefore": before, "pending": pending,
+                    "currentVersions": observed,
                 })
 
     def test_a_failed_restore_says_why_and_reads_back_what_the_database_holds(self):
