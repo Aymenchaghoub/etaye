@@ -119,6 +119,7 @@ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
 AS $$
 DECLARE
     scope uuid := NULLIF(current_setting('etaye.practice_id', true), '')::uuid;
+    member_id uuid;
 BEGIN
     IF actor IS DISTINCT FROM NULLIF(current_setting('etaye.account_id', true), '')::uuid
         OR capability NOT IN ('CLINICAL_READ', 'CLINICAL_WRITE') THEN
@@ -128,8 +129,11 @@ BEGIN
     IF NOT FOUND THEN RETURN false; END IF;
     PERFORM 1 FROM public.practice p WHERE p.id = scope AND p.state = 'ACTIVE' FOR SHARE;
     IF NOT FOUND THEN RETURN false; END IF;
-    PERFORM 1 FROM public.membership m WHERE m.account_id = actor AND m.practice_id = scope
+    SELECT m.id INTO member_id FROM public.membership m WHERE m.account_id = actor AND m.practice_id = scope
         AND m.state = 'ACTIVE' AND capability = ANY(m.capabilities) FOR SHARE;
+    IF NOT FOUND THEN RETURN false; END IF;
+    PERFORM 1 FROM public.practitioner p WHERE p.practice_id = scope AND p.membership_id = member_id
+        AND p.active FOR SHARE;
     RETURN FOUND;
 END
 $$;

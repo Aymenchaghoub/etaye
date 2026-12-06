@@ -1,6 +1,6 @@
 # Story 4.5 running UI captures
 
-Chromium captured the packaged API, Web and PostgreSQL running the application code at `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`. All accounts and visits are synthetic. The [interactive review](../../design/reviews/2026-12-05-story-4-5-running-review.html) selects all 76 captures and links to the approved specimens. The reference links and sizes are inventoried in the [Phase 0 evidence](../../design/reviews/2026-12-04-story-4-5-visual-evidence.md).
+The [interactive review](../../design/reviews/2026-12-05-story-4-5-running-review.html) selects 80 Chromium captures from the packaged API, Web and PostgreSQL. All accounts and visits are synthetic. The original captures use application revision `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`, with later states and replacements identified below. The reference links and sizes are inventoried in the [Phase 0 evidence](../../design/reviews/2026-12-04-story-4-5-visual-evidence.md).
 
 | Opened state | Light | Dark |
 | --- | --- | --- |

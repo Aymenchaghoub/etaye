@@ -53,7 +53,7 @@ public class PreparationService {
 
     private static final String SUBMIT = "submitOwnPreparation";
     private static final String ACKNOWLEDGE = "acknowledgePreparation";
-    private static final Pattern UNSUPPORTED_CHARACTERS = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]");
+    private static final Pattern UNSUPPORTED_CHARACTERS = Pattern.compile("[\\p{Cc}\\p{Cs}&&[^\\r\\n\\t]]");
 
     private final PracticeTransaction transactions;
     private final JdbcTemplate jdbc;

@@ -44,6 +44,7 @@ class PreparationHttpTest extends AbstractPostgresTest {
     private String portal;
     private String administrative;
     private String readOnly;
+    private UUID readerProfile;
     private String unrelated;
     private String own;
     private String cabinet;
@@ -58,7 +59,10 @@ class PreparationHttpTest extends AbstractPostgresTest {
         portal = sessions.createSessionCookie(patient);
         portalGrant = UUID.randomUUID();
         administrative = withGrant(practice, "TEAM_MANAGE", "SCHEDULE_MANAGE");
-        readOnly = withGrant(practice, "CLINICAL_READ");
+        UUID reader = account("Synthetic clinical reader");
+        UUID readerMembership = createMembershipAsOwner(reader, practice, "ACTIVE", new String[]{"CLINICAL_READ"});
+        readOnly = sessions.createSessionCookie(reader);
+        readerProfile = UUID.randomUUID();
         unrelated = withGrant(createPracticeAsOwner("Other synthetic cabinet"), "CLINICAL_READ", "CLINICAL_WRITE");
         appointment = UUID.randomUUID();
         record = UUID.randomUUID();
@@ -69,12 +73,14 @@ class PreparationHttpTest extends AbstractPostgresTest {
                     VALUES ('%s','%s','Claire','Fictive','1978-04-18');
                 INSERT INTO patient_record (id, practice_id, patient_id) VALUES ('%s','%s','%s');
                 INSERT INTO practitioner (id, practice_id, membership_id, display_name) VALUES ('%s','%s','%s','Dr Fictive');
+                INSERT INTO practitioner (id, practice_id, membership_id, display_name) VALUES ('%s','%s','%s','Dr Lectrice');
                 INSERT INTO portal_link (id, account_id, practice_id, record_id, verified_by, state)
                     VALUES ('%s','%s','%s','%s','%s','ACTIVE');
                 INSERT INTO appointment (id, practice_id, record_id, practitioner_id, start_at, end_at, timezone)
                     VALUES ('%s','%s','%s','%s',clock_timestamp()+interval '2 days',clock_timestamp()+interval '2 days 30 minutes','Europe/Paris');
                 """.formatted(identity, practice, record, practice, identity, practitioner, practice, membership,
-                portalGrant, patient, practice, record, actor, appointment, practice, record, practitioner));
+                readerProfile, practice, readerMembership, portalGrant, patient, practice, record, actor,
+                appointment, practice, record, practitioner));
         cabinet = "/api/v1/practices/" + practice + "/appointments/" + appointment + "/preparation";
         own = "/api/v1/portal/practices/" + practice + "/records/" + record + "/appointments/" + appointment + "/preparation";
     }
@@ -106,6 +112,12 @@ class PreparationHttpTest extends AbstractPostgresTest {
         assertThat(read(portal, own).getBody()).doesNotContainKey("draft");
         assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", true);
         assertThat(read(readOnly, cabinet).getBody()).containsEntry("canAcknowledge", false);
+        inPractice("UPDATE practitioner SET active=false WHERE id='" + readerProfile + "'");
+        assertThat(read(readOnly, cabinet).getStatusCode().value()).isEqualTo(404);
+        String withoutProfile = withGrant(practice, "CLINICAL_READ", "CLINICAL_WRITE");
+        assertThat(read(withoutProfile, cabinet).getStatusCode().value()).isEqualTo(404);
+        assertThat(write(withoutProfile, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key(), null)
+                .getStatusCode().value()).isEqualTo(404);
         assertProblem(write(portal, HttpMethod.POST, own, patientTag(1), submitKey,
                 Map.of("answers", Map.of(), "sharingConfirmed", true)), 409, "IDEMPOTENCY_CONFLICT");
 
@@ -267,6 +279,18 @@ class PreparationHttpTest extends AbstractPostgresTest {
         inPractice("UPDATE idempotency_receipt SET expires_at=clock_timestamp() WHERE operation='acknowledgePreparation'");
         assertProblem(write(staff, HttpMethod.POST, cabinet + "/acknowledge", "\"1\"", key, null), 412, "STALE_VERSION");
         assertThat(count("preparation_acknowledgement", "true")).isEqualTo(1);
+    }
+
+    @Test
+    void answersRejectInvalidUnicodeAndKeepSupplementaryCharacters() {
+        String csrf = (String) read(portal, "/api/v1/csrf").getBody().get("token");
+        var invalid = client().patch().uri(own).header(HttpHeaders.COOKIE, portal).header("X-CSRF-TOKEN", csrf)
+                .header(HttpHeaders.IF_MATCH, patientTag(0)).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"concerns\":\"\\ud800\"}").retrieve().onStatus(status -> true, (_, _) -> {}).toEntity(JSON);
+        assertProblem(invalid, 400, "INVALID_PARAMETER");
+        var saved = write(portal, HttpMethod.PATCH, own, patientTag(0), null, Map.of("concerns", "Exemple fictif 👋"));
+        assertThat(saved.getStatusCode().value()).isEqualTo(200);
+        assertThat(saved.getBody()).isEqualTo(read(portal, own).getBody());
     }
 
     @Test

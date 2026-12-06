@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Heading, I18nProvider, Modal, ModalOverlay } from 'react-aria-components';
 import { accountApi, type AccountResult } from '../api/browser';
 import type { AccessContext, CabinetPreparation, PatientPreparation, PreparationChoice, PreparationInput,
@@ -28,6 +28,7 @@ const FIELDS = [
   ['allergy', 'Allergie ou réaction à un médicament'], ['allergyDetails', 'Détails de la réaction'],
   ['treatmentChange', 'Traitements modifiés depuis la dernière visite'], ['reportedTreatments', 'Détails des traitements'],
 ] as const;
+const SHARING_ERROR = [{ id: 'preparation-sharing', summary: 'Confirmez le partage avec votre cabinet.', detail: 'Le partage doit être explicite.' }];
 
 type View = { data: PatientPreparation; etag: string };
 type Target = { practiceId: string; recordId: string; appointmentId: string; grantId: string };
@@ -143,7 +144,7 @@ function PatientForm({ answers, cabinet, confirmed, sharingError, change, confir
   send: (event: FormEvent) => void; save: () => void; busy: boolean;
 }) {
   return <form className="etaye-pile etaye-pile--6 schedule-box" aria-label="Préparation de visite" onSubmit={send}>
-    {sharingError && <ErrorSummary errors={[{ id: 'preparation-sharing', summary: 'Confirmez le partage avec votre cabinet.', detail: 'Le partage doit être explicite.' }]} />}
+    {sharingError && <ErrorSummary errors={SHARING_ERROR} />}
     <fieldset className="preparation-fields" disabled={busy}>
       <legend>Tout est facultatif</legend>
       <TextField name="concerns" label="Ce que vous souhaitez aborder" value={answers.concerns}
@@ -170,6 +171,61 @@ function PatientForm({ answers, cabinet, confirmed, sharingError, change, confir
   </form>;
 }
 
+function usePreparationExit({ select, work, onRecovery }: AreaProps, dirty: boolean, busy = false) {
+  const [exit, setExit] = useState<() => void>();
+  const intercept = useCallback((next: () => void) => {
+    if (busy) return true;
+    if (!dirty) return false;
+    setExit(() => next);
+    return true;
+  }, [busy, dirty]);
+
+  useEffect(() => {
+    setLeaveGuard((path) => intercept(() => select(path)));
+    return () => setLeaveGuard(undefined);
+  }, [intercept, select]);
+  useEffect(() => {
+    if (!dirty && !busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, busy]);
+
+  return {
+    guard: (next: () => void) => { if (!intercept(next)) next(); },
+    dialog: <PreparationExitDialog open={Boolean(exit)} keep={() => setExit(undefined)} discard={() => {
+      work.current = undefined;
+      onRecovery({ saved: false, unsaved: false, unconfirmed: false });
+      exit?.();
+    }} />,
+  };
+}
+
+function PreparationExitDialog({ open, keep, discard }: { open: boolean; keep: () => void; discard: () => void }) {
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (open) keepEditing.current?.focus(); }, [open]);
+  return <ModalOverlay className="schedule-overlay preparation-exit" isOpen={open} onOpenChange={(value) => { if (!value) keep(); }}>
+    <Modal className="schedule-modal"><Dialog className="schedule-dialog">
+      <header><Heading slot="title">Abandonner la saisie ?</Heading></header>
+      <div className="schedule-dialog-body"><p>Les modifications saisies seront effacées de cette page. Le dernier brouillon enregistré est conservé.</p></div>
+      <footer className="preparation-actions">
+        <Button ref={keepEditing} className="etaye-bouton etaye-bouton--secondaire" onPress={keep}>Continuer la saisie</Button>
+        <Button className="etaye-bouton etaye-bouton--principal" onPress={discard}>Abandonner les modifications</Button>
+      </footer>
+    </Dialog></Modal>
+  </ModalOverlay>;
+}
+
+function ComparedVersion({ snapshot, patient }: { snapshot: PatientPreparation; patient: string }) {
+  const { draft, visit: { timezone } } = snapshot;
+  const submission = snapshot.submissions[0];
+  if (draft) return <p>Révision {snapshot.version}, brouillon de {patient} enregistré le{' '}
+    <time dateTime={draft.savedAt}>{date(draft.savedAt, timezone)}</time>.</p>;
+  if (submission) return <p>Version {submission.version}, déclaration de {submission.authorDisplayName} envoyée le{' '}
+    <time dateTime={submission.submittedAt}>{date(submission.submittedAt, timezone)}</time>.</p>;
+  return null;
+}
+
 function PatientEditor({ props, target, initial }: { props: AreaProps; target: Target; initial: View }) {
   const scope = `${props.session.account.id}/${props.context.grantId}/${target.practiceId}/${target.recordId}/${target.appointmentId}`;
   const retained = props.work.current?.scope === scope ? props.work.current : undefined;
@@ -181,8 +237,6 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const [shareError, setShareError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [exit, setExit] = useState<() => void>();
-  const keepEditing = useRef<HTMLButtonElement>(null);
   const [compare, setCompare] = useState<View | undefined>(() => needsComparison ? initial : undefined);
   const editor = useRef<HTMLDivElement>(null);
   const focusAfterComparison = useRef(false);
@@ -192,14 +246,9 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const request = useRef<AbortController | undefined>(undefined);
   const touched = view === 'edit' && (!sameAnswers(answers, initialAnswers(snapshot.data)) || confirmed);
   const back = () => props.select(schedulingPath(props.base));
-  const guard = (next: () => void) => {
-    if (busy) return;
-    if (touched || blocked) setExit(() => next);
-    else next();
-  };
+  const { guard, dialog } = usePreparationExit(props, touched || blocked, busy);
 
   useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => { if (exit) keepEditing.current?.focus(); }, [exit]);
   useEffect(() => {
     if (compare) comparisonHeading.current?.focus();
     else if (focusAfterComparison.current) {
@@ -214,22 +263,6 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
       scope, version: snapshot.etag, answers, confirm: confirmed, blocked: blocked || busy, unconfirmed: uncertain || busy,
     } : undefined;
   }, [props, snapshot.data.draft, snapshot.etag, scope, answers, confirmed, touched, uncertain, blocked, busy]);
-  useEffect(() => {
-    setLeaveGuard((path) => {
-      if (busy) return true;
-      if (!touched && !blocked) return false;
-      setExit(() => () => props.select(path));
-      return true;
-    });
-    return () => setLeaveGuard(undefined);
-  }, [busy, touched, blocked, props]);
-  useEffect(() => {
-    if (!touched && !blocked && !busy) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [busy, touched, blocked]);
-
   function refuse(status: number) {
     if (status === 401) { props.expire(); return true; }
     if (status === 403 || status === 404) {
@@ -312,7 +345,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
       <VisitHeader visit={compare?.data.visit ?? data.visit} original={data.draft?.originalStartAt ?? latest?.originalStartAt} />
         {props.recovered && <p className="schedule-notice">{data.draft ? 'Dernier brouillon enregistré retrouvé.' : 'Aucun brouillon enregistré pour ce rendez-vous.'}
           {' '}Vérifiez les réponses avant de poursuivre.</p>}
-        {data.draft && <p>Brouillon enregistré le <time dateTime={data.draft.savedAt}>{date(data.draft.savedAt, data.visit.timezone)}</time>.</p>}
+        {!compare && data.draft && <p>Brouillon enregistré le <time dateTime={data.draft.savedAt}>{date(data.draft.savedAt, data.visit.timezone)}</time>.</p>}
         {touched && <p role="status">Enregistrez votre brouillon pour retrouver ces modifications si votre session expire.</p>}
         {note && <p role="status" className="schedule-notice">{note}</p>}
         {blocked && !compare && <div><Action onClick={() => void verify()} disabled={busy}>Vérifier la version enregistrée</Action></div>}
@@ -320,7 +353,10 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
           <h2 id="preparation-compare" ref={comparisonHeading} tabIndex={-1}>Comparer les réponses</h2>
           <div className="preparation-comparison">
             <div className="schedule-box"><h3>Ma saisie</h3><ReadAnswers answers={answers} /></div>
-            <div className="schedule-box"><h3>Version enregistrée</h3><ReadAnswers answers={initialAnswers(compare.data)} /></div>
+            <div className="schedule-box"><h3>Version enregistrée</h3>
+              <ComparedVersion snapshot={compare.data} patient={props.session.account.displayName} />
+              <ReadAnswers answers={initialAnswers(compare.data)} />
+            </div>
           </div>
           <div className="preparation-actions">
             {currentWindow === 'OPEN' && <Action onClick={() => {
@@ -345,17 +381,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
           Modifier ma préparation</Action></div>}
       <Statements items={data.submissions} zone={data.visit.timezone} />
     </div>
-    <ModalOverlay className="schedule-overlay preparation-exit" isOpen={Boolean(exit)} onOpenChange={(open) => { if (!open) setExit(undefined); }}>
-      <Modal className="schedule-modal"><Dialog className="schedule-dialog">
-        <header><Heading slot="title">Abandonner la saisie ?</Heading></header>
-        <div className="schedule-dialog-body"><p>Les modifications saisies seront effacées de cette page. Le dernier brouillon enregistré est conservé.</p></div>
-        <footer className="preparation-actions">
-          <Button ref={keepEditing} className="etaye-bouton etaye-bouton--secondaire" onPress={() => setExit(undefined)}>Continuer la saisie</Button>
-          <Button className="etaye-bouton etaye-bouton--principal" onPress={() => { props.onRecovery({ saved: false, unsaved: false, unconfirmed: false }); exit?.(); }}>
-            Abandonner les modifications</Button>
-        </footer>
-      </Dialog></Modal>
-    </ModalOverlay>
+    {dialog}
   </PortalShell>;
 }
 
@@ -364,6 +390,23 @@ function Statements({ items, zone }: { items: PreparationSubmission[]; zone: str
     <h2 id="preparation-submissions">Déclarations envoyées</h2>
     {items.map((submission) => <Statement key={submission.id} submission={submission} zone={zone} />)}
   </section>;
+}
+
+function PatientPending({ props, remote, retry }: { props: AreaProps; remote: Remote<unknown>; retry: () => void }) {
+  const denied = remote.phase === 'forbidden' || remote.phase === 'hidden';
+  const { work, onRecovery } = props;
+  const { guard, dialog } = usePreparationExit(props, !denied && Boolean(work.current));
+  useEffect(() => {
+    if (!denied) return;
+    work.current = undefined;
+    onRecovery({ saved: false, unsaved: false, unconfirmed: false });
+  }, [denied, work, onRecovery]);
+  const back = () => props.select(schedulingPath(props.base));
+  return <PortalShell {...props} guard={guard} pending={false} preparationBack={back}>
+    <FocusedHeading>Préparer ma visite</FocusedHeading>
+    <Loading state={remote} retry={retry} back={() => guard(back)} />
+    {!denied && dialog}
+  </PortalShell>;
 }
 
 function PatientArea(props: AreaProps) {
@@ -378,10 +421,7 @@ function PatientArea(props: AreaProps) {
     return view.ok ? { ok: true, data: { target, view: view.data } } : view;
   }, `${props.session.account.id}/${context.grantId}/${appointmentId}`, props.expire);
   return remote.phase === 'ready' ? <PatientEditor props={props} initial={remote.data.view} target={remote.data.target} />
-    : <PortalShell {...props} guard={(next) => next()} pending={false} preparationBack={() => props.select(schedulingPath(props.base))}>
-      <FocusedHeading>Préparer ma visite</FocusedHeading>
-      <Loading state={remote} retry={retry} back={() => props.select(schedulingPath(props.base))} />
-    </PortalShell>;
+    : <PatientPending props={props} remote={remote} retry={retry} />;
 }
 
 function CabinetArea(props: AreaProps) {

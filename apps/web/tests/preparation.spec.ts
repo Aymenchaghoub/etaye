@@ -20,7 +20,9 @@ const portalPage = `/compte/patient/${grantId}/preparation/${visit.appointmentId
 const staffPage = `${base}/preparation/${visit.appointmentId}`;
 
 async function portalFixture(page: import('@playwright/test').Page, active = () => true) {
-  const session = { ...snapshot([patient]), membershipIds: [], portalLinkIds: [grantId] };
+  const signedIn = snapshot([patient]);
+  const session = { ...signedIn, account: { ...signedIn.account, displayName: 'Claire Martin' },
+    membershipIds: [], portalLinkIds: [grantId] };
   await stubApi(page, { session: () => session });
   await page.route('**/api/v1/account/portal-links', (route) => route.fulfill({ json: {
     items: active() ? [{ id: grantId, practiceId: visit.practiceId, recordId: visit.recordId, state: 'ACTIVE', verifiedAt: when }] : [], nextCursor: null,
@@ -287,6 +289,7 @@ test('visibility recheck compares retained edits with the new server version and
   await expect(page.getByRole('heading', { name: 'Comparer les réponses' })).toBeFocused();
   await expect(page.getByText('Ma saisie fictive dans cet onglet')).toBeVisible();
   await expect(page.getByText('Brouillon fictif dans un autre onglet')).toBeVisible();
+  await expect(page.getByText(/Révision 1, brouillon de Claire Martin enregistré le/).locator('time')).toHaveAttribute('datetime', when);
   await page.getByRole('button', { name: 'Retour à mes rendez-vous' }).click();
   await expect(page.getByRole('button', { name: 'Continuer la saisie' })).toBeFocused();
   await page.getByRole('button', { name: 'Abandonner les modifications' }).click();

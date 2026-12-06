@@ -113,6 +113,45 @@ it('preserves the original request when browser history tries to leave during a 
   expect(props.select).not.toHaveBeenCalled();
 });
 
+it('guards retained input while the preparation reloads and after a read failure', async () => {
+  const user = userEvent.setup();
+  const props = workspace();
+  props.work.current = {
+    scope: `account/${grantId}/${visit.practiceId}/${visit.recordId}/${visit.appointmentId}`,
+    version: portalRevision(0), answers: { concerns: 'Saisie privée fictive' },
+    confirm: false, blocked: false, unconfirmed: false,
+  };
+  let release = () => {};
+  const result = new Promise<Awaited<ReturnType<typeof accountApi.ownPreparation>>>((resolve) => {
+    release = () => resolve(refusal(503));
+  });
+  vi.spyOn(accountApi, 'ownPreparation').mockReturnValue(result);
+  render(<PreparationArea {...props} />);
+  await user.click(screen.getByRole('button', { name: 'Rendez-vous' }));
+  await screen.findByRole('dialog', { name: 'Abandonner la saisie ?' });
+  expect(props.select).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Continuer la saisie' }));
+  await act(async () => release());
+  await screen.findByText('La préparation n’a pas pu être chargée.');
+  expect(props.work.current?.answers.concerns).toBe('Saisie privée fictive');
+  await user.click(screen.getByRole('button', { name: 'Rendez-vous' }));
+  await user.click(screen.getByRole('button', { name: 'Abandonner les modifications' }));
+  expect(props.work.current).toBeUndefined();
+  expect(props.select).toHaveBeenCalledWith(`${props.base}/rendez-vous`);
+});
+
+it('focuses the sharing error once and lets the patient correct other answers', async () => {
+  const user = userEvent.setup();
+  vi.spyOn(accountApi, 'ownPreparation').mockResolvedValue({ ok: true, data: preparation, etag: portalRevision(0) });
+  render(<PreparationArea {...workspace()} />);
+  await user.click(await screen.findByRole('button', { name: 'Envoyer au cabinet' }));
+  expect(document.activeElement).toBe(screen.getByRole('alert'));
+  const text = screen.getByRole<HTMLInputElement>('textbox', { name: /Ce que vous souhaitez aborder/ });
+  await user.type(text, 'Question fictive');
+  expect(text.value).toBe('Question fictive');
+  expect(document.activeElement).toBe(text);
+});
+
 it('continues a same-grant edit with retained consent and preserves conflicts until explicit comparison', async () => {
   const user = userEvent.setup();
   const props = workspace();
@@ -131,6 +170,7 @@ it('continues a same-grant edit with retained consent and preserves conflicts un
   await user.click(screen.getByRole('button', { name: 'Envoyer au cabinet' }));
   await user.click(await screen.findByRole('button', { name: 'Vérifier la version enregistrée' }));
   await screen.findByText('Question fictive retenue');
+  expect(screen.getByText(/Version 1, déclaration de Claire Fictive envoyée le/).querySelector('time')?.dateTime).toBe(when);
   await user.click(screen.getByRole('button', { name: 'Poursuivre avec ma saisie' }));
   expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /J’accepte de partager/ }).checked).toBe(false);
   expect(send).toHaveBeenCalledOnce();
