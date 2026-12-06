@@ -65,3 +65,34 @@ The [CodeRabbit review](https://github.com/Aymenchaghoub/etaye/pull/180#pullrequ
 | Build gates | Replace the deprecated AssertJ assertion with a typed list assertion. Add browser cases for preparation recovery and attendance navigation. The previous [API run](https://github.com/Aymenchaghoub/etaye/actions/runs/47587437324) failed the compiler debt check and the [Web run](https://github.com/Aymenchaghoub/etaye/actions/runs/47587437314) measured 84.94% against the required 85%. Coverage floors are unchanged. |
 
 Eight focused API/PostgreSQL cases, twelve preparation browser cases, the attendance verification case and the Web package build passed locally on the corrected sources. Documentary validation passed against the revised OpenAPI contract. The exact-head CI and release evidence are tracked on the PR.
+
+## Approval and merge — 2026-12-06
+
+[UD-150](../planning-artifacts/decisions-assumptions.md#story-45-final-interface-and-delivery-approval--2026-12-06) approves the running additions and authorizes merge and automatic staging delivery. GitHub squash-merged [PR #180](https://github.com/Aymenchaghoub/etaye/pull/180) into `2a0b56a49c71f0ca052c52bc7eaf1298ddb3bd3a` with the same tree as the approved head `624a8c249e8ef585c54eafc31e1631493b25f8cd`. The update used branch protection and all 22 review conversations were resolved. CodeRabbit's quota limited the final incremental request. The [PR record](https://github.com/Aymenchaghoub/etaye/pull/180#issuecomment-7454418255) separates that limit from the two completed reviews.
+
+- [API CI](https://github.com/Aymenchaghoub/etaye/actions/runs/47628077105) ran 358 tests and verified 99.3% changed Java coverage. The compiler debt check reported 42 unchanged diagnostics. The isolation report checked 40 scenarios with three documented pending capabilities.
+- [Web CI](https://github.com/Aymenchaghoub/etaye/actions/runs/47628077147) ran 205 unit/component tests and 317 browser scenarios. Combined coverage reached 97.16% of lines and 85.89% of branches, with 100% of changed executable Web logic lines.
+- [Package CI](https://github.com/Aymenchaghoub/etaye/actions/runs/47628077161) passed the 20 real-stack browser tests, PostgreSQL role provisioning and cloud proxy checks. The report-only scan found zero High or Critical results for the API, Web and migrator. The disposable PostgreSQL image retains its documented baseline.
+- All nine mandatory checks and all three [SonarQube gates](https://github.com/Aymenchaghoub/etaye/actions/runs/47628077136) passed. The [final running comparison](../design/reviews/2026-12-05-story-4-5-running-review.html) shows the approved warning and exact revision provenance.
+
+## Staging recovery guard — 2026-12-06
+
+The automatic [run for the initial squash](https://github.com/Aymenchaghoub/etaye/actions/runs/47629033010) was cancelled during publication after the delivery library was found to protect V20 alone from automatic backup replay. Its Azure stage executed no steps. Azure held the previous revision at 100%, and the [read-only Neon verification](https://github.com/Aymenchaghoub/etaye/actions/runs/47629928513) passed 18 checks at V20.
+
+[PR #181](https://github.com/Aymenchaghoub/etaye/pull/181) extended the failure guard to V21, so the workflow records Flyway read-back on failure and keeps the existing database. The local 690-test tooling suite, the nine required checks and the applicable SonarQube gate passed on `7ac66fc66e74d81d7f159be53b40a6b7778efcf4`. CodeRabbit answered the manual request with a quota limit. The targeted review and regression tests cover V21 both before and after application and when read-back is unavailable. The merge `c3324be7e70c7b4b5d248c2065618b8082ba5a7f` carries the application and migration SQL of PR #180 and starts the [replacement delivery](https://github.com/Aymenchaghoub/etaye/actions/runs/47630242438).
+
+## Staging delivery
+
+The [automatic delivery](https://github.com/Aymenchaghoub/etaye/actions/runs/47630242438) succeeded in all five jobs for `c3324be7e70c7b4b5d248c2065618b8082ba5a7f`. The candidate ran 11 release journeys with no skips or failures. Its API, cloud Web and migrator image scans reported zero High or Critical findings. The publish and verify jobs validated build provenance, three CycloneDX SBOM attestations, the final release record signature and the exact image subjects.
+
+Flyway preflight passed all 18 checks. The workflow verified a 192,290-byte private logical backup, applied only V21, validated the schema and confirmed a second migrate executed zero changes. The backup was scoped to the runner under the existing retention policy. The authenticated smoke passed all eleven checks, including successful sign-in, a permitted practice read and both cross-practice refusals.
+
+Azure read-back confirmed `ca-etaye-demo--git-c3324be7e70c-47630242438-1` healthy at 100%, with exact `SourceSha` and matching image digests. The candidate label and temporary runner rule were cleared. The two operator rules, Multiple mode, HTTPS-only ingress and the existing staging domain and certificate were preserved. Direct HTTPS verification with valid TLS returned 200 for `/connexion` and 401 for the anonymous session endpoint. Both staging switches read back as `true`. The prior revision `ca-etaye-demo--git-2cccde6ea1d4-47508586331-1` remains healthy and active at 0%. The rehearsal confirmed application rollback to that generation while keeping V21 and the preparation data in Neon.
+
+| Published image | Digest |
+| --- | --- |
+| API | `sha256:748bdce5beb5ff831edf4843c2d2b665c3a3be821a8b2fbccb717efc5ed70f1f` |
+| Web | `sha256:51cf377c9f21f972b8dd68bfc3e6d4e9a1831c64ed1b5192328e3cb023692004` |
+| Migrator | `sha256:58f5ac8f0470e0540d045717a81d3bf8db65a4734142ad13527bb35deeef04db` |
+
+The run retained `staging-delivery-evidence-1` with Azure, migration and smoke JSON, `staging-deployment-input` with the verified manifest, and the published release and candidate reports.
