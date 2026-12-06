@@ -21,6 +21,8 @@ S-27 uses the patient paper shell and exposes the implemented appointment and pr
 
 The I-05 keyboard-focus captures were replaced after the review at `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`. The additional S-27 and S-17 loading and failed-read samples were captured and opened at the same revision, at 1440 × 1024 and 390 × 844 in both themes. The capture harness held the preparation read and returned a synthetic 503. Sign-in, booking, recovery after **Réessayer**, and the I-05 interaction ran through the real application. The patient and cabinet shells stayed visible during recovery, and Axe and horizontal overflow checks passed. The focused I-05 action measured at least 48 px.
 
+The [PR #180](https://github.com/Aymenchaghoub/etaye/pull/180) follow-up uses the application sources from `5783b4adf072c1b056f841357fdb36fad54f1d30`. A separate Compose package served the corrected editor on port 4198. The new warning for unsaved text was captured and opened in both themes at 1440 × 1024 ([light](S-27-unsaved-1440-light.webp), [dark](S-27-unsaved-1440-dark.webp)) and 390 × 844 ([light](S-27-unsaved-390-light.webp), [dark](S-27-unsaved-390-dark.webp)). The patient shell and focused field were visible, with no horizontal overflow or Axe violations. The gallery now contains 80 captures and labels this state without a matching offline specimen.
+
 | Follow-up state | Light | Dark |
 | --- | --- | --- |
 | S-27 loading at 390 × 844 | [Capture](S-27-loading-390-light.webp) | [Capture](S-27-loading-390-dark.webp) |
