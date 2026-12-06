@@ -1,6 +1,7 @@
-ALTER TABLE public.appointment ADD CONSTRAINT uq_appointment_record UNIQUE (practice_id, record_id, id);
+-- Portal cancellation acquires the grant before the appointment.
 ALTER TABLE public.portal_link ADD CONSTRAINT uq_portal_link_scope_author
     UNIQUE (practice_id, record_id, account_id, id);
+ALTER TABLE public.appointment ADD CONSTRAINT uq_appointment_record UNIQUE (practice_id, record_id, id);
 
 CREATE TABLE public.preparation_fence (
     practice_id uuid NOT NULL,

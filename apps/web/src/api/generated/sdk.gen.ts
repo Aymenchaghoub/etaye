@@ -883,7 +883,7 @@ export const getVisitPreparation = <ThrowOnError extends boolean = false>(option
 /**
  * acknowledgePreparation
  *
- * Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. The route identifiers select context; access is checked on every request.
+ * Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. An exact retry repeats the original Idempotency-Key and If-Match. The route identifiers select context; access is checked on every request.
  */
 export const acknowledgePreparation = <ThrowOnError extends boolean = false>(options: Options<AcknowledgePreparationData, ThrowOnError>): RequestResult<AcknowledgePreparationResponses, AcknowledgePreparationErrors, ThrowOnError> => (options.client ?? client).post<AcknowledgePreparationResponses, AcknowledgePreparationErrors, ThrowOnError>({
     security: [{
@@ -1500,7 +1500,7 @@ export const editOwnPreparation = <ThrowOnError extends boolean = false>(options
 /**
  * submitOwnPreparation
  *
- * Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.
+ * Explicit sharing of a dated immutable version. An exact retry within the receipt lifetime repeats the original Idempotency-Key, If-Match and body. It returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.
  */
 export const submitOwnPreparation = <ThrowOnError extends boolean = false>(options: Options<SubmitOwnPreparationData, ThrowOnError>): RequestResult<SubmitOwnPreparationResponses, SubmitOwnPreparationErrors, ThrowOnError> => (options.client ?? client).post<SubmitOwnPreparationResponses, SubmitOwnPreparationErrors, ThrowOnError>({
     security: [{

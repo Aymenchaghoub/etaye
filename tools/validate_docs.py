@@ -453,9 +453,10 @@ def main():
         for method, op in methods.items():
             ident = op["operationId"]
             declared = {code for code in op["responses"] if not code.startswith("2")}
-            names = {p["$ref"].rsplit("/", 1)[-1] for p in op.get("parameters", []) if "$ref" in p}
-            require(("412" in declared) == ("IfMatch" in names), "412 must be declared exactly with If-Match: " + ident)
-            require(("428" in declared) == ("IfMatch" in names), "428 must be declared exactly with If-Match: " + ident)
+            parameters = [resolve_ref(p["$ref"]) if "$ref" in p else p for p in op.get("parameters", [])]
+            has_if_match = any(p["in"] == "header" and p["name"].lower() == "if-match" for p in parameters)
+            require(("412" in declared) == has_if_match, "412 must be declared exactly with If-Match: " + ident)
+            require(("428" in declared) == has_if_match, "428 must be declared exactly with If-Match: " + ident)
             if method == "get":
                 require(not declared & {"409", "412", "422", "428"}, "GET declares a write-only error: " + ident)
             for code, response in op["responses"].items():

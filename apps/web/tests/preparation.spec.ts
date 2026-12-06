@@ -3,6 +3,7 @@ import { expect, test } from './support/browser-coverage';
 import { accessible, base, claire, ids, noOverflow, problem, snapshot, stubApi, tilleuls, usesBackground, when } from './support/patients';
 
 const grantId = ids(61);
+const patientTag = (version: number) => `"${grantId}:${version}"`;
 const visit = {
   practiceId: tilleuls.practiceId, recordId: claire.recordId, appointmentId: ids(402), startAt: when,
   timezone: 'Europe/Paris', practitionerDisplayName: 'Dr Nora Lefebvre', window: 'OPEN',
@@ -31,9 +32,9 @@ test('an unconfirmed send keeps the text in the current account and reads the se
   let value: PatientPreparation = { visit, version: 0, submissions: [] };
   let sends = 0;
   await page.route(`**${ownPath}`, (route) => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: value, headers: { ETag: `"${value.version}"` } });
+    if (route.request().method() === 'GET') return route.fulfill({ json: value, headers: { ETag: patientTag(value.version) } });
     expect(route.request().method()).toBe('POST');
-    expect(route.request().headers()['if-match']).toBe('"0"');
+    expect(route.request().headers()['if-match']).toBe(patientTag(0));
     expect(route.request().postDataJSON()).toEqual({ answers: submitted.answers, sharingConfirmed: true });
     value = { visit, version: 1, submissions: [submitted] };
     sends += 1;
@@ -93,9 +94,9 @@ test('private save, stale comparison and explicit empty sharing each use the cur
   let saves = 0;
   await page.route(`**${ownPath}`, (route) => {
     const request = route.request();
-    const etag = () => ({ ETag: `"${value.version}"` });
+    const etag = () => ({ ETag: patientTag(value.version) });
     if (request.method() === 'GET') return route.fulfill({ json: value, headers: etag() });
-    expect(request.headers()['if-match']).toBe(`"${value.version}"`);
+    expect(request.headers()['if-match']).toBe(patientTag(value.version));
     if (request.method() === 'PATCH') {
       saves += 1;
       if (saves === 1) {
@@ -157,7 +158,7 @@ test('a withdrawn patient link and failed read preserve the page without renderi
     if (attempts === 1) return route.fulfill({ status: 429, json: problem(429, 'TOO_MANY_REQUESTS') });
     if (attempts === 2) return route.fulfill({ status: 503, json: problem(503, 'SERVICE_UNAVAILABLE') });
     const moved = { ...visit, startAt: '2026-11-23T10:00:00Z', window: 'CANCELLED' } as const;
-    return route.fulfill({ json: { visit: moved, version: 1, submissions: [submitted] }, headers: { ETag: '"1"' } });
+    return route.fulfill({ json: { visit: moved, version: 1, submissions: [submitted] }, headers: { ETag: patientTag(1) } });
   });
   await page.goto(portalPage);
   await expect(page.getByText(/Trop de demandes/)).toBeVisible();
@@ -209,7 +210,7 @@ test('expiry separates saved, unsaved and unconfirmed work before a same-account
     draft: { originalStartAt: when, savedAt: when, answers: { concerns: saved } } };
   let writes = 0;
   await page.route(`**${ownPath}`, (route) => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: value, headers: { ETag: '"1"' } });
+    if (route.request().method() === 'GET') return route.fulfill({ json: value, headers: { ETag: patientTag(1) } });
     writes += 1;
     return route.fulfill({ status: 401, json: problem(401, 'SESSION_EXPIRED') });
   });
@@ -217,6 +218,7 @@ test('expiry separates saved, unsaved and unconfirmed work before a same-account
   const concerns = page.getByLabel('Ce que vous souhaitez aborder (facultatif)');
   await expect(concerns).toHaveValue(saved);
   await concerns.fill(unsaved);
+  await expect(page.getByText('Enregistrez votre brouillon pour retrouver ces modifications si votre session expire.')).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
   await expect(page.getByRole('heading', { name: 'Votre session a expiré' })).toBeVisible();
   await expect(page.getByText(/dernier brouillon dont l’enregistrement a été confirmé/)).toBeVisible();
@@ -232,12 +234,41 @@ test('expiry separates saved, unsaved and unconfirmed work before a same-account
   expect(writes).toBe(1);
 });
 
+test('a closing appointment preserves local work for read-only comparison after an access recheck', async ({ page }) => {
+  await portalFixture(page);
+  let value: PatientPreparation = { visit, version: 0, submissions: [] };
+  await page.route(`**${ownPath}`, (route) => route.fulfill({ json: value, headers: { ETag: patientTag(value.version) } }));
+  await page.goto(portalPage);
+  const concerns = page.getByLabel('Ce que vous souhaitez aborder (facultatif)');
+  const unloadAllowed = () => page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  await expect(concerns).toBeVisible();
+  expect(await unloadAllowed()).toBe(true);
+  await concerns.fill('Réponses fictives non enregistrées');
+  await expect.poll(unloadAllowed).toBe(false);
+  value = { ...value, visit: { ...visit, window: 'CANCELLED' } };
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(concerns).toHaveCount(0);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByRole('heading', { name: 'Comparer les réponses' })).toBeFocused();
+  await expect(page.getByText('Réponses fictives non enregistrées')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Poursuivre avec ma saisie' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reprendre la version enregistrée' }).click();
+  await expect(page.getByText('Réponses fictives non enregistrées')).toHaveCount(0);
+  await expect.poll(unloadAllowed).toBe(true);
+});
+
 test('visibility recheck compares retained edits with the new server version and discard preserves the server draft', async ({ page }) => {
   await portalFixture(page);
   let value: PatientPreparation = { visit, version: 0, submissions: [] };
   await page.route(`**${ownPath}`, (route) => {
     expect(route.request().method()).toBe('GET');
-    return route.fulfill({ json: value, headers: { ETag: `"${value.version}"` } });
+    return route.fulfill({ json: value, headers: { ETag: patientTag(value.version) } });
   });
   await page.goto(portalPage);
   const concerns = page.getByLabel('Ce que vous souhaitez aborder (facultatif)');
@@ -267,7 +298,7 @@ test('visibility recheck compares retained edits with the new server version and
 test('a rejected answer is explained without dropping the entered text', async ({ page }) => {
   await portalFixture(page);
   await page.route(`**${ownPath}`, (route) => route.request().method() === 'GET'
-    ? route.fulfill({ json: { visit, version: 0, submissions: [] }, headers: { ETag: '"0"' } })
+    ? route.fulfill({ json: { visit, version: 0, submissions: [] }, headers: { ETag: patientTag(0) } })
     : route.fulfill({ status: 400, json: problem(400, 'INVALID_PARAMETER') }));
   await page.goto(portalPage);
   const concerns = page.getByLabel('Ce que vous souhaitez aborder (facultatif)');
@@ -285,7 +316,7 @@ test('closed and ambiguous server replies keep the local input until the appoint
   await page.route(`**${ownPath}`, (route) => {
     if (route.request().method() === 'GET') {
       if (writes && refreshFailures++ === 0) return route.fulfill({ status: 503, json: problem(503, 'SERVICE_UNAVAILABLE') });
-      return route.fulfill({ json: value, headers: { ETag: '"0"' } });
+      return route.fulfill({ json: value, headers: { ETag: patientTag(0) } });
     }
     writes += 1;
     if (writes === 1) return route.fulfill({ status: 429, json: problem(429, 'TOO_MANY_REQUESTS') });
@@ -316,14 +347,14 @@ test('closed and ambiguous server replies keep the local input until the appoint
 test('malformed versions never become the next editable or acknowledgeable state', async ({ page }) => {
   await portalFixture(page);
   let patientReply: unknown = { visit, version: 0, submissions: [] };
-  let version = '"3"';
+  let version = patientTag(3);
   await page.route(`**${ownPath}`, (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: patientReply, headers: { ETag: version } });
-    return route.fulfill({ status: 201, json: { version: 5, submission: submitted }, headers: { ETag: '"5"' } });
+    return route.fulfill({ status: 201, json: { version: 5, submission: submitted }, headers: { ETag: patientTag(5) } });
   });
   await page.goto(portalPage);
   await expect(page.getByText('La préparation n’a pas pu être chargée.')).toBeVisible();
-  version = '"0"';
+  version = patientTag(0);
   patientReply = { visit, version: 0, submissions: [] };
   await page.getByRole('button', { name: 'Réessayer' }).click();
   const concerns = page.getByLabel('Ce que vous souhaitez aborder (facultatif)');

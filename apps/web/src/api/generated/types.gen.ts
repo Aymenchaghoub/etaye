@@ -554,7 +554,7 @@ export type PreparationChoice = 'YES' | 'NO' | 'UNKNOWN' | 'DECLINED';
 
 export type PreparationSubmitInput = {
     answers: PreparationInput;
-    sharingConfirmed?: boolean;
+    sharingConfirmed: true;
 };
 
 export type PreparationVisit = {
@@ -1234,6 +1234,11 @@ export type DocumentVersionPageWritable = {
  * Exact optimistic version from ETag; no wildcard.
  */
 export type IfMatch = string;
+
+/**
+ * Exact patient ETag as returned by the server, bound to the current portal grant and draft revision.
+ */
+export type PreparationIfMatch = string;
 
 /**
  * For receipt-backed operations, a key is scoped to the current account, practice and operation. For 24 hours after receipt creation, an identical body replays the prior outcome subject to current access, and a different body returns 409 IDEMPOTENCY_CONFLICT. At expiry the request is evaluated as a new attempt. Read the current resource state before resending an old request.
@@ -6647,7 +6652,7 @@ export type EditOwnPreparationData = {
     headers: {
         'X-CSRF-TOKEN': string;
         /**
-         * Exact optimistic version from ETag; no wildcard.
+         * Exact patient ETag as returned by the server, bound to the current portal grant and draft revision.
          */
         'If-Match': string;
     };
@@ -6723,7 +6728,7 @@ export type SubmitOwnPreparationData = {
          */
         'Idempotency-Key': string;
         /**
-         * Exact optimistic version from ETag; no wildcard.
+         * Exact patient ETag as returned by the server, bound to the current portal grant and draft revision.
          */
         'If-Match': string;
     };
@@ -6783,7 +6788,7 @@ export type SubmitOwnPreparationError = SubmitOwnPreparationErrors[keyof SubmitO
 
 export type SubmitOwnPreparationResponses = {
     /**
-     * Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access.
+     * Explicit sharing of a dated immutable version. An exact retry within the receipt lifetime repeats the original Idempotency-Key, If-Match and body. It returns the original committed outcome under current access.
      */
     201: PreparationSubmissionOutcome;
 };

@@ -53,7 +53,7 @@
         <label for="size">Écran <select id="size"></select></label>
       </div>
       <figure>
-        <figcaption><a id="original">Ouvrir la capture à sa taille d’origine</a> · <a id="reference">Ouvrir la maquette de référence</a></figcaption>
+        <figcaption><a id="original">Ouvrir la capture à sa taille d’origine</a> · <a id="reference">Ouvrir la maquette de référence</a><span id="no-reference" hidden>Pas de maquette de référence pour cet état</span></figcaption>
         <img id="screenshot" alt="">
       </figure>
     </section>
@@ -78,11 +78,11 @@
       ['S-27-sent', 'S-27 · Déclaration envoyée', 'S-27/envoyee.html'],
       ['S-27-closed', 'S-27 · Rendez-vous annulé', 'S-27/rdv-change.html'],
       ['S-17-loading', 'S-17 · Chargement', 'S-17/non-soumise.html'],
-      ['S-17-failed-read', 'S-17 · Lecture indisponible', 'S-17/lien-perime.html'],
+      ['S-17-failed-read', 'S-17 · Lecture indisponible', null],
       ['S-17-empty', 'S-17 · Aucune déclaration reçue', 'S-17/non-soumise.html'],
       ['S-17-submitted-long', 'S-17 · Déclaration longue', 'S-17/longue.html', true],
       ['S-17-read', 'S-17 · Accusé de lecture', 'S-17/lue.html'],
-      ['S-17-restricted', 'S-17 · Préparation inaccessible', 'S-17/lien-perime.html'],
+      ['S-17-restricted', 'S-17 · Préparation inaccessible', 'S-25/lien-retire.html'],
       ['I-05-focus', 'I-05 · Continuer ou abandonner', 'I-05/annuler.html'],
       ['S-02-expiry', 'S-02 · Session expirée', 'S-02/retour.html'],
     ];
@@ -93,6 +93,7 @@
     const screenshot = document.querySelector('#screenshot');
     const original = document.querySelector('#original');
     const reference = document.querySelector('#reference');
+    const noReference = document.querySelector('#no-reference');
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     document.documentElement.dataset.theme = scheme.matches ? 'sombre' : 'clair';
     state.replaceChildren(...states.map(([key, label]) => new Option(label, key)));
@@ -105,7 +106,9 @@
       const capture = `../../test-artifacts/story-4-5-runtime/${key}-${size.value}-${theme === 'sombre' ? 'dark' : 'light'}.webp`;
       screenshot.src = original.href = capture;
       screenshot.alt = `${label}, ${size.selectedOptions[0].text}, thème ${theme}`;
-      reference.href = `../../../design/offline-reference/site/ecrans/${specimen}?theme=${theme}`;
+      reference.hidden = !specimen;
+      noReference.hidden = Boolean(specimen);
+      if (specimen) reference.href = `../../../design/offline-reference/site/ecrans/${specimen}?theme=${theme}`;
       themeToggle.textContent = theme === 'sombre' ? 'Passer au thème clair' : 'Passer au thème sombre';
     }
     state.addEventListener('change', update);

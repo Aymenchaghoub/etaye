@@ -49,3 +49,19 @@ The post-review source revision is `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`. B
 | Documentation and workflow | Documentary validation and actionlint passed. The implementation tooling run passed 690 tests, and the final focused scope, validation and migration guard reruns passed 116 tests. |
 
 The local Zcode report digest is `f7a9270f3716ef46e58459603f0bb78be04fddfcd7c09a95a42be9b63860dae2`. The running application is available from the [local review page](../design/reviews/2026-12-05-story-4-5-running-review.html) and the original [approval record](../planning-artifacts/decisions-assumptions.md#story-45-development-authorization-and-final-review--2026-12-05). Aymen approved the running interface and proceeding to the pull request under [UD-149](../planning-artifacts/decisions-assumptions.md#story-45-running-interface-approval--2026-12-06). [PR #180](https://github.com/Aymenchaghoub/etaye/pull/180) carries the GitHub checks. CodeRabbit skipped its initial head because 124 eligible files exceeded the 100-file limit. Copilot reported insufficient quota. The repository review filter now excludes only the binary running captures, preserving their index and the code, tests, migration and contract for review. Merge authorization remains separate.
+
+## Pull request review and verification
+
+The [CodeRabbit review](https://github.com/Aymenchaghoub/etaye/pull/180#pullrequestreview-6207197412) examined `45b53df0e4c3fef25e2d9dad988cf325d445887b`. Its eleven inline findings and two additional observations led to the following dispositions.
+
+| Area | Follow-up |
+| --- | --- |
+| V21 lock order | Add the portal-link constraint before the appointment constraint, matching portal cancellation. Both historical relations and their new composite keys are retained. V21 has yet to reach the staging history. |
+| Optimistic concurrency and privacy | Bind the patient ETag to its portal grant and draft revision. A replacement link invalidates all preconditions from its predecessor, including the empty revision. The cabinet projection and its ETag continue to depend only on submitted history. |
+| Encounter fence | Story 6.1 owns the writer in the encounter-start transaction, as approved in [Phase 0](story-4-5-phase-0.md#approved-design-scope). Story 4.5 reads the fence and tests write refusal after it is set. Check-in preserves the open preparation window. |
+| Patient recovery | Warn on unsaved input before expiry and when reloading or closing the tab. At expiry hide the form and recover the last confirmed draft through the existing access recheck. While the same grant remains authorized, preserve unsaved input when a visibility recheck discovers a closed visit and offer read-only comparison. |
+| Agenda transition | Prevent leaving for preparation while an attendance form, pending request or uncertain attempt owns the workflow. |
+| Contracts and visual evidence | Document the original If-Match for retries and the first private PATCH. Require sharing confirmation in OpenAPI. Record a receipt when a fresh acknowledgement key returns a prior reading, without duplicating audit or outbox events. Correct the failed-read and revoked-access reference links. |
+| Build gates | Replace the deprecated AssertJ assertion with a typed list assertion. Add browser cases for preparation recovery and attendance navigation. The previous [API run](https://github.com/Aymenchaghoub/etaye/actions/runs/47587437324) failed the compiler debt check and the [Web run](https://github.com/Aymenchaghoub/etaye/actions/runs/47587437314) measured 84.94% against the required 85%. Coverage floors are unchanged. |
+
+Eight focused API/PostgreSQL cases, twelve preparation browser cases, the attendance verification case and the Web package build passed locally on the corrected sources. Documentary validation passed against the revised OpenAPI contract. The exact-head CI and release evidence are tracked on the PR.

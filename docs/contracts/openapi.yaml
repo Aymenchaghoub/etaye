@@ -4122,7 +4122,7 @@
       "post": {
         "operationId": "acknowledgePreparation",
         "summary": "acknowledgePreparation",
-        "description": "Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. The route identifiers select context; access is checked on every request.",
+        "description": "Exact-version reading acknowledgement with actor and timestamp. This action has no clinical validation effect. An exact retry repeats the original Idempotency-Key and If-Match. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "CLINICAL_WRITE"
         ],
@@ -7067,7 +7067,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted exact version. Use the current view before a new write."
+                "description": "Quoted portal grant and draft revision. Send this exact value unchanged as If-Match."
               }
             },
             "content": {
@@ -7137,7 +7137,7 @@
             "$ref": "#/components/parameters/Csrf"
           },
           {
-            "$ref": "#/components/parameters/IfMatch"
+            "$ref": "#/components/parameters/PreparationIfMatch"
           }
         ],
         "responses": {
@@ -7148,7 +7148,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted exact version. Use the current view before a new write."
+                "description": "Quoted portal grant and draft revision. Send this exact value unchanged as If-Match."
               }
             },
             "content": {
@@ -7204,7 +7204,7 @@
       "post": {
         "operationId": "submitOwnPreparation",
         "summary": "submitOwnPreparation",
-        "description": "Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.",
+        "description": "Explicit sharing of a dated immutable version. An exact retry within the receipt lifetime repeats the original Idempotency-Key, If-Match and body. It returns the original committed outcome under current access. The route identifiers select context; access is checked on every request.",
         "x-required-permissions": [
           "VERIFIED_OWN_PORTAL_LINK"
         ],
@@ -7243,18 +7243,18 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           },
           {
-            "$ref": "#/components/parameters/IfMatch"
+            "$ref": "#/components/parameters/PreparationIfMatch"
           }
         ],
         "responses": {
           "201": {
-            "description": "Explicit sharing of a dated immutable version. A repeat within the receipt lifetime returns the original committed outcome under current access.",
+            "description": "Explicit sharing of a dated immutable version. An exact retry within the receipt lifetime repeats the original Idempotency-Key, If-Match and body. It returns the original committed outcome under current access.",
             "headers": {
               "ETag": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "Quoted exact version. Use the current view before a new write."
+                "description": "Quoted portal grant and draft revision. Send this exact value unchanged as If-Match."
               }
             },
             "content": {
@@ -8226,6 +8226,16 @@
           "pattern": "^\"[0-9]+\"$"
         },
         "description": "Exact optimistic version from ETag; no wildcard."
+      },
+      "PreparationIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9]+\"$"
+        },
+        "description": "Exact patient ETag as returned by the server, bound to the current portal grant and draft revision."
       },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
@@ -10472,11 +10482,13 @@
             "$ref": "#/components/schemas/PreparationInput"
           },
           "sharingConfirmed": {
-            "type": "boolean"
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
-          "answers"
+          "answers",
+          "sharingConfirmed"
         ]
       },
       "PreparationVisit": {

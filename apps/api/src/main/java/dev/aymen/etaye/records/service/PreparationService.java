@@ -45,6 +45,12 @@ import static dev.aymen.etaye.infrastructure.error.PreparationRefusalException.R
 @Service
 public class PreparationService {
 
+    public record PatientRevision(UUID grantId, long number) {
+        public String tag() { return grantId + ":" + number; }
+    }
+
+    public record PatientResult<T>(PatientRevision revision, T body) {}
+
     private static final String SUBMIT = "submitOwnPreparation";
     private static final String ACKNOWLEDGE = "acknowledgePreparation";
     private static final Pattern UNSUPPORTED_CHARACTERS = Pattern.compile("[\\p{Cc}&&[^\\r\\n\\t]]");
@@ -69,12 +75,12 @@ public class PreparationService {
         this.outbox = outbox;
     }
 
-    public PatientPreparation readOwn(Scope scope, AccountProfile actor) {
+    public PatientResult<PatientPreparation> readOwn(Scope scope, AccountProfile actor) {
         return scoped(scope.practiceId(), actor.id(), () -> {
             Author author = portalGrant(scope, actor);
             Visit visit = visit(scope, scheduling.preparationAppointment(
                     scope.practiceId(), scope.recordId(), scope.appointmentId(), false));
-            return patientView(scope, author, visit);
+            return patientResult(author, patientView(scope, author, visit));
         });
     }
 
@@ -93,50 +99,54 @@ public class PreparationService {
         });
     }
 
-    public PatientPreparation save(Scope scope, AccountProfile actor, long expected, Answers input) {
+    public PatientResult<PatientPreparation> save(Scope scope, AccountProfile actor, PatientRevision expected, Answers input) {
         Answers answers = normalize(input);
         return scoped(scope.practiceId(), actor.id(), () -> {
             Author author = portalGrant(scope, actor);
+            requireGrant(expected, author);
             Visit visit = visit(scope, scheduling.preparationAppointment(
                     scope.practiceId(), scope.recordId(), scope.appointmentId(), true));
             var current = preparations.draft(scope, author, true);
-            requireVersion(expected, revision(current));
+            requireVersion(expected.number(), revision(current));
             requireOpen(visit);
-            preparations.writeDraft(scope, author, expected + 1, originalStart(visit, current), answers);
-            return patientView(scope, author, visit);
+            preparations.writeDraft(scope, author, expected.number() + 1, originalStart(visit, current), answers);
+            return patientResult(author, patientView(scope, author, visit));
         });
     }
 
-    public SubmissionOutcome submit(Scope scope, AccountProfile actor, long expected, SubmitInput input,
+    public PatientResult<SubmissionOutcome> submit(Scope scope, AccountProfile actor, PatientRevision expected, SubmitInput input,
                                     String key, String correlation) {
         String digest = keyDigest(key);
         Answers answers = normalize(input.answers());
         String hash = receipts.computeCanonicalBodyHash(Map.of("appointment", scope.appointmentId(),
-                "record", scope.recordId(), "revision", expected, "answers", preparations.encode(input.answers()),
+                "record", scope.recordId(), "revision", expected.tag(), "answers", preparations.encode(input.answers()),
                 "sharingConfirmed", String.valueOf(input.sharingConfirmed())));
         return scoped(scope.practiceId(), actor.id(), () -> {
             receipts.acquireLock(scope.practiceId(), actor.id(), SUBMIT, digest);
             Author author = portalGrant(scope, actor);
+            requireGrant(expected, author);
             var appointment = scheduling.preparationAppointment(scope.practiceId(), scope.recordId(), scope.appointmentId(), true);
             var prior = receipts.checkGenericReceipt(scope.practiceId(), actor.id(), SUBMIT, digest, hash);
             if (prior.isPresent()) {
                 GenericReceipt receipt = preparationReceipt(prior.get());
-                return preparations.submittedOutcome(scope, receipt.targetId(), receipt.targetVersion())
+                var previous = preparations.submittedOutcome(scope, receipt.targetId(), receipt.targetVersion())
                         .orElseThrow(PreparationService::hidden);
+                return new PatientResult<>(new PatientRevision(author.grantId(), previous.version()), previous);
             }
             Visit visit = visit(scope, appointment);
             var current = preparations.draft(scope, author, true);
-            requireVersion(expected, revision(current));
+            requireVersion(expected.number(), revision(current));
             requireOpen(visit);
             if (!Boolean.TRUE.equals(input.sharingConfirmed())) {
                 throw new PreparationRefusalException(PREPARATION_SHARING_REQUIRED);
             }
             Instant originalStart = originalStart(visit, current);
-            SubmissionOutcome outcome = preparations.submit(scope, author, expected + 1, originalStart, answers);
-            preparations.writeDraft(scope, author, expected + 1, originalStart, null);
+            long next = expected.number() + 1;
+            SubmissionOutcome outcome = preparations.submit(scope, author, next, originalStart, answers);
+            preparations.writeDraft(scope, author, next, originalStart, null);
             persistEffects(scope, actor.id(), SUBMIT, digest, hash, "PREPARATION_SUBMITTED",
                     outcome.submission().id(), outcome.submission().version(), correlation);
-            return outcome;
+            return new PatientResult<>(new PatientRevision(author.grantId(), outcome.version()), outcome);
         });
     }
 
@@ -160,8 +170,10 @@ public class PreparationService {
             requireVersion(expected, head.cabinetVersion());
             requireOpen(visit(scope, target));
             if (head.acknowledged()) {
-                return preparations.acknowledgedOutcome(scope, head.id(), head.version())
+                var existing = preparations.acknowledgedOutcome(scope, head.id(), head.version())
                         .orElseThrow(PreparationService::hidden);
+                recordReceipt(scope, actor.id(), ACKNOWLEDGE, digest, hash, head.id(), head.version());
+                return existing;
             }
             Acknowledgement outcome = preparations.acknowledge(scope, head.id(), head.version(),
                     actor.id(), actor.displayName());
@@ -169,6 +181,16 @@ public class PreparationService {
                     head.id(), head.version(), correlation);
             return outcome;
         });
+    }
+
+    private static void requireGrant(PatientRevision expected, Author author) {
+        if (!expected.grantId().equals(author.grantId())) {
+            throw new StaleVersionException("The preparation version is no longer current");
+        }
+    }
+
+    private static PatientResult<PatientPreparation> patientResult(Author author, PatientPreparation body) {
+        return new PatientResult<>(new PatientRevision(author.grantId(), body.version()), body);
     }
 
     private PatientPreparation patientView(Scope scope, Author author, Visit visit) {
@@ -233,6 +255,11 @@ public class PreparationService {
                                 UUID target, long version, String correlation) {
         audit.recordEvent(scope.practiceId(), actor, event, "PREPARATION", target, version, "SUCCESS", correlation, "{}");
         outbox.publish(scope.practiceId(), event, target, version, event + ":" + target, "{}");
+        recordReceipt(scope, actor, operation, digest, hash, target, version);
+    }
+
+    private void recordReceipt(Scope scope, UUID actor, String operation, String digest, String hash,
+                               UUID target, long version) {
         receipts.recordGenericReceipt(scope.practiceId(), actor, operation, digest, hash,
                 new GenericReceipt(TargetType.PREPARATION, target, version));
     }

@@ -246,6 +246,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
   const early = localStart > now;
   const serverNow = now + (detail?.clockOffset ?? 0);
   const cancelable = Boolean(appointment && onCancel && canCancel(appointment, serverNow) && !attempt && !form && !pending && !cancelNotice);
+  const preparationBlocked = Boolean(pending || attempt || form);
   const title = confirmed === 'cancelled' ? 'Rendez-vous annulé' : confirmed === 'booked' ? 'Rendez-vous confirmé' : 'Rendez-vous';
   const eligible = appointment?.state === 'BOOKED' || appointment?.state === 'CHECKED_IN';
   const limited = retryAt > now;
@@ -311,8 +312,8 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
           {appointment.schedulingReason && <div><dt>Motif du rendez-vous</dt><dd>{appointment.schedulingReason}</dd></div>}
           {appointment.cancellationReason && <div><dt>Motif d’annulation</dt><dd>{appointment.cancellationReason}</dd></div>}
         </dl>
-        {onPreparation && <div><Action busy={Boolean(pending || attempt || form)}
-          onClick={onPreparation}>Préparation de visite</Action></div>}
+        {onPreparation && <div><Action busy={preparationBlocked}
+          onClick={preparationBlocked ? undefined : onPreparation}>Préparation de visite</Action></div>}
         {cancelable && <div className="schedule-detail-actions">
           <button ref={cancelTrigger} type="button" className="etaye-bouton etaye-bouton--secondaire"
             onClick={() => onCancel?.(appointment)}>Annuler le rendez-vous</button>

@@ -30,7 +30,7 @@ const FIELDS = [
 ] as const;
 
 type View = { data: PatientPreparation; etag: string };
-type Target = { practiceId: string; recordId: string; appointmentId: string };
+type Target = { practiceId: string; recordId: string; appointmentId: string; grantId: string };
 type AreaProps = {
   base: string; appointmentId: string; context: AccessContext; session: Session; contexts: AccessContext[];
   expire: () => void; accessChanged: () => void; signOut: () => void; select: (path: string) => void; recovered: boolean;
@@ -57,7 +57,7 @@ function ownView(result: AccountResult<PatientPreparation>, target: Target): Acc
   if (!result.ok) return result;
   const { data, etag } = result;
   if (data?.visit?.practiceId !== target.practiceId || data.visit.recordId !== target.recordId
-    || data.visit.appointmentId !== target.appointmentId || etag !== `"${data.version}"`
+    || data.visit.appointmentId !== target.appointmentId || etag !== `"${target.grantId}:${data.version}"`
     || !Array.isArray(data.submissions)) return failed;
   return { ok: true, data: { data, etag } };
 }
@@ -172,7 +172,8 @@ function PatientForm({ answers, cabinet, confirmed, sharingError, change, confir
 
 function PatientEditor({ props, target, initial }: { props: AreaProps; target: Target; initial: View }) {
   const scope = `${props.session.account.id}/${props.context.grantId}/${target.practiceId}/${target.recordId}/${target.appointmentId}`;
-  const retained = props.work.current?.scope === scope && initial.data.visit.window === 'OPEN' ? props.work.current : undefined;
+  const retained = props.work.current?.scope === scope ? props.work.current : undefined;
+  const needsComparison = Boolean(retained && (retained.version !== initial.etag || initial.data.visit.window !== 'OPEN'));
   const [snapshot, setSnapshot] = useState(initial);
   const [answers, setAnswers] = useState(() => retained?.answers ?? initialAnswers(initial.data));
   const [view, setView] = useState(retained || initial.data.draft || !initial.data.submissions.length ? 'edit' : 'read');
@@ -182,11 +183,11 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
   const [note, setNote] = useState('');
   const [exit, setExit] = useState<() => void>();
   const keepEditing = useRef<HTMLButtonElement>(null);
-  const [compare, setCompare] = useState<View | undefined>(() => retained && retained.version !== initial.etag ? initial : undefined);
+  const [compare, setCompare] = useState<View | undefined>(() => needsComparison ? initial : undefined);
   const editor = useRef<HTMLDivElement>(null);
   const focusAfterComparison = useRef(false);
   const comparisonHeading = useRef<HTMLHeadingElement>(null);
-  const [blocked, setBlocked] = useState(Boolean(retained && (retained.blocked || retained.version !== initial.etag)));
+  const [blocked, setBlocked] = useState(needsComparison || Boolean(retained?.blocked));
   const [uncertain, setUncertain] = useState(Boolean(retained?.unconfirmed));
   const request = useRef<AbortController | undefined>(undefined);
   const touched = view === 'edit' && (!sameAnswers(answers, initialAnswers(snapshot.data)) || confirmed);
@@ -222,6 +223,12 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
     });
     return () => setLeaveGuard(undefined);
   }, [busy, touched, blocked, props]);
+  useEffect(() => {
+    if (!touched && !blocked && !busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy, touched, blocked]);
 
   function refuse(status: number) {
     if (status === 401) { props.expire(); return true; }
@@ -281,7 +288,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
     }
     if ('submission' in result.data) {
       const { submission, version } = result.data;
-      if (!submission || version !== snapshot.data.version + 1 || result.etag !== `"${version}"`) {
+      if (!submission || version !== snapshot.data.version + 1 || result.etag !== `"${target.grantId}:${version}"`) {
         setBlocked(true); setUncertain(true); setNote('L’envoi reste à vérifier.');
         return;
       }
@@ -306,6 +313,7 @@ function PatientEditor({ props, target, initial }: { props: AreaProps; target: T
         {props.recovered && <p className="schedule-notice">{data.draft ? 'Dernier brouillon enregistré retrouvé.' : 'Aucun brouillon enregistré pour ce rendez-vous.'}
           {' '}Vérifiez les réponses avant de poursuivre.</p>}
         {data.draft && <p>Brouillon enregistré le <time dateTime={data.draft.savedAt}>{date(data.draft.savedAt, data.visit.timezone)}</time>.</p>}
+        {touched && <p role="status">Enregistrez votre brouillon pour retrouver ces modifications si votre session expire.</p>}
         {note && <p role="status" className="schedule-notice">{note}</p>}
         {blocked && !compare && <div><Action onClick={() => void verify()} disabled={busy}>Vérifier la version enregistrée</Action></div>}
         {compare && <section className="etaye-pile" aria-labelledby="preparation-compare">
@@ -365,7 +373,7 @@ function PatientArea(props: AreaProps) {
     if (!links.ok) return links;
     const own = links.data.items.find((item) => item.id === context.grantId && item.practiceId === context.practiceId && item.state === 'ACTIVE');
     if (!own) return hidden;
-    const target = { practiceId: context.practiceId, recordId: own.recordId, appointmentId };
+    const target = { practiceId: context.practiceId, recordId: own.recordId, appointmentId, grantId: context.grantId };
     const view = ownView(await accountApi.ownPreparation(target, signal), target);
     return view.ok ? { ok: true, data: { target, view: view.data } } : view;
   }, `${props.session.account.id}/${context.grantId}/${appointmentId}`, props.expire);
