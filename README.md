@@ -9,14 +9,15 @@
 
 ## Current scope
 
-**23 of 54 stories are merged.** The web application serves the workflows below with synthetic accounts and records.
+**24 of 54 stories are merged.** The web application serves the workflows below with synthetic accounts and records.
 
 - **Access and isolation.** Sign-in, recovery, invitation activation, and practice selection. Current capability and record ownership govern each request, with PostgreSQL row-level security reinforcing practice isolation. [API guide](docs/contracts/README.md#runtime-coverage) · [Isolation evidence](docs/operations/cicd-deployment-strategy.md#coverage-and-dependency-checks)
 - **Patient records.** Practitioners can search and register patients, correct identity details, and inspect dated sources, assertions, measurements and laboratory results. [Record evidence](docs/contracts/README.md#record-evidence-reads-story-32-ud-67)
 - **Scheduling.** Staff and linked patients can book and cancel appointments. Staff can record arrival and completion. Receipt-backed writes can replay within 24 hours under current access. [Scheduling contract](docs/contracts/README.md#fixed-grid-appointment-booking-story-42) · [D-34 delivery](docs/implementation-artifacts/d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05)
+- **Visit preparation.** A linked patient can save a private draft and explicitly share a version for the exact appointment. An authorized practitioner can record a reading of that version. [Story 4.5 implementation](docs/implementation-artifacts/story-4-5-implementation-record.md)
 - **Staging.** GitHub Actions verifies and signs OCI digests, runs additive Flyway migrations against Neon PostgreSQL, and promotes an Azure Container Apps revision after candidate smoke passes. The smoke account enables authenticated and cross-practice isolation checks, both of which passed for D-34. [Restricted staging](https://staging.etaye.app) · [CD milestone and open reserves](docs/implementation-artifacts/milestone-cd-report.md)
 
-Next is **story 4.5, visit preparation and acknowledgement**. Its design and individual development are approved. The clinician brief, consultation authoring, document publication and native app follow their own delivery gates. [Story 4.5 Phase 0](docs/implementation-artifacts/story-4-5-phase-0.md) · [Delivery order](docs/planning-artifacts/story-delivery-order.md)
+Next in the delivery order is **story 5.2, the clinician brief**. Its design review and individual development authorization are pending. [Delivery order](docs/planning-artifacts/story-delivery-order.md)
 
 ## Run the local demonstration
 

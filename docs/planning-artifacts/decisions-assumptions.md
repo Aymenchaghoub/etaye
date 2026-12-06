@@ -551,3 +551,9 @@ Record a new dated row or explicit supersession when Aymen resolves a choice; up
 | ID | User decision | Application |
 | --- | --- | --- |
 | UD-149 | Aymen replied “oui” to approving the running Story 4.5 interface and proceeding to the pull request. | Approval covers S-17, S-27 and I-05 within UD-147 on application revision `f5cea8fed4b0d80786703de1d53837d0b3ea2a14`, presented at branch head `567fe7d97c971d4af17ee3e98f81db9610d2aba4` with the [local app and running review](../design/reviews/2026-12-05-story-4-5-running-review.html). Open the PR to `main`, request the GitHub review and verify required checks on its exact head. Merge authorization is separate. The global development gate remains false. |
+
+## Story 4.5 final interface and delivery approval — 2026-12-06
+
+| ID | User decision | Application |
+| --- | --- | --- |
+| UD-150 | Aymen replied “Oui” to approving the unsaved-input warning and the comparison showing the saved revision, author and timestamp, and to authorizing the squash merge and automatic staging delivery of story 4.5. | The [running interface](../design/reviews/2026-12-05-story-4-5-running-review.html) and approval apply to exact [PR #180](https://github.com/Aymenchaghoub/etaye/pull/180) head `624a8c249e8ef585c54eafc31e1631493b25f8cd`. The [PR approval record](https://github.com/Aymenchaghoub/etaye/pull/180#issuecomment-7454536229) preceded the protected squash into `2a0b56a49c71f0ca052c52bc7eaf1298ddb3bd3a`. The authorization is limited to 4.5. The global development gate remains false. |
