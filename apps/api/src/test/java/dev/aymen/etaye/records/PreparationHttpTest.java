@@ -290,7 +290,7 @@ class PreparationHttpTest extends AbstractPostgresTest {
         assertThat(replacementView.getHeaders().getETag()).isEqualTo("\"0\"");
         assertThat(replacementView.getBody()).containsEntry("submissions", List.of()).doesNotContainKey("draft");
         assertThat(count("preparation_submission", "true")).isEqualTo(1);
-        assertThat(read(staff, cabinet).getBody().get("submissions")).asList().hasSize(1);
+        assertThat((List<?>) read(staff, cabinet).getBody().get("submissions")).hasSize(1);
         inPractice("UPDATE appointment SET state='COMPLETED' WHERE id='" + appointment + "'");
         assertProblem(write(replacementSession, HttpMethod.PATCH, own, "\"0\"", null, ANSWERS), 422, "PREPARATION_CLOSED");
         assertThat(read(staff, cabinet).getBody()).containsEntry("canAcknowledge", false);
