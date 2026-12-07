@@ -33,6 +33,17 @@ Aymen works with BMAD and Figma is often unreadable (Starter quota), so the work
 
 Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `docs/planning-artifacts/development-gate.toml`, currently `false`; changing it is Aymen's decision. The table moved there on 2026-12-07 out of `_bmad/custom/config.toml`, because BMAD 7 rejects unknown top-level tables in that file (`resolve_config.py --check`). Since 2026-11-19 `[etaye] authorized_stories` lists the stories he authorized one by one (UD-41, UD-45, UD-48, UD-50, UD-53, UD-56, UD-61, UD-65, UD-69, UD-73, UD-80), and the same gate sentence says a listed story is the only exception. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills of the v6 install and on 2026-12-07 with `resolve_customization.py --check` for the nine overrides of the v7 install; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
 
+## Deep-recon runs
+
+`bmad-deep-recon` reads a repository through Git at one commit (`git ls-tree` and `git grep` at that commit), never the working tree, so untracked files such as `.neon`, `infra/demo/.env`, `reports/` and `.venv-docs/` are invisible to it; only committed content can be read. Its exclusions are paths written into each run's `brief.md`, and the defaults are the output folder, `_bmad/`, the research folder and the folders of plans. The `bmad-deep-recon` override adds the paths below to every run, and the plan gate shows the brief before any research starts, so check it there:
+
+- demo and synthetic data: `apps/api/src/main/resources/db/demo/`, `docs/design/synthetic-data.json`, `docs/design/synthetic-data.md`, `docs/design/document-content-samples.md`, `design/received/`;
+- live environment values: `docs/operations/`, `docs/test-artifacts/`;
+- credential-shaped names, none tracked today: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*dump*`, `*.log`, `*.bak`;
+- cost, not secrecy: `.claude/`, `docs/design/`, `design/`, `docs/architecture-views/`.
+
+The `tools/` test fixtures stay searchable because their credentials are invented. `core.tooling.ignore` does not apply: it filters tool identifiers, not paths. A run needs a bounded ask; "document the whole project" is refused. `tools/test_bmad_design_context.py` lets `bmad-deep-recon` carry this list alone (`LEAN_OVERRIDES`), without the design reference and the gate.
+
 ## Standalone build outputs
 
 With the ticket tree deferred (D-87), a `bmad-build` run without a ticket writes its plan to `plan-<slug>.md` in `core.output_folder` and, when the user splits a goal, appends the deferred goal to a `deferred-work.md` in that folder (observed by rendering the skill on 2026-12-07 with each folder). `core.output_folder` is therefore `{project-root}/docs/implementation-artifacts`, where Étaye keeps its implementation records, instead of the `docs` root. The `bmad-build` and `bmad-build-auto` overrides tell the agent to record deferred goals in the deferred-work register instead; the effect of that instruction on a real run is To verify. Other skills that write under the output folder, such as `bmad-deep-recon`, write there too.

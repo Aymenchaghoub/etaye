@@ -10,6 +10,10 @@ GATE_FILE = "docs/planning-artifacts/development-gate.toml"
 GATE = f"development_authorized in {GATE_FILE} is false"
 
 
+# Research runs read the repository through Git and need path exclusions, not the design reference or the build gate.
+LEAN_OVERRIDES = {"bmad-deep-recon"}
+
+
 def overrides():
     return sorted(CUSTOM.glob("bmad-*.toml"))
 
@@ -30,6 +34,9 @@ class BmadDesignContextTests(unittest.TestCase):
                 surface = "agent" if "agent" in base else "workflow"
                 self.assertEqual(list(override), [surface])
                 facts = override[surface]["persistent_facts"]
+                if path.stem in LEAN_OVERRIDES:
+                    self.assertTrue(facts)
+                    continue
                 self.assertTrue(any(GATE in fact for fact in facts), "development gate missing")
                 if surface == "workflow":
                     self.assertEqual(facts[0], DESIGN_FILE)
