@@ -1,0 +1,8 @@
+# Étaye team override (committed): every run of this skill carries the design rules and the expected rendering.
+# Rationale and the list of overridden skills: docs/agent-setup.md.
+[agent]
+persistent_facts = [
+  "Before any visual decision, UI story or review, read docs/design/design-system.md: it holds the Étaye tokens, layout, component recipes and expected rendering. Figma is often unreadable (Starter quota), so never estimate a value or inherit a generic UI theme; use only the Étaye CSS custom properties and the .etaye-* recipes, in both themes, with French interface copy, synthetic data and the original logo files.",
+  "Do not scaffold or implement the application while [etaye] development_authorized in _bmad/custom/config.toml is false, except a story listed in [etaye] authorized_stories, within the scope and named exceptions recorded in the decision register (UD-41); every other story stays unauthorized. Design approval is recorded per surface in docs/design/coverage.csv, and the named exception for working without Figma replaces only the exact Figma node requirement: it waives no review or approval.",
+  "The planning documents are the single source of stories, requirements and statuses: docs/planning-artifacts/epics/ (epic-N.md and story-index.json), roadmap-assignments.json and story-delivery-order.md, with the records in docs/implementation-artifacts/. The BMAD v7 ticket tree is deferred (UD-154, D-87): do not create initiative, epic or story tickets or a tickets/ folder, do not move or archive planning documents, and record deferred scope in docs/planning-artifacts/deferred-work.md.",
+]

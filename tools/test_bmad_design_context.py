@@ -16,7 +16,7 @@ def overrides():
 class BmadDesignContextTests(unittest.TestCase):
     def test_overrides_exist_for_the_design_and_build_workflows(self):
         names = {p.stem for p in overrides()}
-        required = {"bmad-ux", "bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-agent-dev", "bmad-agent-ux-designer"}
+        required = {"bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-agent-dev", "bmad-agent-ux-designer", "bmad-agent-po"}
         self.assertTrue(required <= names, required - names)
 
     def test_each_override_matches_its_skill_surface_and_carries_the_facts(self):
