@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Revue du brief clinicien, story 5.2</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    html[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    .top { border-block-end: var(--trait-filet) solid var(--filet); }
+    .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    .top img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); }
+    h2, h3 { margin: 0 0 var(--espace-3); }
+    p, ul, ol, dl { margin: 0 0 var(--espace-3); }
+    p:last-child, ul:last-child, ol:last-child, dl:last-child { margin-block-end: 0; }
+    .intro { max-inline-size: 74ch; }
+    .muted { color: var(--encre-2); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    section { margin-block-start: var(--espace-8); }
+    .panel { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .notice { margin-block: var(--espace-4); padding: var(--espace-3) var(--espace-4); border-inline-start: var(--trait-focus) solid var(--accent); background: var(--accent-fond); }
+    .controls { display: flex; gap: var(--espace-4); align-items: end; flex-wrap: wrap; margin-block-end: var(--espace-3); }
+    .controls label { display: grid; gap: var(--espace-1); min-inline-size: 0; max-inline-size: 100%; }
+    .controls select { inline-size: 100%; text-overflow: ellipsis; }
+    button, select, input[type="text"] { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); }
+    button, select, input[type="text"] { min-block-size: var(--cible-patient); }
+    button { cursor: pointer; }
+    iframe { display: block; inline-size: 100%; block-size: min(68vh, 46rem); min-block-size: 18rem; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); }
+    ul, ol { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    legend { padding: 0; margin-block-end: var(--espace-3); font-weight: 500; }
+    .choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espace-3); align-items: start; padding: var(--espace-3); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); min-block-size: var(--cible-patient); margin-block-end: var(--espace-2); background: var(--surface); }
+    .choice input { inline-size: 1.25rem; block-size: 1.25rem; margin: var(--espace-1) 0 0; accent-color: var(--accent); }
+    .choice strong { display: block; }
+    .reco { color: var(--accent); font-weight: 500; }
+    .decision { margin-block-start: var(--espace-6); }
+    .decision label.remark { display: grid; gap: var(--espace-1); margin-block-start: var(--espace-3); }
+    .tag { display: inline-block; padding: 0 var(--espace-2); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); font-size: 0.875em; }
+    .criteria { margin: 0; }
+    .criteria div + div { border-block-start: var(--trait-filet) solid var(--filet); margin-block-start: var(--espace-3); padding-block-start: var(--espace-3); }
+    dt { font-weight: 500; }
+    dd { margin-inline-start: 0; }
+    output { display: block; white-space: pre-wrap; padding: var(--espace-3); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); min-block-size: 4rem; }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 359px) { .wrap, .panel { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body class="ui-corps">
+  <header class="top">
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="ui-libelle muted">Jalon M3 · Story 5.2 · Phase 0 documentaire</p>
+    <h1 class="patient-titre">Générer un brief clinicien borné</h1>
+    <p class="intro">Nora ouvre le brief d’une patiente avant la visite. Le brief résume ce qui a changé, ce qui manque et ce qui se contredit, avec la source datée de chaque phrase. Nora le marque comme lu, version par version. Le brief n’est jamais validé ni publié.</p>
+    <p class="muted">Revue du 7 décembre 2026 · aucune décision enregistrée · autorisation de développement absente</p>
+    <p class="notice">Cette page prépare sept arbitrages (A à G). Répondre ici <strong>n’approuve pas le design</strong>, n’autorise pas le développement et n’approuve ni l’interface ni la fusion. Ces trois accords restent séparés (section « Accords demandés »).</p>
+
+    <section aria-labelledby="explorer">
+      <h2 class="ui-titre" id="explorer">Maquettes de référence actuelles</h2>
+      <div class="controls">
+        <label for="surface">Surface
+          <select id="surface">
+            <option value="S-18">S-18 · Brief de préparation sourcé (approuvé, CORE)</option>
+            <option value="S-40">S-40 · Tâches de génération (non approuvé)</option>
+            <option value="I-14">I-14 · Générer un brouillon sourcé (non approuvé)</option>
+          </select>
+        </label>
+        <label for="state">État <select id="state"></select></label>
+        <a id="open-state" href="../../../design/offline-reference/site/ecrans/S-18/brouillon.html" target="_blank" rel="noopener">Ouvrir à la taille de la fenêtre</a>
+      </div>
+      <p class="muted" id="state-notes" aria-live="polite"></p>
+      <iframe id="preview" title="Maquette Étaye, brief en brouillon" src="../../../design/offline-reference/site/ecrans/S-18/brouillon.html"></iframe>
+      <p class="notice">Ces références datent d’avant les décisions UD-22 (un brief n’a pas de relecture) et UD-30 (le brief est calculé, pas généré par un fournisseur). Les notes sous le sélecteur signalent ce qui doit changer. Le cadre praticien (navigation sur <code>fond</code>, contenu sur <code>surface</code>) et la mise en page d’annotation sont conservés dans toutes les propositions.</p>
+    </section>
+
+    <section aria-labelledby="decisions">
+      <h2 class="ui-titre" id="decisions">Arbitrages demandés</h2>
+      <p class="muted">Dans chaque point, la première option est ma recommandation. Chaque option dit ce qui est actuel et ce qui change.</p>
+
+      <form id="answers" class="decision-list">
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">A · États et actions du brief sur S-18 <span class="tag">Vérifié</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel (approuvé le 20 novembre)</p><p>États Relecture et Validé, boutons « Relire phrase par phrase », « Créer une nouvelle version » et « Exporter en PDF », échec « délai du fournisseur ». Aucun bouton pour marquer le brief comme lu.</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Brouillon avec « Marquer comme lu », repère de lecture (auteur, date, version exacte), bandeau de fraîcheur qui laisse la lecture possible, aucune relecture, validation, nouvelle version ni export PDF.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="A" value="A1"><span><strong>A1 · Retirer relecture, validation et export <span class="reco">(recommandé)</span></strong>Applique UD-22, DF-1 et DF-16. Le PDF P-01 revient avec la story 8.1.</span></label>
+            <label class="choice"><input type="radio" name="A" value="A2"><span><strong>A2 · Idem, avec « Exporter en PDF » visible mais désactivé</strong>Le bouton explique que l’export arrive avec la story 8.1.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur A <input type="text" name="rA" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">B · Exécution du brief <span class="tag">Vérifié</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel</p><p>Le contrat, l’epic et l’AT-020-B décrivent une tâche (réponse 202, file, quota, délai, annulation). UD-30 dit que le brief est calculé par un composeur déterministe, sans fournisseur.</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Le composeur tourne dans une tâche interne existante. Le « délai » est une borne de sécurité, pas un délai de fournisseur. S-40 montre file, calcul, doublon, quota et annulation.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="B" value="B1"><span><strong>B1 · Garder la tâche asynchrone du contrat <span class="reco">(recommandé)</span></strong>Aucun changement de contrat. S-40 et I-14 gardent leur rôle. La reformulation par modèle (D-26) s’y branchera plus tard.</span></label>
+            <label class="choice"><input type="radio" name="B" value="B2"><span><strong>B2 · Recalcul synchrone</strong>Réponse directe avec la version du brief. Changement de contrat. S-40 et les états de tâche sortent de cette story.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur B <input type="text" name="rB" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">C · Repère de version du dossier (filigrane) <span class="tag">Vérifié</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel</p><p>La colonne <code>record_revision</code> existe, vaut 1 et personne ne l’augmente. La préparation de la story 4.5 ne la touche pas. Le brief s’en sert pour sa liste de sources et pour savoir s’il est périmé.</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Un compteur qui augmente dans la même transaction que chaque ajout de preuve, imposé par la base pour qu’un futur écrivain ne l’oublie pas.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="C" value="C1"><span><strong>C1 · Compteur maintenu et imposé par la base <span class="reco">(recommandé)</span></strong>Migration additive qui rattrape la story 4.5. Chaque nouvelle story d’écriture est couverte par un test.</span></label>
+            <label class="choice"><input type="radio" name="C" value="C2"><span><strong>C2 · Repère calculé à la lecture</strong>Aucune écriture à ajouter, mais un calcul sur toutes les tables de preuve à chaque lecture et à chaque nouvelle table à penser.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur C <input type="text" name="rC" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">D · La déclaration du patient comme source citable <span class="tag">Vérifié</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel</p><p>Le jeu de démonstration range la déclaration de Claire comme source citable. La story 4.5 range les envois réels dans leurs propres tables, qu’une citation ne peut pas viser. Le rôle d’exécution ne peut que lire les sources.</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Chaque envoi crée aussi une source immuable « préparation du patient », citable comme les autres, dans la même transaction.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="D" value="D1"><span><strong>D1 · Créer une source à chaque envoi <span class="reco">(recommandé)</span></strong>Une seule cible de citation pour 5.3 et pour le lecteur de sources. Migration additive avec reprise des envois synthétiques existants.</span></label>
+            <label class="choice"><input type="radio" name="D" value="D2"><span><strong>D2 · Citation à deux types de cible</strong>Changement de contrat visible par 5.3 et par S-13. Aucune écriture dans les sources.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur D <input type="text" name="rD" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">E · « Depuis la visite précédente » <span class="tag">Proposition</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel</p><p>Aucune règle ne définit la visite précédente. Aucune entité consultation n’existe avant la story 6.1.</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Un point de départ unique, affiché sur le brief, qui sépare ce qui a changé du contexte.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="E" value="E1"><span><strong>E1 · Dernier rendez-vous terminé du dossier <span class="reco">(recommandé)</span></strong>Sans rendez-vous terminé, l’écran dit « aucune visite précédente » et n’affiche pas de section « changements ».</span></label>
+            <label class="choice"><input type="radio" name="E" value="E2"><span><strong>E2 · Version du brief précédent</strong>« Depuis le dernier brief » plutôt que depuis la dernière visite.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur E <input type="text" name="rE" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">F · Ce que livre la story 5.2 <span class="tag">Proposition</span></legend>
+            <ul>
+              <li><strong>Dans 5.2.</strong> Demande, lecture, « Marquer comme lu » (le caractère périmé est enregistré), bandeau de fraîcheur, doublon, quota, borne de sécurité, annulation en file, liste et détail S-40, libellés de citation avec lien vers la lecture de source existante, refus 422 de la relecture et de la validation d’un brief.</li>
+              <li><strong>Ailleurs.</strong> Nouvelle tentative et sources modifiées : 5.4. Tiroir de source et contrôles mécaniques : 5.3. Correction du brief (I-15) : 6.3, à inscrire au registre des reports. PDF : 8.1.</li>
+            </ul>
+            <label class="choice"><input type="radio" name="F" value="F1"><span><strong>F1 · Ce périmètre <span class="reco">(recommandé)</span></strong></span></label>
+            <label class="choice"><input type="radio" name="F" value="F2"><span><strong>F2 · Ce périmètre, avec la correction du brief (I-15) en plus</strong>Ajoute l’édition d’un brief généré et la protection de ses corrections à la regénération.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur F <input type="text" name="rF" autocomplete="off"></label>
+        </article>
+
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">G · Où ouvrir le brief avant la story 5.1 <span class="tag">Vérifié</span></legend>
+            <div class="grid">
+              <div><p class="ui-libelle muted">État actuel</p><p>La journée du praticien (S-06) arrive avec la story 5.1. Le panneau et les événements de brief du dossier S-09 sont reportés (D-61).</p></div>
+              <div><p class="ui-libelle muted">État proposé</p><p>Un accès direct depuis la préparation de visite S-17 et depuis le rendez-vous S-16.</p></div>
+            </div>
+            <label class="choice"><input type="radio" name="G" value="G1"><span><strong>G1 · S-17, S-16 et un lien « Brief de préparation » dans l’en-tête du dossier <span class="reco">(recommandé)</span></strong>La frise et le panneau de S-09 restent sous D-61.</span></label>
+            <label class="choice"><input type="radio" name="G" value="G2"><span><strong>G2 · S-17 et S-16 seulement</strong>Le dossier S-09 ne change pas.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur G <input type="text" name="rG" autocomplete="off"></label>
+        </article>
+      </form>
+
+      <h3 class="ui-section" style="margin-block-start: var(--espace-6)">Votre réponse</h3>
+      <p class="muted">Le texte se met à jour à chaque choix. Copiez-le dans la conversation.</p>
+      <output id="recap" aria-live="polite">Aucun choix pour l’instant.</output>
+      <div class="controls" style="margin-block-start: var(--espace-3)">
+        <button type="button" id="recommended">Choisir toutes les recommandations</button>
+        <button type="button" id="copy">Copier ma réponse</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="defaults">
+      <h2 class="ui-titre" id="defaults">Réglages que j’applique sauf objection</h2>
+      <ul>
+        <li>Toute personne ayant la lecture clinique du dossier dans le cabinet peut consulter une tâche. L’annulation revient à la personne qui l’a demandée ou à une personne ayant l’écriture clinique.</li>
+        <li>« Marquer comme lu » exige l’écriture clinique actuelle, un profil de praticien actif dans le cabinet et la version exacte du brief.</li>
+        <li>Le composeur n’applique aucun seuil clinique, score, jugement de normalité ni recommandation. Deux unités pour une même mesure restent deux séries, avec une ligne « non comparable ».</li>
+        <li>Une section de dossier en conflit affiche les deux déclarations, la plus ancienne d’abord, sans trancher.</li>
+        <li>Une demande avec la même clé et le même corps renvoie la même tâche. Une autre clé pendant qu’une tâche est active renvoie cette tâche. Un autre corps avec la même clé est un conflit.</li>
+        <li>Un brief est borné à 100 phrases. Au-delà, l’ordre est déterministe et une ligne dit combien d’éléments ne sont pas repris. Ces nombres sont des valeurs de travail, pas des mesures.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="acceptance">
+      <h2 class="ui-titre" id="acceptance">Preuves qui seront demandées (AT-020-C)</h2>
+      <dl class="panel criteria">
+        <div><dt>S-18 · niveau CORE</dt><dd>Captures ouvertes à 1440×1024, 1024×768 et 390×844, avec reflux à 320 px, texte français long, focus clavier, états en échec, en chargement et restreint, en thème clair et sombre, comparées aux maquettes approuvées. Les captures actuelles ne couvrent que l’état principal en tablette et en mobile.</dd></div>
+        <div><dt>S-40 et I-14 · niveau SAMPLED</dt><dd>Assertions fonctionnelles et vérifications axe-core pour chaque état, plus des captures ouvertes en bureau et en mobile pour 8 à 10 écrans choisis selon le risque.</dd></div>
+        <div><dt>Continuité du cadre</dt><dd>Le cadre praticien et le fond restent identiques entre succès, chargement, échec et état restreint. L’expiration de session passe par l’écran neutre S-38 et retire le brief.</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="approvals">
+      <h2 class="ui-titre" id="approvals">Accords demandés, séparés</h2>
+      <ol>
+        <li><strong>Approbation du design</strong> de S-18 (états modifiés), S-40 et I-14, limitée à la story 5.2. Elle suit vos réponses A à G et la revue des maquettes modifiées. Je ne produis pas ces maquettes avant votre réponse sur A et B.</li>
+        <li><strong>Autorisation écrite de développer 5.2</strong>, enregistrée comme décision puis ajoutée à la liste des stories autorisées. L’indicateur global reste faux.</li>
+        <li><strong>Approbation de l’interface en fonctionnement et de la fusion</strong>, plus tard.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 class="ui-titre" id="sources">Références</h2>
+      <ul>
+        <li><a href="../../implementation-artifacts/story-5-2-phase-0.md">Paquet Phase 0 : sources, écarts, impact contrat et tests</a></li>
+        <li><a href="../../planning-artifacts/epics/epic-5.md#story-52-generate-a-bounded-clinician-brief">Story 5.2 et AT-020</a></li>
+        <li><a href="../screen-catalog.md#s-18">S-18</a> · <a href="../screen-catalog.md#s-40">S-40</a> · <a href="../interaction-catalog.md#i-14">I-14</a> · <a href="../coverage.csv">Suivi de couverture</a></li>
+        <li>Figma : <a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=30-21640">S-18</a> · <a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=32-63053">S-40</a> · <a href="https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL?node-id=32-85048">I-14</a> (non rouvert pour cette revue, exception du 18 novembre)</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const references = {
+      'S-18': [
+        ['brouillon', 'Brouillon', 'À modifier : retirer « Relire phrase par phrase » et « Exporter en PDF » (UD-22, story 8.1) et ajouter « Marquer comme lu ».'],
+        ['louis', 'Aucune visite précédente', 'Garder. Pas de section « changements » sans visite précédente (point E).'],
+        ['en-file', 'En file', 'À garder si B1. La tâche est interne et déterministe.'],
+        ['en-cours', 'En calcul', 'À garder si B1, sans pourcentage d’avancement.'],
+        ['echec', 'Échec de la tâche', 'À modifier : mentionne un délai de fournisseur. Le brief est calculé (UD-30, DF-15).'],
+        ['perime', 'Périmé', 'Bandeau de fraîcheur à garder. Le texte reste lisible et peut être marqué comme lu (BR-012).'],
+        ['relecture', 'En relecture', 'À retirer : un brief n’a pas de relecture (UD-22, DF-1).'],
+        ['valide', 'Validé', 'À retirer : un brief n’est jamais validé ni créé en nouvelle version par ce chemin (UD-22, DF-1).'],
+      ],
+      'S-40': [
+        ['liste', 'Liste des tâches', 'Un échec et une réussite côte à côte. Le motif d’échec doit rester neutre.'],
+        ['detail', 'Détail d’une tâche réussie', 'Ouvre le résultat. Le brief est un brouillon.'],
+        ['en-file', 'En file', 'Annulation possible tant que la tâche attend.'],
+        ['en-cours', 'En cours', 'Pas de pourcentage d’avancement.'],
+        ['termine', 'Terminée après navigation', 'Notification dans la page, aucune notification au patient.'],
+        ['doublon', 'Demande en double', 'Réutilise la tâche existante, sans second contenu.'],
+        ['echec', 'Échec', 'À modifier : mentionne un fournisseur. La nouvelle tentative relève de la story 5.4.'],
+        ['annule', 'Annulée', 'Un résultat tardif est écarté.'],
+        ['quota', 'Quota atteint', 'Valeur de quota à régler à l’implémentation.'],
+        ['source-modifiee', 'Source modifiée pendant la tâche', 'Relève surtout de la story 5.4.'],
+        ['louis-en-file', 'Nouvelle tâche pour un dossier sans visite', 'Variante du dossier minimal.'],
+      ],
+      'I-14': [
+        ['ouvert', 'Première génération', 'À modifier : la liste d’entrées choisies devient la liste des sources calculée par le serveur, en lecture seule.'],
+        ['existant', 'Régénérer avec un brouillon existant', 'La version existante et ses corrections restent intactes. Une nouvelle version se crée.'],
+        ['doublon', 'Demande en double', 'Reprend la tâche en cours.'],
+        ['erreur', 'Demande non envoyée', 'Rien n’est lancé. Les informations saisies restent.'],
+        ['louis', 'Aucune source datée', 'Avertissement avant la génération.'],
+        ['quota', 'Quota atteint', 'Bouton principal désactivé avec l’explication.'],
+      ],
+    };
+    const surface = document.querySelector('#surface');
+    const state = document.querySelector('#state');
+    const preview = document.querySelector('#preview');
+    const themeButton = document.querySelector('#theme');
+
+    function updatePreview() {
+      const [file, label, note] = references[surface.value].find((item) => item[0] === state.value);
+      const path = '../../../design/offline-reference/site/ecrans/' + surface.value + '/' + file + '.html?theme=' + document.documentElement.dataset.theme;
+      preview.src = path;
+      preview.title = 'Maquette ' + surface.value + ' · ' + label;
+      document.querySelector('#open-state').href = path;
+      document.querySelector('#state-notes').textContent = note;
+    }
+    function listStates() {
+      state.replaceChildren(...references[surface.value].map(([value, label]) => new Option(label, value)));
+      updatePreview();
+    }
+    themeButton.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'clair';
+      document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
+      themeButton.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+      updatePreview();
+    });
+    surface.addEventListener('change', listStates);
+    state.addEventListener('change', updatePreview);
+    listStates();
+
+    const form = document.querySelector('#answers');
+    const recap = document.querySelector('#recap');
+    function buildRecap() {
+      const parts = [];
+      const remarks = [];
+      for (const key of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) {
+        const chosen = form.querySelector('input[name="' + key + '"]:checked');
+        if (chosen) parts.push(chosen.value);
+        const remark = form.elements['r' + key].value.trim();
+        if (remark) remarks.push(key + ' : ' + remark);
+      }
+      const missing = 7 - parts.length;
+      let text = parts.length ? parts.join(', ') : 'Aucun choix pour l’instant.';
+      if (parts.length && missing > 0) text += '\n(' + missing + ' point(s) sans réponse)';
+      if (remarks.length) text += '\nRemarques\n' + remarks.join('\n');
+      recap.textContent = text;
+      return text;
+    }
+    form.addEventListener('input', buildRecap);
+    document.querySelector('#recommended').addEventListener('click', () => {
+      for (const key of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) form.querySelector('input[name="' + key + '"][value="' + key + '1"]').checked = true;
+      buildRecap();
+    });
+    document.querySelector('#copy').addEventListener('click', async (event) => {
+      const text = buildRecap();
+      try { await navigator.clipboard.writeText(text); event.target.textContent = 'Copié'; }
+      catch { event.target.textContent = 'Copie impossible : sélectionnez le texte'; }
+    });
+  </script>
+</body>
+</html>

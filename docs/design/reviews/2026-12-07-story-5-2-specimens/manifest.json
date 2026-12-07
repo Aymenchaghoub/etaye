@@ -1,0 +1,170 @@
+[
+ {
+  "surface": "S-18",
+  "state": "brouillon",
+  "file": "s-18-brouillon.html",
+  "label": "S-18 brouillon à marquer comme lu",
+  "reference": "S-18/brouillon"
+ },
+ {
+  "surface": "S-18",
+  "state": "lu",
+  "file": "s-18-lu.html",
+  "label": "S-18 brouillon lu",
+  "reference": "S-18/brouillon"
+ },
+ {
+  "surface": "S-18",
+  "state": "perime",
+  "file": "s-18-perime.html",
+  "label": "S-18 dossier modifié depuis le calcul",
+  "reference": "S-18/perime"
+ },
+ {
+  "surface": "S-18",
+  "state": "lu-perime",
+  "file": "s-18-lu-perime.html",
+  "label": "S-18 lu puis dossier modifié",
+  "reference": "S-18/perime"
+ },
+ {
+  "surface": "S-18",
+  "state": "long",
+  "file": "s-18-long.html",
+  "label": "S-18 contenu long et unités différentes",
+  "reference": "S-18/brouillon"
+ },
+ {
+  "surface": "S-18",
+  "state": "chargement",
+  "file": "s-18-chargement.html",
+  "label": "S-18 chargement",
+  "reference": "S-18/brouillon"
+ },
+ {
+  "surface": "S-18",
+  "state": "louis",
+  "file": "s-18-louis.html",
+  "label": "S-18 aucun rendez-vous précédent",
+  "reference": "S-18/louis"
+ },
+ {
+  "surface": "S-18",
+  "state": "en-file",
+  "file": "s-18-en-file.html",
+  "label": "S-18 en file",
+  "reference": "S-18/en-file"
+ },
+ {
+  "surface": "S-18",
+  "state": "calcul",
+  "file": "s-18-calcul.html",
+  "label": "S-18 calcul en cours",
+  "reference": "S-18/en-cours"
+ },
+ {
+  "surface": "S-18",
+  "state": "echec",
+  "file": "s-18-echec.html",
+  "label": "S-18 calcul non abouti",
+  "reference": "S-18/echec"
+ },
+ {
+  "surface": "S-40",
+  "state": "liste",
+  "file": "s-40-liste.html",
+  "label": "S-40 liste",
+  "reference": "S-40/liste"
+ },
+ {
+  "surface": "S-40",
+  "state": "detail",
+  "file": "s-40-detail.html",
+  "label": "S-40 détail terminé",
+  "reference": "S-40/detail"
+ },
+ {
+  "surface": "S-40",
+  "state": "en-file",
+  "file": "s-40-en-file.html",
+  "label": "S-40 en file",
+  "reference": "S-40/en-file"
+ },
+ {
+  "surface": "S-40",
+  "state": "en-cours",
+  "file": "s-40-en-cours.html",
+  "label": "S-40 en cours",
+  "reference": "S-40/en-cours"
+ },
+ {
+  "surface": "S-40",
+  "state": "doublon",
+  "file": "s-40-doublon.html",
+  "label": "S-40 demande en double",
+  "reference": "S-40/doublon"
+ },
+ {
+  "surface": "S-40",
+  "state": "echec",
+  "file": "s-40-echec.html",
+  "label": "S-40 non abouti",
+  "reference": "S-40/echec"
+ },
+ {
+  "surface": "S-40",
+  "state": "annule",
+  "file": "s-40-annule.html",
+  "label": "S-40 annulée",
+  "reference": "S-40/annule"
+ },
+ {
+  "surface": "S-40",
+  "state": "quota",
+  "file": "s-40-quota.html",
+  "label": "S-40 limite atteinte",
+  "reference": "S-40/quota"
+ },
+ {
+  "surface": "I-14",
+  "state": "ouvert",
+  "file": "i-14-ouvert.html",
+  "label": "I-14 première demande",
+  "reference": "I-14/ouvert"
+ },
+ {
+  "surface": "I-14",
+  "state": "existant",
+  "file": "i-14-existant.html",
+  "label": "I-14 demande avec brief existant",
+  "reference": "I-14/existant"
+ },
+ {
+  "surface": "I-14",
+  "state": "doublon",
+  "file": "i-14-doublon.html",
+  "label": "I-14 demande en double",
+  "reference": "I-14/doublon"
+ },
+ {
+  "surface": "I-14",
+  "state": "erreur",
+  "file": "i-14-erreur.html",
+  "label": "I-14 demande non envoyée",
+  "reference": "I-14/erreur"
+ },
+ {
+  "surface": "I-14",
+  "state": "louis",
+  "file": "i-14-louis.html",
+  "label": "I-14 aucune source datée",
+  "reference": "I-14/louis"
+ },
+ {
+  "surface": "I-14",
+  "state": "quota",
+  "file": "i-14-quota.html",
+  "label": "I-14 limite atteinte",
+  "reference": "I-14/quota"
+ }
+]

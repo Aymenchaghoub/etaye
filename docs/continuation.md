@@ -2,6 +2,24 @@
 
 Updated: 2026-12-07. Owner: Aymen Chaghoub.
 
+## Story 5.2 Phase 0 — 2026-12-07
+
+Phase 0 of story 5.2 (generate a bounded clinician brief) is prepared on `docs/story-5-2-phase-0`, uncommitted, from `main` at `747abdc`. It is documentary only and grants no authorization: 5.2 is absent from `authorized_stories` and `development_authorized` stays false. The [Phase 0 packet](implementation-artifacts/story-5-2-phase-0.md) records the sources and revisions read, the gate state, the design state of S-18, S-40 and I-14, 15 qualified gaps, the contract and test impact and the evidence plan. The [local review page](design/reviews/2026-12-07-story-5-2-phase0-review.html) shows the current and proposed states with the choices A to G. It was opened in Chromium in both themes and at 375 px with no horizontal overflow.
+
+**Findings that change the story.** The approved S-18 reference predates UD-22 and UD-30 (it still shows IN_REVIEW, VALIDATED, "Relire phrase par phrase", a provider timeout and a PDF export, and has no "marquer comme lu"). S-40 and I-14 are not approved. `patient_record.record_revision` is never incremented, so the record watermark that BR-011 and BR-014 rely on does not exist yet. A real 4.5 patient submission is not a citable source revision. The review and validation routes that AT-020-B tests are not served.
+
+**Decided.** Aymen chose A1, B1, C1, D1, E1, F1 and G1 on 2026-12-07 ([UD-151](planning-artifacts/decisions-assumptions.md#story-52-scope-arbitration--2026-12-07), scope only); D-86 (brief correction → 6.3) is in the deferred register. **Still open.** The separate design approval (after specimens), the written development authorization, and the later running-UI and merge approvals. The coverage tracker and `_bmad/custom/config.toml` are unchanged.
+
+**Verification.** `python3 tools/validate_docs.py` (documentary links and invariants only, no application test was run). No claim of clinical validation or compliance.
+
+**Specimens.** 24 static specimens (S-18 ten states, S-40 eight, I-14 six) derived from the offline reference under A1, B1 and E1 are in `docs/design/reviews/2026-12-07-story-5-2-specimens/` with a [difference list](design/reviews/2026-12-07-story-5-2-specimens/README.md), shown on the [design review page](design/reviews/2026-12-07-story-5-2-design-review.html) with a width and theme selector. Opened in Chromium: seven specimens at the default width, the review page at 375 px and one reference at 390 px; the rest by a wording audit only. No tablet, 320 px, keyboard or axe-core run; those belong to the running-UI evidence. The coverage tracker is unchanged because nothing is approved. The cancel default D-2 now matches F1 (cancel while queued).
+
+**Design approved.** Aymen approved the design of S-18 (changed states), S-40 and I-14 for story 5.2 on 2026-12-07 ([UD-152](planning-artifacts/decisions-assumptions.md#story-52-design-approval--2026-12-07), design only, no remark). The coverage rows S-18, S-40 and I-14 record it; the full-family approval of S-40 and I-14 stays pending.
+
+**Authorized.** Aymen replied "J'autorise 5.2" on 2026-12-07 ([UD-153](planning-artifacts/decisions-assumptions.md#story-52-development-authorization--2026-12-07), story 5.2 only). `"5.2"` is in `authorized_stories` of `_bmad/custom/config.toml`; `development_authorized` stays false. `tools/validate_docs.py` knows the new entry (mode and UD-153) and `python3 tools/validate_docs.py` passes. The final reviewer is not assigned yet. The BMAD build workflow was rendered and its first step stopped at the version-control check: the working tree holds these uncommitted documents on `docs/story-5-2-phase-0`.
+
+**Next action.** Commit these documents, merge them to `main` through a documentation pull request, then create `feat/5.2-generate-bounded-clinician-brief` from the updated `main` and continue the BMAD build: write the dispatch spec (contract first, section 11 of the packet), obtain Aymen's approval of that spec, build and verify, run the guarded final review, then ask for the running-UI approval and the merge authorization separately.
+
 ## Dependency maintenance — 2026-12-07
 
 [PR #183](https://github.com/Aymenchaghoub/etaye/pull/183) updates the lint toolchain's transitive `minimatch` from 11.0.9 to 11.0.10 for [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w). The workspace override and regenerated lockfile use the patched version so a later resolution retains it. Frozen installation and the dependency audit passed. The PR records exact-head checks and the staging run. Story 5.2 still requires design review and development authorization.
