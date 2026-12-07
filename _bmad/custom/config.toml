@@ -1,6 +1,6 @@
 [core]
 project_name = "Étaye"
-output_folder = "{project-root}/docs"
+output_folder = "{project-root}/docs/implementation-artifacts"
 
 # The Étaye development gate ([etaye]: development_authorized and authorized_stories) lives in
 # docs/planning-artifacts/development-gate.toml. BMAD 7 rejects unknown top-level tables in this file
