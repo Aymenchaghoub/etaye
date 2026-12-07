@@ -146,7 +146,7 @@ def check_application_scope(root, errors):
                     "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114", "11.3": "UD-116", "11.4": "UD-118", "11.5": "UD-120", "11.6": "UD-124", "11.7": "UD-126", "11.9": "UD-129", "11.8": "UD-132", "D-34": "UD-146", "4.5": "UD-148", "5.2": "UD-153"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
-        config = tomllib.loads((root / "_bmad/custom/config.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads((root / "docs/planning-artifacts/development-gate.toml").read_text(encoding="utf-8"))
         etaye = config.get("etaye")
         if not isinstance(etaye, dict) or etaye.get("development_authorized") is not False:
             raise ValueError("[etaye] development_authorized must be false")
@@ -167,7 +167,7 @@ def check_application_scope(root, errors):
             raise ValueError("[etaye] authorized_stories must be one of the recorded ordered authorization sequences")
         scope = {"mode": mode, "authorizedStories": stories}
     except (OSError, ValueError) as exc:
-        errors.append(f"Invalid authorization in _bmad/custom/config.toml: {exc}")
+        errors.append(f"Invalid authorization in docs/planning-artifacts/development-gate.toml: {exc}")
         scope["mode"] = "invalid-authorization"
 
     authorized_stories = scope["authorizedStories"]

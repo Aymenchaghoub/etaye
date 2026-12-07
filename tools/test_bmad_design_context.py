@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CUSTOM = ROOT / "_bmad/custom"
 DESIGN_FILE = "file:{project-root}/docs/design/design-system.md"
-GATE = "development_authorized in _bmad/custom/config.toml is false"
+GATE_FILE = "docs/planning-artifacts/development-gate.toml"
+GATE = f"development_authorized in {GATE_FILE} is false"
 
 
 def overrides():
@@ -43,9 +44,14 @@ class BmadDesignContextTests(unittest.TestCase):
                 if fact.startswith("file:"):
                     target = ROOT / fact.removeprefix("file:{project-root}/")
                     self.assertTrue(target.is_file(), "%s loads a missing file %s" % (path.name, target))
-        config = tomllib.loads((CUSTOM / "config.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads((ROOT / GATE_FILE).read_text(encoding="utf-8"))
         self.assertIn("development_authorized", config["etaye"])
         self.assertIsInstance(config["etaye"]["authorized_stories"], list)
+
+    def test_the_bmad_team_config_holds_only_tables_bmad_reads(self):
+        # BMAD 7 rejects unknown top-level tables (resolve_config.py --check); the development gate lives in GATE_FILE.
+        config = tomllib.loads((CUSTOM / "config.toml").read_text(encoding="utf-8"))
+        self.assertLessEqual(set(config), {"core", "modules"})
 
 
 if __name__ == "__main__":

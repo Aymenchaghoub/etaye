@@ -29,7 +29,7 @@ Aymen works with BMAD and Figma is often unreadable (Starter quota), so the work
 - the workflows `bmad-ux`, `bmad-build`, `bmad-build-auto`, `bmad-code-review`, `bmad-review`, `bmad-qa-generate-e2e-tests`, `bmad-create-epics-and-stories`, `bmad-sprint-planning` and `bmad-walkthrough`: the whole [design-system reference](design/design-system.md), a short rule summary and the development gate (`bmad-ux` also protects the existing DESIGN.md from regeneration);
 - the agents `bmad-agent-dev` and `bmad-agent-ux-designer`: the rule summary, the gate and an instruction to read the reference before any visual work, so the file is not loaded twice when an agent runs one of the workflows above.
 
-Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `_bmad/custom/config.toml`, currently `false`; changing it is Aymen's decision. Since 2026-11-19 `[etaye] authorized_stories` lists the stories he authorized one by one (UD-41, UD-45, UD-48, UD-50, UD-53, UD-56, UD-61, UD-65, UD-69, UD-73, UD-80), and the same gate sentence says a listed story is the only exception. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
+Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `docs/planning-artifacts/development-gate.toml`, currently `false`; changing it is Aymen's decision. The table moved there on 2026-12-07 out of `_bmad/custom/config.toml`, because BMAD 7 rejects unknown top-level tables in that file (`resolve_config.py --check`). Since 2026-11-19 `[etaye] authorized_stories` lists the stories he authorized one by one (UD-41, UD-45, UD-48, UD-50, UD-53, UD-56, UD-61, UD-65, UD-69, UD-73, UD-80), and the same gate sentence says a listed story is the only exception. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
 
 ## Effective configuration
 
@@ -43,7 +43,7 @@ uv run --no-cache _bmad/scripts/resolve_config.py --project-root "$PWD" --key mo
 uv run --no-cache _bmad/scripts/resolve_customization.py --skill .claude/skills/bmad-ux --project-root "$PWD" --key workflow
 ```
 
-The third command is an example for the actual local workflow selected; use its exact directory. Resolution merges generated team/personal config then custom team/personal overrides. Read returned values, expand `{project-root}` once, never double-prefix. `etaye.test_artifacts` is project metadata, not a claim that the optional TEA module is installed; test strategy is authored under docs/test-artifacts. TEA is not installed.
+The third command is an example for the actual local workflow selected; use its exact directory. Resolution merges generated team/personal config then custom team/personal overrides. Read returned values, expand `{project-root}` once, never double-prefix. `etaye.test_artifacts` (in the development gate file) is project metadata, not a claim that the optional TEA module is installed; test strategy is authored under docs/test-artifacts. TEA is not installed.
 
 ## Verified discovery and versions — 2026-11-02
 

@@ -6,7 +6,7 @@
 
 ## Policy
 
-- Implement only after the required design review and Aymen's written story authorization. Check `[etaye] authorized_stories` in `_bmad/custom/config.toml` and verify the scope and exceptions in the decision register. Leave the global `development_authorized` flag false.
+- Implement only after the required design review and Aymen's written story authorization. Check `[etaye] authorized_stories` in `docs/planning-artifacts/development-gate.toml` and verify the scope and exceptions in the decision register. Leave the global `development_authorized` flag false.
 - When asking Aymen to approve a design, architecture, scope or process decision, show a local HTML review page built with Étaye's actual tokens. Show the current and proposed states and give explicit choices. Record the scope of each approval. Distinguish design approval, story development authorization, running UI approval and merge authorization.
 - Speak French with Aymen. Write repository documents, requirements, ADRs, stories, reports and handoffs in English. Use English technical identifiers/comments and Conventional Commits/PR text. Preserve Étaye and existing French interface copy; English demo language remains a product decision.
 - User decisions govern scope. docs/planning-artifacts/business-rules.md owns domain behavior; prd/prd.md owns requirements; ADRs own technical choices; verified Figma properties own existing visual values. Surface conflicts explicitly; a newer file or previous AI answer is not automatic authority. Distinguish User decision, Verified observation, Proposal, [ASSUMPTION] and To verify.
