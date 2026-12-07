@@ -2,6 +2,18 @@
 
 Updated: 2026-12-07. Owner: Aymen Chaghoub.
 
+## BMAD v7 migration — Phase 1 backup — 2026-12-07
+
+Aymen asked to migrate the BMAD installation from 6.12.4 to v7 on `chore/migrate-bmad-v7` (from `main` at `9ce3a87`), one phase at a time with a stop after each. This is tooling only: no application code changes, `development_authorized` stays false and `authorized_stories` is unchanged.
+
+**Phase 0 (read-only, Verified observation).** Installed: 6.12.4 (core and bmm). npm `latest` is 7.2.1 (released 2026-12-06/07), Node 22 or later required. The artifact folders are `docs/planning-artifacts` and `docs/implementation-artifacts` (`output_folder = docs`). The only MediBrief mentions are intentional historical references (`docs/references/existing-system-audit.md`, `docs/references/source-register.md` SRC-02 and the former name in the product-brief addendum), so no artifact is obsolete. Étaye has none of `epics.md`, `sprint-status.yaml` or `stories.yaml`, which the v7 ticket tree replaces; whether `bmad migrate method` recognizes the current layout is To verify. v7 renames `bmad-help` to `bmad` and `bmad-ticket` to `bmad-agent-po`, and absorbs `bmad-ux`, `bmad-architecture`, `bmad-create-epics-and-stories` and `bmad-sprint-planning`, which orphans three overrides in `_bmad/custom/`.
+
+**Decided (Aymen, 2026-12-07, scope of this migration only).** (1) The backup is an annotated tag plus an off-repo copy, with no `.bak` committed. (2) The scope extends to governance and CI files that pin 6.12.4 or call removed skills (AGENTS.md, CLAUDE.md, `docs/agent-setup.md`, `THIRD_PARTY_NOTICES.md`, the BMAD override tests under `tools/`, `.github/workflows/documentation.yml` and `.gitleaks.toml`), still with no application code. (3) The official installer is pinned (`bmad-method@7.2.1`, `-m method -t claude-code`) and tried first in a throwaway clone. (4) The ticket tree is a dry run on a copy, limited to the two artifact folders; the current epics stay the source until the cockpit is adapted.
+
+**Phase 1 done.** The annotated local tag `backup/bmad-6.12.4` points to `9ce3a87` and is not pushed. The off-repo copy `../etaye-bmad-6.12.4-backup/` (393 files, 5.8 MB) holds `_bmad`, `.claude/skills`, the `.agents` symlink, both artifact folders and the two ignored `*.user.toml`. It matched the source with `diff -rq` and a SHA-256 manifest. Keep it until the migration is accepted.
+
+**Next action.** Phase 2 needs Aymen's go-ahead: install v7 in a throwaway clone first and show the added and modified files before touching this tree. `_bmad`, `.claude/skills` and the artifacts are unchanged, nothing was pushed, and no BMAD workflow or application test was run.
+
 ## Story 5.2 Phase 0 — 2026-12-07
 
 Phase 0 of story 5.2 (generate a bounded clinician brief) is prepared on `docs/story-5-2-phase-0`, uncommitted, from `main` at `747abdc`. It is documentary only and grants no authorization: 5.2 is absent from `authorized_stories` and `development_authorized` stays false. The [Phase 0 packet](implementation-artifacts/story-5-2-phase-0.md) records the sources and revisions read, the gate state, the design state of S-18, S-40 and I-14, 15 qualified gaps, the contract and test impact and the evidence plan. The [local review page](design/reviews/2026-12-07-story-5-2-phase0-review.html) shows the current and proposed states with the choices A to G. It was opened in Chromium in both themes and at 375 px with no horizontal overflow.
