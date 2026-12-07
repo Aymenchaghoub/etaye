@@ -1,6 +1,10 @@
 # Session continuation
 
-Updated: 2026-12-06. Owner: Aymen Chaghoub.
+Updated: 2026-12-07. Owner: Aymen Chaghoub.
+
+## Dependency maintenance — 2026-12-07
+
+[PR #183](https://github.com/Aymenchaghoub/etaye/pull/183) updates the lint toolchain's transitive `minimatch` from 11.0.9 to 11.0.10 for [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w). The workspace override and regenerated lockfile use the patched version so a later resolution retains it. Frozen installation and the dependency audit passed. The PR records exact-head checks and the staging run. Story 5.2 still requires design review and development authorization.
 
 ## Story 4.5 merged — 2026-12-06
 
