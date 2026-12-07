@@ -1,4 +1,4 @@
-FROM postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+FROM postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 # Apply the Debian fixes for zstd (CVE-2026-124851) and OpenSSL (DSA-6682-1).
 RUN apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=1 -o APT::Update::Error-Mode=any update \
     && apt-get install -y --only-upgrade --no-install-recommends \
