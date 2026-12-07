@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Étaye · Revue du design, story 5.2</title>
+  <link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    html[data-theme="sombre"] { color-scheme: dark; }
+    body { margin: 0; background: var(--fond); color: var(--encre); }
+    .wrap { max-inline-size: 76rem; margin-inline: auto; padding-inline: var(--espace-6); }
+    .top { border-block-end: var(--trait-filet) solid var(--filet); }
+    .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+    .top img { display: block; inline-size: auto; block-size: 22px; }
+    [data-theme="clair"] .logo-dark, [data-theme="sombre"] .logo-light { display: none; }
+    main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; }
+    h1 { margin: var(--espace-2) 0 var(--espace-3); }
+    h2, h3 { margin: 0 0 var(--espace-3); }
+    p, ul, ol, dl { margin: 0 0 var(--espace-3); }
+    p:last-child, ul:last-child, ol:last-child, dl:last-child { margin-block-end: 0; }
+    .intro { max-inline-size: 74ch; }
+    .muted { color: var(--encre-2); }
+    a { color: var(--accent); text-underline-offset: var(--espace-1); }
+    :focus-visible { outline: var(--trait-focus) solid var(--encre); outline-offset: var(--trait-focus); }
+    section { margin-block-start: var(--espace-8); }
+    .panel { min-inline-size: 0; background: var(--surface); border: var(--trait-filet) solid var(--filet); padding: var(--espace-4); border-radius: var(--rayon-1); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-4); }
+    .notice { margin-block: var(--espace-4); padding: var(--espace-3) var(--espace-4); border-inline-start: var(--trait-focus) solid var(--accent); background: var(--accent-fond); }
+    .controls { display: flex; gap: var(--espace-4); align-items: end; flex-wrap: wrap; margin-block-end: var(--espace-3); }
+    .controls label { display: grid; gap: var(--espace-1); min-inline-size: 0; max-inline-size: 100%; }
+    button, select, input[type="text"] { max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); min-block-size: var(--cible-patient); }
+    select { inline-size: 100%; text-overflow: ellipsis; }
+    button { cursor: pointer; }
+    .stage { overflow-x: auto; }
+    .frame { margin-inline: auto; inline-size: var(--w, 100%); max-inline-size: none; }
+    iframe { display: block; inline-size: 100%; block-size: min(72vh, 52rem); min-block-size: 20rem; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); }
+    ul, ol { padding-inline-start: var(--espace-6); }
+    li + li { margin-block-start: var(--espace-2); }
+    fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    legend { padding: 0; margin-block-end: var(--espace-3); font-weight: 500; }
+    .choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espace-3); align-items: start; padding: var(--espace-3); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); min-block-size: var(--cible-patient); margin-block-end: var(--espace-2); background: var(--surface); }
+    .choice input { inline-size: 1.25rem; block-size: 1.25rem; margin: var(--espace-1) 0 0; accent-color: var(--accent); }
+    .choice strong { display: block; }
+    .reco { color: var(--accent); font-weight: 500; }
+    .decision { margin-block-start: var(--espace-6); }
+    .decision label.remark { display: grid; gap: var(--espace-1); margin-block-start: var(--espace-3); }
+    table { inline-size: 100%; border-collapse: collapse; }
+    th, td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+    output { display: block; white-space: pre-wrap; padding: var(--espace-3); border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); background: var(--surface); min-block-size: 4rem; }
+    @media (max-width: 760px) {
+      .wrap { padding-inline: var(--espace-4); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+      tr { padding-block: var(--espace-2); border-block-end: var(--trait-filet) solid var(--filet); }
+      td { border: 0; padding-block: var(--espace-1); }
+    }
+    @media (max-width: 359px) { .wrap, .panel { padding-inline: var(--espace-3); } }
+  </style>
+</head>
+<body class="ui-corps">
+  <header class="top">
+    <div class="wrap">
+      <div>
+        <img class="logo-light" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye">
+        <img class="logo-dark" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye">
+      </div>
+      <button type="button" id="theme">Passer au thème sombre</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="ui-libelle muted">Jalon M3 · Story 5.2 · Spécimens de design</p>
+    <h1 class="patient-titre">Le brief clinicien, états modifiés</h1>
+    <p class="intro">Nora ouvre le brief de Claire. Elle voit ce qui a changé depuis le dernier rendez-vous terminé, ce qui manque et ce qui se contredit, avec la source datée de chaque phrase. Elle marque le brief comme lu. Il n’est jamais validé ni publié.</p>
+    <p class="muted">Revue du 7 décembre 2026 · 24 spécimens · décisions de périmètre A1 à G1 déjà prises (UD-151) · autorisation de développement absente</p>
+    <p class="notice">Ces spécimens appliquent vos choix A1, B1 et E1 aux références approuvées ou existantes. Le cadre praticien, le fond, la largeur de lecture et la mise en page d’annotation viennent des références, sans changement. Votre accord ci-dessous porte <strong>sur le design de la story 5.2 seulement</strong>. Il n’autorise pas le développement et n’approuve ni l’interface en fonctionnement ni la fusion.</p>
+
+    <section aria-labelledby="explorer">
+      <h2 class="ui-titre" id="explorer">Parcourir les spécimens</h2>
+      <div class="controls">
+        <label for="state">Spécimen <select id="state"></select></label>
+        <label for="width">Largeur
+          <select id="width">
+            <option value="1440">Bureau 1440 px</option>
+            <option value="1024">Tablette 1024 px</option>
+            <option value="768">Tablette portrait 768 px</option>
+            <option value="390">Mobile 390 px</option>
+            <option value="320">Reflux 320 px</option>
+          </select>
+        </label>
+        <a id="open-state" href="2026-12-07-story-5-2-specimens/s-18-brouillon.html" target="_blank" rel="noopener">Ouvrir à la taille de la fenêtre</a>
+      </div>
+      <p id="state-notes" aria-live="polite"></p>
+      <div class="stage"><div class="frame" id="frame"><iframe id="preview" title="Spécimen Étaye" src="2026-12-07-story-5-2-specimens/s-18-brouillon.html"></iframe></div></div>
+      <p class="muted">Dérivés des états de référence par des changements de texte et d’actions listés dans le <a href="2026-12-07-story-5-2-specimens/README.md">relevé des différences</a>. Les liens des repères ouvrent les sources de la référence.</p>
+    </section>
+
+    <section aria-labelledby="changes">
+      <h2 class="ui-titre" id="changes">Ce qui change par rapport aux références</h2>
+      <table>
+        <thead><tr><th scope="col">Famille</th><th scope="col">Référence</th><th scope="col">Spécimen</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">S-18 · actions</th><td>« Relire phrase par phrase », « Exporter en PDF », « Générer un nouveau brouillon ».</td><td>« Marquer comme lu » (principal) et « Générer un nouveau brouillon ». Plus de relecture, de validation ni d’export PDF (story 8.1).</td></tr>
+          <tr><th scope="row">S-18 · états</th><td>Brouillon, périmé, relecture, validé, en file, en cours, échec du fournisseur, aucune visite.</td><td>Brouillon, lu, périmé, lu puis périmé, long, chargement, aucun rendez-vous précédent, en file, calcul, échec neutre. Relecture et validé sont retirés. L’état restreint reprend S-36.</td></tr>
+          <tr><th scope="row">S-18 · axes</th><td>Contenu, Sources, Patiente, Tâche.</td><td>Contenu, Lecture, Fraîcheur, Patiente, Tâche. La lecture donne l’auteur, l’heure et la version exacte, sans valeur de validation.</td></tr>
+          <tr><th scope="row">S-18 · point de départ</th><td>« Consultation précédente le 20/10/2026 ».</td><td>« Depuis le rendez-vous terminé du 20/10/2026 » (choix E1). Sans rendez-vous terminé : « aucun rendez-vous terminé précédent » et pas de section « changements ».</td></tr>
+          <tr><th scope="row">S-40</th><td>« Fixture déterministe », échec « délai du fournisseur » avec « Réessayer ».</td><td>« Composeur déterministe · sans fournisseur de modèle », échec « limite de sécurité dépassée », sans « Réessayer » (la nouvelle tentative revient à la story 5.4). Annulation tant que la demande est en file.</td></tr>
+          <tr><th scope="row">I-14</th><td>« Sources prises en compte » proposées.</td><td>« Sources retenues par le serveur · lecture seule » : vous ne choisissez pas les sources d’un brief.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="evidence">
+      <h2 class="ui-titre" id="evidence">Ce que cette revue prouve et ne prouve pas</h2>
+      <ul>
+        <li>Elle montre des spécimens statiques, sans application derrière. Aucune règle de calcul du brief n’est testée ici.</li>
+        <li>Le cadre praticien et les deux thèmes viennent de la référence. Utilisez le sélecteur de largeur pour voir 1440, 1024, 768, 390 et 320 px, et le bouton de thème pour le mode sombre.</li>
+        <li>Les preuves de l’AT-020-C (captures de l’interface en fonctionnement, focus clavier, axe-core) viendront avec l’implémentation, après autorisation. Cette revue ne les remplace pas.</li>
+        <li>Le spécimen « contenu long et unités différentes » est un cas limite : l’unité en livres n’existe pas dans le jeu de données, elle sert à montrer le refus de convertir.</li>
+        <li>Les contrôles mécaniques de citation (UD-31) et le tiroir de source (I-09) relèvent de la story 5.3 et ne sont pas montrés.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="approval">
+      <h2 class="ui-titre" id="approval">Votre accord sur le design</h2>
+      <form id="answers">
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">S-18 · états modifiés du brief</legend>
+            <label class="choice"><input type="radio" name="S18" value="APPROUVÉ"><span><strong>Approuvé comme présenté <span class="reco">(recommandé si les états vous conviennent)</span></strong></span></label>
+            <label class="choice"><input type="radio" name="S18" value="APPROUVÉ AVEC REMARQUE"><span><strong>Approuvé avec remarque</strong>La remarque est reprise avant le développement.</span></label>
+            <label class="choice"><input type="radio" name="S18" value="REFUSÉ"><span><strong>Pas approuvé</strong>Je reprends les spécimens.</span></label>
+          </fieldset>
+          <label class="remark">Remarque sur S-18 <input type="text" name="rS18" autocomplete="off"></label>
+        </article>
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">S-40 · tâches et détail</legend>
+            <label class="choice"><input type="radio" name="S40" value="APPROUVÉ"><span><strong>Approuvé comme présenté</strong></span></label>
+            <label class="choice"><input type="radio" name="S40" value="APPROUVÉ AVEC REMARQUE"><span><strong>Approuvé avec remarque</strong></span></label>
+            <label class="choice"><input type="radio" name="S40" value="REFUSÉ"><span><strong>Pas approuvé</strong></span></label>
+          </fieldset>
+          <label class="remark">Remarque sur S-40 <input type="text" name="rS40" autocomplete="off"></label>
+        </article>
+        <article class="decision panel">
+          <fieldset>
+            <legend class="ui-section">I-14 · générer un brouillon sourcé</legend>
+            <label class="choice"><input type="radio" name="I14" value="APPROUVÉ"><span><strong>Approuvé comme présenté</strong></span></label>
+            <label class="choice"><input type="radio" name="I14" value="APPROUVÉ AVEC REMARQUE"><span><strong>Approuvé avec remarque</strong></span></label>
+            <label class="choice"><input type="radio" name="I14" value="REFUSÉ"><span><strong>Pas approuvé</strong></span></label>
+          </fieldset>
+          <label class="remark">Remarque sur I-14 <input type="text" name="rI14" autocomplete="off"></label>
+        </article>
+      </form>
+      <h3 class="ui-section" style="margin-block-start: var(--espace-6)">Votre réponse</h3>
+      <output id="recap" aria-live="polite">Aucun choix pour l’instant.</output>
+      <div class="controls" style="margin-block-start: var(--espace-3)"><button type="button" id="copy">Copier ma réponse</button></div>
+      <p class="muted">Une fois le design approuvé, la suite est votre autorisation écrite de développer la story 5.2, puis l’approbation de l’interface en fonctionnement et celle de la fusion, séparément.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 class="ui-titre" id="sources">Références</h2>
+      <ul>
+        <li><a href="../../implementation-artifacts/story-5-2-phase-0.md">Paquet Phase 0</a> · <a href="2026-12-07-story-5-2-phase0-review.html">Revue des arbitrages A à G</a> · <a href="../../planning-artifacts/decisions-assumptions.md">Registre des décisions (UD-151)</a></li>
+        <li><a href="../screen-catalog.md#s-18">S-18</a> · <a href="../screen-catalog.md#s-40">S-40</a> · <a href="../interaction-catalog.md#i-14">I-14</a></li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const base = '2026-12-07-story-5-2-specimens/';
+    const ref = '../../../design/offline-reference/site/ecrans/';
+    const groups = {
+      'S-18 · Brief de préparation': [
+        [base + 's-18-brouillon.html', 'Brouillon à marquer comme lu', 'Retire « Relire phrase par phrase » et « Exporter en PDF ». Ajoute « Marquer comme lu », les axes Lecture et Fraîcheur, et le point de départ « depuis le rendez-vous terminé ».'],
+        [base + 's-18-lu.html', 'Brouillon lu', 'Le repère de lecture donne l’auteur, l’heure et la version exacte. Il dit que ce n’est ni une validation ni une publication.'],
+        [base + 's-18-perime.html', 'Dossier modifié depuis le calcul', 'Bandeau de fraîcheur. Le texte reste lisible et peut encore être marqué comme lu ; la fraîcheur est enregistrée avec la lecture.'],
+        [base + 's-18-lu-perime.html', 'Lu, puis dossier modifié', 'La lecture de la version 1 reste visible. Une nouvelle version intègre le changement et laisse l’ancienne intacte.'],
+        [base + 's-18-long.html', 'Contenu long et unités différentes', 'Phrase longue sans rien déduire de la déclaration, et deux unités pour un même poids : deux séries, aucune conversion, « non comparables ».'],
+        [base + 's-18-chargement.html', 'Chargement', 'Aucune information n’est affichée tant que le serveur ne l’a pas confirmée. Le cadre reste celui du brief.'],
+        [base + 's-18-louis.html', 'Aucun rendez-vous précédent', 'Pas de section « changements ». Le brief ne ferait que lister des manques ; la demande reste possible.'],
+        [base + 's-18-en-file.html', 'En file', 'La demande attend son tour. Elle n’a rien produit. Les sources sont figées pour la demande.'],
+        [base + 's-18-calcul.html', 'Calcul en cours', 'Aucun pourcentage. Vous pouvez quitter la page ; le résultat arrive comme brouillon à marquer comme lu.'],
+        [base + 's-18-echec.html', 'Calcul non abouti', 'Limite de sécurité dépassée, sans fournisseur nommé. Aucun brouillon. « Réessayer » est retiré : la nouvelle tentative relève de la story 5.4.'],
+        [ref + 'S-36/interdit.html', 'Restreint · référence S-36', 'Référence conservée : un compte sans droit clinique reçoit l’écran interdit, sans brief ni indice. Non modifiée.'],
+        [ref + 'S-38/expiree.html', 'Session expirée · référence S-38', 'Référence conservée : le brief est retiré et l’écran neutre de reconnexion s’affiche. Non modifiée.'],
+      ],
+      'S-40 · Tâches': [
+        [base + 's-40-liste.html', 'Liste', 'Un échec et une réussite côte à côte. L’état de la tâche et l’état du document restent séparés.'],
+        [base + 's-40-detail.html', 'Détail d’une tâche terminée', 'Mode « composeur déterministe ». Les sources figées sont listées ; le document produit est un brouillon.'],
+        [base + 's-40-en-file.html', 'En file', 'L’annulation reste possible tant que la demande est en file.'],
+        [base + 's-40-en-cours.html', 'En cours', 'Aucun pourcentage d’avancement.'],
+        [base + 's-40-doublon.html', 'Demande en double', 'La demande existante est réutilisée. Aucun second brouillon.'],
+        [base + 's-40-echec.html', 'Non abouti', 'Limite de sécurité dépassée. Aucune donnée patient dans le message. La nouvelle tentative arrive avec la story 5.4.'],
+        [base + 's-40-annule.html', 'Annulée', 'Rien n’est produit ; un résultat tardif serait écarté.'],
+        [base + 's-40-quota.html', 'Limite de demandes atteinte', 'Aucune nouvelle demande aujourd’hui. Les brouillons existants restent disponibles.'],
+      ],
+      'I-14 · Générer un brouillon': [
+        [base + 'i-14-ouvert.html', 'Première demande', 'Les sources sont retenues par le serveur, en lecture seule. Les manques et les discordances sont annoncés avant de lancer.'],
+        [base + 'i-14-existant.html', 'Un brouillon existe déjà', 'Le brief v1 est conservé tel quel. Le nouveau est une version distincte.'],
+        [base + 'i-14-doublon.html', 'Demande en double', 'Un calcul est déjà en cours : le bouton principal conduit à la tâche existante.'],
+        [base + 'i-14-erreur.html', 'Demande non envoyée', 'Rien n’est lancé. La même demande peut être renvoyée sans doublon. Les informations restent.'],
+        [base + 'i-14-louis.html', 'Aucune source datée', 'Avertissement avant la demande : le brief ne pourra que lister des manques.'],
+        [base + 'i-14-quota.html', 'Limite atteinte', 'Bouton principal désactivé, avec l’explication.'],
+      ],
+    };
+    const select = document.querySelector('#state');
+    for (const [name, items] of Object.entries(groups)) {
+      const group = document.createElement('optgroup');
+      group.label = name;
+      items.forEach(([file, label]) => group.append(new Option(label, file)));
+      select.append(group);
+    }
+    const notes = Object.fromEntries(Object.values(groups).flat().map(([file, , note]) => [file, note]));
+    const preview = document.querySelector('#preview');
+    const widthSelect = document.querySelector('#width');
+    const themeButton = document.querySelector('#theme');
+    function update() {
+      const file = select.value;
+      const url = file + '?theme=' + document.documentElement.dataset.theme;
+      preview.src = url;
+      preview.title = 'Spécimen · ' + select.selectedOptions[0].textContent;
+      document.querySelector('#open-state').href = url;
+      document.querySelector('#state-notes').textContent = notes[file];
+      document.querySelector('#frame').style.setProperty('--w', widthSelect.value === '1440' ? '100%' : widthSelect.value + 'px');
+    }
+    select.addEventListener('change', update);
+    widthSelect.addEventListener('change', update);
+    themeButton.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme === 'clair';
+      document.documentElement.dataset.theme = dark ? 'sombre' : 'clair';
+      themeButton.textContent = dark ? 'Passer au thème clair' : 'Passer au thème sombre';
+      update();
+    });
+    update();
+
+    const form = document.querySelector('#answers');
+    const recap = document.querySelector('#recap');
+    function buildRecap() {
+      const lines = [];
+      for (const key of ['S18', 'S40', 'I14']) {
+        const chosen = form.querySelector('input[name="' + key + '"]:checked');
+        const remark = form.elements['r' + key].value.trim();
+        if (chosen) lines.push(key.replace(/^(S|I)(\d+)$/, '$1-$2') + ' : ' + chosen.value + (remark ? ' · ' + remark : ''));
+      }
+      recap.textContent = lines.length ? lines.join('\n') : 'Aucun choix pour l’instant.';
+      return recap.textContent;
+    }
+    form.addEventListener('input', buildRecap);
+    document.querySelector('#copy').addEventListener('click', async (event) => {
+      try { await navigator.clipboard.writeText(buildRecap()); event.target.textContent = 'Copié'; }
+      catch { event.target.textContent = 'Copie impossible : sélectionnez le texte'; }
+    });
+  </script>
+</body>
+</html>
