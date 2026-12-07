@@ -61,7 +61,7 @@ Available local planning names include bmad-product-brief, bmad-prd, bmad-ux, bm
 ```bash
 python3 tools/validate_docs.py
 uvx openapi-spec-validator docs/contracts/openapi.yaml
-uv run --no-cache .claude/skills/bmad-architecture/scripts/lint_spine.py --workspace docs/planning-artifacts/architecture
+uv run --no-cache tools/lint_spine.py --workspace docs/planning-artifacts/architecture
 python3 tools/export_claude_chat_kit.py --output /path/outside/repository/Etaye-Figma-Claude
 ```
 
