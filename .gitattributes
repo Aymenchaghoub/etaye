@@ -10,6 +10,9 @@ design/received/2026-11-03/gen/screens_brief.py -whitespace
 design/received/2026-11-03/licenses/Atkinson-Mono-OFL.txt -whitespace
 design/received/2026-11-03/licenses/Atkinson-Next-OFL.txt -whitespace
 design/received/2026-11-03/receipt/claude-html-design-progress.csv whitespace=cr-at-eol
+# Byte-exact BMAD 7.2.1 upstream files: their trailing blank line is part of the skill hash in skills-lock.json.
+.claude/skills/bmad-agent-po/customize.toml -whitespace
+.claude/skills/bmad/references/initiative.md -whitespace
 # Preserve the checked Archify HTML and the original SVG export byte for byte.
 docs/architecture-views/site/access.html -text -diff -whitespace
 docs/architecture-views/site/delivery.html -text -diff -whitespace
