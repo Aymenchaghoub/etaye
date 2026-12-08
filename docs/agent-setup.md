@@ -39,7 +39,7 @@ Other BMAD skills carry no design facts; read the reference when their work touc
 
 - demo and synthetic data: `apps/api/src/main/resources/db/demo/`, `docs/design/synthetic-data.json`, `docs/design/synthetic-data.md`, `docs/design/document-content-samples.md`, `design/received/`;
 - live environment values: `docs/operations/`, `docs/test-artifacts/`;
-- credential-shaped names, none tracked today: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*dump*`, `*.log`, `*.bak`;
+- credential-shaped names, none tracked today: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*dump*`, `*.log`, `*.bak`, and, since UD-158, certificates, keystores, SSH and key-ring files and archives or compressed dumps: `*.crt`, `*.cer`, `*.jks`, `*.keystore`, `id_rsa*`, `id_ed25519*`, `*.gpg`, `*.kdbx`, `*.zip`, `*.tar.gz`, `*.sql.gz`;
 - cost, not secrecy: `.claude/`, `docs/design/`, `design/`, `docs/architecture-views/`.
 
 The `tools/` test fixtures stay searchable because their credentials are invented. `core.tooling.ignore` does not apply: it filters tool identifiers, not paths. A run needs a bounded ask; "document the whole project" is refused. `tools/test_bmad_design_context.py` lets `bmad-deep-recon` carry this list alone (`LEAN_OVERRIDES`), without the design reference and the gate.
