@@ -1,6 +1,7 @@
 # Étaye development gate, moved on 2026-12-07 from [etaye] in _bmad/custom/config.toml: BMAD 7 rejects unknown
-# top-level tables there (resolve_config.py --check). Read by tools/validate_docs.py, tools/test_bmad_design_context.py
-# and the cockpit generator; the override facts of the BMAD skills and AGENTS.md point here.
+# top-level tables there (resolve_config.py --check). Read by tools/validate_docs.py and tools/test_bmad_design_context.py.
+# The cockpit generator in the sibling repository must read it too; its patch is pending (docs/continuation.md). The
+# override facts of the BMAD skills and AGENTS.md point here.
 # Changing development_authorized or authorized_stories is Aymen's decision, recorded in the decision register.
 
 [etaye]
