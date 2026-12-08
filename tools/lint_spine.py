@@ -227,27 +227,50 @@ def lint(text: str) -> dict:
     }
 
 
+def path_problem(path: Path | None, label: str) -> str | None:
+    """Name what is wrong with a caller-supplied path, or return None when it is acceptable.
+
+    Local change from the BMAD 6.12.4 original: the original used both paths as given.
+    This repository rejects '..' segments, and a symbolic link as the output file, the way
+    tools/ci_scope.py and tools/audit_design_receipt.py do.
+    """
+    if path is None:
+        return None
+    if ".." in path.parts:
+        return f"{label} path must not contain '..' segments"
+    if label == "output" and path.is_symlink():
+        return "output path must not be a symlink"
+    return None
+
+
+def lint_workspace(workspace: Path) -> dict:
+    spine_path = workspace.resolve() / SPINE
+    if not spine_path.exists():
+        return {"ok": False, "error": f"{spine_path} not found", "findings": [], "total_findings": 0}
+    try:
+        text = spine_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        # honor the "exit code is always 0" contract: a read/decode failure travels in JSON
+        return {"ok": False, "error": f"could not read {spine_path}: {e}", "findings": [], "total_findings": 0}
+    return lint(text)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Lint an architecture spine for mechanical integrity.")
-    ap.add_argument("--workspace", required=True, help="run folder containing ARCHITECTURE-SPINE.md")
-    ap.add_argument("-o", "--output", help="write JSON here instead of stdout")
+    ap.add_argument("--workspace", type=Path, required=True, help="run folder containing ARCHITECTURE-SPINE.md")
+    ap.add_argument("-o", "--output", type=Path, help="write JSON here instead of stdout")
     args = ap.parse_args(argv)
 
-    spine_path = Path(args.workspace) / SPINE
-    if not spine_path.exists():
-        result = {"ok": False, "error": f"{spine_path} not found", "findings": [], "total_findings": 0}
+    # a rejected path travels in the JSON, like every other failure, and is never written to
+    problem = path_problem(args.workspace, "workspace") or path_problem(args.output, "output")
+    if problem:
+        result = {"ok": False, "error": problem, "findings": [], "total_findings": 0}
     else:
-        try:
-            text = spine_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as e:
-            # honor the "exit code is always 0" contract: a read/decode failure travels in JSON
-            result = {"ok": False, "error": f"could not read {spine_path}: {e}", "findings": [], "total_findings": 0}
-        else:
-            result = lint(text)
+        result = lint_workspace(args.workspace)
 
     out = json.dumps(result, indent=2)
-    if args.output:
-        Path(args.output).write_text(out + "\n", encoding="utf-8")
+    if args.output and not problem:
+        args.output.resolve().write_text(out + "\n", encoding="utf-8")
     else:
         print(out)
     return 0

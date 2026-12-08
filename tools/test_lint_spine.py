@@ -215,6 +215,57 @@ class LintSpineTests(unittest.TestCase):
         self.assertIs(out["ok"], False)
         self.assertIn("could not read", out["error"])
 
+    def run_with_arguments(self, *arguments):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            rc = lint_spine.main(list(arguments))
+        return rc, json.loads(buffer.getvalue())
+
+    def test_output_is_written_to_the_requested_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / lint_spine.SPINE).write_text(CLEAN, encoding="utf-8")
+            target = Path(directory) / "report.json"
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                rc = lint_spine.main(["--workspace", directory, "--output", str(target)])
+            written = json.loads(target.read_text(encoding="utf-8"))
+        self.assertEqual(rc, 0)
+        self.assertEqual(buffer.getvalue(), "")
+        self.assertIs(written["ok"], True)
+
+    def test_workspace_with_parent_segments_is_rejected(self):
+        rc, out = self.run_with_arguments("--workspace", "docs/../elsewhere")
+        self.assertEqual(rc, 0)
+        self.assertIs(out["ok"], False)
+        self.assertIn("workspace path must not contain", out["error"])
+
+    def test_output_with_parent_segments_is_rejected_and_not_written(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / lint_spine.SPINE).write_text(CLEAN, encoding="utf-8")
+            escaped = Path(directory) / "inner" / ".." / "report.json"
+            rc, out = self.run_with_arguments("--workspace", directory, "--output", str(escaped))
+            self.assertFalse((Path(directory) / "report.json").exists())
+        self.assertEqual(rc, 0)
+        self.assertIs(out["ok"], False)
+        self.assertIn("output path must not contain", out["error"])
+
+    def test_output_symlink_is_rejected_and_its_target_untouched(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / lint_spine.SPINE).write_text(CLEAN, encoding="utf-8")
+            target = Path(directory) / "target.json"
+            target.write_text("original", encoding="utf-8")
+            link = Path(directory) / "link.json"
+            try:
+                link.symlink_to(target)
+            except OSError:
+                self.skipTest("symbolic links are not available here")
+            rc, out = self.run_with_arguments("--workspace", directory, "--output", str(link))
+            untouched = target.read_text(encoding="utf-8")
+        self.assertEqual(rc, 0)
+        self.assertIs(out["ok"], False)
+        self.assertIn("must not be a symlink", out["error"])
+        self.assertEqual(untouched, "original")
+
 
 if __name__ == "__main__":
     unittest.main()
