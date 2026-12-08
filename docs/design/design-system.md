@@ -260,7 +260,7 @@ Compare a rebuilt screen and your implementation at the same viewport and theme,
 - **Not drawn:** the functional motion states of the [motion study](motion-study/README.md) (save button, drop target, sign trace, overflow fade) exist only as a playable HTML prototype and still need Figma variants and review.
 - **Not verified:** Figma effect style `2:73` values, the full variable collections (REST variables need Enterprise), Safari and Android WebView rendering, real devices, measured WCAG conformance, forced-colors and print rendering of the background layer.
 - **Open decisions:** Aymen's design approval of the received screens, responsive frames for the corrected states, the clear-space rule for the logo, and any application of the background layer.
-- **Development is authorized story by story** (`authorized_stories` in `_bmad/custom/config.toml`; UD-28, UD-41); every other story stays in backlog; this file does not change that.
+- **Development is authorized story by story** (`authorized_stories` in `docs/planning-artifacts/development-gate.toml`; UD-28, UD-41); every other story stays in backlog; this file does not change that.
 
 ## 13. Maintenance
 
@@ -281,7 +281,7 @@ Change the sources first (Figma, then `resolved-tokens.json`, the token source o
 
 **What still blocks development (verified 2026-11-18):** the explicit development authorization (given story by story, UD-41 and UD-45; none for the other stories); design approval (updated 2026-11-20: the 19 CORE families were approved by Aymen as a design reference, UD-46; `coverage.csv` and `html-reception.csv` record 19 approved and 57 not approved); and the design reviews of the coverage guide (desktop, tablet, mobile, A4 and functional). Figma access is not one of the blockers.
 
-**In BMAD.** Team overrides in `_bmad/custom/` load this file, a short rule summary and the development gate into the UX, build, review, test, story and sprint-planning workflows and into the dev and UX agents (list and verification in [agent-setup.md](../agent-setup.md)). The gate is `[etaye] development_authorized` in `_bmad/custom/config.toml`, currently `false`: while it is false the build workflows are told to refuse implementation.
+**In BMAD.** Team overrides in `_bmad/custom/` load this file, a short rule summary and the development gate into the build, build-auto, code-review, review, end-to-end test and walkthrough workflows and into the dev, UX and product-owner agents (list and verification in [agent-setup.md](../agent-setup.md)). The gate is `[etaye] development_authorized` in `docs/planning-artifacts/development-gate.toml`, currently `false`: while it is false the build workflows are told to refuse implementation.
 
 **Per-surface procedure, once development is authorized:**
 
