@@ -52,7 +52,13 @@ Aymen asked to migrate the BMAD installation from 6.12.4 to v7 on `chore/migrate
 
 The package and the report are in the session scratchpad and are not kept.
 
-**Next action.** The merge waits for Aymen once the required checks pass and the CodeRabbit and other review threads are resolved; the `.bak` copies are kept. Still open: the S1 and E2 decisions above, the cockpit patch (apply it before regenerating the cockpit), the local secret scan (it downloads gitleaks), the CI tooling coverage floors with the vendored `lint_spine.py` (`coverage` is not installed in `.venv-docs`) and the effect of the deferred-goals fact on a real `bmad-build` run.
+**Merges and delegation (2026-12-08, Verified observation).** On Aymen's instruction "194 puis bots", PR 194 was squash-merged as `2252851` after its nine required checks passed on the exact head `2250eca`; the merged tree equals that head's tree. The local branch was deleted and the principal checkout returned to `main`. The seven dependabot pull requests were then squash-merged in this order: 190 (`e3a056e`), 188 (`69176af`), 187 (`fae4422`), 185 (`6704924`), 192 (`c58d267`), 189 (`0d1ac26`) and 186 (`ee55f76`). The ruleset requires branches up to date, so each merge made the next pull request wait for a new CI run. `@dependabot rebase` did not answer on 192 and, Aymen says, has never worked for him; the train updates the branch with GitHub's "Update branch" API call instead.
+
+A Zcode agent (GLM-5.4, `low` effort) ran the train through a local broker, whose script stays in the session scratchpad and is not kept. The agent had no shell, no file tool and no GitHub credential, only the tools `train_status`, `train_step` and `wait`. The broker made every GitHub call. It allowed only the squash merge of the listed pull requests at the checked head, once the nine required checks were green and the merge state was clean, and the branch update. Its audit log and the GitHub history agree. `zcode-task` still refuses the installed runtime 0.18.3, because it validates 0.18.0 only; that is feedback for the owner of the ecosystem tools.
+
+Pull requests 191 and 193 (postgres 18 to 19) stay open for Aymen's decision. ADR-002 fixes PostgreSQL 18 for CI, local and demo, six API tests use `postgres:18`, `tools/migrate_lib.sh` checks that the server is 18, and the managed demo database is Neon 18.7.
+
+**Next action.** Aymen decides the PostgreSQL 19 pull requests (ignore the major version, or open a story with an ADR-002 update). The `.bak` copies are kept. Still open: the S1 and E2 decisions above, the cockpit patch (apply it before regenerating the cockpit), the local secret scan (it downloads gitleaks), the CI tooling coverage floors with the vendored `lint_spine.py` (`coverage` is not installed in `.venv-docs`) and the effect of the deferred-goals fact on a real `bmad-build` run.
 
 ## Story 5.2 Phase 0 — 2026-12-07
 
