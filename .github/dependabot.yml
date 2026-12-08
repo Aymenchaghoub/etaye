@@ -70,6 +70,10 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
+    # PostgreSQL stays on 18 (ADR-002, UD-157, D-88) until its compatibility audit; other updates still arrive.
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker-compose
     directory: /infra/local
     schedule:
@@ -79,3 +83,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
+    # PostgreSQL stays on 18 (ADR-002, UD-157, D-88) until its compatibility audit; other updates still arrive.
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
