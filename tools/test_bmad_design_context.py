@@ -12,6 +12,13 @@ GATE = f"development_authorized in {GATE_FILE} is false"
 
 # Research runs read the repository through Git and need path exclusions, not the design reference or the build gate.
 LEAN_OVERRIDES = {"bmad-deep-recon"}
+# The exclusion list that UD-156 approves: a lean override that loses one of these no longer protects the runs.
+LEAN_REQUIRED = (
+    "apps/api/src/main/resources/db/demo/", "design/received/", "docs/design/synthetic-data.json",
+    "docs/design/synthetic-data.md", "docs/design/document-content-samples.md", "docs/operations/",
+    "docs/test-artifacts/", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*dump*", "*.log", "*.bak",
+    ".claude/", "docs/design/", "design/", "docs/architecture-views/",
+)
 
 
 def overrides():
@@ -35,7 +42,9 @@ class BmadDesignContextTests(unittest.TestCase):
                 self.assertEqual(list(override), [surface])
                 facts = override[surface]["persistent_facts"]
                 if path.stem in LEAN_OVERRIDES:
-                    self.assertTrue(facts)
+                    joined = " ".join(facts)
+                    self.assertEqual([item for item in LEAN_REQUIRED if item not in joined], [],
+                                     "the deep-recon exclusion list is incomplete")
                     continue
                 self.assertTrue(any(GATE in fact for fact in facts), "development gate missing")
                 if surface == "workflow":
