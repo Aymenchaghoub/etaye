@@ -37,7 +37,7 @@ jobs:
         # Fail closed: an unknown path, a failed diff or a manual run verifies everything.
         run: python3 tools/ci_scope.py --scope web --event "$EVENT_NAME" --github-output "$GITHUB_OUTPUT"
       - if: steps.changes.outputs.relevant == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
       - name: Install Corepack (no longer bundled with Node 26), enable it and install locked dependencies
