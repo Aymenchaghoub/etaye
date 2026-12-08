@@ -4,7 +4,7 @@ Updated 2026-12-07. This guide describes actual installed project tooling, not a
 
 ## Pinned installation
 
-Official stable BMAD **7.2.1**, Core Tools and Method, installed through the official npm installer on 2026-12-07 (npm latest and the GitHub latest release were both 7.2.1). The skills come from `bmad-code-org/BMAD-METHOD` at the commit recorded in `skills-lock.json`. Do not use the preview current main or the user's personal preview plugins. State: `npx bmad-method status` and `setup.py --status`; installer-managed files remain generated; durable project changes belong in `_bmad/custom/`, and the development gate lives in `docs/planning-artifacts/development-gate.toml`. The previous installation (6.12.4, core and BMM, installed 2026-11-02) is preserved by the Git tag `backup/bmad-6.12.4` and by an off-repository copy.
+Official stable BMAD **7.2.1**, Core Tools and Method, installed through the official npm installer on 2026-12-07 (npm latest and the GitHub latest release were both 7.2.1). The skills come from `bmad-code-org/BMAD-METHOD` at the commit recorded in `skills-lock.json`. Do not use the preview current main or the user's personal preview plugins. State: `npx bmad-method status` and `setup.py --status`; installer-managed files remain generated; durable project changes belong in `_bmad/custom/`, and the development gate lives in `docs/planning-artifacts/development-gate.toml`. The previous installation (6.12.4, core and BMM, installed 2026-11-02) is recoverable from the Git history at `0d335cc`; the tag `backup/bmad-6.12.4` and the off-repository copy were deleted on 2026-12-08.
 
 Verified installation invocation (2026-12-07):
 
@@ -12,7 +12,7 @@ Verified installation invocation (2026-12-07):
 npx --yes bmad-method@7.2.1 install --directory "$PWD" --modules method --tools claude-code --yes --no-telemetry
 ```
 
-Then `setup.py` ran with the answers `design_system = docs/design/design-system.md` and `repo_topology = monorepo`, `migrate_v6.py --clean` removed the v6 leftovers (a self-ignored `.v6-v7-migration-backup-<date>/` folder at the project root holds the previous `_bmad/`), and `setup.py --remove-retired` removed the ten skills BMAD 7 retired. The 6.12.4 installation used `npx --yes bmad-method@6.12.4 install` with the `bmm` module and the answers listed in the Git history of this file.
+Then `setup.py` ran with the answers `design_system = docs/design/design-system.md` and `repo_topology = monorepo`, `migrate_v6.py --clean` removed the v6 leftovers (a self-ignored `.v6-v7-migration-backup-<date>/` folder at the project root held the previous `_bmad/` until it was deleted on 2026-12-08), and `setup.py --remove-retired` removed the ten skills BMAD 7 retired. The 6.12.4 installation used `npx --yes bmad-method@6.12.4 install` with the `bmm` module and the answers listed in the Git history of this file.
 
 Rerunning an installer can regenerate files; inspect Git state first and preserve custom/personal layers. The original two generated skill trees were byte-compared, one moved outside the repository as a temporary preservation copy, then `.agents/skills` linked to `../.claude/skills`. There is one authoritative project skill copy.
 
