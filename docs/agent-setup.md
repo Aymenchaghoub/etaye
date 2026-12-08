@@ -1,16 +1,18 @@
 # Agent setup and troubleshooting
 
-Updated 2026-11-17. This guide describes actual installed project tooling, not a working application. Shared policy is AGENTS.md; CLAUDE.md imports it using `@AGENTS.md`. [Official Claude imports](https://code.claude.com/docs/en/memory) and [skills](https://code.claude.com/docs/en/skills), [official Codex skills](https://developers.openai.com/codex/skills/) support this arrangement. No application build/test command has been verified. Documentation/tooling CI was subsequently authorized; its checks are listed below.
+Updated 2026-12-07. This guide describes actual installed project tooling, not a working application. Shared policy is AGENTS.md; CLAUDE.md imports it using `@AGENTS.md`. [Official Claude imports](https://code.claude.com/docs/en/memory) and [skills](https://code.claude.com/docs/en/skills), [official Codex skills](https://developers.openai.com/codex/skills/) support this arrangement. No application build/test command has been verified. Documentation/tooling CI was subsequently authorized; its checks are listed below.
 
 ## Pinned installation
 
-Official stable BMAD **6.12.4**, core and BMM, installed through npm on 2026-11-02. GitHub latest release and npm latest were both 6.12.4. Do not use the preview current main or the user's personal 6.13 preview plugins. Manifest: `_bmad/_config/manifest.yaml`; installer-managed TOML/YAML remain generated; durable project changes belong in `_bmad/custom/`.
+Official stable BMAD **7.2.1**, Core Tools and Method, installed through the official npm installer on 2026-12-07 (npm latest and the GitHub latest release were both 7.2.1). The skills come from `bmad-code-org/BMAD-METHOD` at the commit recorded in `skills-lock.json`. Do not use the preview current main or the user's personal preview plugins. State: `npx bmad-method status` and `setup.py --status`; installer-managed files remain generated; durable project changes belong in `_bmad/custom/`, and the development gate lives in `docs/planning-artifacts/development-gate.toml`. The previous installation (6.12.4, core and BMM, installed 2026-11-02) is preserved by the Git tag `backup/bmad-6.12.4` and by an off-repository copy.
 
-Verified installation invocation:
+Verified installation invocation (2026-12-07):
 
 ```bash
-npx --yes bmad-method@6.12.4 install --directory "$PWD" --modules bmm --tools claude-code,codex --user-name Aymen --communication-language French --document-output-language English --output-folder docs --set core.project_name=Étaye --set bmm.planning_artifacts=docs/planning-artifacts --set bmm.implementation_artifacts=docs/implementation-artifacts --set bmm.project_knowledge=docs --no-shims --yes
+npx --yes bmad-method@7.2.1 install --directory "$PWD" --modules method --tools claude-code --yes --no-telemetry
 ```
+
+Then `setup.py` ran with the answers `design_system = docs/design/design-system.md` and `repo_topology = monorepo`, `migrate_v6.py --clean` removed the v6 leftovers (a self-ignored `.v6-v7-migration-backup-<date>/` folder at the project root holds the previous `_bmad/`), and `setup.py --remove-retired` removed the ten skills BMAD 7 retired. The 6.12.4 installation used `npx --yes bmad-method@6.12.4 install` with the `bmm` module and the answers listed in the Git history of this file.
 
 Rerunning an installer can regenerate files; inspect Git state first and preserve custom/personal layers. The original two generated skill trees were byte-compared, one moved outside the repository as a temporary preservation copy, then `.agents/skills` linked to `../.claude/skills`. There is one authoritative project skill copy.
 
@@ -26,26 +28,44 @@ Filesystem discovery paths were verified for both tools. Native discovery was no
 
 Aymen works with BMAD and Figma is often unreadable (Starter quota), so the workflows load the design rules and the expected rendering themselves. Team overrides in `_bmad/custom/` (committed, written with the `bmad-customize` procedure) append `persistent_facts` to:
 
-- the workflows `bmad-ux`, `bmad-build`, `bmad-build-auto`, `bmad-code-review`, `bmad-review`, `bmad-qa-generate-e2e-tests`, `bmad-create-epics-and-stories`, `bmad-sprint-planning` and `bmad-walkthrough`: the whole [design-system reference](design/design-system.md), a short rule summary and the development gate (`bmad-ux` also protects the existing DESIGN.md from regeneration);
-- the agents `bmad-agent-dev` and `bmad-agent-ux-designer`: the rule summary, the gate and an instruction to read the reference before any visual work, so the file is not loaded twice when an agent runs one of the workflows above.
+- the workflows `bmad-build`, `bmad-build-auto`, `bmad-code-review`, `bmad-review`, `bmad-qa-generate-e2e-tests` and `bmad-walkthrough`: the whole [design-system reference](design/design-system.md), a short rule summary and the development gate;
+- the agents `bmad-agent-dev`, `bmad-agent-ux-designer` (which also protects the existing DESIGN.md from regeneration) and `bmad-agent-po` (which also keeps the planning documents as the single source while the ticket tree is deferred, D-87): the rule summary, the gate and an instruction to read the reference before any visual work, so the file is not loaded twice when an agent runs one of the workflows above. BMAD 7 retired `bmad-ux`, `bmad-create-epics-and-stories` and `bmad-sprint-planning`; their overrides were removed on 2026-12-07.
 
-Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `_bmad/custom/config.toml`, currently `false`; changing it is Aymen's decision. Since 2026-11-19 `[etaye] authorized_stories` lists the stories he authorized one by one (UD-41, UD-45, UD-48, UD-50, UD-53, UD-56, UD-61, UD-65, UD-69, UD-73, UD-80), and the same gate sentence says a listed story is the only exception. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
+Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `docs/planning-artifacts/development-gate.toml`, currently `false`; changing it is Aymen's decision. The table moved there on 2026-12-07 out of `_bmad/custom/config.toml`, because BMAD 7 rejects unknown top-level tables in that file (`resolve_config.py --check`). Since 2026-11-19 `[etaye] authorized_stories` lists the stories he authorized one by one, each with its own row in the decision register (`decision_ids` in `tools/validate_docs.py` maps every listed story to its UD row), and the same gate sentence says a listed story is the only exception. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills of the v6 install and on 2026-12-07 with `resolve_customization.py --check` for the nine overrides of the v7 install; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
+
+## Deep-recon runs
+
+`bmad-deep-recon` reads a repository through Git at one commit (`git ls-tree` and `git grep` at that commit), never the working tree, so untracked files such as `.neon`, `infra/demo/.env`, `reports/` and `.venv-docs/` are invisible to it; only committed content can be read. Its exclusions are paths written into each run's `brief.md`, and the defaults are the output folder, `_bmad/`, the research folder and the folders of plans. The `bmad-deep-recon` override adds the paths below to every run, and the plan gate shows the brief before any research starts, so check it there:
+
+- demo and synthetic data: `apps/api/src/main/resources/db/demo/`, `docs/design/synthetic-data.json`, `docs/design/synthetic-data.md`, `docs/design/document-content-samples.md`, `design/received/`;
+- live environment values: `docs/operations/`, `docs/test-artifacts/`;
+- credential-shaped names, none tracked today: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*dump*`, `*.log`, `*.bak`;
+- cost, not secrecy: `.claude/`, `docs/design/`, `design/`, `docs/architecture-views/`.
+
+The `tools/` test fixtures stay searchable because their credentials are invented. `core.tooling.ignore` does not apply: it filters tool identifiers, not paths. A run needs a bounded ask; "document the whole project" is refused. `tools/test_bmad_design_context.py` lets `bmad-deep-recon` carry this list alone (`LEAN_OVERRIDES`), without the design reference and the gate.
+
+## Standalone build outputs
+
+With the ticket tree deferred (D-87), a `bmad-build` run without a ticket writes its plan to `plan-<slug>.md` in `core.output_folder` and, when the user splits a goal, appends the deferred goal to a `deferred-work.md` in that folder (observed by rendering the skill on 2026-12-07 with each folder). `core.output_folder` is therefore `{project-root}/docs/implementation-artifacts`, where Étaye keeps its implementation records, instead of the `docs` root. The `bmad-build` and `bmad-build-auto` overrides tell the agent to record deferred goals in the deferred-work register instead; the effect of that instruction on a real run is To verify. Other skills that write under the output folder, such as `bmad-deep-recon`, write there too.
 
 ## Effective configuration
 
-`_bmad/custom/config.toml` pins Étaye/Aymen, French conversation, English documents, planning/implementation/project knowledge paths and the project test-artifact path. User-scope installer answers in ignored `_bmad/config.user.toml` do not by themselves configure a fresh clone; the committed team override makes required defaults portable. Personal customization belongs in ignored `*.user.toml`/settings.local.json, never in shared rules.
+`_bmad/custom/config.toml` pins the project name (Étaye) and the output folder; `_bmad/config.toml` holds the setup answers (`design_system`, `repo_topology`). BMAD 7 no longer reads `user_name`, `communication_language`, `document_output_language` or the planning, implementation and knowledge folders, and the v6 cleanup removed them: the French conversation and English documents rules live in AGENTS.md, and the folders are the ones it names. Personal customization belongs in ignored `*.user.toml`/settings.local.json, never in shared rules.
 
 Resolve before every workflow:
 
 ```bash
 uv run --no-cache _bmad/scripts/resolve_config.py --project-root "$PWD" --key core
-uv run --no-cache _bmad/scripts/resolve_config.py --project-root "$PWD" --key modules.bmm
-uv run --no-cache _bmad/scripts/resolve_customization.py --skill .claude/skills/bmad-ux --project-root "$PWD" --key workflow
+uv run --no-cache _bmad/scripts/resolve_config.py --project-root "$PWD" --key modules.method
+uv run --no-cache _bmad/scripts/resolve_customization.py --skill .claude/skills/bmad-build --project-root "$PWD" --key workflow
+uv run --no-cache _bmad/scripts/resolve_config.py --project-root "$PWD" --check
 ```
 
-The third command is an example for the actual local workflow selected; use its exact directory. Resolution merges generated team/personal config then custom team/personal overrides. Read returned values, expand `{project-root}` once, never double-prefix. `etaye.test_artifacts` is project metadata, not a claim that the optional TEA module is installed; test strategy is authored under docs/test-artifacts. TEA is not installed.
+The third command is an example for the actual local workflow selected; use its exact directory. Resolution merges generated team/personal config then custom team/personal overrides. Read returned values, expand `{project-root}` once, never double-prefix. `etaye.test_artifacts` (in the development gate file) is project metadata, not a claim that the optional TEA module is installed; test strategy is authored under docs/test-artifacts. TEA is not installed.
 
 ## Verified discovery and versions — 2026-11-02
+
+Historical inventory of the 6.12.4 install; the BMAD 7.2.1 inventory follows this section.
 
 Installed local CLI versions observed: Codex0.166.0, Claude Code2.1.316, uv0.12.24, Node22.23.2, Python3.14.8. These are tooling observations, not the chosen future application runtime. BMAD official prerequisites are Node20.12+/Python3.10+ plus uv.
 
@@ -54,14 +74,18 @@ Installed local CLI versions observed: Codex0.166.0, Claude Code2.1.316, uv0.12.
 - **Claude native discovery verified:** SDK initialization in this project returned all29 named BMAD commands and Unslop. Initialization only, no user/model request. Global command inventory was not copied into the repository.
 - Import syntax/path and local shared-source link checked. A fresh interactive session must load current instructions; no claim that a previous session automatically reread changed policy. Use the tool's current context/memory inspection to confirm loaded files when resuming.
 
-Available local planning names include bmad-product-brief, bmad-prd, bmad-ux, bmad-architecture, bmad-create-epics-and-stories, bmad-review, bmad-project-context and bmad-sprint-planning. Read their exact SKILL.md/references; discovery names are not permission to execute bmad-build or bmad-build-auto. Those installed delivery skills remain unused in this phase.
+In the 6.12.4 install the available local planning names included bmad-product-brief, bmad-prd, bmad-ux, bmad-architecture, bmad-create-epics-and-stories, bmad-review, bmad-project-context and bmad-sprint-planning. Read their exact SKILL.md/references; discovery names are not permission to execute bmad-build or bmad-build-auto. Those installed delivery skills remain unused in this phase.
+
+## Verified discovery and versions — 2026-12-07 (BMAD 7.2.1)
+
+Filesystem observation: `.claude/skills` holds 28 skill folders, the 24 BMAD skills of Core Tools and Method, their two module records (`bmod-core-tools`, `bmod-method`), `karpathy-guidelines` and `unslop`; `.agents/skills` still resolves to the same directory. `setup.py --status` reports the installation current with no problem, no duplicate and no pending question, and `resolve_config.py --check` and `resolve_customization.py --check` pass. Native discovery by Claude Code and Codex was not rerun for v7. The ten v6 skills retired in 7.2.1 (`bmad-help`, `bmad-ux`, `bmad-architecture`, `bmad-create-epics-and-stories`, `bmad-sprint-planning`, `bmad-correct-course`, `bmad-spec`, `bmad-prfaq`, `bmad-product-brief`, `bmad-prd`) were removed; `bmad`, Sofia (`bmad-agent-po`), Winston, Sally, John and Mary replace them, and the ticket tree stays deferred (D-87). `tools/lint_spine.py` replaces the spine linter of the retired architecture skill.
 
 ## Checks and external export
 
 ```bash
 python3 tools/validate_docs.py
 uvx openapi-spec-validator docs/contracts/openapi.yaml
-uv run --no-cache .claude/skills/bmad-architecture/scripts/lint_spine.py --workspace docs/planning-artifacts/architecture
+uv run --no-cache tools/lint_spine.py --workspace docs/planning-artifacts/architecture
 python3 tools/export_claude_chat_kit.py --output /path/outside/repository/Etaye-Figma-Claude
 ```
 

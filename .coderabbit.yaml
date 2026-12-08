@@ -46,7 +46,7 @@ reviews:
     - path: "**"
       instructions: >-
         Read AGENTS.md as the shared policy. Verify the story's authorization in
-        _bmad/custom/config.toml and its scope in docs/planning-artifacts/decisions-assumptions.md.
+        docs/planning-artifacts/development-gate.toml and its scope in docs/planning-artifacts/decisions-assumptions.md.
         Review silent failures, edge cases and acceptance-criteria compliance with concrete file
         references. Limit implementation recommendations to the authorized scope and preserve
         the existing identity. Report documentary checks and application tests separately.

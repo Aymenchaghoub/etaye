@@ -1,5 +1,7 @@
 # Planning workflow execution record
 
+The skill names in this record are the BMAD 6.12.4 names. BMAD 7.2.1 retired most of them (see the [agent setup guide](agent-setup.md)); the record keeps the mechanisms as they were used on 2026-11-02.
+
 2026-11-02. Installed project BMAD core/BMM6.12.4 is authoritative. The personal preview help skill was consulted only to understand initial setup routing; it was not used to materialize or author the project workflows. Stable installation used the official pinned npm installer.
 
 | Activity | Installed mechanism used | Output / honest limitation |
