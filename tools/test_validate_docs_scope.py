@@ -42,7 +42,7 @@ class ApplicationScopeTests(unittest.TestCase):
         path.write_text(contents, encoding="utf-8")
 
     def configure(self, settings="", gate="false"):
-        self.write("_bmad/custom/config.toml", f"[etaye]\ndevelopment_authorized = {gate}\n{settings}\n")
+        self.write("docs/planning-artifacts/development-gate.toml", f"[etaye]\ndevelopment_authorized = {gate}\n{settings}\n")
 
     def authorize(self, *, story_10_2=False):
         stories = '["10.1", "10.2"]' if story_10_2 else '["10.1"]'

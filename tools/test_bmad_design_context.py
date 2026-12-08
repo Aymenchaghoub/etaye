@@ -6,7 +6,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CUSTOM = ROOT / "_bmad/custom"
 DESIGN_FILE = "file:{project-root}/docs/design/design-system.md"
-GATE = "development_authorized in _bmad/custom/config.toml is false"
+GATE_FILE = "docs/planning-artifacts/development-gate.toml"
+GATE = f"development_authorized in {GATE_FILE} is false"
+
+
+# Research runs read the repository through Git and need path exclusions, not the design reference or the build gate.
+LEAN_OVERRIDES = {"bmad-deep-recon"}
+# The exclusion list that UD-156 approves: a lean override that loses one of these no longer protects the runs.
+LEAN_REQUIRED = (
+    "apps/api/src/main/resources/db/demo/", "design/received/", "docs/design/synthetic-data.json",
+    "docs/design/synthetic-data.md", "docs/design/document-content-samples.md", "docs/operations/",
+    "docs/test-artifacts/", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*dump*", "*.log", "*.bak",
+    ".claude/", "docs/design/", "design/", "docs/architecture-views/",
+)
 
 
 def overrides():
@@ -16,7 +28,7 @@ def overrides():
 class BmadDesignContextTests(unittest.TestCase):
     def test_overrides_exist_for_the_design_and_build_workflows(self):
         names = {p.stem for p in overrides()}
-        required = {"bmad-ux", "bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-agent-dev", "bmad-agent-ux-designer"}
+        required = {"bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-agent-dev", "bmad-agent-ux-designer", "bmad-agent-po"}
         self.assertTrue(required <= names, required - names)
 
     def test_each_override_matches_its_skill_surface_and_carries_the_facts(self):
@@ -29,6 +41,11 @@ class BmadDesignContextTests(unittest.TestCase):
                 surface = "agent" if "agent" in base else "workflow"
                 self.assertEqual(list(override), [surface])
                 facts = override[surface]["persistent_facts"]
+                if path.stem in LEAN_OVERRIDES:
+                    joined = " ".join(facts)
+                    self.assertEqual([item for item in LEAN_REQUIRED if item not in joined], [],
+                                     "the deep-recon exclusion list is incomplete")
+                    continue
                 self.assertTrue(any(GATE in fact for fact in facts), "development gate missing")
                 if surface == "workflow":
                     self.assertEqual(facts[0], DESIGN_FILE)
@@ -43,9 +60,14 @@ class BmadDesignContextTests(unittest.TestCase):
                 if fact.startswith("file:"):
                     target = ROOT / fact.removeprefix("file:{project-root}/")
                     self.assertTrue(target.is_file(), "%s loads a missing file %s" % (path.name, target))
-        config = tomllib.loads((CUSTOM / "config.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads((ROOT / GATE_FILE).read_text(encoding="utf-8"))
         self.assertIn("development_authorized", config["etaye"])
         self.assertIsInstance(config["etaye"]["authorized_stories"], list)
+
+    def test_the_bmad_team_config_holds_only_tables_bmad_reads(self):
+        # BMAD 7 rejects unknown top-level tables (resolve_config.py --check); the development gate lives in GATE_FILE.
+        config = tomllib.loads((CUSTOM / "config.toml").read_text(encoding="utf-8"))
+        self.assertLessEqual(set(config), {"core", "modules"})
 
 
 if __name__ == "__main__":
