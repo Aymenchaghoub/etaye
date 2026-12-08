@@ -12,11 +12,14 @@ GATE = f"development_authorized in {GATE_FILE} is false"
 
 # Research runs read the repository through Git and need path exclusions, not the design reference or the build gate.
 LEAN_OVERRIDES = {"bmad-deep-recon"}
-# The exclusion list that UD-156 approves: a lean override that loses one of these no longer protects the runs.
+# The exclusion list that UD-156 approves and UD-158 extends: a lean override that loses one of these no longer
+# protects the runs.
 LEAN_REQUIRED = (
     "apps/api/src/main/resources/db/demo/", "design/received/", "docs/design/synthetic-data.json",
     "docs/design/synthetic-data.md", "docs/design/document-content-samples.md", "docs/operations/",
     "docs/test-artifacts/", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*dump*", "*.log", "*.bak",
+    "*.crt", "*.cer", "*.jks", "*.keystore", "id_rsa*", "id_ed25519*", "*.gpg", "*.kdbx", "*.zip",
+    "*.tar.gz", "*.sql.gz",
     ".claude/", "docs/design/", "design/", "docs/architecture-views/",
 )
 
