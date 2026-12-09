@@ -238,6 +238,10 @@ test('S-18 and S-40 link a successful task to the exact draft; stale reading lea
   await generate(page).click();
   await send(page).click();
   await expect(page.getByText('Calcul en cours', { exact: true })).toBeVisible();
+  // The finished task reloads the versions: the draft replaces the empty state instead of contradicting its own notice.
+  await expect(page.getByText('Brouillon calculé · version 1')).toBeVisible();
+  await expect(page.getByText('Pas encore de brief')).toHaveCount(0);
+  await page.goto(taskPage);
   await page.getByRole('link', { name: 'Ouvrir le résultat' }).click();
   await expect(page).toHaveURL(exact());
   await expect(page.getByText('Dossier modifié depuis le calcul', { exact: true }).first()).toBeVisible();
