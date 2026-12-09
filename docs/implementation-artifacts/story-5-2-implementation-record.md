@@ -43,6 +43,19 @@ The first full stubbed run of the pass had one failure, `attendance.spec.ts` "ve
 | Choice-only preparation projects no source excerpt | Deferred as D-89 (source revisions are immutable and V23 must not be edited); the brief citation is not affected. |
 | Record lacked the N−1 and recovery outcomes | Documented in the section below. |
 
+## Independent review (Zcode, GLM-5.4)
+
+One guarded read-only review with three angles ran on head `8dcdfa3` through the `review` profile (maximum effort, Bubblewrap read-only mount, only Glob, Grep, Read and TodoRead visible; a probe confirmed that no tool can write). The installed ZCode CLI was 0.18.3 while the wrapper pins 0.18.0, so the profiles were revalidated with a copy of the wrapper pinned to 0.18.3 (doctor, tool inventory and a write attempt) without changing the shared ecosystem. The reviewer ran no code, so test results, the running UI and the specimens were not inspected by it. It reported four findings and no blocker. The implementing agent verified each against the code:
+
+| Finding | Verification and decision |
+|---|---|
+| 1. After a calculation succeeds on a record without a brief, the page keeps "Pas encore de brief" and offers a new generation, because the version list is never reloaded (important) | Confirmed in `BriefPage.receiveTask`. Fixed: a terminal polled task reloads the version list. A unit test reproduces the scenario and fails without the fix. |
+| 2. A replay that adds `sourceRevisionIds` is answered with the existing task | Refuted. `BriefTaskService.request` throws `BRIEF_SOURCE_SELECTION_FORBIDDEN` for `customSources` before the receipt lock, so a replay carrying a subset is refused like a first request. |
+| 3. The citation `excerpt` is the composer's fact text, not the text of the cited source revision | Behavior confirmed and deliberate for structured facts; the web brief opens the real excerpt from the source. Deferred as D-90 because the mechanical support check of stories 5.3 and 6.3 must not compare a statement with itself. |
+| 4. Contract wording: the cancel permission label `AUTHORIZED_TASK_CANCELLER` is undefined and the acknowledge text says "exact current version" | Confirmed, wording only. Fixed in the contract, its README and the regenerated SDK comments; the server behavior (the version named by the path, matched by `If-Match`) is unchanged. |
+
+The full reviewer report is local at `/tmp/etaye-story-5-2-evidence/zcode-review-report.md`.
+
 ## Upgrade, N−1 and recovery outcomes (UD-159)
 
 Rehearsed in throwaway PostgreSQL 18 containers by the earlier implementation sessions; this pass re-read the result lines of their logs. The migration files rehearsed are byte-identical to the committed ones (SHA-256 `6406e8c7…` for V23 and `a44c937a…` for V24, recorded in `n-minus-one-candidate-migrations.sha256`).
