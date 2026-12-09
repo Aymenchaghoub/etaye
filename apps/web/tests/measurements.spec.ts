@@ -617,11 +617,11 @@ test.describe('long untrusted content and the layout (AT-011-C)', () => {
     await noOverflow(page);
   });
 
-  test('keeps the shell and background in both themes at four widths without overflow or violation, the chart switching to its narrow form', async ({ page }) => {
-    await stubMeasurements(page);
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      for (const [width, height] of [[1440, 1024], [1024, 768], [390, 844], [320, 844]] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const [width, height] of [[1440, 1024], [1024, 768], [390, 844], [320, 844]] as const) {
+      test(`keeps the shell and background in ${scheme} at ${width}px without overflow or violation, the chart switching to its narrow form`, async ({ page }) => {
+        await stubMeasurements(page);
+        await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height });
         for (const path of [MEASURES, LOUIS]) {
           await page.goto(path);
@@ -639,9 +639,9 @@ test.describe('long untrusted content and the layout (AT-011-C)', () => {
           }
           if (width === 390 || width === 1440) await accessible(page);
         }
-      }
+      });
     }
-  });
+  }
 
   test('keyboard focus shows a 2 px ring on every control of the measurements', async ({ page }) => {
     await stubMeasurements(page);

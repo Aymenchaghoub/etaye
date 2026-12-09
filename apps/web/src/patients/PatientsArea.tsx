@@ -42,7 +42,7 @@ export function PatientsArea({ session, context, contexts, route, select, signOu
       )}
       {(route.view === 'record' || route.view === 'history' || route.view === 'measurements' || route.view === 'laboratory') && (
         <RecordPage tab={route.view} scope={scope} practiceId={context.practiceId} base={base} recordId={route.recordId}
-          zone={resolveZone(context.timezone)} zoneKnown={hasUsableZone(context.timezone)} expire={expire}>
+          zone={resolveZone(context.timezone)} zoneKnown={hasUsableZone(context.timezone)} expire={expire} canOpenBrief={context.displayRole === 'CLINICAL'}>
           {/* Keyed by practice and record: the state of one record's screen never survives a move to another record. */}
           {(tab) => {
             const Page = recordPages[tab];

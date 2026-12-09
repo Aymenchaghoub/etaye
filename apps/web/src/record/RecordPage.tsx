@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { briefPath } from '../brief/routes';
 import { accountApi } from '../api/browser';
 import type { HistorySummary, Record as PatientRecord } from '../api/generated/types.gen';
 import { ErrorSummary, type FieldError, FocusedHeading } from '../auth/AuthComponents';
@@ -54,8 +55,9 @@ const emptyView = (): RecordView => ({ filters: { kind: '', from: { day: '', mon
  * the past instant (UD-32) and the independent loading of the record and of its history. The server decides every
  * request; this component only shows what the current session was granted and never keeps clinical content.
  */
-export function RecordPage({ tab, scope, practiceId, base, recordId, zone, zoneKnown = true, expire, children }: {
+export function RecordPage({ tab, scope, practiceId, base, recordId, zone, zoneKnown = true, expire, canOpenBrief, children }: {
   tab: RecordTab; scope: string; practiceId: string; base: string; recordId: string; zone: string; zoneKnown?: boolean; expire: () => void;
+  canOpenBrief?: boolean;
   children: (tab: RecordTab) => ReactNode;
 }) {
   const shell = useShell();
@@ -127,15 +129,15 @@ export function RecordPage({ tab, scope, practiceId, base, recordId, zone, zoneK
   return (
     <Context.Provider value={context}>
       {patient && shell.bannerSlot && createPortal(
-        <Banner patient={patient} history={history} past={view.asOf !== undefined} zone={zone} />, shell.bannerSlot)}
-      <Frame key={tab} tab={tab} patientLabel={patientLabel} ready={record.phase === 'ready'}>
+        <RecordIdentity patient={patient} history={history} past={view.asOf !== undefined} zone={zone} />, shell.bannerSlot)}
+      <Frame key={tab} tab={tab} patientLabel={patientLabel} ready={record.phase === 'ready'} canOpenBrief={canOpenBrief}>
         {record.phase === 'ready' ? children(tab) : <Skeleton label="Chargement du dossier…" />}
       </Frame>
     </Context.Provider>
   );
 }
 
-function Banner({ patient, history, past, zone }: { patient: PatientRecord['patient']; history: Remote<HistorySummary>; past: boolean; zone: string }) {
+export function RecordIdentity({ patient, history, past, zone }: { patient: PatientRecord['patient']; history: Remote<HistorySummary>; past: boolean; zone: string }) {
   const allergy = history.phase === 'ready' ? history.data.sections.find((section) => section.category === 'ALLERGY') : undefined;
   const words = allergy ? sectionWords('ALLERGY', allergy, past, zone) : undefined;
   const stated = allergy?.state === 'PRESENT' || allergy?.state === 'CONFLICTING';
@@ -160,7 +162,9 @@ function Banner({ patient, history, past, zone }: { patient: PatientRecord['pati
   );
 }
 
-function Frame({ tab, patientLabel, ready, children }: { tab: RecordTab; patientLabel: string; ready: boolean; children: ReactNode }) {
+function Frame({ tab, patientLabel, ready, canOpenBrief, children }: {
+  tab: RecordTab; patientLabel: string; ready: boolean; canOpenBrief?: boolean; children: ReactNode;
+}) {
   const ctx = useRecord();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -197,12 +201,16 @@ function Frame({ tab, patientLabel, ready, children }: { tab: RecordTab; patient
         : tab === 'laboratory' ? 'Intervalles tels que fournis par chaque source'
           : `${ctx.practiceName} · valeurs actuelles · les versions corrigées restent consultables`;
 
+  const brief = briefPath(ctx.base, ctx.recordId);
   return <>
     <EntryHeader title={title} meta={meta} crumb={patientLabel} onCrumb={() => ctx.go(patientsPath(ctx.base))}
-      actions={ready ? <button ref={toggle} type="button" className="etaye-bouton etaye-bouton--secondaire" aria-expanded={open}
+      actions={ready ? <>
+        {canOpenBrief && tab === 'record' && !past && <a className="etaye-bouton etaye-bouton--secondaire" href={brief}
+          onClick={(event) => { event.preventDefault(); ctx.go(brief); }}>Brief de préparation</a>}
+        <button ref={toggle} type="button" className="etaye-bouton etaye-bouton--secondaire" aria-expanded={open}
         aria-controls="asof-region" onClick={() => setOpen((value) => !value)}>
         {open ? 'Masquer le choix de date' : past ? 'Changer de date' : 'Voir le dossier à une date passée'}
-      </button> : undefined} />
+      </button></> : undefined} />
     {!ctx.zoneKnown && (
       <Notice kind="attention" title="Fuseau du cabinet non disponible">
         Les heures de ce dossier sont affichées à l’heure de Paris par défaut. Prévenez l’administration du cabinet si elles semblent décalées.

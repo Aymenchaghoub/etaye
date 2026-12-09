@@ -283,7 +283,8 @@ test('long correction and source prose remains legible and keyboard-accessible',
   await page.emulateMedia({ colorScheme: 'dark' });
   await stubLabs(page, { list: () => ({ json: asPage([corrected]) }),
     revisions: () => ({ json: { revisions: [numeric, corrected] } }),
-    source: () => ({ json: { id: sourceRef.id, reference: sourceRef.reference, revision: 1, sourceType: 'DOCUMENT_REPORTED',
+    source: () => ({ json: { id: sourceRef.id, practiceId: tilleuls.practiceId, recordId: claire.recordId,
+      reference: sourceRef.reference, revision: 1, sourceType: 'DOCUMENT_REPORTED',
       eventDate, recordedAt: sourceRef.recordedAt, authorLabel: sourceRef.author, excerpt } }) });
   await page.goto(LABS);
   const marker = resultRows(page).first().getByRole('link');

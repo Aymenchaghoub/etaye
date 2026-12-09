@@ -63,6 +63,17 @@ describe('account route recognition', () => {
     expect(isAccountPath('/connexion')).toBe(false);
   });
 
+  it('gates brief and task pages through the exact current staff grant', () => {
+    const exactBrief = `${practicePath}/patients/${membership}/brief/${practiceId}`;
+    const task = `${practicePath}/taches/${practiceId}`;
+    expect(isAccountPath(exactBrief)).toBe(true);
+    expect(isAccountPath(task)).toBe(true);
+    expect(isAccountPath(`${portalPath}/taches/${practiceId}`)).toBe(false);
+    expect(allowsAccountPath(session, exactBrief)).toBe(true);
+    expect(allowsAccountPath(session, task)).toBe(true);
+    expect(allowsAccountPath({ ...session, membershipIds: [] }, exactBrief)).toBe(false);
+  });
+
   it('allows the account landing with no grant and still requires one for the directory', () => {
     const noGrants = { ...session, membershipIds: [], portalLinkIds: [] };
     expect(allowsAccountPath(noGrants, '/compte')).toBe(true);

@@ -446,12 +446,13 @@ test.describe('practitioner shell', () => {
     await expect(page.getByRole('button', { name: /le menu/ })).toBeHidden();
   });
 
-  test('offers only the Patients destination, the account and the sign-out', async ({ page }) => {
+  test('offers only the clinical destinations, the account and the sign-out', async ({ page }) => {
     await stubApi(page);
     await page.goto(LIST);
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-    await expect(nav.getByRole('link')).toHaveCount(1);
+    await expect(nav.getByRole('link')).toHaveCount(2);
     await expect(nav.getByRole('link', { name: 'Patients' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Tâches' })).toBeVisible();
     await expect(page.locator('header')).toContainText('Nora Lefebvre');
     await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
   });
@@ -465,6 +466,7 @@ test.describe('practitioner shell', () => {
     await page.goto(`/compte/pratiques/${admin.grantId}`);
     await expect(page.getByRole('heading', { name: 'Votre espace de travail' })).toBeFocused();
     await expect(page.getByRole('link', { name: 'Patients' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Tâches' })).toHaveCount(0);
   });
 });
 

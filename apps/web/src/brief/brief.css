@@ -1,0 +1,53 @@
+/* Story 5.2 uses the reading width and annotation margin of the approved S-18 specimen. */
+.brief-page { display: grid; align-content: start; gap: var(--espace-6); width: 100%; max-width: 1440px; margin-inline: auto; }
+.brief-page, .brief-dialog { min-width: 0; overflow-wrap: anywhere; }
+.brief-page p, .brief-dialog p { margin: 0; }
+.brief-grid, .brief-annotation { display: grid; align-items: start; gap: var(--espace-6); }
+.brief-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.brief-annotation { grid-template-columns: minmax(0, 1fr) 248px; gap: var(--espace-8); }
+.brief-annotation__text {
+  padding-inline-end: var(--espace-4); border-inline-end: var(--trait-filet) dashed var(--filet-controle);
+  font: 400 16px/28px var(--font-document);
+}
+.brief-annotation__aside {
+  display: grid; gap: var(--espace-2); color: var(--encre-2); font: 400 13px/20px var(--font-texte);
+}
+.brief-annotation__aside strong { color: var(--attention); }
+.brief-sources, .brief-preview, .brief-versions, .brief-statements { margin: 0; display: grid; gap: var(--espace-2); }
+.brief-statements, .brief-versions { padding-inline-start: var(--espace-5); }
+.brief-sources, .brief-preview { list-style: none; padding: 0; }
+.brief-source__label { display: flex; align-items: baseline; gap: var(--espace-2); }
+.brief-sources > li { border-block-start: var(--trait-filet) solid var(--filet); padding-block-start: var(--espace-2); }
+.brief-axes {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--espace-2) var(--espace-4); color: var(--encre-2);
+  background: var(--surface-2); border: var(--trait-filet) solid var(--filet); padding: var(--espace-2) var(--espace-3);
+}
+.brief-page .etaye-statut--attention { background: var(--attention-fond); color: var(--attention); }
+.brief-page .etaye-statut--neutre { background: transparent; color: var(--encre-2); box-shadow: inset 0 0 0 var(--trait-filet) var(--filet); }
+.brief-note { color: var(--encre-2); font: 400 13px/20px var(--font-texte); }
+.brief-preview li { display: grid; gap: var(--espace-1); border-block-end: var(--trait-filet) solid var(--filet); padding: var(--espace-2) 0; }
+.brief-dialog h2:focus { outline: none; }
+.brief-dialog h3 { font: 500 15px/22px var(--font-texte); }
+/* The shared dialog layout owns scrolling: the body scrolls inside the modal and the footer stays visible. */
+.brief-def { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--espace-2) var(--espace-4); margin: 0; }
+.brief-def dt { color: var(--encre-2); }
+.brief-def dd { margin: 0; }
+.brief-tasks-table { width: 100%; border-collapse: collapse; text-align: start; }
+.brief-tasks-table th, .brief-tasks-table td { border-bottom: var(--trait-filet) solid var(--filet); padding: var(--espace-2); text-align: start; }
+
+@media (max-width: 1199px) {
+  .brief-annotation { grid-template-columns: minmax(0, 1fr) 220px; gap: var(--espace-6); }
+}
+@media (max-width: 760px) {
+  .brief-grid, .brief-annotation { grid-template-columns: minmax(0, 1fr); gap: var(--espace-3); }
+  .brief-annotation__text { padding-inline: var(--espace-3) 0; border-inline: var(--trait-filet) dashed var(--filet-controle); border-inline-end: 0; }
+  .brief-annotation__aside { padding: var(--espace-3); background: var(--surface-2); }
+  .brief-tasks-table, .brief-tasks-table tbody, .brief-tasks-table tr, .brief-tasks-table td { display: block; }
+  .brief-tasks-table thead { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  .brief-tasks-table tr { padding: var(--espace-2); border-block-end: var(--trait-filet) solid var(--filet); }
+  .brief-tasks-table td { border: 0; }
+  .brief-tasks-table td[data-label]::before { content: attr(data-label); display: block; color: var(--encre-2); }
+}
+@media (max-width: 400px) {
+  .brief-def { grid-template-columns: minmax(0, 1fr); }
+}

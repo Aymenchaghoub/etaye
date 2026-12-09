@@ -4,6 +4,9 @@ import { acceptInvitation, completeRecovery, createPatient, editPatient, getApiM
 import { appointmentCheckIn, appointmentComplete, bookAppointment, bookOwnAppointment, cancelAppointment, cancelOwnAppointment, getAppointment, listAppointments, listOfferedSlots, listOwnAppointments,
   listOwnPortalLinks, listPractitioners, registerSchedulingPatient, searchSchedulingPatients } from './generated/sdk.gen';
 import { acknowledgePreparation, editOwnPreparation, getVisitPreparation, readOwnPreparation, submitOwnPreparation } from './generated/sdk.gen';
+import { acknowledgeBrief, cancelProcessingTask, getDocumentVersion, getProcessingTask, listDocumentVersions,
+  listProcessingTasks, listRecordSources, requestGeneration } from './generated/sdk.gen';
+import type { Generation } from './generated/types.gen';
 import type { PreparationInput, PreparationSubmitInput } from './generated/types.gen';
 import type { AppointmentAttendanceOutcome, AppointmentCreate, ListAppointmentsData, ListOfferedSlotsData, ListOwnAppointmentsData } from './generated/types.gen';
 import type { ActivationWritable, CredentialsWritable, PatientEdit, PatientRegistration, Problem, SourceKind, ListLabResultsData, ListLabAnalytesData } from './generated/types.gen';
@@ -99,6 +102,50 @@ export function createBrowserApi(origin: string, transportEnabled: boolean, tran
     readSource(practiceId: string, sourceId: string, asOf?: string, signal?: AbortSignal) {
       return accountRequest((deadline) => getSourceRevision({
         client, path: { practiceId, sourceId }, query: { asOf }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    readRecordSources(practiceId: string, recordId: string, cursor: string | undefined, signal: AbortSignal) {
+      return accountRequest((deadline) => listRecordSources({
+        client, path: { practiceId, recordId }, query: { cursor, limit: 25 }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    readBriefs(practiceId: string, recordId: string, cursor: string | undefined, signal: AbortSignal) {
+      return accountRequest((deadline) => listDocumentVersions({
+        client, path: { practiceId, recordId }, query: { cursor, purpose: 'CLINICIAN_BRIEF' }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    readBrief(practiceId: string, documentVersionId: string, signal: AbortSignal) {
+      return accountRequest((deadline) => getDocumentVersion({
+        client, path: { practiceId, documentVersionId }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    readBriefTasks(practiceId: string, query: { recordId?: string; cursor?: string }, signal: AbortSignal) {
+      return accountRequest((deadline) => listProcessingTasks({
+        client, path: { practiceId }, query, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    readBriefTask(practiceId: string, taskId: string, signal: AbortSignal) {
+      return accountRequest((deadline) => getProcessingTask({
+        client, path: { practiceId, taskId }, signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    generateBrief(practiceId: string, body: Generation, key: string, signal: AbortSignal) {
+      return withCsrf((headers, deadline) => requestGeneration({
+        client, path: { practiceId }, body, headers: { ...headers, 'Idempotency-Key': key },
+        signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    acknowledgeBrief(practiceId: string, documentVersionId: string, etag: string, key: string, signal: AbortSignal) {
+      return withCsrf((headers, deadline) => acknowledgeBrief({
+        client, path: { practiceId, documentVersionId }, headers: { ...headers, 'If-Match': etag, 'Idempotency-Key': key },
+        signal: deadline, cache: 'no-store',
+      }), signal);
+    },
+    cancelBriefTask(practiceId: string, taskId: string, version: number, key: string, signal: AbortSignal) {
+      return withCsrf((headers, deadline) => cancelProcessingTask({
+        client, path: { practiceId, taskId }, body: { reason: 'Annulation demandée' },
+        headers: { ...headers, 'If-Match': `"${version}"`, 'Idempotency-Key': key },
+        signal: deadline, cache: 'no-store',
       }), signal);
     },
     // Measurements (story 3.3). Both reads are no-store and carry the optional past instant of the view (UD-32).
