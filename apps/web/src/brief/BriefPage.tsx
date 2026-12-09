@@ -10,7 +10,7 @@ import { RecordIdentity } from '../record/RecordPage';
 import { useRemote } from '../record/remote';
 import { BriefContent } from './BriefContent';
 import { AccessDenied, DateTime, Link, Loading, Panel, reportRefusal, TaskNotice } from './BriefUi';
-import { briefBelongsTo, invalidScope, taskBelongsTo } from './brief-model';
+import { briefBelongsTo, invalidScope, isActiveTask, taskBelongsTo } from './brief-model';
 import { GenerationDialog } from './GenerationDialog';
 import { briefPath, tasksPath } from './routes';
 import { useTaskPolling } from './use-task-polling';
@@ -68,8 +68,11 @@ export function BriefPage({ practiceId, base, recordId, versionId, zone, expire 
 
   function receiveTask(result: AccountResult<Task>) {
     if (reportRefusal(result, expire, refuse)) return;
-    if (result.ok) setObserved(result.data);
-    else setPollingFailed(true);
+    if (result.ok) {
+      setObserved(result.data);
+      // A finished task changes what the record holds: read the versions again so the page never contradicts its own notice.
+      if (!isActiveTask(result.data)) retryVersions();
+    } else setPollingFailed(true);
   }
 
   useTaskPolling(practiceId, task, receiveTask, pollingFailed || denied !== undefined);

@@ -1057,7 +1057,7 @@ export const validateDocumentVersion = <ThrowOnError extends boolean = false>(op
 /**
  * acknowledgeBrief
  *
- * Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact current brief version (If-Match). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority. Appends a read mark for the exact version, including its freshness and the current record watermark. A stale brief may be acknowledged.
+ * Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact brief version named by the path, whose number must match If-Match (an older version beside a newer one can be acknowledged). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority. Appends a read mark for the exact version, including its freshness and the current record watermark. A stale brief may be acknowledged.
  */
 export const acknowledgeBrief = <ThrowOnError extends boolean = false>(options: Options<AcknowledgeBriefData, ThrowOnError>): RequestResult<AcknowledgeBriefResponses, AcknowledgeBriefErrors, ThrowOnError> => (options.client ?? client).post<AcknowledgeBriefResponses, AcknowledgeBriefErrors, ThrowOnError>({
     security: [{
@@ -1140,7 +1140,7 @@ export const retryProcessingTask = <ThrowOnError extends boolean = false>(option
 /**
  * cancelProcessingTask
  *
- * Requires AUTHORIZED_REQUESTER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical requester or clinical writer in the practice can cancel a queued task.
+ * Requires AUTHORIZED_TASK_CANCELLER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical requester or clinical writer in the practice can cancel a queued task.
  */
 export const cancelProcessingTask = <ThrowOnError extends boolean = false>(options: Options<CancelProcessingTaskData, ThrowOnError>): RequestResult<CancelProcessingTaskResponses, CancelProcessingTaskErrors, ThrowOnError> => (options.client ?? client).post<CancelProcessingTaskResponses, CancelProcessingTaskErrors, ThrowOnError>({
     security: [{

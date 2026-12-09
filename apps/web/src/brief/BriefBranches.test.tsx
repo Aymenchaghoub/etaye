@@ -194,6 +194,26 @@ describe('BriefPage scope and refusals', () => {
     expect(screen.queryByText('Le suivi des demandes n’a pas pu être chargé')).toBeNull();
   });
 
+  it('shows the produced draft instead of "no brief yet" once the polled task succeeds', async () => {
+    let finished = false;
+    stub((url) => {
+      if (url.pathname.endsWith(`/tasks/${taskId}`)) {
+        finished = true;
+        return Response.json({ ...task, status: 'SUCCEEDED', resultId: versionId, finishedAt: when });
+      }
+      if (url.pathname.endsWith('/tasks')) return Response.json({ items: [task], nextCursor: null });
+      if (url.pathname.endsWith('/document-versions') && !url.pathname.includes(versionId)) {
+        return Response.json({ items: finished ? [draft] : [], nextCursor: null, canGenerate: true });
+      }
+      return undefined;
+    });
+    shell(page());
+    expect(await screen.findByText('Aucun brouillon pour l’instant')).toBeTruthy();
+    expect(await screen.findByText('Brouillon calculé · version 1', undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText('Pas encore de brief')).toBeNull();
+    expect(screen.queryByText('Aucun brouillon pour l’instant')).toBeNull();
+  }, 10000);
+
   it('offers generation when no brief exists yet and no task is active', async () => {
     stub((url) => url.pathname.endsWith('/document-versions') && !url.pathname.includes(versionId)
       ? Response.json({ items: [], nextCursor: null, canGenerate: true }) : undefined);
