@@ -74,13 +74,13 @@ function TaskDetail({ practiceId, base, taskId, zone, expire }: Scope & { taskId
   }, `${practiceId}/${taskId}`, expire);
   const task = observed ?? (remote.phase === 'ready' ? remote.data : undefined);
   const recordId = task?.recordId;
-  const [record] = useRemote<PatientRecord | undefined>(async (signal) => {
+  const [record, retryRecord] = useRemote<PatientRecord | undefined>(async (signal) => {
     if (!recordId) return { ok: true as const, data: undefined };
     const result = await accountApi.readRecord(practiceId, recordId, signal);
     return result.ok && (result.data?.id !== recordId || result.data.practiceId !== practiceId) ? invalidScope() : result;
   }, `${practiceId}/${recordId ?? ''}`, expire);
   const resultId = task?.status === 'SUCCEEDED' ? task.resultId : undefined;
-  const [draft] = useRemote<DocumentVersion | undefined>(async (signal) => {
+  const [draft, retryDraft] = useRemote<DocumentVersion | undefined>(async (signal) => {
     if (!resultId || !recordId) return { ok: true as const, data: undefined };
     const result = await accountApi.readBrief(practiceId, resultId, signal);
     return result.ok && !briefBelongsTo(result.data, practiceId, recordId, resultId) ? invalidScope() : result;
@@ -141,6 +141,14 @@ function TaskDetail({ practiceId, base, taskId, zone, expire }: Scope & { taskId
       {message && <Notice kind="attention" title={message} />}
       {pollingFailed && <Notice kind="attention" title="Suivi automatique interrompu"
         actions={<button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={verify}>Vérifier l’état</button>} />}
+      {(record.phase === 'failed' || record.phase === 'limited') && <Notice kind="attention" alert title="Le dossier n’a pas pu être chargé"
+        actions={<button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={retryRecord}>Actualiser</button>}>
+        La tâche reste affichée ; les informations du patient sont indisponibles.
+      </Notice>}
+      {(draft.phase === 'failed' || draft.phase === 'limited') && <Notice kind="attention" alert title="Le brouillon n’a pas pu être chargé"
+        actions={<button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={retryDraft}>Actualiser</button>}>
+        Les sources citées sont indisponibles. Le résultat reste accessible depuis le lien « Ouvrir le résultat ».
+      </Notice>}
       {task.status === 'FAILED' && <Notice kind="attention" alert title="Le calcul a échoué">{failureText(task)}</Notice>}
       <Panel title="Demande de calcul">
         <dl className="brief-def">

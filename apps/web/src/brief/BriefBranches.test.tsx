@@ -175,6 +175,25 @@ describe('BriefPage scope and refusals', () => {
     expect(calls.filter((call) => call.startsWith('POST') && call.endsWith('/tasks'))).toHaveLength(1);
   });
 
+  it('does not offer a new request while the task list cannot be read, and recovers on verification', async () => {
+    const user = userEvent.setup();
+    let outage = true;
+    stub((url) => {
+      if (url.pathname.endsWith('/tasks')) return outage ? Response.json({ code: 'DOWN' }, { status: 503 }) : Response.json({ items: [], nextCursor: null });
+      if (url.pathname.endsWith('/document-versions') && !url.pathname.includes(versionId)) {
+        return Response.json({ items: [], nextCursor: null, canGenerate: true });
+      }
+      return undefined;
+    });
+    shell(page());
+    expect(await screen.findByText('Le suivi des demandes n’a pas pu être chargé')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Générer un brouillon sourcé' })).toBeNull();
+    outage = false;
+    await user.click(screen.getByRole('button', { name: 'Vérifier l’état' }));
+    expect(await screen.findByRole('button', { name: 'Générer un brouillon sourcé' })).toBeTruthy();
+    expect(screen.queryByText('Le suivi des demandes n’a pas pu être chargé')).toBeNull();
+  });
+
   it('offers generation when no brief exists yet and no task is active', async () => {
     stub((url) => url.pathname.endsWith('/document-versions') && !url.pathname.includes(versionId)
       ? Response.json({ items: [], nextCursor: null, canGenerate: true }) : undefined);
@@ -246,7 +265,10 @@ describe('GenerationDialog refusals, quota and expiry', () => {
     const old = { body: '{}', key: 'synthetic-key', sentAt: Date.now() - 25 * 60 * 60 * 1000 };
     open({ attempt: new AttemptKey(undefined, old) });
     await user.click(await screen.findByRole('button', { name: 'Générer un nouveau brouillon' }));
-    expect(await screen.findByText('Dossier modifié')).toBeTruthy();
+    // An unchanged record must not be reported as modified: the receipt window is what ended.
+    expect(await screen.findByText('Délai de reprise dépassé')).toBeTruthy();
+    expect(screen.queryByText('Dossier modifié')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Actualiser les sources' })).toBeTruthy();
     expect(calls.some((call) => call.startsWith('POST') && call.endsWith('/tasks'))).toBe(false);
   });
 
@@ -279,6 +301,27 @@ describe('TaskArea detail scope, polling refusals and citations', () => {
     expect(screen.getByText('Le calcul n’a pas abouti dans la limite de sécurité prévue.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Annuler la demande' })).toBeNull();
     expect(screen.getByText('Aucun document')).toBeTruthy();
+  });
+
+  it.each<[string, (url: URL) => Response | undefined, string]>([
+    ['the record', (url) => url.pathname.endsWith(`/records/${recordId}`) ? Response.json({ code: 'DOWN' }, { status: 503 }) : undefined,
+      'Le dossier n’a pas pu être chargé'],
+    ['the produced draft', (url) => url.pathname.endsWith(`/document-versions/${versionId}`)
+      ? Response.json({ code: 'DOWN' }, { status: 503 }) : undefined, 'Le brouillon n’a pas pu être chargé'],
+  ])('keeps the task visible and offers a retry when %s cannot be read', async (_name, failing, title) => {
+    const user = userEvent.setup();
+    let outage = true;
+    stub((url) => {
+      if (url.pathname.endsWith(`/tasks/${taskId}`)) return Response.json({ ...task, status: 'SUCCEEDED', resultId: versionId, finishedAt: when });
+      return outage ? failing(url) : undefined;
+    });
+    shell(<TaskArea practiceId={practiceId} base={base} taskId={taskId} zone="Europe/Paris" expire={vi.fn()} />);
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.getByText('Tâche terminée')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Ouvrir le résultat' }).length).toBeGreaterThan(0);
+    outage = false;
+    await user.click(screen.getByRole('button', { name: 'Actualiser' }));
+    await waitFor(() => expect(screen.queryByText(title)).toBeNull());
   });
 
   it('refuses a task whose record belongs to another practice', async () => {
@@ -370,6 +413,17 @@ describe('BriefContent states and Link modifiers', () => {
     expect(screen.getByText(/dossier déjà modifié lors de la lecture/)).toBeTruthy();
     expect(screen.getByText(/Dossier modifié lors de la lecture/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Marquer comme lu' })).toBeNull();
+  });
+
+  it('does not claim that nothing changed when the brief was cut by its limits', () => {
+    stub();
+    const limit: BriefStatement = {
+      id: 's9', section: 'GAPS', kind: 'MISSING_INFORMATION', text: '3 élément(s) écarté(s) par la limite du brief.',
+      basis: 'BRIEF_LIMIT_REACHED', citations: [],
+    };
+    shell(<BriefContent {...props} version={{ ...draft, statements: [statement, limit] }} />);
+    expect(screen.getByText(/la limite du brief a pu en écarter/)).toBeTruthy();
+    expect(screen.queryByText('Aucun changement consigné après cette date dans les sources du brief.')).toBeNull();
   });
 
   it('keeps the default browser behaviour for modified clicks and navigates on a plain click', () => {

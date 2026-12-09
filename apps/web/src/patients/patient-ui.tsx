@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { internalHref } from '../internal-href';
 import { FocusedHeading } from '../auth/AuthComponents';
 import { ageOn, formatDate } from './date';
 
@@ -30,7 +31,7 @@ export function EntryHeader({ title, meta, crumb, actions, focus = true, onCrumb
       <div>
         {crumb && (
           <div className="etaye-entete__fil">
-            <a href={crumbHref} onClick={(event) => { event.preventDefault(); onCrumb?.(); }}>{crumbLabel}</a> › {crumb}
+            <a href={internalHref(crumbHref)} onClick={(event) => { event.preventDefault(); onCrumb?.(); }}>{crumbLabel}</a> › {crumb}
           </div>
         )}
         {focus ? <FocusedHeading>{title}</FocusedHeading> : <h1>{title}</h1>}

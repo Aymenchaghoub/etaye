@@ -7,11 +7,12 @@ import type { Task } from '../api/generated/types.gen';
 import type { AccountResult } from '../api/browser';
 import { formatInstant } from '../record/evidence';
 import { taskStatus } from './brief-model';
+import { internalHref } from '../internal-href';
 import { briefPath, tasksPath } from './routes';
 
 export function Link({ path, children, className }: { path: string; children: ReactNode; className?: string }) {
   const { navigate } = useShell();
-  return <a href={path} className={className} onClick={(event) => {
+  return <a href={internalHref(path)} className={className} onClick={(event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     navigate(path);

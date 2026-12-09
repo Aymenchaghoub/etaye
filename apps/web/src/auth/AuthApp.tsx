@@ -18,7 +18,7 @@ import { patientRoute } from '../patients/routes';
 import { Invitation } from './Invitation';
 import { RecoveryRequest, ResetPassword } from './Recovery';
 import { SignIn } from './SignIn';
-import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseWork } from './session-work';
+import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseWork, serverReturnTo } from './session-work';
 import { applyDemoTheme, clearDemoEntry, demoEntry, type FixtureMarker, fixtureChanged,
   fixtureMarker, LOCAL_DEMO, rememberDemo, SHOWCASE } from '../demo/demo-entry';
 import './auth.css';
@@ -227,7 +227,7 @@ export function AuthApp() {
 
   if (returning || path === '/connexion' || path === '/connexion/patient') {
     return <SignIn key={path} patient={patient} returning={returning} demo={demoEntry()}
-      returnTo={isAccountPath(path) ? path : requestedPath && isAccountPath(requestedPath) ? requestedPath : undefined}
+      returnTo={serverReturnTo(isAccountPath(path) ? path : requestedPath && isAccountPath(requestedPath) ? requestedPath : undefined)}
       onSignedIn={signedIn} />;
   }
   if (path === '/invitation') return <Invitation onAccepted={(session) => {

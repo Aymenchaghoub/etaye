@@ -9,11 +9,12 @@ import { DateTime, reportRefusal } from './BriefUi';
 import { BRIEF_PURPOSE, invalidScope, taskBelongsTo } from './brief-model';
 
 type Preview = { recordRevision: number; items: Source[]; nextCursor: string | null };
-type Problem = 'preview' | 'stale' | 'quota' | 'request';
+type Problem = 'preview' | 'stale' | 'expired' | 'quota' | 'request';
 
 const issue: Record<Problem, { title: string; detail: string }> = {
   preview: { title: 'Les sources n’ont pas pu être chargées', detail: 'Rouvrez leur aperçu avant d’envoyer la demande.' },
   stale: { title: 'Dossier modifié', detail: 'Actualisez l’aperçu des sources avant d’envoyer une nouvelle demande.' },
+  expired: { title: 'Délai de reprise dépassé', detail: 'La fenêtre de reprise de 24 heures de cette demande est terminée. Actualisez les sources pour envoyer une nouvelle demande.' },
   quota: { title: 'Limite de calcul atteinte', detail: 'Le cabinet a atteint sa limite de demandes. Les briefs existants restent disponibles.' },
   request: { title: 'Envoi non confirmé', detail: 'Renvoyez la même demande pour retrouver son résultat ou l’enregistrer une seule fois.' },
 };
@@ -78,7 +79,7 @@ export function GenerationDialog({ practiceId, recordId, zone, existing, history
     const saved = attempt.snapshot();
     if (saved && receiptRetryExpired(saved.sentAt)) {
       attempt.reset();
-      setProblem('stale');
+      setProblem('expired');
       return;
     }
     const controller = new AbortController();
@@ -159,7 +160,7 @@ export function GenerationDialog({ practiceId, recordId, zone, existing, history
         </div>
         <footer className="etaye-ligne">
           <Button className="etaye-bouton etaye-bouton--secondaire" isDisabled={busy} onPress={close}>Fermer</Button>
-          {(problem === 'stale' || problem === 'preview') && <Button className="etaye-bouton etaye-bouton--principal" onPress={reload}>
+          {(problem === 'stale' || problem === 'expired' || problem === 'preview') && <Button className="etaye-bouton etaye-bouton--principal" onPress={reload}>
             Actualiser les sources
           </Button>}
           {canSend && <Button className="etaye-bouton etaye-bouton--principal" isDisabled={busy} onPress={() => void submit()}>

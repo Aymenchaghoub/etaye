@@ -3,7 +3,8 @@ import type { AccessContext, Session } from '../api/generated/types.gen';
 import { contextPath, currentContexts } from './access-contexts';
 import { OUTSIDE_PATH, READ_PATH } from '../isolation/isolation-journey';
 import { preparationPath, preparationRoute } from '../preparation/routes';
-import { allowsAccountPath, checkPausedWork, isAccountPath, pauseWork } from './session-work';
+import { briefPath } from '../brief/routes';
+import { allowsAccountPath, checkPausedWork, isAccountPath, pauseWork, RETURN_TO_MAX, serverReturnTo } from './session-work';
 
 const membership = '11111111-1111-4111-8111-111111111111';
 const portal = '22222222-2222-4222-8222-222222222222';
@@ -163,5 +164,18 @@ describe('preparation account routes', () => {
     if (!paused) throw new Error('Expected an authorized preparation');
     expect(checkPausedWork(paused, session, own)).toEqual({ status: 'restored', value: undefined });
     expect(checkPausedWork(paused, session, staff)).toEqual({ status: 'grant-changed' });
+  });
+
+  it('sends only a return path that the sign-in endpoint accepts', () => {
+    const record = '33333333-3333-4333-8333-333333333333';
+    const version = '44444444-4444-4444-8444-444444444444';
+    const withoutVersion = briefPath(practicePath, record);
+    const exact = briefPath(practicePath, record, version);
+    expect(exact.length).toBeGreaterThan(RETURN_TO_MAX);
+    expect(serverReturnTo(withoutVersion)).toBe(withoutVersion);
+    expect(serverReturnTo(practicePath)).toBe(practicePath);
+    expect(serverReturnTo(exact)).toBeUndefined();
+    expect(serverReturnTo(undefined)).toBeUndefined();
+    expect(isAccountPath(exact)).toBe(true);
   });
 });

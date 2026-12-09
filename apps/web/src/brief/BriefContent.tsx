@@ -28,6 +28,8 @@ export function BriefContent({ version, zone, expire, refuse, canAcknowledge, ac
   const observations = selected('OBSERVATIONS');
   const gaps = selected('GAPS');
   const contradictions = selected('CONTRADICTIONS');
+  // A brief cut by its limits cannot claim that nothing changed.
+  const limited = statements.some((item) => item.basis === 'BRIEF_LIMIT_REACHED');
 
   return <>
     <div className="brief-axes">
@@ -69,7 +71,8 @@ export function BriefContent({ version, zone, expire, refuse, canAcknowledge, ac
     {version.previousVisitAt && <Panel title="Changements depuis le rendez-vous terminé">
       <p>Rendez-vous terminé le <DateTime value={version.previousVisitAt} zone={zone} /></p>
       {selected('CHANGES').length ? <StatementList statements={selected('CHANGES')} sources={sources} openSources={openSources.current} />
-        : <p>Aucun changement consigné après cette date dans les sources du brief.</p>}
+        : <p>{limited ? 'Aucun changement n’est affiché : la limite du brief a pu en écarter. Consultez les sources dans le dossier.'
+          : 'Aucun changement consigné après cette date dans les sources du brief.'}</p>}
     </Panel>}
     <div className="brief-grid">
       <Panel title="Informations manquantes">

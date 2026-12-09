@@ -13,6 +13,14 @@ export function isAccountPath(path: string): boolean {
   return path === ACCOUNT_PATH || grantPath.test(path) || patientRoute(path) !== undefined || schedulingRoute(path) !== undefined || Boolean(preparationRoute(path)) || Boolean(briefRoute(path));
 }
 
+// The sign-in endpoint accepts at most 128 characters in `returnTo`. A longer client route, such as an exact-version brief
+// link, is restored by the client itself after sign-in, so it is simply not sent.
+export const RETURN_TO_MAX = 128;
+
+export function serverReturnTo(path?: string): string | undefined {
+  return path && path.length <= RETURN_TO_MAX ? path : undefined;
+}
+
 export function allowsAccountPath(session: Session, path: string): boolean {
   if (path === ACCOUNT_PATH) return true;
   // The journey steps are client routes only: the record read they perform is authorized by the server each time.

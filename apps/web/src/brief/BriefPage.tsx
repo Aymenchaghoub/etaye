@@ -109,7 +109,9 @@ export function BriefPage({ practiceId, base, recordId, versionId, zone, expire 
   const patient = recordReady?.patient;
   const failed = [record.phase, versions.phase, detail.phase].some((phase) => phase === 'failed' || phase === 'limited');
   const loading = record.phase === 'loading' || versions.phase === 'loading' || detail.phase === 'loading';
-  const canGenerate = versions.phase === 'ready' && versions.data.canGenerate && !loading && recordReady && !failed;
+  // While the task list is unknown a calculation may be running: no new request is offered until it is read again.
+  const tasksFailed = tasks.phase === 'failed' || tasks.phase === 'limited';
+  const canGenerate = versions.phase === 'ready' && versions.data.canGenerate && !loading && recordReady && !failed && !tasksFailed;
   const latest = versions.phase === 'ready' ? versions.data.items[0] : undefined;
   const verifyVersion = () => { setReceived(undefined); setAckMessage(''); retryDetail(); };
   const showTask = task && !(task.status === 'SUCCEEDED' && task.resultId === version?.id);
@@ -135,6 +137,10 @@ export function BriefPage({ practiceId, base, recordId, versionId, zone, expire 
           verifyVersion(); retryRecord(); retryVersions(); retryHistory();
         }}>Réessayer</button>}>Le contenu de la version reste indisponible.</Notice>}
       {duplicate && <Notice kind="info" title="Demande déjà enregistrée">La tâche existante est réutilisée.</Notice>}
+      {recordReady && tasksFailed && <Notice kind="attention" alert title="Le suivi des demandes n’a pas pu être chargé"
+        actions={<button type="button" className="etaye-bouton etaye-bouton--secondaire" onClick={refreshTask}>Vérifier l’état</button>}>
+        Une demande de calcul peut être en cours. Vérifiez l’état avant d’en envoyer une autre.
+      </Notice>}
       {recordReady && showTask && <TaskNotice base={base} task={task} pollingFailed={pollingFailed} refresh={refreshTask} />}
       {!loading && !failed && !version && <div className="etaye-vide">
         <strong>{activeTask ? 'Aucun brouillon pour l’instant' : 'Pas encore de brief'}</strong>
