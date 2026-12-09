@@ -417,7 +417,7 @@
     "operationId": "cancelProcessingTask",
     "method": "post",
     "path": "/practices/{practiceId}/tasks/{taskId}/cancel",
-    "permission": "AUTHORIZED_REQUESTER"
+    "permission": "AUTHORIZED_TASK_CANCELLER"
   },
   {
     "operationId": "publishVersion",

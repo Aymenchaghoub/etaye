@@ -87,6 +87,14 @@ Story 9.1 specifies these operations for the loopback-only synthetic demo packag
 - `resetSyntheticDemo` requires an authenticated operator, valid CSRF, a nonblank reason and an idempotency key. A successful reset atomically restores the supported fixture rows and revokes open sessions, including the initiating session. The operator may sign in again to replay the same key and reason for the original acknowledgement. Reusing that key with a different reason returns `409 IDEMPOTENCY_CONFLICT`. A concurrent reset returns `409 DEMO_RESET_IN_PROGRESS`, and a new reset inside the operator cooldown returns `429 RATE_LIMITED` with `Retry-After`. An invalid input or database failure cannot advance the generation.
 - The no-store `getApiMeta` read supplies `demoDatasetVersion` and `demoResetGeneration` together in demo mode. The generation starts at 1 and advances once per committed reset, including a restore of the same fixture version. The client combines the changed marker with the existing session-expiry path. A busy fixture or database failure can return `503`. The `202` response remains a correlation acknowledgement and the marker is the observable completion evidence.
 
+## Bounded clinician brief (story 5.2)
+
+`requestGeneration` accepts a clinician brief request with the record ID and the exact `Record.recordRevision`. The current clinical writer must have an active practitioner profile in the practice. The server captures the scoped immutable evidence and the previous recorded appointment completion, then returns 202 and the task ETag. Source selection belongs to the server. An unexpired key and body replay returns the same task, and a different key for an active record/purpose reuses that task. Both responses provide `reused`. A changed body under an unexpired key conflicts. A new task has a configurable rolling practice quota (20 per 24 hours by default), a safety deadline (30 seconds by default) and a fenced worker lease. Cancellation requires the task ETag and is available while queued to the requester or another currently authorized clinical writer.
+
+`listProcessingTasks` and `getProcessingTask` require a current clinical practitioner in the practice. The list optionally filters by record ID. `listDocumentVersions` optionally filters by purpose and lists versions newest first. The list's `canGenerate` and the task/version affordances are based on current authority. The opaque pagination cursors bind the actor, practice, resource and filters. Read responses are no-store. The exact version read returns its ETag.
+
+A clinician brief stays DRAFT. The version includes its source watermark, source snapshot hash, previous completion if available, structured statements and immutable dated citations. A source-free gap carries its evidence basis. `acknowledgeBrief` requires the exact ETag and returns the version with the append-only acknowledgement history. The acknowledgement records the current watermark and the brief's freshness when read. A second request by the same reader for the same version preserves their first mark. A later generation creates a new version while retaining previous text, sources and marks. Review, change request and validation routes use the visible brief's purpose guard. They perform no document transition.
+
 ## Common transport and permissions
 
 Future same-origin base `/api/v1`, opaque secure session cookie, CSRF token header on unsafe methods. Obtain `/csrf` before login/mutation. Login rotates session; logout/reset/suspension revokes applicable sessions. `x-required-permissions` entries are conjunctive (all entries must pass) and describe the resource policy in addition to session authentication. Composite labels such as AUTHORIZED_REQUESTER are policy predicates, not assignable roles; derive them from current capability plus ownership. Never trust a client role or route practice ID. For every practice path, establish active membership or verified own portal link, capability and resource practice/record. A body recordId must match its path/authorized context. One tab's context cannot silently redirect another tab's writes.
@@ -129,6 +137,11 @@ Error responses are declared per operation, never copied onto all of them. A GET
 | SOURCE_STALE | 422 | Validation or publication of a version whose sources are STALE |
 | CITATION_UNSUPPORTED | 422 | A required citation support review is missing or negative |
 | PUBLICATION_INELIGIBLE | 422 | The version cannot be published (brief, not validated, not current) |
+| BRIEF_SOURCE_SELECTION_FORBIDDEN | 400 | A clinician brief request supplies a source subset |
+| STALE_RECORD_REVISION | 409 | The requested watermark differs from the current record watermark |
+| TASK_NOT_CANCELLABLE | 422 | The task has left the queue |
+| BRIEF_GENERATION_REQUIRED | 422 | A clinician brief was submitted as a client-authored draft |
+| DOCUMENT_PURPOSE_UNAVAILABLE | 422 | The requested document purpose has no runtime implementation for this operation |
 | TASK_QUOTA_EXCEEDED | 429 | The processing quota is exhausted |
 | INVITATION_EXPIRED | 422 | The invitation lifetime (72 hours) has passed |
 | INVITATION_UNAVAILABLE | 422 | The practice cannot currently grant access |

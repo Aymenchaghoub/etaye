@@ -162,6 +162,14 @@ public class GlobalExceptionHandler {
         return buildProblem(ex.reason().status(), ex.reason().name(), ex.reason().detail(), ex, request);
     }
 
+    @ExceptionHandler(BriefRefusalException.class)
+    public ResponseEntity<ApiProblem> handleBriefRefusal(BriefRefusalException ex, HttpServletRequest request) {
+        var problem = buildProblem(ex.reason().status(), ex.reason().name(), ex.getMessage(), ex, request);
+        if (ex.retryAfter() == 0) return problem;
+        return ResponseEntity.status(problem.getStatusCode()).headers(problem.getHeaders())
+                .header("Retry-After", Long.toString(ex.retryAfter())).body(problem.getBody());
+    }
+
     @ExceptionHandler(PreparationRefusalException.class)
     public ResponseEntity<ApiProblem> handlePreparationRefusal(PreparationRefusalException ex, HttpServletRequest request) {
         return buildProblem(HttpStatus.UNPROCESSABLE_CONTENT, ex.code(), ex.getMessage(), ex, request);
