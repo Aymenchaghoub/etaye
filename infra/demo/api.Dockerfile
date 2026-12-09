@@ -23,6 +23,12 @@ RUN case "$MAVEN_CENTRAL_SOURCE" in \
     && MVNW_VERBOSE=true MVNW_REPOURL="$mirror" ./mvnw -B -ntp -C -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
+# Apply USN-9730-1 while the pinned Temurin base still ships the affected glibc.
+RUN sed -i 's@^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/@URIs: https://azure.archive.ubuntu.com/ubuntu/@' \
+      /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=1 -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --only-upgrade --no-install-recommends libc-bin libc6 libc-gconv-modules-extra locales \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /src/target/etaye-api-0.0.1-SNAPSHOT.jar etaye.jar
 USER 10001
