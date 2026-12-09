@@ -18,14 +18,45 @@
 
 | Check | Result |
 |---|---|
-| API `./mvnw -B -ntp verify`, Java 25 | 371 tests, 0 failures, BUILD SUCCESS, coverage checks met; JaCoCo 94.77 % lines, 86.04 % branches |
-| Web `pnpm verify` | ESLint, SDK drift, `tsc -b`, 222 Vitest tests, coverage floors met, no new lint debt |
+| API `./mvnw -B -ntp verify`, Java 25 | 372 tests, 0 failures, BUILD SUCCESS, coverage checks met (371 tests, JaCoCo 94.77 % lines and 86.04 % branches before the review fixes below) |
+| Web `pnpm verify` | ESLint, SDK drift, `tsc -b`, 269 Vitest tests, coverage floors met, no new lint debt |
 | Web `pnpm build` | passed |
 | Web `test:smoke:coverage` (stubbed) | 357 passed, 0 failed, 0 flaky |
 | Web combined LCOV | 97.06 % lines, 86.57 % branches (gate 90 % / 85 %) |
 | `python3 tools/validate_docs.py` | no errors (documentary checks only, not application behavior) |
 
 The first full stubbed run of the pass had one failure, `attendance.spec.ts` "verifying a lost reply…" (focus assertion timed out at 5 s). It passed 3/3 alone, the whole spec passed 21/21, and the next two full runs were green: a focus-timing flake under load, not a regression. The earlier real-stack run of 12:28 failed once on a Playwright `ENOENT` while writing traces to `test-results` and passed 2/2 on retry.
+
+## Review triage of PR 204 (CodeQL and CodeRabbit)
+
+| Finding | Decision |
+|---|---|
+| CodeQL XSS and URL redirect on `href` in `BriefUi.Link` and `EntryHeader` | Fixed: links pass through `internalHref`, which keeps only local paths and anchors. Unit-tested with `javascript:`, `//host` and `/\host`. |
+| CodeQL missing enum case in `BriefEvidenceService` | Fixed: the multi-label cases are split so each `SourceKind` has its own case. |
+| `returnTo` longer than the 128 characters the sign-in endpoint accepts (exact-version brief link, 143 characters) | Fixed: `serverReturnTo` omits a longer path; the client restores the direct brief link itself. Unit-tested. |
+| Mixed-unit statement named a unit it did not cite | Fixed: only cited units are named, the rest are counted. Tested with three units. |
+| "No change since the visit" shown for a brief cut by its limits | Fixed: a `BRIEF_LIMIT_REACHED` gap switches the message to a limited-output one. Tested. |
+| Freshness and acknowledgement marks read from two statements | Fixed: the watermark is read after the marks and only grows, so a stale mark is never shown beside a current version. Not covered by a deterministic race test. |
+| Task-list read failure hidden behind "Pas encore de brief" | Fixed: a notice with a retry, and no new request offered while the list is unknown. Tested. |
+| Receipt expiry reported as "Dossier modifié" | Fixed: a distinct "Délai de reprise dépassé" state. Tested. |
+| Task detail hid failed record or draft reads | Fixed: local notices with a retry, task kept visible. Tested. |
+| Choice-only preparation projects no source excerpt | Deferred as D-89 (source revisions are immutable and V23 must not be edited); the brief citation is not affected. |
+| Record lacked the N−1 and recovery outcomes | Documented in the section below. |
+
+## Upgrade, N−1 and recovery outcomes (UD-159)
+
+Rehearsed in throwaway PostgreSQL 18 containers by the earlier implementation sessions; this pass re-read the result lines of their logs. The migration files rehearsed are byte-identical to the committed ones (SHA-256 `6406e8c7…` for V23 and `a44c937a…` for V24, recorded in `n-minus-one-candidate-migrations.sha256`).
+
+| Outcome | Observed result |
+|---|---|
+| Upgrade from V22 | Flyway applied V23 and V24, validated 24 migrations, and left the running prior API container untouched. A first attempt on a throwaway database was refused with `permission denied to set parameter "etaye.brief_dispatch"` at V23 line 263; its cause was not re-analysed in this pass and the later run succeeded. |
+| Prior API (N−1) on the upgraded database | The prior API image booked, wrote and replayed one preparation version, staff read it and acknowledged it; the record revision advanced by 2. Exact preparation projections went from 3 to 4 after that write. |
+| Prior API after backup and restore | The prior-schema backup, archive catalogue and single-transaction restore matched the data and Flyway fingerprints; the prior API then repeated the journey with a revision delta of 0. |
+| Prior API with history | Two versions written and replayed, staff read and acknowledged, delta 0. |
+| Failed candidate | A deliberately failed candidate was fully rolled back, including the Flyway history and business data. |
+| Expand-only staging gate | `review_sql` refuses V23 (a `DO` block and five `CREATE TRIGGER` statements) with gate exit 3. This is expected under UD-159 and is why the staging gate and live Neon stay outside the authorization. |
+
+Not proven: the exact revision of the prior API is not recorded inside its exported tree (it is the baseline checkout of this story, `main` at `26a3aa5`); no V21 database was re-run in this pass; concurrent-insert atomicity is covered by the committed migration tests rather than by the rehearsal logs. A choice-only preparation projects no source excerpt (D-89).
 
 Evidence files (local, not committed): `/tmp/etaye-story-5-2-evidence/` (API and Web logs, migration upgrade, N−1 and recovery rehearsals recorded by the earlier agents, JSON reports) and `/tmp/etaye-story-5-2-web-evidence/` (visual captures including `i-14-defilement-1280-clair.png`). The N−1 and recovery logs were produced before this pass; this pass re-read only the upgrade and validation tails.
 
