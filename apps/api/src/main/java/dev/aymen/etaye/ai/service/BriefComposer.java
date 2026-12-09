@@ -102,10 +102,14 @@ class BriefComposer {
                         .putIfAbsent(fact.unit(), fact));
         series.forEach((key, units) -> {
             if (units.size() > 1) {
+                // Name only the units whose facts support the statement; the others are counted, never named without a citation.
+                var support = units.values().stream().limit(2).toList();
+                int uncited = units.size() - support.size();
+                String named = support.stream().map(Fact::unit).collect(Collectors.joining(", "))
+                        + (uncited > 0 ? " et %d autre(s)".formatted(uncited) : "");
                 candidates.add(new Candidate(Kind.MISSING_INFORMATION, Section.GAPS,
-                        key.concept() + " · Unités différentes (" + clip(String.join(", ", units.keySet()), 450)
-                                + "). Séries non comparables.", units.values().stream().limit(2).toList(),
-                        "INCOMPATIBLE_MEASUREMENT_UNITS"));
+                        key.concept() + " · Unités différentes (" + clip(named, 450) + "). Séries non comparables.",
+                        support, "INCOMPATIBLE_MEASUREMENT_UNITS"));
             }
         });
     }

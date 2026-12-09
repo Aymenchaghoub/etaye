@@ -64,6 +64,23 @@ class BriefComposerTest {
     }
 
     @Test
+    void namesOnlyTheUnitsItCitesWhenSeveralUnitsExist() {
+        Source one = source(1, DATED);
+        Source two = source(2, DATED);
+        Source three = source(3, DATED);
+        var facts = List.of(
+                new Fact(id(6), MEASUREMENT, null, null, "POIDS", "kg", "POIDS — 68.40 kg", DATED, NOW, one.id(), false),
+                new Fact(id(7), MEASUREMENT, null, null, "POIDS", "g", "POIDS — 68400 g", DATED, NOW.minusSeconds(1), two.id(), false),
+                new Fact(id(8), MEASUREMENT, null, null, "POIDS", "lb", "POIDS — 150.8 lb", DATED, NOW.minusSeconds(2), three.id(), false));
+        var input = new BriefEvidence(List.of(one, two, three), facts, List.of(new Section("HISTORY", "PRESENT")), false);
+
+        var statement = composer.compose(input, PREVIOUS).statements().stream()
+                .filter(item -> "INCOMPATIBLE_MEASUREMENT_UNITS".equals(item.basis())).findFirst().orElseThrow();
+        assertThat(statement.citations()).hasSize(2);
+        assertThat(statement.text()).contains("Unités différentes (kg, g et 1 autre(s))").doesNotContain("lb");
+    }
+
+    @Test
     void boundsTextAndCitationsAndRetainsAnExplicitOmission() {
         var sources = IntStream.rangeClosed(1, 150).mapToObj(index -> source(index, DATED)).toList();
         var facts = new ArrayList<Fact>();

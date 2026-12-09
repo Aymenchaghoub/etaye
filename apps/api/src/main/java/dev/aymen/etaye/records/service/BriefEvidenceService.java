@@ -135,10 +135,13 @@ public class BriefEvidenceService {
                     addPreparationFacts(item, answers.getFirst(), facts);
                 }
             }
-            case CONSULTATION_NOTE, UPLOADED_DOCUMENT ->
-                    addSourceFact(item, item.excerpt(), facts);
-            case PRACTITIONER_MEASUREMENT, MANUAL_LAB_PANEL -> {
-                // Values from these sources come from their structured rows.
+            case CONSULTATION_NOTE -> addSourceFact(item, item.excerpt(), facts);
+            case UPLOADED_DOCUMENT -> addSourceFact(item, item.excerpt(), facts);
+            case PRACTITIONER_MEASUREMENT -> {
+                // Values from this source come from its structured rows.
+            }
+            case MANUAL_LAB_PANEL -> {
+                // Values from this source come from its structured rows.
             }
         }
     }

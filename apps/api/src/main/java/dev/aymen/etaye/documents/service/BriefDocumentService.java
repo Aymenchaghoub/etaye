@@ -227,9 +227,12 @@ public class BriefDocumentService {
                 rs.getString("actor_label"), instant(rs, "acknowledged_at"), row.number(), rs.getLong("record_revision"),
                 Freshness.valueOf(rs.getString("freshness"))), practice, row.record(), row.id());
         Acknowledgement last = marks.isEmpty() ? null : marks.getLast();
+        // The watermark only grows. Reading it after the marks guarantees that a mark recorded as STALE is never shown
+        // beside a version reported as current, even when another request commits between the statements.
+        int current = Math.max(row.currentRevision(), evidence.currentRevision(practice, row.record(), false));
         return new Version(row.id(), row.number(), row.createdAt(), row.createdAt(), practice, row.record(),
                 row.document(), row.number(), row.purpose(), "DRAFT",
-                Freshness.at(row.snapshotRevision(), row.currentRevision()), row.text(), row.text(),
+                Freshness.at(row.snapshotRevision(), current), row.text(), row.text(),
                 json.readValue(row.citations(), CITATIONS), row.hash(), last == null ? null : last.actorId(),
                 last == null ? null : last.acknowledgedAt(), json.readValue(row.statements(), STATEMENTS),
                 marks, row.snapshotRevision(), row.previousVisit(),
