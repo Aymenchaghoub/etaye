@@ -1,12 +1,12 @@
 {
   "kind": "documentary-validation-only",
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "ok": true,
   "checks": {
-    "markdownFiles": 207,
-    "localLinks": 3631,
+    "markdownFiles": 209,
+    "localLinks": 3646,
     "apiOperations": 103,
-    "apiSchemas": 114,
+    "apiSchemas": 116,
     "planningStories": 54,
     "roadmapStories": 54,
     "requiredDesignFamilies": 76,
@@ -48,7 +48,7 @@
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
-    "projectFilesSecretScanned": 359
+    "projectFilesSecretScanned": 361
   },
   "errors": [],
   "applicationTestsExecuted": false,

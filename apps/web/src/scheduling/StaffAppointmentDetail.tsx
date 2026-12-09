@@ -28,10 +28,11 @@ function Notice({ title, children, action, warning = true }: { title: string; ch
 }
 
 export default function StaffAppointmentDetail({ practice, grant, scope, id, confirmed, externalAppointment, cancelNotice,
-  onVerifyCancel, onCancel, cancelTrigger, cancelling, back, expire, accessChanged, changed, onPreparation }: {
+  onVerifyCancel, onCancel, cancelTrigger, cancelling, back, expire, accessChanged, changed, onPreparation, briefHref }: {
   practice: string; grant: string; scope: string; id: string; confirmed?: 'booked' | 'cancelled';
   externalAppointment?: Appointment; cancelNotice?: 'unverified' | 'stale' | 'partial';
   onVerifyCancel?: () => void; onCancel?: (appointment: Appointment) => void; onPreparation?: () => void;
+  briefHref?: (recordId: string) => string;
   cancelTrigger?: RefObject<HTMLButtonElement | null>; cancelling?: boolean;
   back: () => void; expire: () => void; accessChanged: () => void; changed: () => void;
 }) {
@@ -54,7 +55,7 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
   const container = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ expire, accessChanged });
   callbacks.current = { expire, accessChanged };
-  const { setDirty } = useShell();
+  const { setDirty, navigate } = useShell();
 
   const focus = (id: string) => window.requestAnimationFrame(() => {
     container.current?.querySelector<HTMLElement>(`[data-focus="${id}"]`)?.focus();
@@ -312,8 +313,11 @@ export default function StaffAppointmentDetail({ practice, grant, scope, id, con
           {appointment.schedulingReason && <div><dt>Motif du rendez-vous</dt><dd>{appointment.schedulingReason}</dd></div>}
           {appointment.cancellationReason && <div><dt>Motif d’annulation</dt><dd>{appointment.cancellationReason}</dd></div>}
         </dl>
-        {onPreparation && <div><Action busy={preparationBlocked}
-          onClick={preparationBlocked ? undefined : onPreparation}>Préparation de visite</Action></div>}
+        {onPreparation && <div className="etaye-ligne">
+          <Action busy={preparationBlocked} onClick={preparationBlocked ? undefined : onPreparation}>Préparation de visite</Action>
+          {briefHref && !preparationBlocked && <a className="etaye-bouton etaye-bouton--secondaire" href={briefHref(appointment.recordId)}
+            onClick={(event) => { event.preventDefault(); navigate(briefHref(appointment.recordId)); }}>Brief de préparation</a>}
+        </div>}
         {cancelable && <div className="schedule-detail-actions">
           <button ref={cancelTrigger} type="button" className="etaye-bouton etaye-bouton--secondaire"
             onClick={() => onCancel?.(appointment)}>Annuler le rendez-vous</button>

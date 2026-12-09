@@ -4448,7 +4448,7 @@
       "post": {
         "operationId": "createDocumentDraft",
         "summary": "createDocumentDraft",
-        "description": "Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Clinician briefs must be generated. Client-authored clinician briefs return BRIEF_GENERATION_REQUIRED.",
         "x-required-permissions": [
           "CLINICAL_WRITE"
         ],
@@ -4529,7 +4529,7 @@
       "get": {
         "operationId": "listDocumentVersions",
         "summary": "listDocumentVersions",
-        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. The optional purpose filter is bound to the pagination cursor. Brief versions are listed newest first.",
         "x-required-permissions": [
           "CLINICAL_READ"
         ],
@@ -4557,6 +4557,18 @@
           },
           {
             "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CLINICIAN_BRIEF",
+                "CONSULTATION_REPORT",
+                "PATIENT_EXPLANATION"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4595,7 +4607,7 @@
       "get": {
         "operationId": "getDocumentVersion",
         "summary": "getDocumentVersion",
-        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A clinician brief includes statements, dated provenance and append-only acknowledgement history. Its business status is DRAFT.",
         "x-required-permissions": [
           "CLINICAL_READ"
         ],
@@ -4856,7 +4868,7 @@
       "post": {
         "operationId": "validateDocumentVersion",
         "summary": "validateDocumentVersion",
-        "description": "Requires CLINICAL_VALIDATE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.",
+        "description": "Requires CLINICAL_VALIDATE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.",
         "x-required-permissions": [
           "CLINICAL_VALIDATE"
         ],
@@ -4955,7 +4967,7 @@
       "post": {
         "operationId": "acknowledgeBrief",
         "summary": "acknowledgeBrief",
-        "description": "Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact current brief version (If-Match). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority.",
+        "description": "Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact brief version named by the path, whose number must match If-Match (an older version beside a newer one can be acknowledged). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority. Appends a read mark for the exact version, including its freshness and the current record watermark. A stale brief may be acknowledged.",
         "x-required-permissions": [
           "CLINICAL_WRITE"
         ],
@@ -5044,7 +5056,7 @@
       "get": {
         "operationId": "listProcessingTasks",
         "summary": "listProcessingTasks",
-        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Practitioners see the practice tasks for accessible records, newest first. The optional recordId filters and binds the cursor.",
         "x-required-permissions": [
           "CLINICAL_READ"
         ],
@@ -5063,6 +5075,14 @@
           },
           {
             "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "recordId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -5099,7 +5119,7 @@
       "post": {
         "operationId": "requestGeneration",
         "summary": "requestGeneration",
-        "description": "Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. The server derives the clinician brief manifest. A client subset returns BRIEF_SOURCE_SELECTION_FORBIDDEN. A stale watermark returns STALE_RECORD_REVISION. Replaying a receipt or matching active request reuses the task. The safety deadline bounds the queue and calculation.",
         "x-required-permissions": [
           "CLINICAL_WRITE"
         ],
@@ -5180,7 +5200,7 @@
       "get": {
         "operationId": "getProcessingTask",
         "summary": "getProcessingTask",
-        "description": "Requires AUTHORIZED_TASK_READER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires AUTHORIZED_TASK_READER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical practitioner can read a task in the practice.",
         "x-required-permissions": [
           "AUTHORIZED_TASK_READER"
         ],
@@ -5347,9 +5367,9 @@
       "post": {
         "operationId": "cancelProcessingTask",
         "summary": "cancelProcessingTask",
-        "description": "Requires AUTHORIZED_REQUESTER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.",
+        "description": "Requires AUTHORIZED_TASK_CANCELLER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical requester or clinical writer in the practice can cancel a queued task.",
         "x-required-permissions": [
-          "AUTHORIZED_REQUESTER"
+          "AUTHORIZED_TASK_CANCELLER"
         ],
         "parameters": [
           {
@@ -6442,7 +6462,7 @@
       "post": {
         "operationId": "submitDocumentForReview",
         "summary": "submitDocumentForReview",
-        "description": "Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.",
+        "description": "Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.",
         "x-required-permissions": [
           "CLINICAL_WRITE_OR_REVIEWER"
         ],
@@ -6541,7 +6561,7 @@
       "post": {
         "operationId": "requestDocumentChanges",
         "summary": "requestDocumentChanges",
-        "description": "Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.",
+        "description": "Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.",
         "x-required-permissions": [
           "CLINICAL_WRITE_OR_REVIEWER"
         ],
@@ -10886,6 +10906,23 @@
             ],
             "readOnly": true,
             "description": "Computed by the server (BR-012, UD-31). A flag blocks validation until corrected or dispositioned; never a confidence score and never a statement that the source supports the claim."
+          },
+          "sourceReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "sourceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "sourceEventDate": {
+            "$ref": "#/components/schemas/EventDate"
+          },
+          "sourceRecordedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -11059,6 +11096,31 @@
           "acknowledgedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BriefStatement"
+            },
+            "maxItems": 100
+          },
+          "acknowledgements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BriefAcknowledgement"
+            }
+          },
+          "recordRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "previousVisitAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canAcknowledge": {
+            "type": "boolean",
+            "readOnly": true
           }
         },
         "required": [
@@ -11144,7 +11206,8 @@
           },
           "recordRevision": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "For a clinician brief this must match the current record watermark when a new task is requested."
           }
         },
         "required": [
@@ -11239,6 +11302,19 @@
           "finishedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canCancel": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "reused": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "On generation acceptance, indicates replay or reuse of an active task."
           }
         },
         "required": [
@@ -12182,6 +12258,10 @@
               "null"
             ],
             "maxLength": 1024
+          },
+          "canGenerate": {
+            "type": "boolean",
+            "readOnly": true
           }
         },
         "required": [
@@ -12878,6 +12958,102 @@
             "description": "Server time of the attendance transition."
           }
         }
+      },
+      "BriefStatement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SOURCE_FACT",
+              "CONTRADICTION",
+              "MISSING_INFORMATION"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "CHANGES",
+              "CONTRADICTIONS",
+              "GAPS",
+              "OBSERVATIONS"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "maxItems": 100
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Server-derived evidence basis for a gap."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "section",
+          "text",
+          "citations"
+        ]
+      },
+      "BriefAcknowledgement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recordRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Current record watermark at the time of acknowledgement."
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "STALE"
+            ]
+          }
+        },
+        "required": [
+          "actorId",
+          "actorLabel",
+          "acknowledgedAt",
+          "versionNumber",
+          "recordRevision",
+          "freshness"
+        ]
       }
     },
     "responses": {

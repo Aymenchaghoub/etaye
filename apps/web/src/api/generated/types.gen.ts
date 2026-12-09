@@ -652,6 +652,10 @@ export type Citation = {
      * Computed by the server (BR-012, UD-31). A flag blocks validation until corrected or dispositioned; never a confidence score and never a statement that the source supports the claim.
      */
     readonly mechanicalCheck?: 'PASS_MECHANICAL' | 'FLAG_VALUE_NOT_FOUND' | 'FLAG_SUPERSEDED' | 'FLAG_NEGATION_MISMATCH' | 'UNVERIFIED';
+    sourceReference?: string;
+    sourceLabel?: string;
+    sourceEventDate?: EventDate;
+    sourceRecordedAt?: string;
 };
 
 export type DocumentEdit = {
@@ -688,6 +692,11 @@ export type DocumentVersion = {
     validatedAt?: string;
     acknowledgedBy?: string;
     acknowledgedAt?: string;
+    statements?: Array<BriefStatement>;
+    acknowledgements?: Array<BriefAcknowledgement>;
+    recordRevision?: number;
+    previousVisitAt?: string;
+    readonly canAcknowledge?: boolean;
 };
 
 export type Review = {
@@ -706,6 +715,9 @@ export type Generation = {
      * Required for CONSULTATION_REPORT and PATIENT_EXPLANATION: the explicit subset of source revisions to use; relevant sources left out are recorded with their exclusion reason in the source snapshot. Forbidden for CLINICIAN_BRIEF: the server derives the manifest from recordRevision.
      */
     sourceRevisionIds?: Array<string>;
+    /**
+     * For a clinician brief this must match the current record watermark when a new task is requested.
+     */
     recordRevision: number;
 };
 
@@ -723,6 +735,12 @@ export type Task = {
     failureCode?: string;
     queuedAt: string;
     finishedAt?: string;
+    requestedBy?: string;
+    readonly canCancel?: boolean;
+    /**
+     * On generation acceptance, indicates replay or reuse of an active task.
+     */
+    readonly reused?: boolean;
 };
 
 export type SourceGrant = {
@@ -955,6 +973,7 @@ export type AppointmentPage = {
 export type DocumentVersionPage = {
     items: Array<DocumentVersion>;
     nextCursor: string | null;
+    readonly canGenerate?: boolean;
 };
 
 export type PublicationPage = {
@@ -1156,6 +1175,30 @@ export type AppointmentAttendanceOutcome = {
     recordedAt: string;
 };
 
+export type BriefStatement = {
+    id: string;
+    kind: 'SOURCE_FACT' | 'CONTRADICTION' | 'MISSING_INFORMATION';
+    section: 'CHANGES' | 'CONTRADICTIONS' | 'GAPS' | 'OBSERVATIONS';
+    text: string;
+    citations: Array<Citation>;
+    /**
+     * Server-derived evidence basis for a gap.
+     */
+    basis?: string;
+};
+
+export type BriefAcknowledgement = {
+    actorId: string;
+    actorLabel: string;
+    acknowledgedAt: string;
+    versionNumber: number;
+    /**
+     * Current record watermark at the time of acknowledgement.
+     */
+    recordRevision: number;
+    freshness: 'CURRENT' | 'STALE';
+};
+
 export type CredentialsWritable = {
     email: string;
     password: string;
@@ -1187,6 +1230,10 @@ export type CitationWritable = {
     locator: string;
     excerpt: string;
     supportReview: 'TO_REVIEW' | 'SUPPORTED' | 'UNSUPPORTED';
+    sourceReference?: string;
+    sourceLabel?: string;
+    sourceEventDate?: EventDate;
+    sourceRecordedAt?: string;
 };
 
 export type DocumentEditWritable = {
@@ -1223,11 +1270,49 @@ export type DocumentVersionWritable = {
     validatedAt?: string;
     acknowledgedBy?: string;
     acknowledgedAt?: string;
+    statements?: Array<BriefStatementWritable>;
+    acknowledgements?: Array<BriefAcknowledgement>;
+    recordRevision?: number;
+    previousVisitAt?: string;
+};
+
+export type TaskWritable = {
+    id: string;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+    practiceId: string;
+    recordId?: string;
+    purpose: string;
+    status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+    attempt: number;
+    resultId?: string;
+    failureCode?: string;
+    queuedAt: string;
+    finishedAt?: string;
+    requestedBy?: string;
 };
 
 export type DocumentVersionPageWritable = {
     items: Array<DocumentVersionWritable>;
     nextCursor: string | null;
+};
+
+export type TaskPageWritable = {
+    items: Array<TaskWritable>;
+    nextCursor: string | null;
+};
+
+export type BriefStatementWritable = {
+    id: string;
+    kind: 'SOURCE_FACT' | 'CONTRADICTION' | 'MISSING_INFORMATION';
+    section: 'CHANGES' | 'CONTRADICTIONS' | 'GAPS' | 'OBSERVATIONS';
+    text: string;
+    citations: Array<CitationWritable>;
+    /**
+     * Server-derived evidence basis for a gap.
+     */
+    basis?: string;
 };
 
 /**
@@ -4734,6 +4819,7 @@ export type ListDocumentVersionsData = {
     query?: {
         cursor?: string;
         limit?: number;
+        purpose?: 'CLINICIAN_BRIEF' | 'CONSULTATION_REPORT' | 'PATIENT_EXPLANATION';
     };
     url: '/practices/{practiceId}/records/{recordId}/document-versions';
 };
@@ -5128,6 +5214,7 @@ export type ListProcessingTasksData = {
     query?: {
         cursor?: string;
         limit?: number;
+        recordId?: string;
     };
     url: '/practices/{practiceId}/tasks';
 };

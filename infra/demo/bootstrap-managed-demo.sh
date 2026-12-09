@@ -46,6 +46,7 @@ v14=$(without_initial_call 'SELECT etaye_demo.seed_laboratory_results();' < "$de
 v17=$(without_initial_call 'SELECT etaye_demo.seed_scheduling();' < "$demo_dir/V17__seed_scheduling.sql")
 
 v22=$(cat "$demo_dir/V22__reset_visit_preparation.sql")
+v24=$(cat "$demo_dir/V24__reset_bounded_clinician_briefs.sql")
 
 export PGPASSWORD="$ETAYE_OWNER_PASSWORD"
 
@@ -82,9 +83,10 @@ BEGIN
                    ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16],
                    ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18], ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19],
                    ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19, 20],
-                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19, 20, 21])
+                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19, 20, 21],
+                   ARRAY[1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 19, 20, 21, 23])
        ) THEN
-        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13, 15, 16, 18, 19, 20 or 21';
+        RAISE EXCEPTION 'The managed demo requires a supported schema history through version 11, 13, 15, 16, 18, 19, 20, 21 or 23';
     END IF;
 END
 $managed_guard$;
@@ -92,6 +94,7 @@ $managed_guard$;
 SELECT EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '13') AS has_labs,
     EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '16') AS has_scheduling,
     EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '21') AS has_preparation,
+    EXISTS (SELECT FROM public.flyway_schema_history WHERE version = '23') AS has_briefs,
     to_regclass('etaye_demo.fixture') IS NOT NULL AS seeded \gset
 \if :seeded
 DO $verify_seeded$
@@ -140,7 +143,7 @@ SELECT etaye_demo.seed_scheduling();
 \endif
 \endif
 SQL
-  printf '\\if :has_preparation\n%s\n\\endif\n' "$v22"
+  printf '\\if :has_briefs\n%s\n\\elif :has_preparation\n%s\n\\endif\n' "$v24" "$v22"
   cat <<'SQL'
 \else
 DO $empty$
@@ -173,7 +176,7 @@ SQL
   printf '%s\n' "$v5_body" "$v6" "$v10" "$v12"
   printf '\\if :has_labs\n%s\n\\endif\n' "$v14"
   printf '\\if :has_scheduling\n%s\n\\endif\n' "$v17"
-  printf '\\if :has_preparation\n%s\n\\endif\n' "$v22"
+  printf '\\if :has_briefs\n%s\n\\elif :has_preparation\n%s\n\\endif\n' "$v24" "$v22"
   printf 'SELECT etaye_demo.restore_fixture(true);\n\\endif\n'
 } | psql -X -w -v ON_ERROR_STOP=1 --username etaye_owner --dbname "$target_db" --single-transaction --file=-
 

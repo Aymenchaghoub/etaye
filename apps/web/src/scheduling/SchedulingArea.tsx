@@ -10,6 +10,7 @@ import { PractitionerShell, useShell } from '../patients/PractitionerShell';
 import { newIdempotencyKey, receiptRetryExpired } from '../patients/attempt-key';
 import { patientName, Skeleton } from '../patients/patient-ui';
 import { SchedulingCombobox, SchedulingDirectory, SchedulingRegistration } from './SchedulingIdentity';
+import { briefPath } from '../brief/routes';
 import StaffAppointmentDetail from './StaffAppointmentDetail';
 import { appointmentBody, bookingStatus, canCancel, collectPages, dayLabel, isUpcoming, localDay, range, readAttendance, readBooking,
   saveAttendance, saveBooking, slotKey, timeRange, type BookingAttempt, type Draft, type RegistrationDraft } from './scheduling';
@@ -611,6 +612,8 @@ function ScheduleWorkspace(props: AreaProps & {
           cancelNotice={pageNotice} onVerifyCancel={() => void verifyDetail(detailId)}
           onCancel={(appointment) => cancellation.open(appointment)} cancelTrigger={cancelTrigger}
           cancelling={cancelling} back={backToList} expire={expire} accessChanged={props.accessChanged}
+          briefHref={context.displayRole === 'CLINICAL' ? (recordId) =>
+            briefPath(`/compte/pratiques/${context.grantId}`, recordId) : undefined}
           onPreparation={context.displayRole === 'CLINICAL' ? () => attemptExit(() =>
             props.select(preparationPath(`/compte/pratiques/${context.grantId}`, detailId))) : undefined}
           changed={() => { appointments.refresh(); slots.refresh(); }} />

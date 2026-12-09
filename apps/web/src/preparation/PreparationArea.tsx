@@ -7,6 +7,7 @@ import { ErrorSummary, FocusedHeading } from '../auth/AuthComponents';
 import { newIdempotencyKey } from '../patients/attempt-key';
 import { setLeaveGuard } from '../patients/leave-guard';
 import { PatientIdentityBanner } from '../patients/patient-ui';
+import { briefPath } from '../brief/routes';
 import { PractitionerShell } from '../patients/PractitionerShell';
 import { recordPath } from '../patients/routes';
 import { useRemote, type Remote } from '../record/remote';
@@ -469,9 +470,13 @@ function CabinetArea(props: AreaProps) {
     {remote.phase !== 'ready' ? <Loading state={remote} retry={retry} back={() => props.select(props.base)} />
         : <>
           <VisitHeader visit={remote.data.view.visit} original={remote.data.view.submissions[0]?.originalStartAt} />
-          <a href={recordPath(props.base, remote.data.view.visit.recordId)} onClick={(event) => {
+          <div className="etaye-ligne"><a href={recordPath(props.base, remote.data.view.visit.recordId)} onClick={(event) => {
             event.preventDefault(); props.select(recordPath(props.base, remote.data.view.visit.recordId));
           }}>Ouvrir le dossier patient</a>
+          {context.displayRole === 'CLINICAL' && <a href={briefPath(props.base, remote.data.view.visit.recordId)}
+            onClick={(event) => {
+              event.preventDefault(); props.select(briefPath(props.base, remote.data.view.visit.recordId));
+            }}>Brief de préparation</a>}</div>
           {message && <p className="schedule-notice" role="status">{message}</p>}
           {remote.data.view.submissions.length ? <Statements items={remote.data.view.submissions} zone={remote.data.view.visit.timezone} />
             : <p className="schedule-empty">Aucune préparation reçue pour ce rendez-vous.</p>}

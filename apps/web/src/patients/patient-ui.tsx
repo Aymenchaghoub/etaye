@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { internalHref } from '../internal-href';
 import { FocusedHeading } from '../auth/AuthComponents';
 import { ageOn, formatDate } from './date';
 
@@ -22,15 +23,15 @@ export function Notice({ kind, title, children, actions, alert = false, icon }: 
   );
 }
 
-export function EntryHeader({ title, meta, crumb, actions, focus = true, onCrumb }: {
-  title: string; meta: ReactNode; crumb?: ReactNode; actions?: ReactNode; focus?: boolean; onCrumb?: () => void;
+export function EntryHeader({ title, meta, crumb, actions, focus = true, onCrumb, crumbLabel = 'Patients', crumbHref = '#patients' }: {
+  title: string; meta: ReactNode; crumb?: ReactNode; actions?: ReactNode; focus?: boolean; onCrumb?: () => void; crumbLabel?: string; crumbHref?: string;
 }) {
   return (
     <div className="etaye-entete">
       <div>
         {crumb && (
           <div className="etaye-entete__fil">
-            <a href="#patients" onClick={(event) => { event.preventDefault(); onCrumb?.(); }}>Patients</a> › {crumb}
+            <a href={internalHref(crumbHref)} onClick={(event) => { event.preventDefault(); onCrumb?.(); }}>{crumbLabel}</a> › {crumb}
           </div>
         )}
         {focus ? <FocusedHeading>{title}</FocusedHeading> : <h1>{title}</h1>}

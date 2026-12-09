@@ -41,9 +41,18 @@
     {"id": "MEAS-HIDDEN-MISSING", "group": "measurement", "label": "Practitioner of practice A lists the measurements of an absent record of practice A", "expected": "404 NOT_FOUND"},
     {"id": "MEAS-HIDDEN-FOREIGN-MEASUREMENT", "group": "measurement", "label": "Practitioner of practice A reads the lineage of a measurement of practice B through the practice A route", "expected": "404 NOT_FOUND"},
     {"id": "MEAS-PAT-STAFF-ROUTE", "group": "measurement", "label": "Linked patient lists the measurements of the own linked record through the staff clinical route", "expected": "404 NOT_FOUND"},
-    {"id": "MEAS-ADM-NO-CLINICAL", "group": "measurement", "label": "Administrator without clinical capability lists the measurements of a record of the visible practice", "expected": "403 FORBIDDEN"}
+    {"id": "MEAS-ADM-NO-CLINICAL", "group": "measurement", "label": "Administrator without clinical capability lists the measurements of a record of the visible practice", "expected": "403 FORBIDDEN"},
+    {"id": "BRIEF-OWN", "group": "brief", "label": "Practitioner reads a completed brief for the own practice", "expected": "200"},
+    {"id": "BRIEF-FOREIGN", "group": "brief", "label": "Practitioner reads a foreign brief through the own practice", "expected": "404 NOT_FOUND"},
+    {"id": "BRIEF-MISSING", "group": "brief", "label": "Practitioner reads a missing brief through the own practice", "expected": "404 NOT_FOUND"},
+    {"id": "TASK-OWN", "group": "task", "label": "Practitioner reads the task for the own practice", "expected": "200"},
+    {"id": "TASK-FOREIGN", "group": "task", "label": "Practitioner reads a foreign task through the own practice", "expected": "404 NOT_FOUND"},
+    {"id": "TASK-MISSING", "group": "task", "label": "Practitioner reads a missing task through the own practice", "expected": "404 NOT_FOUND"},
+    {"id": "TASK-REVOKED", "group": "task", "label": "Practitioner retries a task read after membership suspension", "expected": "403 FORBIDDEN"}
   ],
   "parity": {
+    "hidden-brief": ["BRIEF-FOREIGN", "BRIEF-MISSING"],
+    "hidden-task": ["TASK-FOREIGN", "TASK-MISSING"],
     "hidden-record": [
       "REC-HIDDEN-FOREIGN-ID",
       "REC-HIDDEN-FOREIGN-PRACTICE",
@@ -75,13 +84,6 @@
       "operations": ["readPublishedSources"],
       "owners": ["7.4"],
       "trigger": "First runtime delivery of the operation (D-55): add a positive control and hidden and missing refusal cases with the current link, publication and audience checks. The internal source operations were delivered by story 3.2 and are covered by the source cases above."
-    },
-    {
-      "id": "PENDING-TASKS",
-      "resource": "Processing task status",
-      "operations": ["getProcessingTask"],
-      "owners": ["5.2"],
-      "trigger": "First runtime delivery of the operation (D-55): add a positive control and hidden and missing refusal cases, including the reauthorization of the reader at read time."
     },
     {
       "id": "PENDING-EXPORTS",

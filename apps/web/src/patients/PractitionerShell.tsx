@@ -6,6 +6,7 @@ import { AuthLogo } from '../auth/AuthComponents';
 import { ACCOUNT_PATH } from '../auth/session-work';
 import { setLeaveGuard } from './leave-guard';
 import { patientsPath } from './routes';
+import { tasksPath } from '../brief/routes';
 import { schedulingPath } from '../scheduling/routes';
 import '../auth/practice-context.css';
 import './patients.css';
@@ -44,7 +45,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
   select: (path: string) => void;
   signOut: () => void;
   children: ReactNode;
-  area?: 'patients' | 'schedule';
+  area?: 'patients' | 'schedule' | 'brief' | 'tasks';
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -159,6 +160,7 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
   </>;
   const patients = patientsPath(base);
   const agenda = schedulingPath(base);
+  const tasks = tasksPath(base);
   const showPatients = area === 'patients' || context.displayRole === 'CLINICAL';
   const home = showPatients ? patients : agenda;
 
@@ -195,8 +197,14 @@ export function PractitionerShell({ session, context, contexts, select, signOut,
               </a>
             </li>}
             {showPatients && <li>
-              <a aria-current={area === 'patients' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)} aria-disabled={work?.pending || undefined}>
+              <a aria-current={area === 'patients' || area === 'brief' ? 'page' : undefined} className="etaye-nav__rangee" href={patients} onClick={go(patients)} aria-disabled={work?.pending || undefined}>
                 <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--patients" />Patients
+              </a>
+            </li>}
+            {context.displayRole === 'CLINICAL' && <li>
+              <a aria-current={area === 'tasks' ? 'page' : undefined} className="etaye-nav__rangee" href={tasks} onClick={go(tasks)}
+                aria-disabled={work?.pending || undefined}>
+                <span aria-hidden="true" className="etaye-icone etaye-icone--18 etaye-icone--ia" />Tâches
               </a>
             </li>}
           </ul>

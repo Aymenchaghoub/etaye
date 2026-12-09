@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { accountApi } from '../api/browser';
 import type { Source } from '../api/generated/types.gen';
 import { Notice } from '../patients/patient-ui';
@@ -18,8 +18,16 @@ export type SourceHandle = { id: string; reference: string; number: number };
 export function useSource(source: SourceHandle, practiceId: string, asOf: string | undefined, expire: () => void,
   variant: 'inline' | 'alone' = 'inline',
   external?: { markerId: string; label?: string; backLabel?: string; failureText?: string },
-): { marker: ReactNode; panel: ReactNode; activate: () => void; regionId: string } {
-  const { refused, zone } = useRecord();
+): { marker: ReactNode; panel: ReactNode; activate: (origin?: HTMLElement) => void; regionId: string } {
+  const { refused, zone, recordId } = useRecord();
+  return useScopedSource(source, { practiceId, recordId, asOf, expire, refused, zone }, variant, external);
+}
+
+export function useScopedSource(source: SourceHandle, scope: {
+  practiceId: string; recordId: string; asOf?: string; expire: () => void; refused: (status: 403 | 404) => void; zone: string;
+}, variant: 'inline' | 'alone' = 'inline',
+external?: { markerId: string; label?: string; backLabel?: string; failureText?: string }) {
+  const { practiceId, recordId, asOf, expire, refused, zone } = scope;
   const uid = useId();
   // A screen that places the marker elsewhere (the table of S-11) names its own marker, so "Revenir à l'élément" returns there.
   const markerId = external?.markerId ?? `m-${uid}`;
@@ -29,6 +37,7 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
   const [attempt, setAttempt] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const focusButton = useRef(false);
+  const returnTarget = useRef<HTMLElement | undefined>(undefined);
   const expireRef = useRef(expire);
   expireRef.current = expire;
 
@@ -41,10 +50,14 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
       if (request.signal.aborted) return;
       // A permission denial removes the protected content at once, like every other panel of the record (I-27).
       if (!result.ok && (result.status === 403 || result.status === 404)) { refused(result.status); return; }
+      if (result.ok && (result.data?.practiceId !== practiceId || result.data.recordId !== recordId || result.data.id !== source.id)) {
+        refused(404);
+        return;
+      }
       setRemote(outcome(result, () => expireRef.current()));
     });
     return () => request.abort();
-  }, [open, attempt, practiceId, source.id, asOf, refused]);
+  }, [open, attempt, practiceId, recordId, source.id, asOf, refused]);
 
   useEffect(() => {
     if (focusButton.current) {
@@ -54,10 +67,11 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
   });
 
   // Already open: the state does not change, so the focus is moved here and not by the effect.
-  const activate = () => {
+  const activate = useCallback((origin?: HTMLElement) => {
+    returnTarget.current = origin;
     if (open) button.current?.focus();
     else { focusButton.current = true; setOpen(true); }
-  };
+  }, [open]);
   const marker = (
     <a className={`etaye-repere${variant === 'alone' ? ' etaye-repere--seul' : ''}`} id={markerId} href={`#${regionId}`}
       aria-label={`Source ${source.number} : ${source.reference}`}
@@ -66,7 +80,7 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
   const panel = (
     <div className="etaye-source">
       <button ref={button} type="button" className="etaye-bouton etaye-bouton--discret" aria-expanded={open}
-        aria-controls={regionId} onClick={() => setOpen((value) => !value)}>
+        aria-controls={regionId} onClick={() => { returnTarget.current = undefined; setOpen((value) => !value); }}>
         {external?.label ?? <>{open ? 'Masquer la source' : 'Afficher la source'}<span className="etaye-vh"> {source.reference}</span></>}
       </button>
       {open && (
@@ -79,7 +93,8 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
               {external?.failureText ?? 'La déclaration affichée au-dessus reste visible ; seul l’extrait manque. Rien n’a été supprimé.'}
             </Notice>
           )}
-          {remote?.phase === 'ready' && <SourceBody source={remote.data} back={markerId} zone={zone} backLabel={external?.backLabel} />}
+          {remote?.phase === 'ready' && <SourceBody source={remote.data} back={markerId} zone={zone} backLabel={external?.backLabel}
+            returnFocus={() => (returnTarget.current ?? document.getElementById(markerId))?.focus()} />}
         </div>
       )}
     </div>
@@ -87,7 +102,9 @@ export function useSource(source: SourceHandle, practiceId: string, asOf: string
   return { marker, panel, activate, regionId };
 }
 
-function SourceBody({ source, back, zone, backLabel = 'Revenir à l’élément' }: { source: Source; back: string; zone: string; backLabel?: string }) {
+function SourceBody({ source, back, zone, returnFocus, backLabel = 'Revenir à l’élément' }: {
+  source: Source; back: string; zone: string; returnFocus: () => void; backLabel?: string;
+}) {
   const event = eventLabel(source.eventDate, zone);
   const state = originState[source.sourceType];
   return <>
@@ -113,7 +130,7 @@ function SourceBody({ source, back, zone, backLabel = 'Revenir à l’élément'
     {source.excerpt && <div className="etaye-source-texte">{source.excerpt}</div>}
     <div>
       <a className="etaye-bouton etaye-bouton--discret" href={`#${back}`}
-        onClick={(event) => { event.preventDefault(); document.getElementById(back)?.focus(); }}>{backLabel}</a>
+        onClick={(event) => { event.preventDefault(); returnFocus(); }}>{backLabel}</a>
     </div>
   </>;
 }

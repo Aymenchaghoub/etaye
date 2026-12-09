@@ -136,7 +136,9 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                 "account", "membership", "patient", "patient_record", "portal_link", "invitation",
                 "audit_event", "outbox_event", "idempotency_receipt", "source_revision", "clinical_assertion", "measurement", "lab_result",
                 "appointment", "practitioner", "schedule_slot", "preparation_fence", "preparation_draft",
-                "preparation_submission", "preparation_acknowledgement");
+                "preparation_submission", "preparation_acknowledgement",
+                "source_snapshot", "snapshot_source", "clinical_document", "document_version",
+                "brief_acknowledgement", "processing_task");
 
         for (String tbl : allRelations) {
             String qualifiedTable = "public." + tbl;
@@ -181,6 +183,12 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                         Map.entry("preparation_draft", Set.of("SELECT", "INSERT")),
                         Map.entry("preparation_submission", Set.of("SELECT", "INSERT")),
                         Map.entry("preparation_acknowledgement", Set.of("SELECT", "INSERT")),
+                        Map.entry("source_snapshot", Set.of("SELECT", "INSERT")),
+                        Map.entry("snapshot_source", Set.of("SELECT", "INSERT")),
+                        Map.entry("clinical_document", Set.of("SELECT", "INSERT")),
+                        Map.entry("document_version", Set.of("SELECT", "INSERT")),
+                        Map.entry("brief_acknowledgement", Set.of("SELECT", "INSERT")),
+                        Map.entry("processing_task", Set.of("SELECT", "INSERT")),
                         Map.entry("practitioner", Set.of("SELECT")),
                         Map.entry("schedule_slot", Set.of("SELECT")),
                         Map.entry("audit_event", Set.of("INSERT")),
@@ -249,8 +257,13 @@ public class PracticeIsolationTest extends AbstractPostgresTest {
                         expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
                     } else if ("preparation_draft".equals(table) && Set.of("revision", "saved_at", "answers").contains(col)) {
                         expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
+                    } else if ("processing_task".equals(table) && Set.of("status", "version", "attempt", "result_id",
+                            "failure_code", "updated_at", "finished_at", "lease_token", "lease_expires_at").contains(col)) {
+                        expectedColPrivs = Set.of("SELECT", "INSERT", "UPDATE");
                     } else if (Set.of("patient", "patient_record", "idempotency_receipt", "appointment",
-                            "preparation_draft", "preparation_submission", "preparation_acknowledgement").contains(table)) {
+                            "preparation_draft", "preparation_submission", "preparation_acknowledgement",
+                            "source_snapshot", "snapshot_source", "clinical_document", "document_version",
+                            "brief_acknowledgement", "processing_task").contains(table)) {
                         expectedColPrivs = Set.of("SELECT", "INSERT");
                     } else if (Set.of("source_revision", "clinical_assertion", "measurement", "lab_result", "practitioner", "schedule_slot", "preparation_fence").contains(table)) {
                         expectedColPrivs = Set.of("SELECT");

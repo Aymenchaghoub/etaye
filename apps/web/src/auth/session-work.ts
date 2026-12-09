@@ -1,4 +1,5 @@
 import type { Session } from '../api/generated/types.gen';
+import { briefRoute } from '../brief/routes';
 import { isIsolationPath } from '../isolation/isolation-journey';
 import { patientRoute } from '../patients/routes';
 import { preparationRoute } from '../preparation/routes';
@@ -9,7 +10,15 @@ const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const grantPath = new RegExp(`^/compte/(pratiques|patient)/(${uuid})$`);
 
 export function isAccountPath(path: string): boolean {
-  return path === ACCOUNT_PATH || grantPath.test(path) || patientRoute(path) !== undefined || schedulingRoute(path) !== undefined || Boolean(preparationRoute(path));
+  return path === ACCOUNT_PATH || grantPath.test(path) || patientRoute(path) !== undefined || schedulingRoute(path) !== undefined || Boolean(preparationRoute(path)) || Boolean(briefRoute(path));
+}
+
+// The sign-in endpoint accepts at most 128 characters in `returnTo`. A longer client route, such as an exact-version brief
+// link, is restored by the client itself after sign-in, so it is simply not sent.
+export const RETURN_TO_MAX = 128;
+
+export function serverReturnTo(path?: string): string | undefined {
+  return path && path.length <= RETURN_TO_MAX ? path : undefined;
 }
 
 export function allowsAccountPath(session: Session, path: string): boolean {
@@ -19,6 +28,8 @@ export function allowsAccountPath(session: Session, path: string): boolean {
   // The patient directory belongs to a staff grant: the same current membership gates every sub-route.
   const patients = patientRoute(path);
   if (patients) return session.membershipIds.includes(patients.base.slice(patients.base.lastIndexOf('/') + 1));
+  const brief = briefRoute(path);
+  if (brief) return session.membershipIds.includes(brief.grantId);
   const schedule = schedulingRoute(path) ?? preparationRoute(path);
   if (schedule) return (schedule.kind === 'PORTAL' ? session.portalLinkIds : session.membershipIds).includes(schedule.grantId);
   const match = grantPath.exec(path);

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { briefRoute } from '../brief/routes';
 import { accountApi } from '../api/browser';
 import type { AccessContext, Session } from '../api/generated/types.gen';
 import { AuthShell, Banner, FocusedHeading } from './AuthComponents';
@@ -17,11 +18,12 @@ import { patientRoute } from '../patients/routes';
 import { Invitation } from './Invitation';
 import { RecoveryRequest, ResetPassword } from './Recovery';
 import { SignIn } from './SignIn';
-import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseWork } from './session-work';
+import { ACCOUNT_PATH, allowsAccountPath, checkPausedWork, isAccountPath, pauseWork, serverReturnTo } from './session-work';
 import { applyDemoTheme, clearDemoEntry, demoEntry, type FixtureMarker, fixtureChanged,
   fixtureMarker, LOCAL_DEMO, rememberDemo, SHOWCASE } from '../demo/demo-entry';
 import './auth.css';
 
+const BriefArea = lazy(() => import('../brief/BriefArea'));
 const SchedulingArea = lazy(() => import('../scheduling/SchedulingArea'));
 const PreparationArea = lazy(() => import('../preparation/PreparationArea'));
 
@@ -165,10 +167,11 @@ export function AuthApp() {
     // A journey step and a patient-directory page are client routes: the server's return path only names a grant home,
     // so the paused page itself brings the same account back (checkPausedWork still demands the same account and grant).
     const pausedStep = work && (isIsolationPath(work.path) || patientRoute(work.path) || schedulingRoute(work.path)
-      || preparationRoute(work.path)) ? work.path : undefined;
-    const direct = preparationRoute(path) ? path : requestedPath;
-    const allowedPreparation = direct && preparationRoute(direct) && allowsAccountPath(session, direct) ? direct : undefined;
-    const step = pausedStep ?? allowedPreparation ?? (isIsolationPath(requestedPath) ? requestedPath : undefined);
+      || preparationRoute(work.path) || briefRoute(work.path)) ? work.path : undefined;
+    const direct = preparationRoute(path) || briefRoute(path) ? path : requestedPath;
+    const allowedDirect = direct && (preparationRoute(direct) || briefRoute(direct)) && allowsAccountPath(session, direct)
+      ? direct : undefined;
+    const step = pausedStep ?? allowedDirect ?? (isIsolationPath(requestedPath) ? requestedPath : undefined);
     const target = step ?? safe;
     // The previous route is restored only after both the identity and current grant match.
     if (work) {
@@ -224,7 +227,7 @@ export function AuthApp() {
 
   if (returning || path === '/connexion' || path === '/connexion/patient') {
     return <SignIn key={path} patient={patient} returning={returning} demo={demoEntry()}
-      returnTo={isAccountPath(path) ? path : requestedPath && isAccountPath(requestedPath) ? requestedPath : undefined}
+      returnTo={serverReturnTo(isAccountPath(path) ? path : requestedPath && isAccountPath(requestedPath) ? requestedPath : undefined)}
       onSignedIn={signedIn} />;
   }
   if (path === '/invitation') return <Invitation onAccepted={(session) => {
@@ -535,6 +538,17 @@ function AccountGate({ target, initial, onHalt, onDemoReset, leave, enter, demo,
         setView(undefined);
         onHalt('grant-changed', target, undefined);
       }} expire={() => {
+        const previous = verifiedAccount.current;
+        verifiedAccount.current = undefined;
+        setView(undefined);
+        onHalt('expired', target, previous);
+      }} />
+  </Suspense>;
+  const brief = briefRoute(target);
+  const briefOwner = brief && contexts.find((context) => context.kind === 'MEMBERSHIP' && contextPath(context) === brief.base);
+  if (brief && briefOwner) return <Suspense fallback={<AuthShell wide><p role="status">Vérification de l’accès…</p></AuthShell>}>
+    <BriefArea key={`${session.account.id}/${briefOwner.practiceId}/${briefOwner.displayRole}/${target}`} session={session} context={briefOwner} contexts={contexts}
+      route={brief} select={select} signOut={signOut} expire={() => {
         const previous = verifiedAccount.current;
         verifiedAccount.current = undefined;
         setView(undefined);

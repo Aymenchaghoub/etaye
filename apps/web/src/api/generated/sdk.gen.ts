@@ -951,7 +951,7 @@ export const saveConsultationNotes = <ThrowOnError extends boolean = false>(opti
 /**
  * createDocumentDraft
  *
- * Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Clinician briefs must be generated. Client-authored clinician briefs return BRIEF_GENERATION_REQUIRED.
  */
 export const createDocumentDraft = <ThrowOnError extends boolean = false>(options: Options<CreateDocumentDraftData, ThrowOnError>): RequestResult<CreateDocumentDraftResponses, CreateDocumentDraftErrors, ThrowOnError> => (options.client ?? client).post<CreateDocumentDraftResponses, CreateDocumentDraftErrors, ThrowOnError>({
     security: [{
@@ -970,7 +970,7 @@ export const createDocumentDraft = <ThrowOnError extends boolean = false>(option
 /**
  * listDocumentVersions
  *
- * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. The optional purpose filter is bound to the pagination cursor. Brief versions are listed newest first.
  */
 export const listDocumentVersions = <ThrowOnError extends boolean = false>(options: Options<ListDocumentVersionsData, ThrowOnError>): RequestResult<ListDocumentVersionsResponses, ListDocumentVersionsErrors, ThrowOnError> => (options.client ?? client).get<ListDocumentVersionsResponses, ListDocumentVersionsErrors, ThrowOnError>({
     security: [{
@@ -985,7 +985,7 @@ export const listDocumentVersions = <ThrowOnError extends boolean = false>(optio
 /**
  * getDocumentVersion
  *
- * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A clinician brief includes statements, dated provenance and append-only acknowledgement history. Its business status is DRAFT.
  */
 export const getDocumentVersion = <ThrowOnError extends boolean = false>(options: Options<GetDocumentVersionData, ThrowOnError>): RequestResult<GetDocumentVersionResponses, GetDocumentVersionErrors, ThrowOnError> => (options.client ?? client).get<GetDocumentVersionResponses, GetDocumentVersionErrors, ThrowOnError>({
     security: [{
@@ -1038,7 +1038,7 @@ export const deriveNewDraft = <ThrowOnError extends boolean = false>(options: Op
 /**
  * validateDocumentVersion
  *
- * Requires CLINICAL_VALIDATE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.
+ * Requires CLINICAL_VALIDATE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.
  */
 export const validateDocumentVersion = <ThrowOnError extends boolean = false>(options: Options<ValidateDocumentVersionData, ThrowOnError>): RequestResult<ValidateDocumentVersionResponses, ValidateDocumentVersionErrors, ThrowOnError> => (options.client ?? client).post<ValidateDocumentVersionResponses, ValidateDocumentVersionErrors, ThrowOnError>({
     security: [{
@@ -1057,7 +1057,7 @@ export const validateDocumentVersion = <ThrowOnError extends boolean = false>(op
 /**
  * acknowledgeBrief
  *
- * Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact current brief version (If-Match). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority.
+ * Requires CLINICAL_WRITE. Applies only to purpose CLINICIAN_BRIEF: appends the practitioner acknowledgement of the exact brief version named by the path, whose number must match If-Match (an older version beside a newer one can be acknowledged). It is not validation and never grants patient visibility. Other purposes are rejected with 422 NOT_A_BRIEF. Practice IDs select context, never grant authority. Appends a read mark for the exact version, including its freshness and the current record watermark. A stale brief may be acknowledged.
  */
 export const acknowledgeBrief = <ThrowOnError extends boolean = false>(options: Options<AcknowledgeBriefData, ThrowOnError>): RequestResult<AcknowledgeBriefResponses, AcknowledgeBriefErrors, ThrowOnError> => (options.client ?? client).post<AcknowledgeBriefResponses, AcknowledgeBriefErrors, ThrowOnError>({
     security: [{
@@ -1072,7 +1072,7 @@ export const acknowledgeBrief = <ThrowOnError extends boolean = false>(options: 
 /**
  * listProcessingTasks
  *
- * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires CLINICAL_READ. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Practitioners see the practice tasks for accessible records, newest first. The optional recordId filters and binds the cursor.
  */
 export const listProcessingTasks = <ThrowOnError extends boolean = false>(options: Options<ListProcessingTasksData, ThrowOnError>): RequestResult<ListProcessingTasksResponses, ListProcessingTasksErrors, ThrowOnError> => (options.client ?? client).get<ListProcessingTasksResponses, ListProcessingTasksErrors, ThrowOnError>({
     security: [{
@@ -1087,7 +1087,7 @@ export const listProcessingTasks = <ThrowOnError extends boolean = false>(option
 /**
  * requestGeneration
  *
- * Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires CLINICAL_WRITE. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. The server derives the clinician brief manifest. A client subset returns BRIEF_SOURCE_SELECTION_FORBIDDEN. A stale watermark returns STALE_RECORD_REVISION. Replaying a receipt or matching active request reuses the task. The safety deadline bounds the queue and calculation.
  */
 export const requestGeneration = <ThrowOnError extends boolean = false>(options: Options<RequestGenerationData, ThrowOnError>): RequestResult<RequestGenerationResponses, RequestGenerationErrors, ThrowOnError> => (options.client ?? client).post<RequestGenerationResponses, RequestGenerationErrors, ThrowOnError>({
     security: [{
@@ -1106,7 +1106,7 @@ export const requestGeneration = <ThrowOnError extends boolean = false>(options:
 /**
  * getProcessingTask
  *
- * Requires AUTHORIZED_TASK_READER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires AUTHORIZED_TASK_READER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical practitioner can read a task in the practice.
  */
 export const getProcessingTask = <ThrowOnError extends boolean = false>(options: Options<GetProcessingTaskData, ThrowOnError>): RequestResult<GetProcessingTaskResponses, GetProcessingTaskErrors, ThrowOnError> => (options.client ?? client).get<GetProcessingTaskResponses, GetProcessingTaskErrors, ThrowOnError>({
     security: [{
@@ -1140,7 +1140,7 @@ export const retryProcessingTask = <ThrowOnError extends boolean = false>(option
 /**
  * cancelProcessingTask
  *
- * Requires AUTHORIZED_REQUESTER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README.
+ * Requires AUTHORIZED_TASK_CANCELLER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. A current clinical requester or clinical writer in the practice can cancel a queued task.
  */
 export const cancelProcessingTask = <ThrowOnError extends boolean = false>(options: Options<CancelProcessingTaskData, ThrowOnError>): RequestResult<CancelProcessingTaskResponses, CancelProcessingTaskErrors, ThrowOnError> => (options.client ?? client).post<CancelProcessingTaskResponses, CancelProcessingTaskErrors, ThrowOnError>({
     security: [{
@@ -1356,7 +1356,7 @@ export const cancelConsultation = <ThrowOnError extends boolean = false>(options
 /**
  * submitDocumentForReview
  *
- * Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.
+ * Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.
  */
 export const submitDocumentForReview = <ThrowOnError extends boolean = false>(options: Options<SubmitDocumentForReviewData, ThrowOnError>): RequestResult<SubmitDocumentForReviewResponses, SubmitDocumentForReviewErrors, ThrowOnError> => (options.client ?? client).post<SubmitDocumentForReviewResponses, SubmitDocumentForReviewErrors, ThrowOnError>({
     security: [{
@@ -1375,7 +1375,7 @@ export const submitDocumentForReview = <ThrowOnError extends boolean = false>(op
 /**
  * requestDocumentChanges
  *
- * Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated.
+ * Requires CLINICAL_WRITE_OR_REVIEWER. Practice IDs select context, never grant authority. Apply business rules and typed input semantics in README. Purpose CLINICIAN_BRIEF is rejected with 422 BRIEF_NOT_REVIEWABLE: a brief is acknowledged with acknowledgeBrief, never reviewed or validated. A visible clinician brief returns BRIEF_NOT_REVIEWABLE.
  */
 export const requestDocumentChanges = <ThrowOnError extends boolean = false>(options: Options<RequestDocumentChangesData, ThrowOnError>): RequestResult<RequestDocumentChangesResponses, RequestDocumentChangesErrors, ThrowOnError> => (options.client ?? client).post<RequestDocumentChangesResponses, RequestDocumentChangesErrors, ThrowOnError>({
     security: [{

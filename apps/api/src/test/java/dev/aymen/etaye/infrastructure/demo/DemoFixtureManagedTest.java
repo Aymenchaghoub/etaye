@@ -115,7 +115,7 @@ class DemoFixtureManagedTest {
                     .locations("classpath:db/migration").target("13").load();
             assertThat(throughLabs.migrate().migrationsExecuted).isEqualTo(1);
             assertSuccess(seed(pg, DEMO_DATABASE));
-            assertIsolation(pg, DEMO_DATABASE, false, false);
+            assertIsolation(pg, DEMO_DATABASE, false, false, false);
             var throughCarrier = Flyway.configure()
                     .dataSource(databaseUrl(pg, DEMO_DATABASE), OWNER, ownerPassword)
                     .locations("classpath:db/migration").target("15").load();
@@ -131,19 +131,58 @@ class DemoFixtureManagedTest {
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(1L);
-            assertIsolation(pg, DEMO_DATABASE, true, false);
+            assertIsolation(pg, DEMO_DATABASE, true, false, false);
 
             seedAttendance(owner);
-            assertThat(flyway.migrate().targetSchemaVersion).isEqualTo("21");
-            flyway.validate();
+            var throughPreparation = Flyway.configure().dataSource(databaseUrl(pg, DEMO_DATABASE), OWNER, ownerPassword)
+                    .locations("classpath:db/migration").target("21").load();
+            assertThat(throughPreparation.migrate().targetSchemaVersion).isEqualTo("21");
+            throughPreparation.validate();
             assertSuccess(seed(pg, DEMO_DATABASE));
-            assertThat(jdbc(pg, DEMO_DATABASE, BOOTSTRAP_ROOT, pg.getPassword()).queryForObject("""
+            var oracle = jdbc(pg, DEMO_DATABASE, BOOTSTRAP_ROOT, pg.getPassword());
+            assertThat(oracle.queryForObject("""
                     SELECT count(*) FROM public.idempotency_receipt
                     WHERE key_digest = 'test-key' AND response_version = 1 AND response_recorded_at IS NOT NULL
                         AND response_target_type IS NULL AND response_target_id IS NULL AND response_metadata IS NULL
                     """, Integer.class)).isEqualTo(1);
+            seedLegacyReports(owner);
+            var before = oracle.queryForList("SELECT * FROM preparation_submission ORDER BY id");
+            var beforeRead = oracle.queryForList("SELECT * FROM preparation_acknowledgement");
+            assertThat(before).hasSize(2);
+            assertThat(beforeRead).hasSize(1);
+
+            assertThat(flyway.migrate().targetSchemaVersion).isEqualTo("23");
+            flyway.validate();
+            assertSuccess(seed(pg, DEMO_DATABASE));
+            assertSuccess(seed(pg, DEMO_DATABASE));
+            assertThat(flyway.migrate().migrationsExecuted).isZero();
+            assertThat(oracle.queryForList("SELECT * FROM preparation_submission ORDER BY id")).containsExactlyElementsOf(before);
+            assertThat(oracle.queryForList("SELECT * FROM preparation_acknowledgement")).containsExactlyElementsOf(beforeRead);
+            assertThat(oracle.queryForObject("""
+                    SELECT count(*) FROM source_revision WHERE preparation_submission_id IS NOT NULL
+                    """, Integer.class)).isEqualTo(2);
+            assertThat(oracle.queryForObject("""
+                    SELECT count(*) FROM preparation_submission p JOIN source_revision s
+                      ON (s.practice_id, s.record_id, s.preparation_submission_id) = (p.practice_id, p.record_id, p.id)
+                    WHERE s.id = p.id AND s.lineage_id = p.id AND s.revision = 1
+                      AND s.kind = 'PATIENT_PREPARATION' AND s.source_type = 'PATIENT_REPORTED'
+                      AND s.recorded_at = p.submitted_at AND s.event_at = p.submitted_at
+                      AND s.author_label = p.author_display_name AND s.excerpt = p.answers ->> 'concerns'
+                    """, Integer.class)).isEqualTo(2);
+            var watermark = oracle.queryForObject("""
+                    SELECT record_revision FROM patient_record WHERE id = etaye_demo.fixture_id('R-A-001')
+                    """, Integer.class);
+            seedBriefRows(owner);
+            assertThat(briefRowCount(oracle)).isEqualTo(6);
             reset(runtime, managed);
-            assertIsolation(pg, DEMO_DATABASE, true, true);
+            assertIsolation(pg, DEMO_DATABASE, true, true, true);
+            assertThat(briefRowCount(oracle)).isZero();
+            assertThat(oracle.queryForObject("""
+                    SELECT record_revision FROM patient_record WHERE id = etaye_demo.fixture_id('R-A-001')
+                    """, Integer.class)).isEqualTo(watermark - 4);
+            assertThat(oracle.queryForObject("""
+                    SELECT count(*) FROM source_revision WHERE preparation_submission_id IS NOT NULL
+                    """, Integer.class)).isZero();
             assertThat(managed.version()).isEqualTo(new DemoFixture.Version("etaye-design-v1", 2L));
             assertSuccess(seed(pg, DEMO_DATABASE));
             assertThat(managed.version().generation()).isEqualTo(2L);
@@ -153,7 +192,7 @@ class DemoFixtureManagedTest {
             var restored = new DemoFixture(jdbc(pg, RESTORE_DATABASE, RUNTIME, runtimePassword), RESTORE_DATABASE);
             restored.verifyDatabase();
             assertThat(restored.version()).isEqualTo(managed.version());
-            assertIsolation(pg, RESTORE_DATABASE, true, true);
+            assertIsolation(pg, RESTORE_DATABASE, true, true, true);
             jdbc(pg, RESTORE_DATABASE, OWNER, ownerPassword)
                     .execute("DROP FUNCTION etaye_demo.reset_fixture(uuid, text, text, text, text)");
             refuses(restored);
@@ -162,7 +201,7 @@ class DemoFixtureManagedTest {
             createDatabase(pg, freshDatabase);
             mark(pg, freshDatabase);
             var fresh = schema(pg, freshDatabase);
-            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(15);
+            assertThat(fresh.migrate().migrationsExecuted).isEqualTo(16);
             fresh.validate();
             assertSuccess(seed(pg, freshDatabase));
             jdbc(pg, freshDatabase, OWNER, ownerPassword).execute("DELETE FROM etaye_demo.fixture");
@@ -230,7 +269,8 @@ class DemoFixtureManagedTest {
                 .hasMessage("The demo requires a provisioned synthetic database");
     }
 
-    private void assertIsolation(PostgreSQLContainer pg, String db, boolean scheduling, boolean preparation) throws Exception {
+    private void assertIsolation(PostgreSQLContainer pg, String db, boolean scheduling, boolean preparation, boolean briefs)
+            throws Exception {
         var owner = jdbc(pg, db, OWNER, ownerPassword);
         var tables = new java.util.ArrayList<>(java.util.List.of(
                 "account", "membership", "patient", "patient_record", "audit_event", "outbox_event",
@@ -238,6 +278,8 @@ class DemoFixtureManagedTest {
         if (scheduling) tables.addAll(java.util.List.of("appointment", "practitioner", "schedule_slot"));
         if (preparation) tables.addAll(java.util.List.of("preparation_fence", "preparation_draft",
                 "preparation_submission", "preparation_acknowledgement"));
+        if (briefs) tables.addAll(java.util.List.of("source_snapshot", "snapshot_source", "clinical_document",
+                "document_version", "brief_acknowledgement", "processing_task"));
         assertThat(owner.queryForList("""
                 SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = 'public' AND c.relkind = 'r' AND (c.relrowsecurity OR c.relforcerowsecurity)
@@ -308,6 +350,65 @@ class DemoFixtureManagedTest {
                 FROM appointment_fixture;
                 COMMIT;
                 """);
+    }
+
+    private static void seedLegacyReports(JdbcTemplate owner) {
+        owner.execute("""
+                BEGIN;
+                SELECT set_config('etaye.practice_id', etaye_demo.fixture_id('PRA-A')::text, true),
+                       set_config('etaye.account_id', etaye_demo.fixture_id('ACC-CLAIRE')::text, true),
+                       set_config('etaye.preparation_grant_id', etaye_demo.fixture_id('PORTAL-CLAIRE')::text, true);
+                INSERT INTO preparation_submission (practice_id, record_id, appointment_id, version, author_id,
+                    grant_id, author_display_name, patient_revision, original_start_at, submitted_at, answers)
+                SELECT a.practice_id, a.record_id, a.id, n, etaye_demo.fixture_id('ACC-CLAIRE'),
+                    etaye_demo.fixture_id('PORTAL-CLAIRE'), 'Claire Martin', n, a.start_at,
+                    a.checked_in_at - (3 - n) * interval '1 minute', jsonb_build_object('concerns', 'Synthétique ' || n)
+                FROM appointment a CROSS JOIN generate_series(1, 2) n
+                WHERE a.record_id = etaye_demo.fixture_id('R-A-001') AND a.state = 'CHECKED_IN';
+                SELECT set_config('etaye.account_id', etaye_demo.fixture_id('ACC-NORA')::text, true),
+                       set_config('etaye.preparation_audience', 'CLINICAL', true);
+                INSERT INTO preparation_acknowledgement (practice_id, record_id, appointment_id, submission_id,
+                    submission_version, actor_id, actor_display_name)
+                SELECT practice_id, record_id, appointment_id, id, version, etaye_demo.fixture_id('ACC-NORA'), 'Dr Nora Lefebvre'
+                FROM preparation_submission WHERE version = 1;
+                COMMIT;
+                """);
+    }
+
+    private static void seedBriefRows(JdbcTemplate owner) {
+        owner.execute("""
+                BEGIN;
+                SELECT set_config('etaye.practice_id', etaye_demo.fixture_id('PRA-A')::text, true);
+                INSERT INTO source_snapshot (id, practice_id, record_id, record_revision, hash, manifest)
+                SELECT etaye_demo.fixture_id('TEST-SNAPSHOT'), practice_id, id, record_revision, repeat('0', 64), '{}'::jsonb
+                FROM patient_record WHERE id = etaye_demo.fixture_id('R-A-001');
+                INSERT INTO snapshot_source (practice_id, record_id, snapshot_id, source_revision_id)
+                SELECT practice_id, record_id, id, etaye_demo.fixture_id('SRC-A-001') FROM source_snapshot;
+                INSERT INTO clinical_document (id, practice_id, record_id, purpose)
+                SELECT etaye_demo.fixture_id('TEST-BRIEF'), practice_id, record_id, 'CLINICIAN_BRIEF' FROM source_snapshot;
+                INSERT INTO document_version (id, practice_id, record_id, document_id, source_snapshot_id, version_number,
+                    human_content, statements, citations)
+                SELECT etaye_demo.fixture_id('TEST-BRIEF-V1'), practice_id, record_id, etaye_demo.fixture_id('TEST-BRIEF'), id,
+                    1, 'Synthetic brief', '[]'::jsonb, '[]'::jsonb FROM source_snapshot;
+                INSERT INTO brief_acknowledgement (practice_id, record_id, document_version_id, actor_id, actor_label,
+                    record_revision, freshness)
+                SELECT practice_id, record_id, etaye_demo.fixture_id('TEST-BRIEF-V1'), etaye_demo.fixture_id('ACC-NORA'),
+                    'Dr Nora Lefebvre', record_revision, 'CURRENT' FROM source_snapshot;
+                INSERT INTO processing_task (id, practice_id, record_id, source_snapshot_id, purpose, requester_id, status,
+                    attempt, result_id, finished_at, deadline_at, correlation_id)
+                SELECT etaye_demo.fixture_id('TEST-TASK'), practice_id, record_id, id, 'CLINICIAN_BRIEF',
+                    etaye_demo.fixture_id('ACC-NORA'), 'SUCCEEDED', 1, etaye_demo.fixture_id('TEST-BRIEF-V1'), clock_timestamp(),
+                    clock_timestamp() + interval '30 seconds', 'synthetic-reset' FROM source_snapshot;
+                COMMIT;
+                """);
+    }
+
+    private static int briefRowCount(JdbcTemplate oracle) {
+        return oracle.queryForObject("""
+                SELECT (SELECT count(*) FROM source_snapshot) + (SELECT count(*) FROM snapshot_source)
+                    + (SELECT count(*) FROM clinical_document) + (SELECT count(*) FROM document_version)
+                    + (SELECT count(*) FROM brief_acknowledgement) + (SELECT count(*) FROM processing_task)
+                """, Integer.class);
     }
 
     private static void reset(JdbcTemplate runtime, DemoFixture fixture) throws InterruptedException {

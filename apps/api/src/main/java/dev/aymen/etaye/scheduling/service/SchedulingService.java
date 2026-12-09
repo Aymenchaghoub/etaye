@@ -153,6 +153,25 @@ public class SchedulingService {
                 .stream().findFirst().orElseThrow(SchedulingService::hidden);
     }
 
+    public record BriefVisitContext(String timezone, Instant completion) {}
+
+    /** Baseline for a brief. A completed appointment with no recorded completion supplies no instant. */
+    public BriefVisitContext briefVisitContext(UUID practice, UUID record, UUID actor) {
+        if (!practice.equals(transactions.getActivePracticeId())) {
+            throw new IllegalStateException("Visit baseline requires the matching practice transaction");
+        }
+        return jdbc.query("""
+                SELECT scope.timezone, (
+                    SELECT attendance_completed_at FROM appointment
+                    WHERE practice_id = ? AND record_id = ? AND state = 'COMPLETED'
+                        AND attendance_completed_at IS NOT NULL
+                    ORDER BY attendance_completed_at DESC LIMIT 1
+                ) AS completion
+                FROM public.scheduling_access(?, NULL) scope
+                """, (rs, row) -> new BriefVisitContext(rs.getString("timezone"), nullableInstant(rs, "completion")),
+                practice, record, actor).stream().findFirst().orElseThrow(SchedulingService::hidden);
+    }
+
     public SlotPage slots(UUID practice, UUID actor, Filter filter) {
         return scoped(practice, actor, () -> {
             Access access = access(null, actor);
