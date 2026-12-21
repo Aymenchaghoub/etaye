@@ -1,4 +1,4 @@
-FROM flyway/flyway:13.13.0@sha256:53b3979ee3928ffab3019aadac89704dc939d54489e02dc3a600d86a4afb110c
+FROM flyway/flyway:13.14.0@sha256:28aa7627cfdef45afd8a49d69db01f119a70b88feed109bf0a43ce44f3cbb213
 # Use the Ubuntu cloud mirror for signed packages, including the glibc fix from USN-9730-1.
 RUN sed -e 's/^Components:.*/Components: main/' \
        -e 's@^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/@URIs: https://azure.archive.ubuntu.com/ubuntu/@' \
