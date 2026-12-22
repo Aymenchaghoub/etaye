@@ -113,6 +113,67 @@ class GuardTests(unittest.TestCase):
         code, text = self.ci("fix/label")
         self.assertEqual((code, text.count("::warning::")), (0, 2), text)
 
+    def test_ci_refuses_code_that_arrives_with_its_own_authorization(self):
+        gate = (self.root / story_registry.GATE).read_text(encoding="utf-8")
+        register = (self.root / story_registry.REGISTER).read_text(encoding="utf-8")
+        entry = '[[story]]\nid = "5.3"\ndecision = "UD-11"\n'
+        mandate = '[[mandate]]\nid = "M3"\ndecision = "UD-11"\nstories = ["5.3"]\n'
+        phase_0 = '[[story]]\nid = "5.3"\nmandate = "M3"\nphase_0 = "UD-12"\n'
+        rows = {entry: "| UD-11 | Development is authorized for **story 5.3 only**. |\n",
+                mandate: "| UD-11 | Mandate for milestone M3 covers story 5.3 only. |\n"}
+        rows[mandate + phase_0] = rows[mandate] + "| UD-12 | Phase 0 validated for **story 5.3 only**. |\n"
+        merged = 'pr = 7\nmerged = 2026-12-09\n'
+        for text, branch, code, expected in (
+            (entry, "feat/5.3-support", True, "story 5.3"),
+            (mandate + phase_0, "feat/5.3-support", True, "mandate M3, story 5.3"),
+            (entry, "fix/unnamed", True, "story 5.3"),
+            (mandate, "fix/unnamed", True, "mandate M3"),
+            (entry, "docs/authorize", False, None),
+            (mandate, "docs/mandate", False, None),
+            (entry, "feat/5.2-brief", True, None),
+            (merged, "feat/5.2-brief", True, None),
+        ):
+            with self.subTest(text=text, branch=branch):
+                self.git("switch", "-q", "main")
+                self.git("switch", "-q", "-C", "work")
+                self.write(story_registry.GATE, gate + text)
+                self.write(story_registry.REGISTER, register + rows.get(text, ""))
+                if code:
+                    self.write(JAVA)
+                self.commit("work")
+                status, output = self.ci(branch)
+                self.assertEqual(status, 2 if expected else 0, output)
+                if expected:
+                    self.assertIn(f"grants an authorization ({expected}) and holds application code", output)
+
+    def test_ci_accepts_the_code_once_the_authorization_is_on_main(self):
+        with (self.root / story_registry.GATE).open("a", encoding="utf-8") as gate:
+            gate.write('[[story]]\nid = "5.3"\ndecision = "UD-11"\n')
+        with (self.root / story_registry.REGISTER).open("a", encoding="utf-8") as register:
+            register.write("| UD-11 | Development is authorized for **story 5.3 only**. |\n")
+        self.commit("authorization merged alone")
+        self.branch("work")
+        self.write(JAVA)
+        self.commit("work")
+        self.assertEqual(self.ci("feat/5.3-support")[0], 0)
+
+    def test_ci_refuses_code_when_the_base_registry_is_unreadable(self):
+        self.write(story_registry.GATE, "[etaye\n")
+        self.commit("broken main")
+        self.branch("work")
+        self.write(story_registry.GATE, '[etaye]\ndevelopment_authorized = false\n[[story]]\nid = "5.2"\ndecision = "UD-10"\n')
+        self.write(JAVA)
+        self.commit("work")
+        self.assertIn("refused by default", self.ci("feat/5.2-brief")[1])
+        self.git("switch", "-q", "main")
+        self.git("rm", "-q", story_registry.GATE)
+        self.git("commit", "-q", "-m", "no registry on main")
+        self.git("switch", "-q", "-c", "other")
+        self.write(story_registry.GATE, '[etaye]\ndevelopment_authorized = false\n[[story]]\nid = "5.2"\ndecision = "UD-10"\n')
+        self.write(JAVA)
+        self.commit("work")
+        self.assertIn("absent from the base branch", self.ci("feat/5.2-brief")[1])
+
     def test_ci_refuses_unnamed_feature_and_new_production_file_on_another_branch(self):
         self.branch("work")
         self.write(WEB)
@@ -159,11 +220,19 @@ class GuardTests(unittest.TestCase):
 
     def test_pre_commit_checks_the_staged_files_of_each_worktree(self):
         self.git("config", "core.hooksPath", str(ROOT / ".githooks"))
-        self.branch("feat/5.3-support")
+        self.branch("feat/5.3-older-than-the-guard")
+        self.write(JAVA)
+        self.commit("the pull request check judges it")
+        self.git("switch", "-q", "main")
+        self.git("switch", "-q", "-c", "chore/guard")
+        (self.root / "tools").mkdir()
+        (self.root / "tools/guard.py").symlink_to(ROOT / "tools/guard.py")
+        self.commit("guard")
+        self.git("switch", "-q", "-c", "feat/5.3-support")
         self.write(JAVA)
         self.assertIn("Story 5.3 is not authorized", self.commit("work", ok=False))
         other = self.root.parent / "other"
-        self.git("worktree", "add", "-q", "-b", "feat/5.2-brief", str(other), "main")
+        self.git("worktree", "add", "-q", "-b", "feat/5.2-brief", str(other), "chore/guard")
         self.write(JAVA, root=other)
         self.commit("work", cwd=other)
         self.write(MIGRATION, "changed\n", root=other)

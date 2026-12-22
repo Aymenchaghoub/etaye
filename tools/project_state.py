@@ -8,6 +8,7 @@ import argparse
 import csv
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -51,8 +52,12 @@ def git_lines(root):
         names = ", ".join(line[3:] for line in changes[:5])
         lines.append(f"Uncommitted: {len(changes)} path(s): {names}{', ...' if len(changes) > 5 else ''}")
     hooks = git(root, "config", "core.hooksPath")
-    if not hooks or not (Path(hooks) / "reference-transaction").is_file():
+    hook = Path(git(root, "rev-parse", "--path-format=absolute", "--git-path", "hooks/reference-transaction") or "")
+    if not hooks:
         lines.append("Git guard rails: not active here, see docs/agent-setup.md#guard-rails")
+    elif not os.access(hook, os.X_OK) or hook.is_dir():
+        lines.append(f"WARNING: Git guard rails are configured but {hook} is missing or not executable. Git ignores this "
+                     "silently and main is NOT protected: see docs/agent-setup.md#guard-rails")
     others = []
     for block in (git(root, "worktree", "list", "--porcelain") or "").split("\n\n"):
         fields = dict(line.partition(" ")[::2] for line in block.splitlines())

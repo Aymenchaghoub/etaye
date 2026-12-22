@@ -148,16 +148,17 @@ Three mistakes are refused by the same rules, in [`tools/guard.py`](../tools/gua
 | --- | --- | --- |
 | A commit, merge, cherry-pick or reset that puts local work on `main` | Git hook `reference-transaction`, also with `--no-verify`; Claude Code refuses to edit code while on `main` | GitHub ruleset |
 | Production code of a story that has no entry in the [story registry](planning-artifacts/development-gate.toml) | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
+| Application code in the pull request that grants its own authorization, by a story entry or a mandate | not checked | `Planning package checks`: the authorization is merged first, alone |
 | A change to a migration that `origin/main` already holds | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
 
 The story comes from the branch, and from the title of a pull request. `feat/` must name one. Another branch than `fix/` cannot add a production file without naming one. A `fix/` branch stays free: the check only prints a warning when it names no story.
 
-Claude Code reads its hooks from `.claude/settings.json`. Git hooks need one command, once per clone; every worktree of the clone then uses them:
+Claude Code reads its hooks from `.claude/settings.json`. Git hooks need one command, once per clone. Every worktree of the clone then refuses local work on `main`; the two other rules apply in the worktrees whose branch holds `tools/guard.py`:
 
 ```bash
 git config core.hooksPath "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
 ```
 
-To remove them: `git config --unset core.hooksPath`. `python3 tools/project_state.py` says when they are not active, for example when the principal checkout is on an old commit.
+To remove them: `git config --unset core.hooksPath`. Git ignores a hook directory that has disappeared, without an error: `python3 tools/project_state.py` warns in that case, for example when the principal checkout is on an old commit.
 
-Limits. A file written through a shell command is only seen at commit time. `--no-verify` skips `pre-commit`, so the pull request check decides. Story code on a `fix/` branch that does not name it is only a warning. The rules read the registry of the branch: a branch that adds its own authorization passes with a warning, because recording Aymen's decision is part of the work, and the review of that line stays human.
+Limits. A file written through a shell command is only seen at commit time. `--no-verify` skips `pre-commit`, so the pull request check decides. Story code on a `fix/` branch that does not name it is only a warning. A pull request that only records an authorization passes with a warning: the check cannot know that Aymen granted it, so the review of that line stays human.

@@ -50,10 +50,14 @@ def _decision_number(value, owner):
     return int(match[1])
 
 
-def load(root):
-    """Return {"stories": [...], "mandates": [...], "milestones": [...]} in file order, or raise ValueError."""
+def load(root, read=None):
+    """Return {"stories": [...], "mandates": [...], "milestones": [...]} in file order, or raise ValueError.
+
+    `read` maps a path to its text, to read another revision than the files of `root`; it raises OSError when it cannot.
+    """
+    read = read or (lambda name: (root / name).read_text(encoding="utf-8"))
     try:
-        data = tomllib.loads((root / GATE).read_text(encoding="utf-8"))
+        data = tomllib.loads(read(GATE))
     except (OSError, UnicodeError) as exc:
         raise ValueError(f"unreadable registry: {exc}") from exc
     if data.keys() - {"etaye", "milestone", "mandate", "story"}:
@@ -72,7 +76,7 @@ def load(root):
     known = None
     if stories or mandates or milestones:
         try:
-            known = {story["id"] for story in json.loads((root / INDEX).read_text(encoding="utf-8"))}
+            known = {story["id"] for story in json.loads(read(INDEX))}
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise ValueError(f"unreadable story index: {exc}") from exc
 
@@ -121,6 +125,12 @@ def load(root):
                 raise ValueError(f"pull request {item['pr']} is recorded for two stories")
             pull_requests.add(item["pr"])
     return {"stories": stories, "mandates": mandates, "milestones": milestones}
+
+
+def grants(registry):
+    """What Aymen granted, without the merge data: a new element is a new authorization."""
+    return ({("story", item["id"], item.get("decision"), item.get("mandate"), item.get("phase_0")) for item in registry["stories"]}
+            | {("mandate", item["id"], item["decision"], *item["stories"]) for item in registry["mandates"]})
 
 
 def visible_text(text):

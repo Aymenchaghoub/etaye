@@ -9,6 +9,8 @@ The same rules run in three places:
 The repository and the branch come from the edited file, so one session can work in several worktrees. No rule grants a
 permission: without objection nothing is printed. An internal error refuses (exit 2). Nothing uses the network.
 
+In a pull request the authorization must already be on the base branch: a change cannot grant itself the right to its own code.
+
 What the rules cannot see: a file written through a shell command before it is committed, a commit made with --no-verify before
 the pull request, and code of a story on a fix branch that does not name it. CI prints a notice for the last case.
 """
@@ -87,6 +89,29 @@ def story_errors(root, branch, title, changes):
     return [], []
 
 
+def grant_errors(root, base, branch, title, changes):
+    """Refuse application code that arrives with its own authorization: Aymen's decision is merged first, alone."""
+    if not production_files(changes):
+        return []
+
+    def read(name):
+        text = git_or_none(root, "show", f"{base}:{name}")
+        if text is None:
+            raise OSError(f"{name} is absent from the base branch")
+        return text
+
+    before = story_registry.load(root, read)
+    new = story_registry.grants(story_registry.load(root)) - story_registry.grants(before)
+    named = named_stories(branch, title)
+    granted = {item[1] for item in new if item[0] == "story"}
+    own = [story for story in named if story in granted]
+    if own or (new and not named):
+        what = ", ".join(sorted(f"{item[0]} {item[1]}" for item in new))
+        return [f"This pull request grants an authorization ({what}) and holds application code. Merge the authorization first, "
+                "in a pull request without application code, then update this branch."]
+    return []
+
+
 def migration_errors(root, base, changes, final):
     """A migration of `base` keeps its exact content. `final` returns the blob of a path after the change, or None."""
     errors = []
@@ -162,6 +187,8 @@ def ci(args):
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
     changes = parse_changes(git(root, "diff", "--no-renames", "--name-status", "-z", args.base, "HEAD"))
     errors, notices = story_errors(root, args.branch, args.title, changes)
+    if not errors:
+        errors = grant_errors(root, args.base, args.branch, args.title, changes)
     if story_registry.GATE in changes:
         notices.append(f"This pull request changes {story_registry.GATE}: check that Aymen granted every new authorization.")
     return errors + migration_errors(root, args.base, changes,

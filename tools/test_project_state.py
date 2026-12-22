@@ -99,6 +99,16 @@ class ProjectStateTests(unittest.TestCase):
         self.assertIn("Git guard rails: not active here", text)
         self.git("config", "core.hooksPath", str(ROOT / ".githooks"))
         self.assertNotIn("Git guard rails", self.text())
+
+    def test_vanished_or_disabled_git_hooks_are_reported(self):
+        hooks = self.root.parent / "hooks"
+        self.git("config", "core.hooksPath", str(hooks))
+        self.assertIn("main is NOT protected", self.text())
+        hooks.mkdir()
+        (hooks / "reference-transaction").write_text("#!/bin/sh\n", encoding="utf-8")
+        self.assertIn("main is NOT protected", self.text())
+        (hooks / "reference-transaction").chmod(0o755)
+        self.assertNotIn("Git guard rails", self.text())
         self.git("update-ref", "-d", "refs/remotes/origin/main")
         text = self.text()
         self.assertIn("origin/main: unknown here", text)
