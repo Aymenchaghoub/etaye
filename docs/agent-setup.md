@@ -139,3 +139,25 @@ The output is now a **new versioned child folder** on every run; use the returne
 The manifest records UTC generation time, source HEAD commit, dirty-worktree flag, input-file hashes and every payload file's byte count/hash. A dirty flag means files may differ from that commit; use source hashes to identify the actual inputs, and export from a clean committed revision for delivery. The ZIP contains exactly the payload plus the identical manifest. SHA256SUMS hashes the external manifest and ZIP; those three integrity files are excluded from payload hashes to avoid circular self-hashing. The exporter reopens/checks every delivered payload and ZIP entry, rejects known credential patterns and refuses repository-internal destinations (including resolved symlinks). Only allowlisted text sources are read; no local token or arbitrary folder is ingested. Pattern scans do not prove detection of every possible secret; the existing history scan remains a separate check.
 
 Run preservation/tamper/destination/credential-pattern regression checks with `python3 -m unittest discover -s tools -p 'test_*.py'`. These test the documentation exporter, not the application. No generated kit, ZIP or duplicate specification belongs in Git.
+
+## Guard rails
+
+Three mistakes are refused by the same rules, in [`tools/guard.py`](../tools/guard.py) and [`.githooks/`](../.githooks):
+
+| Refused | On this machine | In the pull request |
+| --- | --- | --- |
+| A commit, merge, cherry-pick or reset that puts local work on `main` | Git hook `reference-transaction`, also with `--no-verify`; Claude Code refuses to edit code while on `main` | GitHub ruleset |
+| Production code of a story that has no entry in the [story registry](planning-artifacts/development-gate.toml) | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
+| A change to a migration that `origin/main` already holds | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
+
+The story comes from the branch, and from the title of a pull request. `feat/` must name one. Another branch than `fix/` cannot add a production file without naming one. A `fix/` branch stays free: the check only prints a warning when it names no story.
+
+Claude Code reads its hooks from `.claude/settings.json`. Git hooks need one command, once per clone; every worktree of the clone then uses them:
+
+```bash
+git config core.hooksPath "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
+```
+
+To remove them: `git config --unset core.hooksPath`. `python3 tools/project_state.py` says when they are not active, for example when the principal checkout is on an old commit.
+
+Limits. A file written through a shell command is only seen at commit time. `--no-verify` skips `pre-commit`, so the pull request check decides. Story code on a `fix/` branch that does not name it is only a warning. The rules read the registry of the branch: a branch that adds its own authorization passes with a warning, because recording Aymen's decision is part of the work, and the review of that line stays human.

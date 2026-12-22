@@ -1,0 +1,3 @@
+#!/bin/sh
+# Check the staged files against the guard rails (tools/guard.py). A crash refuses the commit.
+exec python3 "$(dirname "$0")/../tools/guard.py" pre-commit

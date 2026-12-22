@@ -50,6 +50,9 @@ def git_lines(root):
     if changes:
         names = ", ".join(line[3:] for line in changes[:5])
         lines.append(f"Uncommitted: {len(changes)} path(s): {names}{', ...' if len(changes) > 5 else ''}")
+    hooks = git(root, "config", "core.hooksPath")
+    if not hooks or not (Path(hooks) / "reference-transaction").is_file():
+        lines.append("Git guard rails: not active here, see docs/agent-setup.md#guard-rails")
     others = []
     for block in (git(root, "worktree", "list", "--porcelain") or "").split("\n\n"):
         fields = dict(line.partition(" ")[::2] for line in block.splitlines())

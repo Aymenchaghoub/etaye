@@ -148,6 +148,7 @@ RULES = (
     ("tools/**", NONE),
     ("_bmad/**", NONE),
     (".claude/**", NONE),
+    (".githooks/**", NONE),
     ("skills-lock.json", NONE),
     (".agents/**", NONE),
     (".codex/**", NONE),

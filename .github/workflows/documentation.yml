@@ -37,6 +37,16 @@ jobs:
         run: |
           uv venv --python 3.14 .venv-docs
           uv pip sync --python .venv-docs/bin/python --require-hashes tools/requirements.txt
+      # HEAD is the merge of the pull request into main, so HEAD^1 is main itself.
+      - name: Refuse unauthorized story code and changed merged migrations
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            .venv-docs/bin/python tools/guard.py ci --base HEAD^1 --branch "$BRANCH" --title "$TITLE"
+          fi
       - name: Lint first-party Python tooling
         run: .venv-docs/bin/ruff check --select E9,F tools design/corrections design/figma-background-study docs/design/background-study
       - name: Verify resume kit preservation, archive integrity and Python coverage floors
