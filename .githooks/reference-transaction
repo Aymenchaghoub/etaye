@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuse to move the local main to a commit that origin/main does not hold. This covers commit, merge, cherry-pick, revert and
+# reset, and also `commit --no-verify`, which skips pre-commit. A fast-forward to origin/main stays allowed.
+[ "$1" = prepared ] || exit 0
+while read -r _ new ref; do
+  [ "$ref" = refs/heads/main ] || continue
+  case "$new" in *[!0]*) ;; *) continue ;; esac # deletion
+  git merge-base --is-ancestor "$new" refs/remotes/origin/main 2>/dev/null && continue
+  echo "Étaye guard: main only follows origin/main. Your changes are kept; create a branch first: git switch -c fix/<slug>" >&2
+  exit 1
+done
+exit 0
