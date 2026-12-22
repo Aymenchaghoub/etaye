@@ -558,6 +558,8 @@ def main():
     checks["offlineMockupFiles"] = len(offline_files)
     require((ROOT / ".agents/skills").resolve() == (ROOT / ".claude/skills").resolve(), "Shared skills discovery link broken")
     require((ROOT / "CLAUDE.md").read_text(encoding="utf-8").startswith("@AGENTS.md"), "Claude shared-policy import missing")
+    handoff = (ROOT / "docs/continuation.md").stat().st_size
+    require(handoff <= 6000, f"docs/continuation.md is a short handoff: {handoff} bytes exceed 6000; rewrite it")
     require(not (ROOT / "docs/design/claude-chat-kit").exists(), "Redundant chat export should remain outside repository")
     checks["applicationScope"] = check_application_scope(ROOT, errors)
 

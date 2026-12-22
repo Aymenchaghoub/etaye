@@ -4,13 +4,14 @@ The planning, design and implementation records cover different stages of Étaye
 
 | Authority / purpose | Artifact |
 |---|---|
-| Project orientation | [README](../README.md), [continuation](continuation.md) |
+| Project orientation | [README](../README.md), [session handoff](continuation.md), [session archive](continuation-archive.md) |
 | Evidence and legacy | [Sources](references/source-register.md), [existing-system audit](references/existing-system-audit.md) |
 | Product intent | [Brief](planning-artifacts/product-brief/brief.md), [PRD](planning-artifacts/prd/prd.md) |
 | Functional journeys | [Functional specification](planning-artifacts/functional-specification.md) |
 | Domain invariants and state machines | [Business rules](planning-artifacts/business-rules.md) |
 | Actors and permissions | [Access matrix](planning-artifacts/access-matrix.md) |
 | Terminology and French–English translation | [Glossary](planning-artifacts/glossary.md) |
+| Story authorization, merges and working order | [Story registry](planning-artifacts/development-gate.toml), printed by `tools/project_state.py` |
 | Decisions, assumptions and work outside increment | [Decision register](planning-artifacts/decisions-assumptions.md), [deferred work](planning-artifacts/deferred-work.md) |
 | Cross-module decisions | [Architecture spine](planning-artifacts/architecture/ARCHITECTURE-SPINE.md), [runtime/module design](planning-artifacts/architecture/runtime-architecture.md), [ADRs](decisions/README.md) |
 | Architecture diagrams, built and planned | [Interactive views and source files](architecture-views/README.md) |
@@ -40,4 +41,4 @@ The planning, design and implementation records cover different stages of Étaye
 | End-to-end mapping | [Traceability](traceability.md), [review](review-report.md), [documentary validation](test-artifacts/document-validation.json) |
 | Agent installation and policy | [Setup/troubleshooting](agent-setup.md), [workflow execution record](workflow-record.md), [AGENTS](../AGENTS.md), [CLAUDE](../CLAUDE.md) |
 
-Each authority owns its definition. Other documents link to it; generated catalogs/indexes and exported chat bundles are distribution/lookup aids. Design status belongs in coverage.csv; implementation status belongs in future compatible BMAD tracking supported by story/code/history/evidence. Neither is copied into root instruction files.
+Each authority owns its definition. Other documents link to it; generated catalogs/indexes and exported chat bundles are distribution/lookup aids. Design status belongs in coverage.csv; implementation status belongs in the story registry. Neither is copied into root instruction files.

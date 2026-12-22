@@ -32,7 +32,7 @@ The read-only Codex CLI reviewed candidate `5ec9e4a483785301f9742c2c4026e35e9e7d
 
 CodeRabbit reviewed `a40c4683cc3bf36ccf2d1d3d73fd541e132a5963` and returned five findings. The final candidate `f615a1b4f4562f6bbe33bf7e4d9d1b98a67e40c7` bounds the derived account name while preserving the original patient names, verifies both concurrent HTTP requests wait on the invitation, clears stale form errors after sign-in, aligns the display-name requirement and links historical verification instructions to the current review rules. CodeRabbit reported a rate limit on the later request. [CodeRabbit review](https://github.com/Aymenchaghoub/etaye/pull/49#pullrequestreview-6004835578) · [Rate-limit response](https://github.com/Aymenchaghoub/etaye/pull/49#issuecomment-7061766049)
 
-The final review and integration status are tracked in the [continuation note](../continuation.md) and [PR #49](https://github.com/Aymenchaghoub/etaye/pull/49).
+The final review and integration status are tracked in the [continuation note](../continuation-archive.md) and [PR #49](https://github.com/Aymenchaghoub/etaye/pull/49).
 
 ## Review follow-up on main
 
