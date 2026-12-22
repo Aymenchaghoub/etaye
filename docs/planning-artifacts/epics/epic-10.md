@@ -1,6 +1,6 @@
 # Epic 10: Platform foundation and multi-client delivery
 
-Status: backlog. Design: operational stories, no new screen families; the surfaces they carry are covered by epics 1–9. Source versions: user decisions of 2026-11-17 (UD-12 to UD-37) and of 2026-11-19 (UD-38, UD-39); stable BMAD 6.12.4; ADR-008 and ADR-009 (accepted, UD-29); ADR-010 (accepted, UD-38, UD-39).
+Status: in the [story registry](../development-gate.toml). Design: operational stories, no new screen families; the surfaces they carry are covered by epics 1–9. Source versions: user decisions of 2026-11-17 (UD-12 to UD-37) and of 2026-11-19 (UD-38, UD-39); stable BMAD 6.12.4; ADR-008 and ADR-009 (accepted, UD-29); ADR-010 (accepted, UD-38, UD-39).
 
 Allocation and story text refreshed on 2026-11-17 after the user decisions of that date ([decision register](../decisions-assumptions.md), UD-12 to UD-37) and aligned with the [roadmap](../roadmap.md). Sources consulted in full for this refresh: PRD, business rules, access matrix, functional specification, UX, architecture spine, data model and dictionary, API contract and README, AI specification, security/privacy, test strategy, deferred register, traceability and the dependency stories.
 
