@@ -4,9 +4,9 @@ Updated 2026-12-23. Run `python3 tools/project_state.py` first: it computes deli
 
 ## Now
 
-M3 is in progress. The scope of story 5.3 is decided (UD-163). Its **design is not approved** and its **development is not authorized**. No application code, test, migration or registry entry was written.
+M3 is in progress. The scope of story 5.3 is decided (UD-163, UD-164). Aymen reviewed the page once and sent corrections, now applied. Its **design is not approved** and its **development is not authorized**. No application code, test, migration or registry entry was written.
 
-The work is on the local branch `docs/story-5-3-scope`, not pushed: UD-163, BR-012, the criteria of 5.3, 6.3 and 6.4, D-92 and D-93, the [phase 0 file](implementation-artifacts/story-5-3-phase-0.md) and the [review page](design/reviews/2026-12-23-story-5-3-phase0-review.html).
+The work is on the local branch `docs/story-5-3-scope`, not pushed: UD-163 and UD-164, BR-012, the criteria of 5.3, 6.3 and 6.4, D-92 and D-93, the [phase 0 file](implementation-artifacts/story-5-3-phase-0.md) and the [review page](design/reviews/2026-12-23-story-5-3-phase0-review.html).
 
 Staging serves `24d082f` (PR #229) at 100 % of the traffic, delivered by the [automatic run 51415647102](https://github.com/Aymenchaghoub/etaye/actions/runs/51415647102) with no migration. The fallback is revision `ca-etaye-demo--git-1aa015be4592-48415249028-1`, kept at 0 % of the traffic. It still carries the vulnerabilities that PR #229 fixes.
 
@@ -26,4 +26,4 @@ The PostgreSQL demonstration image keeps 118 high or critical findings, 86 of th
 
 ## Next
 
-Aymen reviews the page. Then record the design approval in the decision register, update the I-09 catalog entry and the coverage rows, and ask separately for the written development authorization. It is merged before any code. In the code, a source must be read under the clinical scope, or the chosen answers of a preparation come back empty without an error.
+Aymen reviews the second version of the page. Then record the design approval in the decision register, update the I-09 catalog entry and the coverage rows, and ask separately for the written development authorization. It is merged before any code. In the code, a source must be read under the clinical scope, or the chosen answers of a preparation come back empty without an error.

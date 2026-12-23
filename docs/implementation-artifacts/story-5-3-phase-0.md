@@ -1,6 +1,6 @@
 # Story 5.3 Phase 0: Inspect dated statement support
 
-**Status.** The scope is decided: [UD-163](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **not approved** and development is **not authorized**. The states and texts to approve are on the [local review page](../design/reviews/2026-12-23-story-5-3-phase0-review.html).
+**Status.** The scope is decided: [UD-163 and UD-164](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **not approved** and development is **not authorized**. The states and texts to approve, second version, are on the [local review page](../design/reviews/2026-12-23-story-5-3-phase0-review.html).
 
 ## Goal and revision
 
@@ -10,7 +10,7 @@ Code revision read: `b02c981`. Read whole: the generated source file of the stor
 
 ## Rules that apply
 
-- BR-012 ([rules](../planning-artifacts/business-rules.md)), with the scope of the mechanical checks added by UD-163. The story index forgot BR-012; it now lists it.
+- BR-012 ([rules](../planning-artifacts/business-rules.md)), with the scope of the mechanical checks added by UD-163 and UD-164. The story index forgot BR-012; it now lists it.
 - UD-22 and UD-30: the brief is computed, stays DRAFT, is acknowledged by exact version, and is never validated or published. A flag does not block the acknowledgement.
 - UD-31: a result is never a score and never labeled verified.
 - UD-60: same shell and background in every state of S-18. Reference: the 5.2 specimen [`s-18-brouillon.html`](../design/reviews/2026-12-07-story-5-2-specimens/s-18-brouillon.html) (UD-152), content on `--surface`, brief text in the running layout of `apps/web/src/brief/brief.css`, both themes. Drawer reference: `design/offline-reference/site/ecrans/I-09/ouvert.html`.
@@ -32,28 +32,32 @@ API paths are under `apps/api/src/main/java/dev/aymen/etaye/`, Web paths under `
 
 ## Decided scope and technical consequences
 
-**1. Check (1A).** Computed when the brief is read, inside the existing clinical transaction, from the cited revisions (at most 100 citations, read in bounded queries). Nothing is stored. Proposed order of the rule, one result per citation:
+**1. Check (1A).** Computed when the brief is read, inside the existing clinical transaction, from the cited revisions (at most 100 citations, read in bounded queries). Nothing is stored. One citation has one result, the first that applies:
 
-1. A later revision of the same source exists: `FLAG_SUPERSEDED`.
-2. No text, a cut text, a cut statement or nothing comparable: `UNVERIFIED`.
-3. A value, a unit, a date or a chosen answer is missing: `FLAG_VALUE_NOT_FOUND`.
-4. A negation on one side only: `FLAG_NEGATION_MISMATCH`. A statement whose text is found word for word in the source has no negation flag.
-5. Otherwise: `PASS_MECHANICAL`.
+| Order | Result | Condition |
+|---|---|---|
+| 1 | `FLAG_VALUE_NOT_FOUND` | The comparison is possible, and a value, a unit, a date or a chosen answer is missing |
+| 2 | `FLAG_NEGATION_MISMATCH` | The comparison is possible, and one side only has a negation; never when the statement text is found word for word |
+| 3 | `FLAG_SUPERSEDED` | A later revision of the same source exists |
+| 4 | `UNVERIFIED` | The comparison is not possible: no text, cut text, nothing comparable |
+| 5 | `PASS_MECHANICAL` | Otherwise |
 
+- When a later revision exists, the drawer always shows it and links to it, whatever the result. The brief shows one mark and counts one flag.
 - The date is compared with the text or the event date of the revision. Both statement formats are read: the UTC instant of old versions and the practice time of new ones.
 - 68,4 and 68.4 are the same value. 134 and 82 are both found in "134/82 mmHg".
-- Contradiction: the statement is split on ` / `. If the number of parts differs from the number of citations, for example because a quoted text holds the same separator, each citation is `UNVERIFIED`. The citation excerpt is not used to find the side.
+- Free text is compared with the text of the revision that the reader sees. The projection of a preparation cuts it at 5,000 characters: the result is then `UNVERIFIED`, even if the submission holds the full text. A chosen answer is compared with the submission and is not affected by that cut.
+- An unchecked citation carries its cause: no text, cut text, not comparable. A cut statement or an unlocated contradiction side is "not comparable", since the source itself is not cut.
 - A statement without a citation has no result.
 
 **Later contradicting source: story 5.3 does not detect it.** BR-012 now limits `FLAG_SUPERSEDED` to corrections of the same source. The rest is [D-93](../planning-artifacts/deferred-work.md), to resolve in phase 0 of story 6.3.
 
 **2. Chosen answers (2A).** The source response returns them apart from the text. Three cases must stay distinct:
 
-- linked submission: answers shown, "Non renseigné" for a question left empty, and the check reads the full answers, not the cut projection;
+- linked submission: answers shown, "Non renseigné" for a question left empty, and the check reads the chosen answers from the submission; free text follows the cut rule above;
 - old source without a linked submission: text only, with a message;
-- linked submission that the query does not return: an error, never presented as an old source. Without the clinical scope above, row security returns no row and no error, so this case needs its own test.
+- linked submission that cannot be read, because of access or a failure: the error state of the drawer (T33), never the old-source message (T28). Without the clinical scope above, row security returns no row and no error, so the code must compare the link of the revision with the row it received.
 
-**3. Display (3A).** The I-09 drawer from S-18, without a preview. The brief always shows the count and its warning, and marks each flag and each unchecked citation. A missing result (older API during a deployment) counts as not checked. The in-place source of S-09 does not change.
+**3. Display (3A).** The I-09 drawer from S-18, without a preview. The brief always shows the instruction to reread each source, then the count, and marks each flag and each unchecked citation. The later version opens in the same drawer, with no result and a button back to the cited version; focus moves to its heading, then back to the link. A missing result (older API during a deployment) counts as not checked. The in-place source of S-09 does not change.
 
 **4. Text (4A).** The composer receives the practice time zone and writes the new text. Known labels are Poids, Pression systolique and Pression diastolique; another code stays as stored. All digits are kept. Old versions are not touched.
 
@@ -61,7 +65,20 @@ API paths are under `apps/api/src/main/java/dev/aymen/etaye/`, Web paths under `
 
 **6. S-13 (6A).** Out of the story: [D-92](../planning-artifacts/deferred-work.md), to decide before the M6 demonstration.
 
-**Contract changes to make in the story, all optional and read-only.** On a citation: `mechanicalCheck` (exists), the list of compared elements, the part of the statement compared. On a source: the chosen answers, the later revision. No migration is expected.
+**Contract changes to make in the story, all optional and read-only.** On a citation: `mechanicalCheck` (exists), the cause of an unchecked result, the list of compared elements, the part of the statement compared. On a source: the chosen answers, the latest revision of the same source (identifier and number). No migration is expected.
+
+## Rules to prove, one test each
+
+| Rule | Test to write in the story |
+|---|---|
+| **Contradiction side.** The statement is never split on ` / `. The citation excerpt only locates the side; the side is the excerpt and the date that follows it. The evidence is the source revision. An excerpt that is cut, absent from the statement or present more than once gives `UNVERIFIED` | API: a patient text that contains ` / ` keeps the right side; a true excerpt with a different source text is flagged, which proves that the excerpt is not evidence; one case each for cut, absent and repeated |
+| **Unreadable answers.** A linked submission that cannot be read gives the error T33, never T28 | API: a source read without the clinical audience, and a failed read, both answer an error; an old source without a link answers its text. Web: the error state shows T33 and no result |
+| **Marker.** The clickable area is at least 24 by 24 px, the look does not change, neighbouring areas do not overlap, and focus returns to the marker on closing | Browser: computed size of the area, a click near its edge opens the drawer, capture compared with the approved marker, focus after the button, Escape and the close icon |
+| **One result, in order** | API: each pair of simultaneous conditions gives the first of the order |
+| **Corrected source always shown** | API and Web: element not found and later revision together show one result, the information and the link; the link has the number of the latest revision, tested with a third version |
+| **Later version view** | Browser: no result, "not cited" heading, return button, focus kept in the drawer both ways, also after a loading error |
+| **True cause of an unchecked citation** | API: one case per cause. Web: one text at a time, no repeated "no text" sentence |
+| **Count** | Web unit: agreement for 0, 1 and several; the three parts add up to the total |
 
 ## Acceptance criteria and proof
 
@@ -93,7 +110,7 @@ The last figure was obtained on the lines that led to the change, so it is not i
 
 ## Blockers
 
-- Design approval of the S-18 changes, the I-09 drawer and the texts T1 to T34 of the review page.
+- Design approval of the S-18 changes, the I-09 drawer and the texts T1 to T38 of the review page (T35 and T36 are already in use).
 - Development authorization: a `[[story]]` entry, merged before any code.
 
 ## Risks
