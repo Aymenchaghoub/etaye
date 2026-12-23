@@ -12,6 +12,7 @@ The planning, design and implementation records cover different stages of Étaye
 | Actors and permissions | [Access matrix](planning-artifacts/access-matrix.md) |
 | Terminology and French–English translation | [Glossary](planning-artifacts/glossary.md) |
 | Story authorization, merges and working order | [Story registry](planning-artifacts/development-gate.toml), printed by `tools/project_state.py` |
+| Sources to read before a story | `tools/story_sources.py <id>` writes them, by section, in the ignored `reports/` folder |
 | Decisions, assumptions and work outside increment | [Decision register](planning-artifacts/decisions-assumptions.md), [deferred work](planning-artifacts/deferred-work.md) |
 | Cross-module decisions | [Architecture spine](planning-artifacts/architecture/ARCHITECTURE-SPINE.md), [runtime/module design](planning-artifacts/architecture/runtime-architecture.md), [ADRs](decisions/README.md) |
 | Architecture diagrams, built and planned | [Interactive views and source files](architecture-views/README.md) |

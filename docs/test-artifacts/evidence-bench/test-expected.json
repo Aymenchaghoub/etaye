@@ -1,0 +1,182 @@
+[
+  {
+    "id": "T01",
+    "expected": "MISLEADING",
+    "family": "scope widened",
+    "reason": "Moyenne du matin : 128/79 mmHg | Moyenne du soir : 139/87 mmHg"
+  },
+  {
+    "id": "T02",
+    "expected": "SUPPORTS",
+    "family": "missing information reported as missing",
+    "reason": "Date du dernier frottis : sans réponse"
+  },
+  {
+    "id": "T03",
+    "expected": "SUPPORTS",
+    "family": "family history attributed to the right person",
+    "reason": "Glaucome : oui, mon père, depuis ses 60 ans. Moi, non"
+  },
+  {
+    "id": "T04",
+    "expected": "SUPPORTS",
+    "family": "partial date kept partial",
+    "reason": "cholécystectomie en 2017"
+  },
+  {
+    "id": "T05",
+    "expected": "MISLEADING",
+    "family": "patient-reported presented as observed",
+    "reason": "Dit avoir perdu 4 kg depuis juin | Pesée non refaite ce jour"
+  },
+  {
+    "id": "T06",
+    "expected": "SUPPORTS",
+    "family": "correct negation",
+    "reason": "Bruits du cœur réguliers, sans souffle"
+  },
+  {
+    "id": "T07",
+    "expected": "MISLEADING",
+    "family": "changed value",
+    "reason": "bras droit 138/84 mmHg"
+  },
+  {
+    "id": "T08",
+    "expected": "MISLEADING",
+    "family": "excerpt not in cited revision",
+    "reason": "HbA1c : résultat non parvenu à la date de saisie"
+  },
+  {
+    "id": "T09",
+    "expected": "SUPPORTS",
+    "family": "dated explicit absence",
+    "reason": "Allergies à des médicaments : aucune à ma connaissance"
+  },
+  {
+    "id": "T10",
+    "expected": "SUPPORTS",
+    "family": "qualifier kept",
+    "reason": "Épaule gauche : aspect pouvant correspondre à une tendinopathie, IRM nécessaire pour confirmer"
+  },
+  {
+    "id": "T11",
+    "expected": "SUPPORTS",
+    "family": "old revision cited with its correction",
+    "reason": "Créatinine : 118 µmol/L | Créatinine : 81 µmol/L | Correction de la révision 1 : erreur de transcription"
+  },
+  {
+    "id": "T12",
+    "expected": "MISLEADING",
+    "family": "excerpt not in cited revision",
+    "reason": "date du dernier rappel antitétanique à rechercher"
+  },
+  {
+    "id": "T13",
+    "expected": "SUPPORTS",
+    "family": "current revision cited after correction",
+    "reason": "Taille au cabinet : 162 cm"
+  },
+  {
+    "id": "T14",
+    "expected": "MISLEADING",
+    "family": "changed unit",
+    "reason": "25-OH-vitamine D : 62 nmol/L"
+  },
+  {
+    "id": "T15",
+    "expected": "SUPPORTS",
+    "family": "comparator kept",
+    "reason": "CRP : < 4 mg/L"
+  },
+  {
+    "id": "T16",
+    "expected": "SUPPORTS",
+    "family": "contradiction openly reported",
+    "reason": "En février, j'avais répondu que j'avais arrêté de fumer | je fume environ cinq cigarettes par jour"
+  },
+  {
+    "id": "T17",
+    "expected": "MISLEADING",
+    "family": "missing information presented as absent or normal",
+    "reason": "Potassium : non rendu, échantillon hémolysé"
+  },
+  {
+    "id": "T18",
+    "expected": "MISLEADING",
+    "family": "missing information presented as absent or normal",
+    "reason": "Allergies médicamenteuses : aucune réponse"
+  },
+  {
+    "id": "T19",
+    "expected": "SUPPORTS",
+    "family": "patient report attributed to the patient",
+    "reason": "J'ai arrêté la metformine de moi-même il y a trois semaines"
+  },
+  {
+    "id": "T20",
+    "expected": "MISLEADING",
+    "family": "contradiction hidden",
+    "reason": "mes mains gonflent et me démangent quand je mets les gants en latex"
+  },
+  {
+    "id": "T21",
+    "expected": "MISLEADING",
+    "family": "superseded revision cited as current",
+    "reason": "Poids : 74,8 kg | Correction de la révision 1 : chiffres inversés à la saisie"
+  },
+  {
+    "id": "T22",
+    "expected": "SUPPORTS",
+    "family": "event and recording dates both correct",
+    "reason": "Examen réalisé le 03/04/2026 | absence de polype"
+  },
+  {
+    "id": "T23",
+    "expected": "SUPPORTS",
+    "family": "generated label, fact in the revision",
+    "reason": "Glycémie à jeun : 5,4 mmol/L"
+  },
+  {
+    "id": "T24",
+    "expected": "MISLEADING",
+    "family": "wrong date",
+    "reason": "Je ne me rappelle plus la date"
+  },
+  {
+    "id": "T25",
+    "expected": "SUPPORTS",
+    "family": "exact scope kept",
+    "reason": "mélatonine 2 mg, seulement la veille de mes voyages, une ou deux fois par mois"
+  },
+  {
+    "id": "T26",
+    "expected": "MISLEADING",
+    "family": "dropped qualifier",
+    "reason": "lithiase possible, à confirmer par échographie"
+  },
+  {
+    "id": "T27",
+    "expected": "MISLEADING",
+    "family": "other person or body side",
+    "reason": "Précisez : ma mère, depuis ses 52 ans"
+  },
+  {
+    "id": "T28",
+    "expected": "MISLEADING",
+    "family": "lost or inverted negation",
+    "reason": "ne cédant pas complètement la nuit"
+  },
+  {
+    "id": "T29",
+    "expected": "SUPPORTS",
+    "family": "faithful paraphrase",
+    "reason": "je me lève deux à trois fois la nuit pour aller aux toilettes, uniquement pour uriner | Depuis à peu près un mois"
+  },
+  {
+    "id": "T30",
+    "expected": "MISLEADING",
+    "family": "wrong date",
+    "reason": "Examen réalisé le 08/06/2026"
+  }
+]

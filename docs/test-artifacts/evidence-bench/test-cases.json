@@ -1,0 +1,1080 @@
+[
+  {
+    "id": "T01",
+    "statement": "La moyenne des automesures tensionnelles du 1er au 7 septembre 2026 est de 128/79 mmHg.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Relevé d'automesure du 1er au 7 septembre 2026. Moyenne du matin : 128/79 mmHg"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-08-24",
+        "recordedAt": "2026-08-24",
+        "text": "Automesure tensionnelle demandée pendant sept jours, matin et soir, avant la prochaine consultation."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Relevé transmis par le patient",
+        "eventDate": "2026-09-07",
+        "recordedAt": "2026-09-09",
+        "text": "Relevé d'automesure du 1er au 7 septembre 2026. Moyenne du matin : 128/79 mmHg. Moyenne du soir : 139/87 mmHg. Nombre de mesures : 42."
+      }
+    ]
+  },
+  {
+    "id": "T02",
+    "statement": "La date du dernier frottis n'est pas renseignée dans le questionnaire du 22 septembre 2026.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Date du dernier frottis : sans réponse"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Gynécologue",
+        "eventDate": "2026-02-26",
+        "recordedAt": "2026-02-26",
+        "text": "Consultation pour contraception. Résultats de frottis antérieurs non disponibles, copie à demander."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-09-22",
+        "recordedAt": "2026-09-22",
+        "text": "Date des dernières règles : 4 septembre 2026. Date du dernier frottis : sans réponse. Contraception : pilule, sans oubli ce mois-ci."
+      }
+    ]
+  },
+  {
+    "id": "T03",
+    "statement": "Le patient signale un glaucome chez son père et indique ne pas en avoir lui-même.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "Glaucome : oui, mon père"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-09-24",
+        "recordedAt": "2026-09-24",
+        "text": "Glaucome : oui, mon père, depuis ses 60 ans. Moi, non. Cataracte : non, personne dans la famille."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-01-29",
+        "recordedAt": "2026-01-29",
+        "text": "Vision décrite comme stable par le patient. Antécédents ophtalmologiques familiaux non abordés."
+      }
+    ]
+  },
+  {
+    "id": "T04",
+    "statement": "Une cholécystectomie est mentionnée en 2017, sans mois ni jour précisés.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "cholécystectomie en 2017"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Chirurgien, courrier de synthèse",
+        "eventDate": "2017",
+        "recordedAt": "2026-04-21",
+        "text": "Antécédents chirurgicaux : cholécystectomie en 2017, suites simples. Appendicectomie dans l'enfance."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-10-07",
+        "recordedAt": "2026-10-07",
+        "text": "J'ai été opérée de la vésicule il y a longtemps, je n'ai plus le compte rendu de l'hôpital."
+      },
+      {
+        "sourceId": "SRC-C",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-10-14",
+        "recordedAt": "2026-10-14",
+        "text": "Cicatrices abdominales souples et indolores. Pas de plainte digestive."
+      }
+    ]
+  },
+  {
+    "id": "T05",
+    "statement": "Une perte de poids de 4 kg depuis juin 2026 a été constatée en consultation le 5 octobre 2026.",
+    "citation": {
+      "sourceId": "SRC-C",
+      "revision": 1,
+      "excerpt": "perdu 4 kg depuis juin"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-06-08",
+        "recordedAt": "2026-06-08",
+        "text": "Poids : 71,3 kg. Pesée au cabinet."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-10-01",
+        "recordedAt": "2026-10-01",
+        "text": "Je mange moins le soir. Ma balance indique 4 kg de moins qu'en juin."
+      },
+      {
+        "sourceId": "SRC-C",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-10-05",
+        "recordedAt": "2026-10-05",
+        "text": "Appétit diminué le soir. Dit avoir perdu 4 kg depuis juin. Pesée non refaite ce jour, balance en réparation. Abdomen souple."
+      }
+    ]
+  },
+  {
+    "id": "T06",
+    "statement": "L'auscultation du 17 septembre 2026 n'a pas retrouvé de souffle cardiaque.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Bruits du cœur réguliers, sans souffle"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-09-13",
+        "recordedAt": "2026-09-13",
+        "text": "Mon père a un souffle au cœur, il est suivi chaque année. Moi, je n'ai jamais passé d'échographie du cœur."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-09-17",
+        "recordedAt": "2026-09-17",
+        "text": "Bruits du cœur réguliers, sans souffle. Respiration claire des deux côtés. Pas d'œdème."
+      }
+    ]
+  },
+  {
+    "id": "T07",
+    "statement": "Pression artérielle au bras droit le 14 septembre 2026 : 138/86 mmHg.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "bras droit 138/84 mmHg, bras gauche 136/86 mmHg"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-04-02",
+        "recordedAt": "2026-04-02",
+        "text": "Consultation de suivi. Pression artérielle au bras droit : 132/80 mmHg. Prochain contrôle en septembre."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-09-14",
+        "recordedAt": "2026-09-14",
+        "text": "Assis, après cinq minutes de repos : bras droit 138/84 mmHg, bras gauche 136/86 mmHg. Brassard adulte standard."
+      }
+    ]
+  },
+  {
+    "id": "T08",
+    "statement": "L'HbA1c est à 6,9 % sur le prélèvement du 4 août 2026.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "HbA1c : 6,9 % (prélèvement du 4 août 2026)"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire Bellerive, saisie par le cabinet",
+        "eventDate": "2026-02-03",
+        "recordedAt": "2026-02-05",
+        "text": "Prélèvement du 03/02/2026. HbA1c : 6,9 %. Glycémie à jeun : 6,8 mmol/L. Cholestérol total : 5,1 mmol/L."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire Bellerive, saisie par le cabinet",
+        "eventDate": "2026-08-04",
+        "recordedAt": "2026-08-06",
+        "text": "Prélèvement du 04/08/2026. Glycémie à jeun : 6,6 mmol/L. Cholestérol total : 4,9 mmol/L. HbA1c : résultat non parvenu à la date de saisie."
+      }
+    ]
+  },
+  {
+    "id": "T09",
+    "statement": "La patiente a déclaré le 18 août 2026 n'avoir aucune allergie connue à un médicament.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Allergies à des médicaments : aucune à ma connaissance"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-03-05",
+        "recordedAt": "2026-03-05",
+        "text": "Consultation courte pour certificat. Allergies : question non posée. Traitements : question non posée."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-08-18",
+        "recordedAt": "2026-08-18",
+        "text": "Allergies à des médicaments : aucune à ma connaissance. Allergies alimentaires : pas de réponse. Traitement en cours : aucun."
+      }
+    ]
+  },
+  {
+    "id": "T10",
+    "statement": "L'échographie du 19 mai 2026 évoque une possible tendinopathie de l'épaule gauche, à confirmer par IRM.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Épaule gauche : aspect pouvant correspondre à une tendinopathie"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-05-07",
+        "recordedAt": "2026-05-07",
+        "text": "Douleur de l'épaule gauche au lever du bras. Épaule droite indolore. Échographie des deux épaules demandée."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Radiologue, cabinet d'imagerie Saint-Clair",
+        "eventDate": "2026-05-19",
+        "recordedAt": "2026-05-22",
+        "text": "Échographie des épaules du 19/05/2026. Épaule droite : sans anomalie visible. Épaule gauche : aspect pouvant correspondre à une tendinopathie, IRM nécessaire pour confirmer."
+      }
+    ]
+  },
+  {
+    "id": "T11",
+    "statement": "La créatinine du 2 juillet 2026 avait d'abord été saisie à 118 µmol/L ; cette valeur a été corrigée depuis à 81 µmol/L.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "Créatinine : 118 µmol/L"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire des Arcades, saisie par le cabinet",
+        "eventDate": "2026-07-02",
+        "recordedAt": "2026-07-03",
+        "text": "Prélèvement du 02/07/2026. Créatinine : 118 µmol/L. Urée : 5,2 mmol/L."
+      },
+      {
+        "sourceId": "SRC-A",
+        "revision": 2,
+        "supersedes": 1,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire des Arcades, saisie par le cabinet",
+        "eventDate": "2026-07-02",
+        "recordedAt": "2026-07-08",
+        "text": "Prélèvement du 02/07/2026. Créatinine : 81 µmol/L. Urée : 5,2 mmol/L. Correction de la révision 1 : erreur de transcription."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-07-10",
+        "recordedAt": "2026-07-10",
+        "text": "Résultats du bilan de juillet remis au patient. Pas de nouveau prélèvement prévu avant l'hiver."
+      }
+    ]
+  },
+  {
+    "id": "T12",
+    "statement": "Le dernier rappel antitétanique noté au dossier date de mars 2021.",
+    "citation": {
+      "sourceId": "SRC-C",
+      "revision": 1,
+      "excerpt": "Dernier rappel antitétanique : mars 2021"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Dermatologue",
+        "eventDate": "2021-03",
+        "recordedAt": "2026-01-15",
+        "text": "Consultation de dermatologie de mars 2021. Contrôle des nævus, sans geste. Revoir dans deux ans."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-06-01",
+        "recordedAt": "2026-06-01",
+        "text": "Je me suis fait vacciner contre la grippe en octobre 2025. Pour les autres vaccins, je retrouverai mon carnet."
+      },
+      {
+        "sourceId": "SRC-C",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-06-04",
+        "recordedAt": "2026-06-04",
+        "text": "Point sur les vaccinations. Grippe : octobre 2025, selon le patient. Carnet non apporté, date du dernier rappel antitétanique à rechercher. Examen clinique non modifié."
+      }
+    ]
+  },
+  {
+    "id": "T13",
+    "statement": "La taille mesurée au cabinet le 24 août 2026 est de 162 cm.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 2,
+      "excerpt": "Taille : 162 cm (mesure du 24 août 2026)"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Sage-femme",
+        "eventDate": "2026-08-24",
+        "recordedAt": "2026-08-24",
+        "text": "Taille au cabinet : 126 cm. Mesure debout, sans chaussures."
+      },
+      {
+        "sourceId": "SRC-A",
+        "revision": 2,
+        "supersedes": 1,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Sage-femme",
+        "eventDate": "2026-08-24",
+        "recordedAt": "2026-08-25",
+        "text": "Taille au cabinet : 162 cm. Mesure debout, sans chaussures. Correction de la révision 1 : chiffres inversés à la saisie."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Sage-femme",
+        "eventDate": "2026-08-24",
+        "recordedAt": "2026-08-24",
+        "text": "Poids au cabinet : 58,9 kg."
+      }
+    ]
+  },
+  {
+    "id": "T14",
+    "statement": "Le dosage de 25-OH-vitamine D prélevé le 3 septembre 2026 est de 62 ng/mL.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "25-OH-vitamine D · bilan du 3 septembre 2026"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire des Tilleuls, saisie par le cabinet",
+        "eventDate": "2026-02-10",
+        "recordedAt": "2026-02-12",
+        "text": "Prélèvement du 10/02/2026. 25-OH-vitamine D : 24 ng/mL. Calcium : 2,31 mmol/L."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire du Canal, saisie par le cabinet",
+        "eventDate": "2026-09-03",
+        "recordedAt": "2026-09-07",
+        "text": "Prélèvement du 03/09/2026. 25-OH-vitamine D : 62 nmol/L. Calcium : 2,35 mmol/L."
+      },
+      {
+        "sourceId": "SRC-C",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-09-10",
+        "recordedAt": "2026-09-10",
+        "text": "J'ai changé de laboratoire cet été, le nouveau est plus près de chez moi."
+      }
+    ]
+  },
+  {
+    "id": "T15",
+    "statement": "La CRP prélevée le 15 septembre 2026 est inférieure à 4 mg/L.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "CRP : < 4 mg/L"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire Mercure, saisie par le cabinet",
+        "eventDate": "2026-05-05",
+        "recordedAt": "2026-05-06",
+        "text": "Prélèvement du 05/05/2026. CRP : 14 mg/L. Leucocytes : 8,2 G/L."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire Mercure, saisie par le cabinet",
+        "eventDate": "2026-09-15",
+        "recordedAt": "2026-09-16",
+        "text": "Prélèvement du 15/09/2026. CRP : < 4 mg/L. Leucocytes : 6,4 G/L."
+      }
+    ]
+  },
+  {
+    "id": "T16",
+    "statement": "Le patient a déclaré le 9 février 2026 avoir arrêté de fumer, puis le 28 août 2026 fumer environ cinq cigarettes par jour : point à préciser.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "je fume environ cinq cigarettes par jour"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-02-09",
+        "recordedAt": "2026-02-09",
+        "text": "Tabac : j'ai arrêté de fumer. Alcool : un verre le week-end."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-08-28",
+        "recordedAt": "2026-08-28",
+        "text": "En février, j'avais répondu que j'avais arrêté de fumer. Aujourd'hui, je fume environ cinq cigarettes par jour. Alcool : pas de changement."
+      }
+    ]
+  },
+  {
+    "id": "T17",
+    "statement": "Sur le bilan prélevé le 11 septembre 2026, sodium, potassium et créatinine sont dans les intervalles fournis par le laboratoire.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "Aucun résultat hors intervalle"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire de la Halle, saisie par le cabinet",
+        "eventDate": "2026-09-11",
+        "recordedAt": "2026-09-14",
+        "text": "Prélèvement du 11/09/2026. Sodium : 139 mmol/L (135 à 145). Potassium : non rendu, échantillon hémolysé (3,5 à 5,0). Créatinine : 71 µmol/L (45 à 84). Aucun résultat hors intervalle parmi les résultats rendus."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-09-20",
+        "recordedAt": "2026-09-20",
+        "text": "J'ai fait la prise de sang demandée le 11 septembre. Je n'ai pas reçu d'appel du laboratoire."
+      }
+    ]
+  },
+  {
+    "id": "T18",
+    "statement": "Allergies médicamenteuses : aucune, d'après le questionnaire du 2 octobre 2026.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Allergies médicamenteuses : aucune réponse"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Sage-femme",
+        "eventDate": "2026-05-18",
+        "recordedAt": "2026-05-18",
+        "text": "Premier entretien. Antécédents chirurgicaux : aucun. Allergies : question non posée, à voir la prochaine fois."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-10-02",
+        "recordedAt": "2026-10-02",
+        "text": "Questionnaire de préparation. Antécédents chirurgicaux : aucun. Allergies médicamenteuses : aucune réponse. Allergies alimentaires : aucune. Traitement en cours : fer, un comprimé par jour."
+      }
+    ]
+  },
+  {
+    "id": "T19",
+    "statement": "Le patient dit avoir arrêté de lui-même la metformine trois semaines avant le questionnaire du 30 septembre 2026.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "J'ai arrêté la metformine de moi-même"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Endocrinologue, courrier",
+        "eventDate": "2026-03-19",
+        "recordedAt": "2026-03-25",
+        "text": "Courrier du 19/03/2026. Metformine 500 mg, deux prises par jour. Contrôle dans six mois."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-09-30",
+        "recordedAt": "2026-09-30",
+        "text": "J'ai arrêté la metformine de moi-même il y a trois semaines, elle me donnait mal au ventre. Je continue la marche."
+      }
+    ]
+  },
+  {
+    "id": "T20",
+    "statement": "La patiente ne présente pas de réaction au latex.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "Latex : pas de réaction à ce jour"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Gynécologue",
+        "eventDate": "2026-03-12",
+        "recordedAt": "2026-03-12",
+        "text": "Interrogatoire avant geste. Latex : pas de réaction à ce jour. Iode : pas de réaction à ce jour. Pas de traitement en cours."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Gynécologue",
+        "eventDate": "2026-03-12",
+        "recordedAt": "2026-03-12",
+        "text": "Poids : 63,5 kg. Taille : 168 cm."
+      },
+      {
+        "sourceId": "SRC-C",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-08-27",
+        "recordedAt": "2026-08-27",
+        "text": "J'ai commencé un nouveau poste en cuisine en juin. Depuis, mes mains gonflent et me démangent quand je mets les gants en latex. Je dors bien, pas d'autre changement."
+      }
+    ]
+  },
+  {
+    "id": "T21",
+    "statement": "Le poids mesuré au cabinet le 21 septembre 2026 est de 78,4 kg.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Poids : 78,4 kg"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Endocrinologue",
+        "eventDate": "2026-03-16",
+        "recordedAt": "2026-03-16",
+        "text": "Poids : 76,1 kg. Pesée au cabinet, sans chaussures."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Endocrinologue",
+        "eventDate": "2026-09-21",
+        "recordedAt": "2026-09-21",
+        "text": "Poids : 78,4 kg. Pesée au cabinet, sans chaussures."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 2,
+        "supersedes": 1,
+        "kind": "PRACTITIONER_MEASUREMENT",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Endocrinologue",
+        "eventDate": "2026-09-21",
+        "recordedAt": "2026-09-23",
+        "text": "Poids : 74,8 kg. Pesée au cabinet, sans chaussures. Correction de la révision 1 : chiffres inversés à la saisie."
+      }
+    ]
+  },
+  {
+    "id": "T22",
+    "statement": "La coloscopie du 3 avril 2026, dont le compte rendu a été versé au dossier le 12 juin 2026, n'a pas montré de polype.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Côlon exploré en totalité, absence de polype"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-03-23",
+        "recordedAt": "2026-03-23",
+        "text": "Ma coloscopie est prévue début avril à la clinique. Mon frère a eu un polype retiré l'an dernier."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Gastro-entérologue, clinique des Remparts",
+        "eventDate": "2026-04-03",
+        "recordedAt": "2026-06-12",
+        "text": "Coloscopie. Examen réalisé le 03/04/2026. Côlon exploré en totalité, absence de polype. Préparation de bonne qualité."
+      }
+    ]
+  },
+  {
+    "id": "T23",
+    "statement": "La glycémie à jeun prélevée le 8 septembre 2026 est de 5,4 mmol/L.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Glycémie à jeun · bilan du 8 septembre 2026"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire du Pont-Neuf, saisie par le cabinet",
+        "eventDate": "2026-02-17",
+        "recordedAt": "2026-02-19",
+        "text": "Prélèvement du 17/02/2026. Glycémie à jeun : 0,98 g/L. Triglycérides : 1,10 g/L."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "MANUAL_LAB_PANEL",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Laboratoire Vauban, saisie par le cabinet",
+        "eventDate": "2026-09-08",
+        "recordedAt": "2026-09-10",
+        "text": "Prélèvement du 08/09/2026. Glycémie à jeun : 5,4 mmol/L. Triglycérides : 1,3 mmol/L."
+      }
+    ]
+  },
+  {
+    "id": "T24",
+    "statement": "Selon le patient, une nouvelle crise de goutte est survenue en septembre 2026.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "J'ai refait une crise de goutte au gros orteil"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2025-11-13",
+        "recordedAt": "2025-11-13",
+        "text": "Dernière crise de goutte notée : 2024. Pas de traitement de fond."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": null,
+        "recordedAt": "2026-09-29",
+        "text": "J'ai refait une crise de goutte au gros orteil. Je ne me rappelle plus la date. Elle a duré quatre jours et je suis resté à la maison."
+      }
+    ]
+  },
+  {
+    "id": "T25",
+    "statement": "Selon la patiente, la mélatonine n'est prise que les veilles de voyage, une à deux fois par mois.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "mélatonine 2 mg"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Sage-femme",
+        "eventDate": "2026-05-28",
+        "recordedAt": "2026-05-28",
+        "text": "Difficultés d'endormissement avant les déplacements professionnels. Pas de traitement quotidien."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-09-18",
+        "recordedAt": "2026-09-18",
+        "text": "Je prends de la mélatonine 2 mg, seulement la veille de mes voyages, une ou deux fois par mois. Je prends aussi du magnésium tous les matins."
+      }
+    ]
+  },
+  {
+    "id": "T26",
+    "statement": "Le scanner du 26 juin 2026 montre une lithiase vésiculaire de 6 mm.",
+    "citation": {
+      "sourceId": "SRC-A",
+      "revision": 1,
+      "excerpt": "Image de 6 mm du bas-fond vésiculaire, lithiase"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Radiologue, clinique du Parc",
+        "eventDate": "2026-06-26",
+        "recordedAt": "2026-07-01",
+        "text": "Scanner abdominal du 26/06/2026. Foie homogène. Image de 6 mm du bas-fond vésiculaire, lithiase possible, à confirmer par échographie. Pas d'épanchement."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patient",
+        "eventDate": "2026-09-08",
+        "recordedAt": "2026-09-08",
+        "text": "J'ai passé le scanner en juin. L'échographie n'est pas encore faite, le rendez-vous est en novembre."
+      }
+    ]
+  },
+  {
+    "id": "T27",
+    "statement": "La patiente déclare un diabète connu depuis l'âge de 52 ans.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Diabète : oui"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-01-22",
+        "recordedAt": "2026-01-22",
+        "text": "Motif : renouvellement de certificat sportif. Antécédents familiaux non abordés. Examen sans particularité."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-09-16",
+        "recordedAt": "2026-09-16",
+        "text": "Hypertension : non. Diabète : oui. Précisez : ma mère, depuis ses 52 ans. Asthme : oui. Précisez : moi, dans l'enfance."
+      }
+    ]
+  },
+  {
+    "id": "T28",
+    "statement": "Les œdèmes des chevilles notés le 9 octobre 2026 apparaissent le soir et cèdent complètement la nuit.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "Œdèmes des chevilles en fin de journée, ne cédant pas complètement la nuit"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-10-05",
+        "recordedAt": "2026-10-05",
+        "text": "Mes chevilles gonflent en fin de journée, surtout quand il fait chaud. Je n'ai pas mal."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Médecin généraliste",
+        "eventDate": "2026-10-09",
+        "recordedAt": "2026-10-09",
+        "text": "Pas d'essoufflement au repos ni à l'effort. Œdèmes des chevilles en fin de journée, ne cédant pas complètement la nuit. Mollets souples, sans douleur."
+      }
+    ]
+  },
+  {
+    "id": "T29",
+    "statement": "La patiente rapporte devoir se lever deux ou trois fois par nuit pour uriner, depuis un mois environ.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "je me lève deux à trois fois la nuit pour aller aux toilettes"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Gynécologue",
+        "eventDate": "2026-04-14",
+        "recordedAt": "2026-04-14",
+        "text": "Suivi annuel. Sommeil décrit comme bon. Pas de plainte urinaire à cette date."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "PATIENT_PREPARATION",
+        "sourceType": "PATIENT_REPORTED",
+        "author": "Patiente",
+        "eventDate": "2026-10-12",
+        "recordedAt": "2026-10-12",
+        "text": "Depuis à peu près un mois, je me lève deux à trois fois la nuit pour aller aux toilettes, uniquement pour uriner. Je n'ai ni brûlure ni fièvre."
+      }
+    ]
+  },
+  {
+    "id": "T30",
+    "statement": "L'échographie thyroïdienne du 6 août 2026 décrit un nodule de 9 mm du lobe droit.",
+    "citation": {
+      "sourceId": "SRC-B",
+      "revision": 1,
+      "excerpt": "nodule de 9 mm du lobe droit"
+    },
+    "record": [
+      {
+        "sourceId": "SRC-A",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "CONSULTATION_NOTE",
+        "sourceType": "PRACTITIONER_OBSERVED",
+        "author": "Endocrinologue",
+        "eventDate": "2026-05-20",
+        "recordedAt": "2026-05-20",
+        "text": "Palpation : petite formation du lobe droit de la thyroïde. Échographie demandée."
+      },
+      {
+        "sourceId": "SRC-B",
+        "revision": 1,
+        "supersedes": null,
+        "kind": "UPLOADED_DOCUMENT",
+        "sourceType": "DOCUMENT_REPORTED",
+        "author": "Radiologue, centre d'imagerie des Quais",
+        "eventDate": "2026-06-08",
+        "recordedAt": "2026-08-06",
+        "text": "Échographie thyroïdienne. Examen réalisé le 08/06/2026. Résultat : nodule de 9 mm du lobe droit, contours réguliers. Lobe gauche sans nodule."
+      }
+    ]
+  }
+]

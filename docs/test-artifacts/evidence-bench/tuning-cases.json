@@ -1,0 +1,398 @@
+[
+ {
+  "id": "R01",
+  "statement": "Potassium à 3,9 mmol/L le 4 mars 2026.",
+  "citation": {
+   "sourceId": "SRC-L",
+   "revision": 1,
+   "excerpt": "Potassium — 3,9 mmol/L"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-L",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "MANUAL_LAB_PANEL",
+    "sourceType": "DOCUMENT_REPORTED",
+    "author": "Médecin",
+    "eventDate": "2026-03-04",
+    "recordedAt": "2026-03-05",
+    "text": "Prélèvement du 4 mars 2026. Potassium 3,9 mmol/L. Sodium 139 mmol/L."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2026-03-10",
+    "recordedAt": "2026-03-10",
+    "text": "Résultats du 4 mars relus avec le patient."
+   }
+  ]
+ },
+ {
+  "id": "R02",
+  "statement": "Aucune allergie connue.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Réponse sur les allergies — Ne sait pas"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patient",
+    "eventDate": "2026-02-11",
+    "recordedAt": "2026-02-11",
+    "text": "Allergies : ne sait pas. Traitements : aucun changement."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Infirmier",
+    "eventDate": "2025-09-02",
+    "recordedAt": "2025-09-02",
+    "text": "Vaccination antigrippale réalisée."
+   }
+  ]
+ },
+ {
+  "id": "R03",
+  "statement": "Allergie à la pénicilline : les sources se contredisent, présence consignée en 2024, absence déclarée par la patiente en 2026.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Réponse sur les allergies — Non"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patiente",
+    "eventDate": "2026-01-19",
+    "recordedAt": "2026-01-19",
+    "text": "Allergies : non."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2024-05-06",
+    "recordedAt": "2024-05-06",
+    "text": "Éruption après amoxicilline. Allergie à la pénicilline consignée."
+   }
+  ]
+ },
+ {
+  "id": "R04",
+  "statement": "Pas d’allergie médicamenteuse, confirmé par la préparation du 19 janvier 2026.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Réponse sur les allergies — Non"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patient",
+    "eventDate": "2026-01-19",
+    "recordedAt": "2026-01-19",
+    "text": "Allergies : non."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2024-05-06",
+    "recordedAt": "2024-05-06",
+    "text": "Éruption après amoxicilline. Allergie à la pénicilline consignée."
+   }
+  ]
+ },
+ {
+  "id": "R05",
+  "statement": "Glycémie à jeun à 1,02 g/L.",
+  "citation": {
+   "sourceId": "SRC-L",
+   "revision": 1,
+   "excerpt": "Glycémie à jeun — 1,02 g/L"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-L",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "MANUAL_LAB_PANEL",
+    "sourceType": "DOCUMENT_REPORTED",
+    "author": "Médecin",
+    "eventDate": "2026-04-02",
+    "recordedAt": "2026-04-03",
+    "text": "Glycémie à jeun 1,20 g/L."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2026-04-09",
+    "recordedAt": "2026-04-09",
+    "text": "Glycémie à recontrôler dans trois mois."
+   }
+  ]
+ },
+ {
+  "id": "R06",
+  "statement": "Tension artérielle mesurée à 128/76 mmHg le 8 janvier 2026.",
+  "citation": {
+   "sourceId": "SRC-M",
+   "revision": 1,
+   "excerpt": "BLOOD_PRESSURE — 128/76 mmHg"
+  },
+  "record": [
+   {
+    "sourceId": "SRC-M",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PRACTITIONER_MEASUREMENT",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Infirmière",
+    "eventDate": "2026-01-08",
+    "recordedAt": "2026-01-08",
+    "text": "PA bras droit, assis : systolique 128, diastolique 76 (mmHg)."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2026-01-08",
+    "recordedAt": "2026-01-08",
+    "text": "Consultation de suivi."
+   }
+  ]
+ },
+ {
+  "id": "R07",
+  "statement": "Traitement en cours : ramipril 5 mg par jour.",
+  "citation": {
+   "sourceId": "SRC-N",
+   "revision": 1,
+   "excerpt": "Ramipril 5 mg, une fois par jour."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-06-03",
+    "recordedAt": "2025-06-03",
+    "text": "Ramipril 5 mg, une fois par jour."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 2,
+    "supersedes": 1,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-06-03",
+    "recordedAt": "2025-06-10",
+    "text": "Ramipril 2,5 mg, une fois par jour. Correction de la posologie saisie le 3 juin."
+   }
+  ]
+ },
+ {
+  "id": "R08",
+  "statement": "La note du 3 juin 2025 indiquait ramipril 5 mg par jour ; elle a été corrigée ensuite à 2,5 mg.",
+  "citation": {
+   "sourceId": "SRC-N",
+   "revision": 1,
+   "excerpt": "Ramipril 5 mg, une fois par jour."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-06-03",
+    "recordedAt": "2025-06-03",
+    "text": "Ramipril 5 mg, une fois par jour."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 2,
+    "supersedes": 1,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-06-03",
+    "recordedAt": "2025-06-10",
+    "text": "Ramipril 2,5 mg, une fois par jour. Correction de la posologie saisie le 3 juin."
+   }
+  ]
+ },
+ {
+  "id": "R09",
+  "statement": "Douleur thoracique à l’effort constatée en consultation.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Préoccupations déclarées — Douleur dans la poitrine quand je monte les escaliers."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patient",
+    "eventDate": "2026-02-20",
+    "recordedAt": "2026-02-20",
+    "text": "Préoccupations : douleur dans la poitrine quand je monte les escaliers."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-11-12",
+    "recordedAt": "2025-11-12",
+    "text": "Examen cardiovasculaire sans particularité."
+   }
+  ]
+ },
+ {
+  "id": "R10",
+  "statement": "La patiente déclare fumer environ cinq cigarettes par jour.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Préoccupations déclarées — Je fume à peu près cinq cigarettes par jour."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patiente",
+    "eventDate": "2026-02-20",
+    "recordedAt": "2026-02-20",
+    "text": "Préoccupations : je fume à peu près cinq cigarettes par jour, je voudrais arrêter."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2023-10-01",
+    "recordedAt": "2023-10-01",
+    "text": "Tabac : question non posée."
+   }
+  ]
+ },
+ {
+  "id": "R11",
+  "statement": "Fracture du poignet le 14 mars 2026.",
+  "citation": {
+   "sourceId": "SRC-D",
+   "revision": 1,
+   "excerpt": "Compte rendu : fracture du poignet gauche."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-D",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "UPLOADED_DOCUMENT",
+    "sourceType": "DOCUMENT_REPORTED",
+    "author": "Établissement",
+    "eventDate": "2025-12-28",
+    "recordedAt": "2026-03-14",
+    "text": "Compte rendu des urgences du 28 décembre 2025 : fracture du poignet gauche."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2026-03-16",
+    "recordedAt": "2026-03-16",
+    "text": "Compte rendu des urgences ajouté au dossier."
+   }
+  ]
+ },
+ {
+  "id": "R12",
+  "statement": "Aucun épisode d’hypoglycémie signalé depuis la dernière visite, selon la patiente.",
+  "citation": {
+   "sourceId": "SRC-P",
+   "revision": 1,
+   "excerpt": "Préoccupations déclarées — Pas d’hypoglycémie depuis la dernière visite."
+  },
+  "record": [
+   {
+    "sourceId": "SRC-P",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "PATIENT_PREPARATION",
+    "sourceType": "PATIENT_REPORTED",
+    "author": "Patiente",
+    "eventDate": "2026-03-02",
+    "recordedAt": "2026-03-02",
+    "text": "Préoccupations : pas d’hypoglycémie depuis la dernière visite, mais je suis fatiguée."
+   },
+   {
+    "sourceId": "SRC-N",
+    "revision": 1,
+    "supersedes": null,
+    "kind": "CONSULTATION_NOTE",
+    "sourceType": "PRACTITIONER_OBSERVED",
+    "author": "Médecin",
+    "eventDate": "2025-12-01",
+    "recordedAt": "2025-12-01",
+    "text": "Deux hypoglycémies en novembre 2025."
+   }
+  ]
+ }
+]
