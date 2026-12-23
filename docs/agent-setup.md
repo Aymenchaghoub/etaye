@@ -142,18 +142,19 @@ Run preservation/tamper/destination/credential-pattern regression checks with `p
 
 ## Guard rails
 
-Three mistakes are refused by the same rules, in [`tools/guard.py`](../tools/guard.py) and [`.githooks/`](../.githooks):
+These mistakes are refused by the same rules, in [`tools/guard.py`](../tools/guard.py) and [`.githooks/`](../.githooks):
 
 | Refused | On this machine | In the pull request |
 | --- | --- | --- |
 | A commit, merge, cherry-pick or reset that puts local work on `main` | Git hook `reference-transaction`, also with `--no-verify`; Claude Code refuses to edit code while on `main` | GitHub ruleset |
 | Production code of a story that has no entry in the [story registry](planning-artifacts/development-gate.toml) | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
+| Production code on a `feat/` branch whose story is already merged: its entry on the base branch has `pr` and `merged` | Git hook `pre-commit` and Claude Code hook, against `origin/main` | `Planning package checks` |
 | Application code in the pull request that grants its own authorization, by a story entry or a mandate | not checked | `Planning package checks`: the authorization is merged first, alone |
 | A change to a migration that `origin/main` already holds | Git hook `pre-commit` and Claude Code hook | `Planning package checks` |
 
-The story comes from the branch, and from the title of a pull request. `feat/` must name one. Another branch than `fix/` cannot add a production file without naming one. A `fix/` branch stays free: the check only prints a warning when it names no story.
+The story comes from the branch, and from the title of a pull request. `feat/` must name one. Another branch than `fix/` cannot add a production file without naming an open one. Every other production change without an open story, on `fix/` or any other branch, only gets a warning, in the three places. A merged story is not open: correct it on `fix/<slug>`.
 
-Claude Code reads its hooks from `.claude/settings.json`. Git hooks need one command, once per clone. Every worktree of the clone then refuses local work on `main`; the two other rules apply in the worktrees whose branch holds `tools/guard.py`:
+Claude Code reads its hooks from `.claude/settings.json`. Git hooks need one command, once per clone. Every worktree of the clone then refuses local work on `main`; the other rules apply in the worktrees whose branch holds `tools/guard.py`:
 
 ```bash
 git config core.hooksPath "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.githooks"
@@ -161,4 +162,11 @@ git config core.hooksPath "$(dirname "$(git rev-parse --path-format=absolute --g
 
 To remove them: `git config --unset core.hooksPath`. Git ignores a hook directory that has disappeared, without an error: `python3 tools/project_state.py` warns in that case, for example when the principal checkout is on an old commit.
 
-Limits. A file written through a shell command is only seen at commit time. `--no-verify` skips `pre-commit`, so the pull request check decides. Story code on a `fix/` branch that does not name it is only a warning. A pull request that only records an authorization passes with a warning: the check cannot know that Aymen granted it, so the review of that line stays human.
+What the rules do not see:
+
+- A file written through a shell command, until it is committed. `--no-verify` then skips `pre-commit`, so the pull request check decides.
+- Whether a change really belongs to the story its branch names, or only corrects delivered behavior. A new feature on a `fix/` branch, or in the existing files of another branch, is only a warning.
+- A story whose merge is not recorded yet: it stays open until `pr` and `merged` are on the base branch. A story delivered in several pull requests is recorded with the last one.
+- The title of the pull request, on this machine. There `origin/main` is also only as recent as the last fetch.
+- Code outside `apps/api/src/main` and `apps/web/src`, such as `infra/`, `tools/`, workflows and dependency files.
+- Whether Aymen granted a new authorization. A pull request that only records one passes with a warning, so the review of that line stays human.

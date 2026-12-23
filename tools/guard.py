@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse three mistakes before they reach main: code on main, code of an unauthorized story, a changed merged migration.
+"""Refuse three mistakes before they reach main: code on main, code without an open story, a changed merged migration.
 
 The same rules run in three places:
   guard.py claude                              PreToolUse hook of Claude Code, reads the tool call on stdin
@@ -9,10 +9,10 @@ The same rules run in three places:
 The repository and the branch come from the edited file, so one session can work in several worktrees. No rule grants a
 permission: without objection nothing is printed. An internal error refuses (exit 2). Nothing uses the network.
 
-In a pull request the authorization must already be on the base branch: a change cannot grant itself the right to its own code.
+A story is open when the registry authorizes it and the base branch does not record its merge yet. In a pull request the
+authorization must already be on the base branch: a change cannot grant itself the right to its own code.
 
-What the rules cannot see: a file written through a shell command before it is committed, a commit made with --no-verify before
-the pull request, and code of a story on a fix branch that does not name it. CI prints a notice for the last case.
+What the rules cannot see is listed in docs/agent-setup.md#guard-rails.
 """
 import argparse
 import json
@@ -26,14 +26,16 @@ import story_registry
 
 MIGRATION = re.compile(r"apps/api/src/main/resources/db/migration/V[^/]*\.sql")
 PRODUCTION = re.compile(r"apps/(?:api/src/main|web/src)/.+")
-WEB_TEST = re.compile(r"apps/web/src/(?:.*/)?(?:__tests__/.+|[^/]+\.(?:test|spec)\.tsx?)")
+WEB_TEST = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
+MAIN = "refs/remotes/origin/main"
 CODE = ("apps/", "infra/", "tools/", ".github/", ".githooks/")
 BRANCH_STORY = re.compile(r"^[a-z]+/(?:(\d{1,2})[.-](\d{1,2})|d-?(\d+))(?=-|$)", re.IGNORECASE)
 TITLE_STORY = re.compile(r"\bstor(?:y|ies)\s+((?:\d{1,2}\.\d{1,2}(?:\s*(?:,|and|&)\s*)?)+)|\b(D-\d+)\b", re.IGNORECASE)
+COMMIT = re.compile(r"([0-9a-f]{40,64}) commit \d+")
 
 
-def git(root, *args):
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=20, check=False)
+def git(root, *args, stdin=None):
+    done = subprocess.run(["git", "-C", str(root), *args], input=stdin, capture_output=True, text=True, timeout=20, check=False)
     if done.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout.rstrip("\n")
@@ -46,27 +48,53 @@ def git_or_none(root, *args):
         return None
 
 
+def commit_of(root, revision):
+    """The commit of a revision. Git reads the revision on its standard input, so it can never act as an option."""
+    found = COMMIT.fullmatch(git(root, "cat-file", "--batch-check", stdin=f"{revision}^{{commit}}\n"))
+    if not found:
+        raise ValueError(f"the base {revision!r} is not a commit")
+    return found[1]
+
+
+def branch_stories(branch):
+    match = BRANCH_STORY.match(branch)
+    return [f"D-{match[3]}" if match[3] else f"{match[1]}.{match[2]}"] if match else []
+
+
 def named_stories(branch, title=""):
-    stories = []
-    if match := BRANCH_STORY.match(branch):
-        stories.append(f"D-{match[3]}" if match[3] else f"{match[1]}.{match[2]}")
+    stories = branch_stories(branch)
     for match in TITLE_STORY.finditer(title):
         stories += [match[2].upper()] if match[2] else re.findall(r"\d{1,2}\.\d{1,2}", match[1])
     return list(dict.fromkeys(stories))
 
 
+def web_test(path):
+    *folders, name = path.split("/")
+    return path.startswith("apps/web/src/") and ("__tests__" in folders or (name.endswith(WEB_TEST) and name not in WEB_TEST))
+
+
 def production_files(changes):
-    return {path: status for path, status in changes.items() if PRODUCTION.fullmatch(path) and not WEB_TEST.fullmatch(path)}
+    return {path: status for path, status in changes.items() if PRODUCTION.fullmatch(path) and not web_test(path)}
 
 
-def story_errors(root, branch, title, changes):
+def base_registry(root, base):
+    def read(name):
+        text = git_or_none(root, "show", f"{base}:{name}")
+        if text is None:
+            raise OSError(f"{name} is absent from the base branch ({base})")
+        return text
+
+    return story_registry.load(root, read)
+
+
+def story_errors(root, base, branch, title, changes):
     """Return (errors, notices) for the production files of a change. `changes` maps each path to its Git status letter."""
     files = production_files(changes)
     if not files:
         return [], []
     added = sorted(path for path, status in files.items() if status == "A")
     sample = f"{len(files)} production file(s), such as {(added or sorted(files))[0]}"
-    named = named_stories(branch, title)
+    named, merged = named_stories(branch, title), []
     if named:
         try:
             registry = story_registry.load(root)
@@ -76,32 +104,34 @@ def story_errors(root, branch, title, changes):
         if problems:
             return [f"The story registry is not supported by the decision register: {problems[0]}"], []
         authorized = {story["id"] for story in registry["stories"]}
-        return [f"Story {story} is not authorized in {story_registry.GATE}, and this change holds {sample}. "
-                "Aymen authorizes a story; an agent never adds the entry on its own."
-                for story in named if story not in authorized], []
+        refused = [f"Story {story} is not authorized in {story_registry.GATE}, and this change holds {sample}. "
+                   "Aymen authorizes a story; an agent never adds the entry on its own."
+                   for story in named if story not in authorized]
+        if refused:
+            return refused, []
+        # The branch says which story the change belongs to; its title may also mention a delivered one.
+        own = branch_stories(branch) or named
+        done = {story["id"]: story["pr"] for story in base_registry(root, base)["stories"] if "pr" in story}
+        merged = [f"story {story}, merged by #{done[story]}" for story in own if story in done]
+        if len(merged) < len(own):
+            return [], []
     if branch.startswith("feat/"):
+        if merged:
+            return [f"{branch} belongs to {', '.join(merged)}: its authorization is used, and this change holds {sample}. "
+                    "Use fix/<slug> to correct delivered behavior. New behavior needs a story that Aymen authorizes."], []
         return [f"The branch {branch} must name its story (feat/<story-id>-<slug>): this change holds {sample}."], []
-    if branch.startswith("fix/"):
-        return [], [f"{branch} names no story and changes {sample}, {len(added)} new. Check that it only corrects delivered behavior."]
-    if added:
+    if added and not branch.startswith("fix/"):
         return [f"{branch or 'A detached HEAD'} adds {len(added)} new production file(s), such as {added[0]}. "
                 "Use feat/<story-id>-<slug> for a story or fix/<slug> for a correction."], []
-    return [], []
+    return [], [f"{branch or 'A detached HEAD'} names {'only ' + ', '.join(merged) if merged else 'no story'} and changes {sample}, "
+                f"{len(added)} new. Check that it only corrects delivered behavior."]
 
 
 def grant_errors(root, base, branch, title, changes):
     """Refuse application code that arrives with its own authorization: Aymen's decision is merged first, alone."""
     if not production_files(changes):
         return []
-
-    def read(name):
-        text = git_or_none(root, "show", f"{base}:{name}")
-        if text is None:
-            raise OSError(f"{name} is absent from the base branch")
-        return text
-
-    before = story_registry.load(root, read)
-    new = story_registry.grants(story_registry.load(root)) - story_registry.grants(before)
+    new = story_registry.grants(story_registry.load(root)) - story_registry.grants(base_registry(root, base))
     named = named_stories(branch, title)
     granted = {item[1] for item in new if item[0] == "story"}
     own = [story for story in named if story in granted]
@@ -152,8 +182,8 @@ def pre_commit():
     errors, notices = [], []
     # A merge also stages the files of the other side; the pull request check judges its result.
     if git_or_none(root, "rev-parse", "--verify", "--quiet", "MERGE_HEAD") is None:
-        errors, notices = story_errors(root, branch, "", changes)
-    return errors + migration_errors(root, "refs/remotes/origin/main", changes,
+        errors, notices = story_errors(root, MAIN, branch, "", changes)
+    return errors + migration_errors(root, MAIN, changes,
                                      lambda path: git_or_none(root, "rev-parse", "--verify", "--quiet", f":{path}")), notices
 
 
@@ -177,21 +207,22 @@ def claude(stream):
     branch = current_branch(root)
     if branch == "main" and name.startswith(CODE):
         return [on_main(branch)], []
-    errors, _ = story_errors(root, branch, "", {name: "M" if path.exists() else "A"})
-    if MIGRATION.fullmatch(name) and git_or_none(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/main:{name}"):
+    errors, notices = story_errors(root, MAIN, branch, "", {name: "M" if path.exists() else "A"})
+    if MIGRATION.fullmatch(name) and git_or_none(root, "rev-parse", "--verify", "--quiet", f"{MAIN}:{name}"):
         errors.append(f"{name} is already merged and may be applied: it never changes. Add a new migration instead.")
-    return errors, []
+    return errors, notices
 
 
 def ci(args):
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
-    changes = parse_changes(git(root, "diff", "--no-renames", "--name-status", "-z", args.base, "HEAD"))
-    errors, notices = story_errors(root, args.branch, args.title, changes)
+    base = commit_of(root, args.base)
+    changes = parse_changes(git(root, "diff", "--no-renames", "--name-status", "-z", base, "HEAD"))
+    errors, notices = story_errors(root, base, args.branch, args.title, changes)
     if not errors:
-        errors = grant_errors(root, args.base, args.branch, args.title, changes)
+        errors = grant_errors(root, base, args.branch, args.title, changes)
     if story_registry.GATE in changes:
         notices.append(f"This pull request changes {story_registry.GATE}: check that Aymen granted every new authorization.")
-    return errors + migration_errors(root, args.base, changes,
+    return errors + migration_errors(root, base, changes,
                                      lambda path: git_or_none(root, "rev-parse", "--verify", "--quiet", f"HEAD:{path}")), notices
 
 
@@ -209,6 +240,11 @@ def main(argv=None):
     except Exception as exc:  # a guard that cannot decide refuses
         errors, notices = [f"internal error, refused by default: {type(exc).__name__}: {exc}"], []
     in_ci = args.mode == "ci"
+    if args.mode == "claude" and notices and not errors:
+        # Claude Code hides the output of an accepted call, except these two fields. Neither of them grants a permission.
+        text = "Étaye guard, to check: " + " ".join(notices)
+        print(json.dumps({"systemMessage": text, "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": text}}))
+        return 0
     for notice in notices:
         print(f"::warning::{notice}" if in_ci else f"Étaye guard, to check: {notice}", file=sys.stdout if in_ci else sys.stderr)
     for error in errors:

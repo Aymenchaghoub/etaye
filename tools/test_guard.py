@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = "apps/api/src/main/resources/db/migration/V1__first.sql"
 JAVA = "apps/api/src/main/java/dev/aymen/etaye/brief/SupportCheck.java"
 WEB = "apps/web/src/brief/support.ts"
+OLD = "apps/web/src/brief/old.ts"
 # A Git hook that runs these tests exports GIT_* variables that would redirect the commands to the real repository.
 CLEAN = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
 
@@ -35,7 +37,7 @@ class GuardTests(unittest.TestCase):
         self.write(story_registry.REGISTER, "| UD-10 | Development is authorized for **story 5.2 only**. |\n")
         self.write(story_registry.GATE, '[etaye]\ndevelopment_authorized = false\n[[story]]\nid = "5.2"\ndecision = "UD-10"\n')
         self.write(MIGRATION, "create table a (id int);\n")
-        self.write("apps/web/src/brief/old.ts", "export {};\n")
+        self.write(OLD, "export {};\n")
         self.write(".gitignore", "*.env\n")
         self.commit("base")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -94,7 +96,7 @@ class GuardTests(unittest.TestCase):
 
     def test_ci_accepts_authorized_code_documents_and_tests(self):
         for branch, name in (("feat/5.2-brief", JAVA), ("docs/story-5-3", "docs/story-5-3.md"), ("feat/5.3-x", "docs/x.md"),
-                             ("test/web", "apps/web/src/brief/support.test.tsx"), ("chore/web", "apps/web/src/brief/old.ts"),
+                             ("test/web", "apps/web/src/brief/support.test.tsx"),
                              ("dependabot/npm/x", "apps/web/package.json")):
             with self.subTest(branch=branch):
                 self.git("switch", "-q", "main")
@@ -104,6 +106,87 @@ class GuardTests(unittest.TestCase):
                 code, text = self.ci(branch)
                 self.assertEqual((code, text.count("::")), (0, 0), text)
                 self.assertIn("PASS", text)
+
+    def test_code_without_a_story_is_a_warning_in_the_three_modes(self):
+        for branch in ("chore/tidy", "refactor/brief", "fix/label"):
+            with self.subTest(branch=branch):
+                self.git("switch", "-q", "main")
+                self.git("switch", "-q", "-C", branch)
+                self.write(OLD, "changed\n")
+                expected = f"{branch} names no story and changes 1 production file(s), such as {OLD}, 0 new. Check that"
+                code, text = self.claude(self.root / OLD, tool="Edit")
+                answer = json.loads(text)
+                self.assertEqual((code, set(answer), set(answer["hookSpecificOutput"])),
+                                 (0, {"systemMessage", "hookSpecificOutput"}, {"hookEventName", "additionalContext"}))
+                self.assertIn(expected, answer["systemMessage"])
+                self.git("add", "-A")
+                code, text = self.run_guard("pre-commit")
+                self.assertEqual((code, expected in text), (0, True), text)
+                self.commit("work")
+                code, text = self.ci(branch)
+                self.assertEqual((code, f"::warning::{expected}" in text), (0, True), text)
+
+    def record_the_merge(self):
+        """Main records the merge of story 5.2 and authorizes story 5.3."""
+        with (self.root / story_registry.GATE).open("a", encoding="utf-8") as gate:
+            gate.write('pr = 7\nmerged = 2026-12-09\n[[story]]\nid = "5.3"\ndecision = "UD-11"\n')
+        with (self.root / story_registry.REGISTER).open("a", encoding="utf-8") as register:
+            register.write("| UD-11 | Development is authorized for **story 5.3 only**. |\n")
+        self.commit("story 5.2 is merged")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def test_a_merged_story_opens_no_more_code_in_the_three_modes(self):
+        self.record_the_merge()
+        self.branch("feat/5.2-support")
+        expected = "feat/5.2-support belongs to story 5.2, merged by #7"
+        self.assertIn(expected, self.claude(self.root / JAVA)[1])
+        self.write(JAVA)
+        self.git("add", "-A")
+        code, text = self.run_guard("pre-commit")
+        self.assertEqual((code, expected in text, "Use fix/<slug>" in text), (2, True, True), text)
+        self.commit("work")
+        for branch, title, status, wording in (
+            ("feat/5.2-support", "feat: support", 2, expected),
+            ("feat/5.2-support", "feat: support (story 5.3)", 2, expected),
+            ("feat/support", "feat: support (story 5.2)", 2, "belongs to story 5.2"),
+            ("feat/5.3-support", "feat: extend the brief of story 5.2", 0, "PASS"),
+            ("chore/5.2-support", "chore: support", 2, "adds 1 new production file"),
+            ("fix/5.2-support", "fix: support", 0, "::warning::fix/5.2-support names only story 5.2, merged by #7 and changes"),
+        ):
+            with self.subTest(branch=branch, title=title):
+                self.git("switch", "-q", "feat/5.2-support")
+                code, text = self.ci(branch, title)
+                self.assertEqual((code, wording in text), (status, True), text)
+
+    def test_only_the_base_branch_closes_a_story(self):
+        self.branch("feat/5.2-brief")
+        with (self.root / story_registry.GATE).open("a", encoding="utf-8") as gate:
+            gate.write("pr = 7\nmerged = 2026-12-09\n")
+        self.write(JAVA)
+        self.git("add", "-A")
+        self.assertEqual(self.run_guard("pre-commit"), (0, ""))
+        self.commit("work")
+        self.assertEqual(self.ci("feat/5.2-brief")[0], 0)
+
+    def test_a_named_story_needs_a_readable_base_in_the_three_modes(self):
+        self.branch("feat/5.2-brief")
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.write(JAVA)
+        self.git("add", "-A")
+        for code, text in (self.run_guard("pre-commit"), self.claude(self.root / JAVA)):
+            self.assertEqual((code, "absent from the base branch" in text), (2, True), text)
+
+    def test_ci_never_passes_the_base_as_a_git_option(self):
+        self.branch("work")
+        self.write(JAVA)
+        self.commit("work")
+        target = self.root.parent / "written-by-git"
+        for base in (f"--output={target}", "--no-index", "HEAD^1\nHEAD", "HEAD:docs", ""):
+            with self.subTest(base=base):
+                code, text = self.run_guard("ci", f"--base={base}", "--branch", "feat/5.2-brief", "--title", "x")
+                self.assertEqual((code, "is not a commit" in text), (2, True), text)
+        self.assertFalse(target.exists())
+        self.assertEqual(guard.commit_of(self.root, "main"), self.git("rev-parse", "main"))
 
     def test_ci_warns_on_an_unnamed_fix_and_on_a_changed_authorization(self):
         self.branch("work")
@@ -309,8 +392,22 @@ class GuardTests(unittest.TestCase):
     def test_names_of_stories(self):
         for branch, title, expected in (("feat/11-6-guard", "", ["11.6"]), ("feat/d-34-booking", "", ["D-34"]),
                                         ("fix/2026-12-01-date", "", []), ("feat/5.3-x", "feat: y (story 5.3)", ["5.3"]),
-                                        ("fix/x", "stories 5.3, 5.4 and 6.1", ["5.3", "5.4", "6.1"]), ("fix/x", "bump to 5.3", [])):
+                                        ("fix/x", "stories 5.3, 5.4 and 6.1", ["5.3", "5.4", "6.1"]), ("fix/x", "bump to 5.3", []),
+                                        ("fix/x", "history 5.3, story of 5.4", []), ("fix/x", "story 5.3 on react 6.1", ["5.3"])):
             self.assertEqual(guard.named_stories(branch, title), expected, (branch, title))
+
+    def test_web_tests_are_not_production(self):
+        for name, production in (("a.test.ts", False), ("brief/a.spec.tsx", False), ("brief/__tests__/helper.ts", False),
+                                 ("__tests__/a/b.css", False), ("a.ts", True), ("brief/test.tsx", True), ("a.test.css", True),
+                                 ("brief/a.test.ts/b.ts", True), ("brief/__tests__", True), (".test.ts", True)):
+            self.assertEqual(bool(guard.production_files({f"apps/web/src/{name}": "A"})), production, name)
+        self.assertTrue(guard.production_files({"apps/api/src/main/java/__tests__/A.java": "A"}))
+
+    def test_long_paths_are_read_in_linear_time(self):
+        for tail in ("__tests__/" * 50_000 + "\n", "a.test" * 50_000, "/" * 300_000):
+            started = time.process_time()
+            guard.production_files({f"apps/web/src/{tail}": "A"})
+            self.assertLess(time.process_time() - started, 2, tail[:20])
 
 
 if __name__ == "__main__":
