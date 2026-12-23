@@ -364,9 +364,9 @@
       "FR-011",
       "FR-013"
     ],
-    "rules": "BR-008, BR-010–011",
+    "rules": "BR-008, BR-010–012",
     "journeys": "J-02",
-    "screens": "S-13, S-18, S-21",
+    "screens": "S-18",
     "interactions": "I-09",
     "test": "AT-021",
     "path": "docs/planning-artifacts/epics/epic-5.md",

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Étaye · Revue visuelle de la story 5.3</title>
+<link rel="stylesheet" href="../../../design/offline-reference/site/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design/offline-reference/site/css/etaye.css">
+<link rel="stylesheet" href="../../../design/offline-reference/site/css/review-corrections.css">
+<link rel="stylesheet" href="../../../apps/web/src/record/record.css">
+<link rel="stylesheet" href="../../../apps/web/src/brief/brief.css">
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme') === 'sombre') document.documentElement.dataset.theme = 'sombre';
+  if (params.get('ecran')) document.documentElement.classList.add('is-screen');
+</script>
+<style>
+  html { color-scheme: light; } html[data-theme="sombre"] { color-scheme: dark; }
+  body { margin: 0; background: var(--fond); color: var(--encre); }
+  .is-screen #review, html:not(.is-screen) #screen { display: none; }
+  [data-theme="clair"] .etaye-logo-s, [data-theme="sombre"] .etaye-logo-c { display: none; }
+  #review .wrap { max-inline-size: 88rem; margin-inline: auto; padding-inline: var(--espace-6); }
+  .r-top { border-block-end: var(--trait-filet) solid var(--filet); }
+  .r-top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); }
+  .r-top img { display: block; block-size: 22px; inline-size: auto; }
+  #review main { padding-block: var(--espace-8) var(--espace-12); overflow-wrap: anywhere; font: 400 16px/26px var(--font-texte); }
+  #review h1 { font: 500 28px/36px var(--font-texte); margin: 0 0 var(--espace-3); }
+  #review section { margin-block-start: var(--espace-12); }
+  #review h2.q { font: 500 22px/30px var(--font-texte); margin: 0 0 var(--espace-3); }
+  #review h3.o { font: 500 16px/24px var(--font-texte); margin: 0 0 var(--espace-2); }
+  #review p { margin: 0 0 var(--espace-3); max-inline-size: 80ch; }
+  #review li + li { margin-block-start: var(--espace-1); }
+  .muted { color: var(--encre-2); } .small { font-size: 14px; line-height: 21px; }
+  #review button { min-block-size: var(--cible-patient); max-inline-size: 100%; color: var(--encre); background: var(--surface); font: inherit; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); padding: var(--espace-2) var(--espace-3); cursor: pointer; }
+  .states { display: flex; flex-wrap: wrap; gap: var(--espace-2); margin-block: var(--espace-4); }
+  #review .states button { font-size: 15px; }
+  #review .states button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-fond); font-weight: 500; }
+  .note { border-inline-start: var(--trait-focus) solid var(--accent); padding-inline-start: var(--espace-4); min-block-size: 3.5rem; }
+  .views { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.1fr) minmax(0, .72fr); gap: var(--espace-5) var(--espace-4); align-items: start; }
+  .views figure { margin: 0; min-inline-size: 0; } .views figcaption { font-size: 14px; line-height: 21px; margin-block-end: var(--espace-1); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espace-2); }
+  .shot { overflow: hidden; border: var(--trait-filet) solid var(--filet-controle); border-radius: var(--rayon-1); }
+  .shot iframe { display: block; border: 0; transform-origin: 0 0; }
+  .cmp { inline-size: 100%; border-collapse: collapse; font-size: 15px; line-height: 23px; }
+  .cmp th, .cmp td { text-align: start; vertical-align: top; padding: var(--espace-2) var(--espace-3); border-block-end: var(--trait-filet) solid var(--filet); }
+  .cmp th { font-weight: 500; color: var(--encre-2); } .cmp td:first-child { white-space: nowrap; }
+  .cmp tbody th { padding-block-start: var(--espace-5); color: var(--encre); font-size: 16px; }
+  :is(a, button):focus-visible { outline: var(--trait-focus) solid var(--accent); outline-offset: 2px; }
+  /* Proposed additions, for review only. */
+  .p-count { display: grid; gap: var(--espace-1); padding: var(--espace-3) var(--espace-4); border: var(--trait-filet) solid var(--filet); background: var(--surface); font: 400 14px/20px var(--font-texte); }
+  .p-count h2 { font: 500 15px/22px var(--font-texte); margin: 0; }
+  .p-count__line { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-5); font: 400 15px/22px var(--font-texte); }
+  .p-count__line b { font-weight: 600; } .p-count__line .is-relire { color: var(--attention); }
+  .p-result { display: grid; gap: var(--espace-2); padding: var(--espace-3); border: var(--trait-filet) solid var(--filet); border-radius: var(--rayon-1); background: var(--surface-2); font: 400 14px/20px var(--font-texte); }
+  .p-result strong { font: 500 15px/22px var(--font-texte); }
+  .p-result dl { margin: 0; display: grid; gap: var(--espace-1); } .p-result dt { display: inline; font-weight: 500; } .p-result dd { display: inline; margin: 0; }
+  .p-result--relire { background: var(--attention-fond); border-color: transparent; } .p-result--relire strong { color: var(--attention); }
+  .p-result--non { background: var(--surface); border: 1.5px dashed var(--encre-2); }
+  .p-result--info { background: var(--surface); border-color: var(--attention); } .p-result--info strong { color: var(--attention); }
+  .p-newer { padding: var(--espace-3); border-inline-start: 3px solid var(--accent); background: var(--accent-fond); font: 500 15px/22px var(--font-texte); }
+  /* Hit area of at least 24 px around the unchanged marker; neighbours are spaced so that two areas never overlap. */
+  #screen .etaye-repere::after, .zone .etaye-repere::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: max(24px, 100%); block-size: 24px; transform: translate(-50%, -50%); }
+  .zone .etaye-repere::after { outline: 1px dashed var(--accent); }
+  .etaye-repere + .etaye-repere { margin-inline-start: 10px; }
+  .zone { font: 400 16px/28px var(--font-document); zoom: 2; }
+  .new { color: var(--accent); font-weight: 500; font-size: 13px; }
+  .p-flag { display: inline-block; font: 500 13px/20px var(--font-texte); color: var(--attention); }
+  .p-flag--non { color: var(--encre-2); border-block-end: 1px dashed currentColor; }
+  .p-choices { margin: 0; display: grid; gap: var(--espace-2); font: 400 14px/20px var(--font-texte); } .p-choices dt { color: var(--encre-2); } .p-choices dd { margin: 0; font-weight: 500; }
+  .p-label { font: 400 13px/20px var(--font-texte); color: var(--encre-2); margin-block-end: var(--espace-1); }
+  .p-wait { block-size: 12px; background: var(--surface-2); border: var(--trait-filet) solid var(--filet); }
+  #screen .etaye-voile, #screen .etaye-tiroir { position: fixed; }
+  #screen .etaye-tiroir { overflow: hidden; } #screen .etaye-tiroir__corps { overflow: auto; min-block-size: 0; }
+  @media (max-width: 900px) { #review .wrap { padding-inline: var(--espace-4); } .views { grid-template-columns: minmax(0, 1fr); } .cmp td:first-child { white-space: normal; } .cmp th, .cmp td { padding-inline: var(--espace-1); } }
+</style>
+</head>
+<body class="etaye-root">
+<div id="screen"></div>
+<div id="review">
+<header class="r-top"><div class="wrap">
+  <div><img class="etaye-logo-c" src="../../../design/offline-reference/site/logos/etaye-logo.svg" alt="Étaye"><img class="etaye-logo-s" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" alt="Étaye"></div>
+  <button type="button" id="theme">Passer au thème sombre</button>
+</div></header>
+<main class="wrap">
+  <h1>Story 5.3 : ouvrir la source d’une phrase du brief</h1>
+  <p>Nora ouvre une citation du brief dans un tiroir. Elle y lit la phrase, la source datée et le résultat d’un contrôle automatique. Le contrôle ne remplace pas sa lecture.</p>
+  <p class="muted small">23 décembre 2026, deuxième version, après tes corrections. Le périmètre est décidé (UD-163, UD-164). <strong>Le design n’est pas approuvé et le développement n’est pas autorisé.</strong> Les écrans sont des illustrations faites avec les styles d’Étaye ; ce ne sont pas des captures de l’application. Les états marqués « exemple construit » n’existent pas dans la démonstration.</p>
+
+  <section aria-labelledby="h-states"><h2 class="q" id="h-states">1. Les états à approuver</h2>
+    <p>Choisissez un état : il s’affiche sur ordinateur, tablette et mobile, en clair puis en sombre. Chaque vue s’ouvre aussi seule, en taille réelle.</p>
+    <div class="states" id="states" role="group" aria-label="États"></div>
+    <p class="note" id="state-note" aria-live="polite"></p>
+    <div class="views" id="views"></div>
+  </section>
+
+  <section aria-labelledby="h-texts"><h2 class="q" id="h-texts">2. Tous les textes à approuver</h2>
+    <p>Les numéros n’ont pas changé depuis la première version. « Modifié » et « nouveau » signalent ce qui a bougé après ta revue ; « usage modifié » veut dire que le texte est le même, mais qu’il s’affiche dans d’autres cas.</p>
+    <table class="cmp"><thead><tr><th scope="col">N°</th><th scope="col">Texte</th><th scope="col">Quand</th></tr></thead><tbody id="texts"></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-brief"><h2 class="q" id="h-brief">3. Les phrases du brief, avant et après</h2>
+    <p>La correction se fait au calcul, pour les nouvelles versions. Les anciennes gardent leurs mots. La valeur garde tous ses chiffres, sans arrondi, et l’heure est celle du cabinet.</p>
+    <table class="cmp"><thead><tr><th scope="col">Cas</th><th scope="col">Aujourd’hui</th><th scope="col">Proposé</th></tr></thead><tbody>
+      <tr><td>Mesure corrigée</td><td>WEIGHT — 68.4 kg · 2026-10-20T08:12:00Z · Correction enregistrée</td><td>Poids : 68,4 kg · 20/10/2026 10:12 · Correction enregistrée</td></tr>
+      <tr><td>Tension</td><td>SYSTOLIC_BLOOD_PRESSURE — 134 mmHg · 2026-10-20T08:10:00Z</td><td>Pression systolique : 134 mmHg · 20/10/2026 10:10</td></tr>
+      <tr><td>Biologie</td><td>Analyse D — 6.80 unité A · 2026-10-14T06:20:00Z</td><td>Analyse D : 6,80 unité A · 14/10/2026 08:20</td></tr>
+      <tr><td>Libellé inconnu</td><td>PULSE — 62 bpm · 2026-10-20T08:10:00Z</td><td>PULSE : 62 bpm · 20/10/2026 10:10 <span class="muted">(exemple construit)</span></td></tr>
+      <tr><td>Choix du patient</td><td>Réponse sur les changements de traitement — Non · 2026-11-02T10:00:00Z</td><td>Réponse sur les changements de traitement : Non · 02/11/2026 11:00 <span class="muted">(exemple construit)</span></td></tr>
+      <tr><td>Date sans heure</td><td>Glucose — 5.2 mmol/L · 2026-10-12</td><td>Glucose : 5,2 mmol/L · 12/10/2026 <span class="muted">(exemple construit)</span></td></tr>
+    </tbody></table>
+  </section>
+
+  <section aria-labelledby="h-diff"><h2 class="q" id="h-diff">4. Ce qui change par rapport au tiroir I-09 déjà approuvé</h2>
+    <ul>
+      <li>La phrase « Consultation enregistrée dans l’audit clinique » est retirée : ouvrir une source ne laisse pas de trace aujourd’hui.</li>
+      <li>Le bouton « Ouvrir le document autorisé » est retiré : aucun fichier n’existe.</li>
+      <li>La phrase « Relation : la source contient exactement cette valeur » est remplacée par le résultat, avec ce qui a été comparé et ce qui ne l’a pas été.</li>
+      <li>Le passage surligné dans la source est retiré : le contrôle rend un résultat, pas une position dans le texte.</li>
+      <li>Le tiroir peut montrer la version corrigée, sans se fermer et sans résultat.</li>
+      <li>Le tiroir remplace, dans le brief seulement, la source ouverte dans la marge. Les autres pages du dossier ne changent pas.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-zone"><h2 class="q" id="h-zone">5. La zone cliquable des repères</h2>
+    <p>Le repère garde son apparence. Sa zone cliquable, en pointillés ici et invisible à l’écran, fait au moins 24 px de côté. Deux repères voisins sont un peu écartés pour que leurs zones ne se touchent pas. À la fermeture du tiroir, le focus revient sur le repère.</p>
+    <div class="zone">Poids : 68,4 kg <span class="etaye-repere">1</span> · deux sources <span class="etaye-repere">5</span><span class="etaye-repere">4</span></div>
+  </section>
+</main></div>
+<template id="shell"><div class="etaye-root etaye-app"><header class="etaye-top"><button aria-expanded="false" aria-label="Ouvrir le menu" class="etaye-fermer etaye-top__menu" data-menu="true" type="button"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--menu"></span></button><a class="etaye-top__logo" href="#"><img alt="Étaye" class="etaye-logo-c" src="../../../design/offline-reference/site/logos/etaye-logo.svg" style="height:22px"/><img alt="Étaye" class="etaye-logo-s" src="../../../design/offline-reference/site/logos/etaye-logo-sombre.svg" style="height:22px"/></a><a aria-label="Contexte actif : Cabinet des Tilleuls, Praticienne. Changer de contexte" class="etaye-contexte" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--cabinet"></span><span><span class="etaye-contexte__cabinet">Cabinet des Tilleuls</span><span class="etaye-contexte__role">Praticienne · Dr Nora Lefebvre</span></span><span aria-hidden="true" class="etaye-icone etaye-icone--deplier"></span></a><div class="etaye-top__droite"><span class="etaye-demo">Démonstration — personnes et données fictives</span><a class="etaye-compte" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--compte"></span><span class="etaye-compte__nom">Dr Nora Lefebvre</span></a></div></header><nav aria-label="Navigation principale" class="etaye-nav"><ul class="etaye-nav__liste"><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--aujourdhui"></span>Aujourd'hui</a></li><li><a aria-current="page" class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--patients"></span>Patients</a></li><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--agenda"></span>Agenda</a></li><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--ia"></span>Tâches</a></li></ul><div class="etaye-nav__section">À relire</div><ul class="etaye-nav__liste"><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--preparation"></span>Briefs<span class="etaye-nav__compte">1</span></a></li><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--document"></span>Comptes rendus</a></li></ul><div class="etaye-nav__section">Mon compte</div><ul class="etaye-nav__liste"><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--horloge"></span>Disponibilités</a></li><li><a class="etaye-nav__rangee" href="#"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--compte"></span>Profil</a></li></ul></nav><main class="etaye-main"><header aria-label="Patient affiché" class="etaye-banniere"><div><div class="etaye-banniere__nom">MARTIN Claire</div><div class="etaye-banniere__traits"><span>Naissance <span class="etaye-num">18/04/1978</span> · <span class="etaye-num">48</span> ans</span><span class="etaye-identifiant">Dossier <b>R-A-001</b></span></div><div class="etaye-banniere__ident"><span class="etaye-statut etaye-statut--valide"><span aria-hidden="true" class="etaye-icone etaye-icone--valide"></span>Espace patient activé</span></div></div><div class="etaye-allergies" role="note" style="background:var(--attention-fond)"><div class="etaye-allergies__titre" style="color:var(--attention)"><span aria-hidden="true" class="etaye-icone etaye-icone--alerte"></span>Allergies</div><div class="etaye-allergies__liste" style="font-weight:400">Déclarations discordantes à préciser · ne pas conclure à l'absence</div></div></header><div class="etaye-page etaye-page--consult"></div></main></div></template>
+<script>
+  // ---- Texts. The table of the page and the screens read the same constants.
+  const X = {
+    countTitle: 'Comparaison automatique avec les sources',
+    countNote: 'Relisez chaque source : cette comparaison ne valide pas le brief. Les phrases sans source ne sont pas comptées.',
+    flagValue: 'Écart : élément non retrouvé', flagSuperseded: 'Écart : source corrigée', flagNegation: 'Écart : négation différente', flagNone: 'Non contrôlée',
+    title: 'Source datée', selected: 'Phrase sélectionnée', side: 'Partie comparée à cette source', close: 'Fermer',
+    pass: ['Éléments retrouvés dans la source', 'Relecture humaine requise. Ce résultat ne dit pas que la source soutient la phrase.'],
+    value: ['Élément non retrouvé dans la source', 'Au moins une valeur, une unité ou une date de la phrase ne figure pas dans la source. Comparez les deux textes.'],
+    superseded: ['Source corrigée', 'Une version plus récente de cette source existe. La phrase s’appuie sur la version citée.'],
+    negation: ['Négation différente', 'L’un des deux textes contient une négation, l’autre non. Comparez les deux textes.'],
+    notext: ['Citation non contrôlée', 'La source ne contient pas de texte.'],
+    cut: ['Citation non contrôlée', 'Le texte de la source est coupé. Consultez la partie disponible.'],
+    incomparable: ['Citation non contrôlée', 'Le texte ne permet pas une comparaison automatique. Relisez la source.'],
+    compared: 'Comparé : ', notCompared: 'Non comparé : ',
+    meaning: 'le sens de la phrase et les autres sources du dossier.',
+    measure: 'à quelle mesure ou analyse se rapporte la valeur, le sens de la phrase et les autres sources du dossier.',
+    pressure: 'Une inversion entre pression systolique et diastolique passerait inaperçue.',
+    all: 'toute la phrase.', conflict: 'Le contrôle ne dit pas quelle déclaration est exacte.',
+    newer: (n) => `Lire la version ${n}`, notCited: 'Version plus récente, non citée par le brief', back: 'Revenir à la version citée',
+    choices: 'Réponses choisies dans le formulaire', words: 'Texte libre de la préparation', noWords: 'Aucun texte libre dans cette préparation.',
+    legacy: 'Les réponses choisies ne sont pas disponibles pour cette ancienne source.', noText: 'Cette source ne contient pas de texte.', cutText: 'Le texte de cette source est coupé.',
+    noFile: 'Document d’origine non disponible', noFileNote: 'Seuls le texte enregistré, les dates et la référence de page sont consultables.', noFileNoText: 'Seules les dates et la référence de page sont consultables.',
+    loading: 'Chargement de la source…', errorTitle: 'La source n’a pas pu être chargée', error: 'La phrase reste affichée. Aucun résultat n’est montré sans sa source.', retry: 'Réessayer',
+  };
+  // French agreement: 0 and 1 take the singular.
+  const agree = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+  const countParts = (total, found, gaps, none) => [agree(total, 'citation', 'citations'), `${found} avec éléments retrouvés`, agree(gaps, 'écart signalé', 'écarts signalés'), agree(none, 'non contrôlée', 'non contrôlées')];
+  const M = 'modifié', N = 'nouveau';
+  const TEXTS = [
+    ['Dans le brief'], ['T1', X.countTitle, 'Titre du résumé, au-dessus du brief', M], ['T3', X.countNote, 'Sous le titre, avant les chiffres, toujours affiché', M],
+    ['T2', countParts(7, 5, 1, 1).join(' · '), 'Chiffres, toujours affichés, même sans écart', M], ['T2, accords', `${countParts(1, 1, 0, 0).join(' · ')}<br>${countParts(9, 5, 2, 2).join(' · ')}`, '0 et 1 au singulier, à partir de 2 au pluriel', M],
+    ['T4', X.flagValue, 'À côté du repère', M], ['T5', X.flagSuperseded, 'À côté du repère', M], ['T6', X.flagNegation, 'À côté du repère', M], ['T7', X.flagNone, 'À côté du repère ; aussi quand le résultat manque'],
+    ['Dans le tiroir'], ['T8', `${X.title} · ${X.selected} · ${X.close}`, 'Titres et bouton, repris de I-09'], ['T9', X.side, 'Contradiction : chaque source est comparée à son côté'],
+    ['Résultats, dans l’ordre de priorité'], ['T11', X.value.join(' — '), 'Valeur, unité ou date absente de la source'], ['T13', X.negation.join(' — '), 'Négation d’un seul côté'],
+    ['T12', X.superseded.join(' — '), 'Une correction existe. Affiché aussi sous un autre résultat, avec le lien T22', M],
+    ['T14a', X.notext.join(' — '), 'Source sans texte. T29 n’est pas affiché en plus', M], ['T14b', X.cut.join(' — '), 'Texte de la source coupé. T30 n’est pas affiché en plus', M], ['T14c', X.incomparable.join(' — '), 'Autre cause : phrase sans élément comparable, côté d’une contradiction introuvable', M],
+    ['T10', X.pass.join(' — '), 'Rien ne manque'],
+    ['Comparé et non comparé'], ['T15', `${X.compared}valeur, unité, date, négation.`, 'Mesure ou biologie. La liste suit ce qui a vraiment été comparé'], ['T16', `${X.compared}texte, date, négation.`, 'Note ou déclaration'], ['T17', `${X.compared}réponse choisie, date.`, 'Choix du patient'],
+    ['T18', X.notCompared + X.measure, 'Toute mesure ou analyse de biologie, y compris venant d’un document', M], ['T18b', X.pressure, 'À la suite de T18, pour la tension seulement', M], ['T19', X.notCompared + X.meaning, 'Notes, déclarations et choix du patient seulement', 'usage modifié'],
+    ['T20', X.notCompared + X.all, 'Rien n’a été comparé'], ['T21', X.conflict, 'Contradiction'],
+    ['Version corrigée'], ['T22', X.newer(2), 'Lien ; le numéro est celui de la version la plus récente', M], ['T37', X.notCited, 'En tête du tiroir, après le clic. Aucun résultat de comparaison', N], ['T38', X.back, 'Bouton, dans le même tiroir', N],
+    ['Contenu de la source'], ['T23', X.choices, 'Titre des choix'], ['T24', 'Allergie ou réaction à un médicament · Traitements modifiés depuis la dernière visite', 'Questions, comme dans l’espace patient'], ['T25', 'Oui · Non · Ne sait pas · N’a pas souhaité répondre · Non renseigné', 'Réponses, comme dans le brief'], ['T26', X.words, 'Titre du texte libre, écrit par la personne'], ['T27', X.noWords, 'Préparation faite seulement de choix'],
+    ['T28', X.legacy, 'Ancienne source sans soumission liée seulement. Jamais en cas d’erreur ou de droits manquants : T33', 'usage modifié'], ['T29', X.noText, 'Source sans texte, seulement quand le résultat n’est pas T14a (par exemple, source corrigée)', 'usage modifié'], ['T30', X.cutText, 'Texte coupé, seulement quand le résultat n’est pas T14b (par exemple, une réponse choisie)', 'usage modifié'],
+    ['T31', `${X.noFile} — ${X.noFileNote}`, 'Document avec texte, sans fichier'], ['T31b', `${X.noFile} — ${X.noFileNoText}`, 'Document sans texte ni fichier', N],
+    ['Attente et erreur'], ['T32', X.loading, 'Chargement'], ['T33', `${X.errorTitle} — ${X.error}`, 'Échec du chargement, ou réponses choisies illisibles (droits ou erreur)', 'usage modifié'], ['T34', X.retry, 'Bouton'],
+    ['Déjà en service, sans changement'], ['T35', 'Accès non autorisé · 403 — Cet espace est réservé aux soins — Votre accès actuel ne permet pas de consulter ces informations. — Revenir à mon espace', 'Accès refusé : le tiroir et le brief disparaissent'], ['T36', 'Élément introuvable · 404 — Vérifiez le lien ou revenez à votre espace.', 'Source d’un autre cabinet ou d’un autre dossier : même réponse qu’un élément absent'],
+  ];
+
+  // ---- Data: demonstration seed, except when a state says otherwise.
+  const DECLARED = '<span class="etaye-etat etaye-etat--declare">Déclaré par la patiente · non confirmé</span>', OBSERVED = '<span class="etaye-etat etaye-etat--observe">Observation du praticien</span>', DOC = '<span class="etaye-3" style="font-size:12px">Rapporté par un document</span>';
+  const S = {
+    weight2: [1, 'SRC-A-007-v2 · version 2 · MEAS-A-003:version-2', 'Mesure au cabinet', '20/10/2026 10:12', '20/10/2026 10:15', 'Dr Nora Lefebvre', OBSERVED, 'Poids corrigé : 68,4 kg.'],
+    weight1: [1, 'SRC-A-007-v1 · version 1 · MEAS-A-003:version-1', 'Mesure au cabinet', '20/10/2026 10:12', '20/10/2026 10:13', 'Dr Nora Lefebvre', OBSERVED, 'Poids saisi : 86,4 kg.'],
+    pressure: [2, 'SRC-A-004 · version 1 · MEAS-A-002', 'Mesure au cabinet', '20/10/2026 10:10', '20/10/2026 10:12', 'Dr Nora Lefebvre', OBSERVED, 'Pression artérielle mesurée au cabinet : 134/82 mmHg.'],
+    long: [1, 'PREP-long · version 1', 'Préparation de visite', '02/11/2026 11:00', '02/11/2026 11:00', 'Claire Martin', DECLARED, 'Je voudrais parler de ma fatigue depuis la rentrée, surtout en fin de journée. J’ai noté chaque soir comment je me sentais, et voici mes notes, jour après jour […] Le 28 octobre, encore fatiguée, mais un peu…'],
+    pounds: [6, 'MEAS-exemple · version 1', 'Mesure au cabinet', '14/09/2026 09:40', '14/09/2026 09:41', 'Dr Nora Lefebvre', OBSERVED, 'Poids : 152 lb.'],
+    note: [5, 'SRC-A-001 · version 1 · section:allergies', 'Note de consultation', '14/09/2026 09:30', '14/09/2026 09:45', 'Dr Nora Lefebvre', DECLARED, 'Aucune allergie connue, selon la déclaration recueillie ce jour.'],
+    prep: [4, 'SRC-A-005 · version 1 · PREP-A-001:allergies', 'Préparation de visite', '02/11/2026 09:10', '02/11/2026 09:10', 'Claire Martin (patiente)', DECLARED, 'Je me souviens d’une réaction à la pénicilline dans ma jeunesse. Je ne sais plus laquelle.'],
+    choices: [1, 'PREP-exemple · version 1', 'Préparation de visite', '02/11/2026 11:00', '02/11/2026 11:00', 'Claire Martin', DECLARED, ''],
+    lab: [3, 'SRC-A-003-v2 · version 2 · DOC-A-001:page-1', 'Document', '12/10/2026 08:00', '13/10/2026 10:01', 'Dr Sami Rahmani', DOC, 'Créatinine 104 µmol/L, intervalle fourni 60–110 µmol/L ; glucose 5,2 mmol/L, intervalle fourni 4,1–6,1 mmol/L.'],
+    noteEx: [1, 'NOTE-exemple · version 1', 'Note de consultation', '15/09/2026 09:30', '15/09/2026 09:45', 'Dr Nora Lefebvre', DECLARED, 'Aucune réaction connue à un médicament.'],
+    scan: [1, 'DOC-exemple · version 1 · page-1', 'Document', '05/10/2026 08:00', '06/10/2026 10:00', 'Dr Sami Rahmani', DOC, ''],
+  };
+  const PREP_TEXT = 'Je me souviens d’une réaction à la pénicilline dans ma jeunesse. Je ne sais plus laquelle. · 02/11/2026 09:10';
+  const W = 'Poids : 68,4 kg · 20/10/2026 10:12 · Correction enregistrée';
+  const PASS = { key: 'pass', compared: 'valeur, unité, date, négation.', not: X.measure };
+  const OLD = 'Poids : 86,4 kg · 20/10/2026 10:12';
+  const link = (n) => `<div><button type="button" class="etaye-bouton etaye-bouton--discret">${X.newer(n)}</button></div>`;
+  const NONE = { not: X.all };
+  const STATES = {
+    brief: { name: 'Brief, tiroir fermé', note: 'La consigne vient avant les chiffres. Un écart et une citation non contrôlée ont chacun un mot à côté du repère. Exemple construit.', first: OLD, flag: 'superseded', lab: 'none' },
+    calme: { name: 'Brief sans écart', note: 'Aucun écart : le résumé reste affiché, avec la consigne de relire chaque source. Aucun vert, aucune coche.', first: W },
+    pass: { name: 'Éléments retrouvés', note: 'Tout ce qui pouvait être comparé se retrouve dans la source. Le tiroir dit aussi ce qui n’a pas été comparé.', first: W, source: 'weight2', result: PASS },
+    tension: { name: 'Tension', note: 'Pour la tension seulement, une phrase de plus prévient qu’une inversion passerait inaperçue.', first: W, source: 'pressure', phrase: 'Pression systolique : 134 mmHg · 20/10/2026 10:10', result: { ...PASS, not: `${X.measure} ${X.pressure}` } },
+    value: { name: 'Valeur non trouvée', note: 'La phrase dit 64,8 kg, la source dit 68,4 kg. Exemple construit : le brief calculé ne devrait pas produire ce cas.', first: 'Poids : 64,8 kg · 20/10/2026 10:12 · Correction enregistrée', flag: 'value', source: 'weight2', result: { ...PASS, key: 'value' } },
+    negation: { name: 'Négation différente', note: 'La phrase affirme, la source nie. Exemple construit.', first: 'Présence consignée : Réaction connue à un médicament. · 15/09/2026 09:30', flag: 'negation', source: 'noteEx', result: { key: 'negation', compared: 'texte, date, négation.', not: X.meaning } },
+    superseded: { name: 'Source corrigée', note: 'Le brief cite la version 1 (86,4 kg). La version 2 la corrige (68,4 kg). Les deux versions existent dans la démonstration ; un brief qui cite la première est construit.', first: OLD, flag: 'superseded', source: 'weight1', result: { ...PASS, key: 'superseded' }, extra: link(2) },
+    newer: { name: 'Source corrigée, après le clic', note: 'Même tiroir. La version 2 n’est pas citée par le brief : aucun résultat ne s’affiche. Le focus va sur « Version plus récente, non citée par le brief », puis revient sur le lien « Lire la version 2 » au retour.', first: OLD, flag: 'superseded', source: 'weight2', newer: true },
+    both: { name: 'Écart et source corrigée', note: 'Un seul résultat : l’élément non retrouvé passe en premier. L’information sur la correction et le lien restent toujours affichés dessous. Dans le brief, un seul mot et un seul écart compté. Exemple construit.', first: 'Poids : 64,8 kg · 20/10/2026 10:12', flag: 'value', stale: true, source: 'weight1', result: { ...PASS, key: 'value' }, also: true, extra: link(2) },
+    notext: { name: 'Non contrôlé : sans texte', note: 'Le résultat donne la cause. La phrase « Cette source ne contient pas de texte » n’est pas répétée au-dessus. Exemple construit.', first: 'Créatinine : 98 µmol/L · 05/10/2026 08:00', flag: 'none', source: 'scan', result: { ...NONE, key: 'notext' }, noFile: X.noFileNoText },
+    cut: { name: 'Non contrôlé : texte coupé', note: 'La partie disponible reste lisible. Le texte est raccourci ici par […] pour l’illustration. Exemple construit.', first: 'Préoccupations déclarées : Je voudrais parler de ma fatigue depuis la rentrée, surtout en fin de journée. […] Le 28 octobre, encore fatiguée, mais un peu moins que la veille. · 02/11/2026 11:00', flag: 'none', source: 'long', result: { ...NONE, key: 'cut' }, wordsTitle: true, choiceValues: ['Non', 'Non'] },
+    incomparable: { name: 'Non contrôlé : non comparable', note: 'La phrase parle de deux séries à la fois : aucune des deux sources ne peut la confirmer seule. Les deux citations sont non contrôlées, d’où le pluriel dans le résumé. Exemple construit.', first: W, gap: 'Poids · Unités différentes (kg, lb). Séries non comparables.', source: 'pounds', phrase: 'Poids · Unités différentes (kg, lb). Séries non comparables.', result: { ...NONE, key: 'incomparable' } },
+    choices: { name: 'Choix du patient', note: 'Les réponses choisies sont séparées du texte libre, ici absent. Le contrôle lit ces réponses. Exemple construit.', first: 'Réponse sur les changements de traitement : Non · 02/11/2026 11:00', source: 'choices', result: { key: 'pass', compared: 'réponse choisie, date.', not: X.meaning }, choiceValues: ['Ne sait pas', 'Non'] },
+    contradiction: { name: 'Contradiction', note: 'Deux sources, deux contrôles : chaque source est comparée à son côté de la phrase. Ici, c’est aussi une ancienne préparation, sans réponses choisies.', first: W, source: 'prep', conflict: true, result: { key: 'pass', compared: 'texte, date, négation.', not: X.meaning }, legacy: true },
+    nofile: { name: 'Sans fichier', note: 'La source est un document, mais aucun fichier n’existe. Le texte enregistré et la page restent lisibles, sans bouton d’ouverture.', first: W, source: 'lab', phrase: 'Créatinine : 104 µmol/L · 12/10/2026 08:00', result: PASS, noFile: X.noFileNote },
+    loading: { name: 'Chargement', note: 'La phrase reste visible. Aucun résultat n’est montré avant la source.', first: W, source: 'weight2', wait: true },
+    error: { name: 'Erreur', note: 'La source ne se charge pas, ou ses réponses choisies sont illisibles. La phrase reste affichée et on peut réessayer.', first: W, source: 'weight2', fail: true },
+    denied: { name: 'Accès refusé', note: 'Le tiroir, le brief et le bandeau patient disparaissent. L’écran est celui déjà en service, dans la même coque.', denied: true },
+    actuel: { name: 'Aujourd’hui, pour comparer', note: 'État en service depuis la story 5.2 : la source s’ouvre dans la marge, sans résultat, et les phrases sont techniques.', now: true },
+  };
+  const FLAG = { value: X.flagValue, superseded: X.flagSuperseded, negation: X.flagNegation, none: X.flagNone };
+  const flag = (k) => k ? ` <span class="p-flag${k === 'none' ? ' p-flag--non' : ''}">${FLAG[k]}</span>` : '';
+  const marker = (n) => `<span class="etaye-repere">${n}</span>`;
+  function head(id, withMarker = true) { const [n, ref, kind, at, saved, who, origin] = S[id];
+    return `<div class="etaye-source-tete"><div class="etaye-apercu__ref">${withMarker ? `<span class="etaye-repere etaye-repere--seul">${n}</span>` : ''}${ref}</div><div class="ui-section">${kind}</div><div class="etaye-2" style="font-size:14px">Survenu le <span class="etaye-num">${at}</span> · enregistré le <span class="etaye-num">${saved}</span> · ${who}</div><div class="etaye-ligne">${origin}</div></div>`; }
+  const textBox = (id) => S[id][7] ? `<div class="etaye-source-texte">${S[id][7]}</div>` : '';
+
+  function brief(st) {
+    const now = st.now;
+    const rows = now ? [['WEIGHT — 68.4 kg · 2026-10-20T08:12:00Z · Correction enregistrée', 1], ['SYSTOLIC_BLOOD_PRESSURE — 134 mmHg · 2026-10-20T08:10:00Z', 2], ['DIASTOLIC_BLOOD_PRESSURE — 82 mmHg · 2026-10-20T08:10:00Z', 2], ['Créatinine — 104 µmol/L · 2026-10-12T06:00:00Z', 3]]
+      : [[st.first, 1, st.flag], ['Pression systolique : 134 mmHg · 20/10/2026 10:10', 2], ['Pression diastolique : 82 mmHg · 20/10/2026 10:10', 2], ['Créatinine : 104 µmol/L · 12/10/2026 08:00', 3, st.lab]];
+    rows.push([now ? 'Présence consignée — Je me souviens d’une réaction à la pénicilline dans ma jeunesse. Je ne sais plus laquelle. · 2026-11-02T08:10:00Z' : `Présence consignée : ${PREP_TEXT}`, 4]);
+    const flags = [...rows.map((r) => r[2]), ...(st.gap ? ['none', 'none'] : [])], none = flags.filter((f) => f === 'none').length, relire = flags.filter((f) => f && f !== 'none').length, total = rows.length + 2 + (st.gap ? 2 : 0);
+    const parts = countParts(total, total - none - relire, relire, none).map((part, i) => `<span${i === 2 && relire ? ' class="is-relire"' : ''}>${part.replace(/^\d+/, '<b>$&</b>')}</span>`).join('');
+    const count = now ? '' : `<section class="p-count" aria-labelledby="cnt"><h2 id="cnt">${X.countTitle}</h2><div>${X.countNote}</div><div class="p-count__line">${parts}</div></section>`;
+    const own = ['noteEx', 'scan', 'choices', 'long'].includes(st.source) ? [S[st.source][2], S[st.source][3].slice(0, 10)] : ['Mesure au cabinet', '20/10/2026'];
+    const labels = { 1: own, 2: ['Mesure au cabinet', '20/10/2026'], 3: ['Document', '12/10/2026'], 4: ['Préparation de visite', '02/11/2026'], 5: ['Note de consultation', '14/09/2026'], 6: ['Mesure au cabinet', '14/09/2026'] };
+    const items = [1, 2, 3, 4, 5, ...(st.gap ? [6] : [])].map((n) => `<li><div class="brief-source__label"><span class="etaye-repere etaye-repere--seul">${n}</span><span>${labels[n][0]} · <span class="etaye-num">${labels[n][1]}</span></span></div>${now ? `<div class="etaye-source"><span class="etaye-bouton etaye-bouton--discret">${n === 1 ? 'Masquer' : 'Afficher'} la source</span>${n === 1 ? `<div class="etaye-source__corps">${head('weight2', false)}${textBox('weight2')}</div>` : ''}</div>` : ''}</li>`).join('');
+    const stale = st.stale || st.flag === 'superseded';
+    const sides = now ? 'Allergies · Déclarations contradictoires. Absence déclarée — Aucune allergie connue, selon la déclaration recueillie ce jour. · 2026-09-14T07:30:00Z / Présence consignée — Je me souviens d’une réaction à la pénicilline dans ma jeunesse. Je ne sais plus laquelle. · 2026-11-02T08:10:00Z' : CONFLICT;
+    return `<div class="brief-page"><div class="etaye-entete"><div><h1>Brief de préparation</h1><div class="etaye-entete__meta">Depuis le rendez-vous terminé du <span class="etaye-num">20/10/2026</span></div></div></div>
+      <div class="brief-axes"><span class="etaye-statut etaye-statut--neutre">Brouillon calculé · version 1</span><span>${stale ? 'Sources modifiées depuis le calcul' : 'Dossier inchangé depuis le calcul'}</span><span>Lecture non enregistrée</span><span>Réservé aux professionnels · jamais publié</span></div>${count}
+      <section class="etaye-panneau"><div class="etaye-panneau__tete"><h2>Résumé préparatoire</h2></div><div class="etaye-panneau__corps"><div class="brief-annotation"><div class="brief-annotation__text"><ul class="brief-statements">${rows.map(([t, n, f]) => `<li>${t} ${marker(n)}${flag(f)}</li>`).join('')}</ul></div>
+      <aside class="brief-annotation__aside"><strong>Brouillon calculé</strong><div>Calculé le <span class="etaye-num">02/11/2026 14:05</span></div><ol class="brief-sources">${items}</ol></aside></div></div></section>
+      <div class="brief-grid"><section class="etaye-panneau"><div class="etaye-panneau__tete"><h2>Informations manquantes</h2></div><div class="etaye-panneau__corps"><div>Traitements déclarés · Aucune donnée consignée. <span class="etaye-etat etaye-etat--manquant">Manquant</span></div>${st.gap ? `<div>${st.gap} ${marker(1)}${flag('none')} ${marker(6)}${flag('none')}</div>` : ''}</div></section>
+      <section class="etaye-panneau"><div class="etaye-panneau__tete"><h2>Sources discordantes</h2></div><div class="etaye-panneau__corps"><div>${sides} ${marker(5)}${marker(4)}</div></div></section></div></div>`;
+  }
+  const CONFLICT = `Allergies · Déclarations contradictoires. Absence déclarée : Aucune allergie connue, selon la déclaration recueillie ce jour. · 14/09/2026 09:30 / Présence consignée : ${PREP_TEXT}`;
+  function result({ key, compared, not }, conflict) {
+    const tone = key === 'pass' ? '' : ['notext', 'cut', 'incomparable'].includes(key) ? ' p-result--non' : ' p-result--relire';
+    return `<div class="p-result${tone}"><strong>${X[key][0]}</strong><span>${X[key][1]}${conflict ? ` ${X.conflict}` : ''}</span><dl>${compared ? `<div><dt>${X.compared}</dt><dd>${compared}</dd></div>` : ''}<div><dt>${X.notCompared}</dt><dd>${not}</dd></div></dl></div>`;
+  }
+  const corrected = () => `<div class="p-result p-result--info"><strong>${X.superseded[0]}</strong><span>${X.superseded[1]}</span></div>`;
+  function drawer(st) {
+    const phrase = `<div><div class="p-label">${X.selected}</div><div class="doc-corps" style="font-size:15px">« ${st.conflict ? CONFLICT : st.phrase || st.first} »</div></div>`;
+    const side = st.conflict ? `<div><div class="p-label">${X.side}</div><div class="doc-corps" style="font-size:15px">« Présence consignée : ${PREP_TEXT} »</div></div>` : '';
+    let body;
+    if (st.wait) body = `<div role="status" class="etaye-2" style="font-size:14px">${X.loading}</div><div class="p-wait" style="width:70%"></div><div class="p-wait"></div><div class="p-wait" style="width:45%"></div>`;
+    else if (st.fail) body = `<div class="etaye-bandeau etaye-bandeau--attention" role="alert"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--alerte"></span><div><div class="etaye-bandeau__titre">${X.errorTitle}</div><div>${X.error}</div></div><div class="etaye-bandeau__actions"><button class="etaye-bouton etaye-bouton--secondaire" type="button">${X.retry}</button></div></div>`;
+    else {
+      const titled = `<div><div class="p-label">${X.words}</div>${textBox(st.source)}</div>`;
+      const words = st.legacy ? `${titled}<div class="etaye-2" style="font-size:14px">${X.legacy}</div>` : st.wordsTitle ? titled : textBox(st.source);
+      const choices = st.choiceValues ? `<div><div class="p-label">${X.choices}</div><dl class="p-choices"><div><dt>Allergie ou réaction à un médicament</dt><dd>${st.choiceValues[0]}</dd></div><div><dt>Traitements modifiés depuis la dernière visite</dt><dd>${st.choiceValues[1]}</dd></div></dl></div>${st.wordsTitle ? '' : `<div><div class="p-label">${X.words}</div><div style="font-size:14px">${X.noWords}</div></div>`}` : '';
+      const file = st.noFile ? `<div style="font-size:14px"><div style="font-weight:500">${X.noFile}</div><div class="etaye-2">${st.noFile}</div></div>` : '';
+      if (st.newer) body = `<div class="p-newer" tabindex="-1">${X.notCited}</div>${head(st.source, false)}<div class="etaye-2" style="font-size:13px">Remplace SRC-A-007-v1 · motif : Correction d’une erreur de saisie, 86,4 devient 68,4 kg.</div>${words}<div><button type="button" class="etaye-bouton etaye-bouton--secondaire">${X.back}</button></div>`;
+      else body = head(st.source) + choices + words + file + result(st.result, st.conflict) + (st.also ? corrected() : '') + (st.extra || '');
+    }
+    return `<div class="etaye-voile"></div><aside class="etaye-tiroir" role="dialog" aria-modal="true" aria-labelledby="tir-t"><div class="etaye-tiroir__tete"><div><h2 id="tir-t">${X.title}</h2></div><button type="button" class="etaye-fermer" aria-label="${X.close}"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--fermer"></span></button></div><div class="etaye-tiroir__corps" tabindex="0" role="region" aria-label="${X.title}"${st.wait ? ' aria-busy="true"' : ''}><div class="etaye-pile">${phrase}${side}${body}</div></div><div class="etaye-tiroir__pied"><button type="button" class="etaye-bouton etaye-bouton--secondaire">${X.close}</button></div></aside>`;
+  }
+  const DENIED = '<div class="etaye-etat-page"><span class="etaye-etat-page__code">Accès non autorisé · 403</span><h1>Cet espace est réservé aux soins</h1><p>Votre accès actuel ne permet pas de consulter ces informations.</p><div><span class="etaye-bouton etaye-bouton--principal">Revenir à mon espace</span></div></div>';
+
+  // French spacing: a colon, a semicolon or a closing quote never starts a line.
+  const spacing = (root) => { const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const v = walk.currentNode.data, w = v.replace(/ ([:;»?])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); if (v !== w) walk.currentNode.data = w; } };
+  const screen = params.get('ecran');
+  if (screen) {
+    const st = STATES[screen], root = document.querySelector('#screen');
+    root.append(document.querySelector('#shell').content.cloneNode(true));
+    const pageNode = root.querySelector('.etaye-page');
+    if (st.denied) { root.querySelector('.etaye-banniere').remove(); pageNode.innerHTML = DENIED; } else pageNode.innerHTML = brief(st);
+    if (st.source) { root.firstElementChild.inert = true; root.insertAdjacentHTML('beforeend', drawer(st)); }
+    spacing(root);
+    root.addEventListener('click', (event) => event.preventDefault());
+  } else {
+    const SIZES = [['Ordinateur', 1440, 1024], ['Tablette', 1024, 768], ['Mobile', 390, 844]];
+    const views = document.querySelector('#views'), buttons = document.querySelector('#states'), theme = document.querySelector('#theme');
+    const fit = () => views.querySelectorAll('.shot').forEach((box) => { const f = box.firstElementChild, w = Number(f.dataset.w), h = Number(f.dataset.h), k = Math.min(1, box.clientWidth / w); f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${k})`; box.style.height = `${h * k}px`; });
+    const show = (key) => {
+      buttons.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+      document.querySelector('#state-note').textContent = STATES[key].note; spacing(document.querySelector('#state-note'));
+      views.innerHTML = ['clair', 'sombre'].flatMap((t) => SIZES.map(([name, w, h]) => `<figure><figcaption><span>${name}, ${w} px, ${t}</span><a href="?ecran=${key}&theme=${t}" target="_blank" rel="noopener">Ouvrir seul</a></figcaption><div class="shot"><iframe title="${STATES[key].name}, ${name}, ${t}" src="?ecran=${key}&theme=${t}" data-w="${w}" data-h="${h}"></iframe></div></figure>`)).join('');
+      fit();
+    };
+    buttons.innerHTML = Object.entries(STATES).map(([key, st]) => `<button type="button" data-key="${key}">${st.name}</button>`).join('');
+    buttons.addEventListener('click', (event) => { const key = event.target.dataset.key; if (key) show(key); });
+    addEventListener('resize', fit);
+    document.querySelector('#texts').innerHTML = TEXTS.map(([id, text, when, change]) => text ? `<tr><td>${id}${change ? `<br><span class="new">${change}</span>` : ''}</td><td>${text}</td><td class="muted">${when}</td></tr>` : `<tr><th colspan="3" scope="rowgroup">${id}</th></tr>`).join('');
+    const label = () => { theme.textContent = document.documentElement.dataset.theme === 'sombre' ? 'Passer au thème clair' : 'Passer au thème sombre'; };
+    theme.addEventListener('click', () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'sombre' ? 'clair' : 'sombre'; label(); });
+    label(); show('brief'); spacing(document.querySelector('#review main'));
+  }
+</script>
+</body></html>

@@ -2,8 +2,11 @@
 import contextlib
 import csv
 import io
+import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import story_sources as sources
 
@@ -18,10 +21,19 @@ class CollectTests(unittest.TestCase):
         cls.text = sources.render(cls.dossier, cls.story, "test")
 
     def test_the_rule_missing_from_the_story_index_is_reached_and_announced(self):
-        self.assertNotIn("BR-012", self.story["rules"])
-        self.assertIn("BR-012", self.rules)
-        self.assertIn("## BR-012", self.dossier.text(P + "business-rules.md"))
-        self.assertTrue([note for note in self.dossier.notes if "BR-012" in note and "UD-31" in note])
+        # The real index lists BR-012 since UD-163: the omission is rebuilt on a copy.
+        index = json.loads((ROOT / sources.story_registry.INDEX).read_text(encoding="utf-8"))
+        next(story for story in index if story["id"] == "5.3")["rules"] = "BR-008, BR-010–011"
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder) / "story-index.json"
+            copy.write_text(json.dumps(index), encoding="utf-8")
+            with mock.patch.object(sources.story_registry, "INDEX", str(copy)):
+                dossier, story, rules, _, _ = sources.collect(ROOT, "5.3")
+        self.assertNotIn("BR-012", story["rules"])
+        self.assertIn("BR-012", rules)
+        self.assertIn("## BR-012", dossier.text(P + "business-rules.md"))
+        self.assertTrue([note for note in dossier.notes if "BR-012" in note and "UD-31" in note])
+        self.assertFalse([note for note in self.dossier.notes if "does not list BR-012" in note])
 
     def test_known_needs_of_the_story_are_extracted(self):
         for path, words in ((P + "deferred-work.md", ("| D-89 |", "| D-90 |", "| D-42 |")),
@@ -34,9 +46,12 @@ class CollectTests(unittest.TestCase):
     def test_a_screen_is_announced_only_while_its_design_is_not_approved(self):
         with (ROOT / "docs/design/coverage.csv").open(encoding="utf-8", newline="") as stream:
             status = {row["id"]: row["design_status"] for row in csv.DictReader(stream)}
-        for family in ("S-13", "S-18", "S-21", "I-09"):
-            announced = any(note.startswith(f"{family} is not an approved design") for note in self.dossier.notes)
-            self.assertEqual(not status[family].startswith("Approved"), announced, family)
+        # Story 3.5 brings the screen S-13, which left story 5.3 with UD-163.
+        upload = sources.collect(ROOT, "3.5")[0]
+        for dossier, families in ((self.dossier, ("S-18", "I-09")), (upload, ("S-13", "I-08", "I-09"))):
+            for family in families:
+                announced = any(note.startswith(f"{family} is not an approved design") for note in dossier.notes)
+                self.assertEqual(not status[family].startswith("Approved"), announced, family)
 
     def test_schemas_follow_the_operations(self):
         contract = self.dossier.text("docs/contracts/openapi.yaml")
@@ -60,7 +75,7 @@ class CollectTests(unittest.TestCase):
 
     def test_what_is_not_extracted_stays_visible(self):
         index = self.text.split("## Index of what is not extracted")[1]
-        for word in ("- D-08 line", "publishVersion ", "3.5 Upload and inspect authorized documents: S-13, I-09; "):
+        for word in ("- D-08 line", "publishVersion ", "3.5 Upload and inspect authorized documents: I-09; "):
             self.assertIn(word, index)
         self.assertIn(sources.ARCHIVE, {path for path, _ in self.left})
 

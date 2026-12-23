@@ -169,6 +169,7 @@ Disable duplicate submits while pending, keep a stable idempotency key, and do n
 - **Loading/error/duplicate behavior:** shared contract; show safe processing state and exact failure without erasing entered information. Invalid input has field error; permission denial removes protected content. Ambiguous response checks operation outcome.
 - **Closing/input/focus/mobile:** shared contract applies fully; preserve safe entered work on validation/network failure, require explicit discard for dirty work, restore trigger focus. This long action becomes a full-width mobile page when content does not fit.
 - **Acceptance:** keyboard completion and error recovery work; result follows the exact allowed lifecycle, no duplicate side effect, no premature visibility. Capture opened desktop/tablet/mobile review evidence under I-09.
+- **Story 5.3, from the brief (UD-165):** no open-document button while no file exists, no access event claimed, the mechanical result in place of the support relationship, and the later version readable in the same drawer. States and texts: [approved review page](reviews/2026-12-23-story-5-3-phase0-review.html).
 
 <a id="i-10"></a>
 ## I-10 — Create appointment
