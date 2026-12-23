@@ -3,8 +3,8 @@
   "date": "2026-12-23",
   "ok": true,
   "checks": {
-    "markdownFiles": 210,
-    "localLinks": 3683,
+    "markdownFiles": 211,
+    "localLinks": 3686,
     "apiOperations": 103,
     "apiSchemas": 116,
     "planningStories": 54,
@@ -48,7 +48,7 @@
       ],
       "trackedBuildOutputCheck": "checked with git ls-files"
     },
-    "projectFilesSecretScanned": 369
+    "projectFilesSecretScanned": 378
   },
   "errors": [],
   "applicationTestsExecuted": false,
