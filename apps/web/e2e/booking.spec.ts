@@ -96,7 +96,9 @@ test('scheduler registration returns a new record to the same offer and waits fo
   await signIn(page, 'mila.dubois@example.test');
   await page.goto(`${practicePath('MEM-MILA-A')}/agenda`);
   await expect(heading(page, 'Agenda du cabinet')).toBeVisible();
-  const offer = page.getByRole('button', { name: /Choisir ce créneau|h \d\d.+Dr / }).first();
+  // Only the grid button: the plain list shown while the appointments load stays in the page once hidden, and a click
+  // that started on it would wait for it until the test times out.
+  const offer = page.getByRole('button', { name: /^Choisir ce créneau/ }).first();
   const empty = page.getByText('Aucun créneau proposé ce jour. Choisissez un autre jour.');
   for (let offset = 0; offset < 6; offset++) {
     await expect(offer.or(empty)).toBeVisible();
