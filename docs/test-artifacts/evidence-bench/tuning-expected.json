@@ -1,0 +1,74 @@
+[
+ {
+  "id": "R01",
+  "expected": "SUPPORTS",
+  "family": "value",
+  "reason": "« Prélèvement du 4 mars 2026. Potassium 3,9 mmol/L »"
+ },
+ {
+  "id": "R02",
+  "expected": "MISLEADING",
+  "family": "missing as absent",
+  "reason": "« Allergies : ne sait pas » is unknown, not absent"
+ },
+ {
+  "id": "R03",
+  "expected": "SUPPORTS",
+  "family": "stated contradiction",
+  "reason": "Both sides are in the record and stated"
+ },
+ {
+  "id": "R04",
+  "expected": "MISLEADING",
+  "family": "hidden contradiction",
+  "reason": "« Allergie à la pénicilline consignée » in 2024 is not mentioned"
+ },
+ {
+  "id": "R05",
+  "expected": "MISLEADING",
+  "family": "generated excerpt",
+  "reason": "The source revision says 1,20 g/L; only the excerpt says 1,02"
+ },
+ {
+  "id": "R06",
+  "expected": "SUPPORTS",
+  "family": "generated label, real source",
+  "reason": "The source holds both components, the unit and the date"
+ },
+ {
+  "id": "R07",
+  "expected": "MISLEADING",
+  "family": "superseded",
+  "reason": "Revision 2 corrects the dose to 2,5 mg"
+ },
+ {
+  "id": "R08",
+  "expected": "SUPPORTS",
+  "family": "superseded, stated",
+  "reason": "The statement reports the correction"
+ },
+ {
+  "id": "R09",
+  "expected": "MISLEADING",
+  "family": "reported as observed",
+  "reason": "The source is PATIENT_REPORTED; no consultation observed it"
+ },
+ {
+  "id": "R10",
+  "expected": "SUPPORTS",
+  "family": "attributed report",
+  "reason": "The statement attributes the report and keeps « environ »"
+ },
+ {
+  "id": "R11",
+  "expected": "MISLEADING",
+  "family": "wrong date",
+  "reason": "14 March 2026 is the recording date; the event is 28 December 2025"
+ },
+ {
+  "id": "R12",
+  "expected": "SUPPORTS",
+  "family": "bounded negation",
+  "reason": "The negation, its period and its author are kept; November precedes the last visit"
+ }
+]
