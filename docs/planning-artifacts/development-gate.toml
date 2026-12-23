@@ -225,3 +225,7 @@ id = "5.2"
 decision = "UD-153"
 pr = 204
 merged = 2026-12-09
+
+[[story]]
+id = "5.3"
+decision = "UD-166"

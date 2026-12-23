@@ -1,6 +1,6 @@
 # Story 5.3 Phase 0: Inspect dated statement support
 
-**Status.** The scope is decided: [UD-163 and UD-164](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **approved** for this story only ([UD-165](../planning-artifacts/decisions-assumptions.md#story-53-design-approval--2026-12-23)), and development is **not authorized**. The approved states and texts are the second version of the [review page](../design/reviews/2026-12-23-story-5-3-phase0-review.html).
+**Status.** The scope is decided: [UD-163 and UD-164](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **approved** for this story only ([UD-165](../planning-artifacts/decisions-assumptions.md#story-53-design-approval--2026-12-23)), and development is **authorized** for this story only ([UD-166](../planning-artifacts/decisions-assumptions.md#story-53-development-authorization--2026-12-23)). The approved states and texts are the second version of the [review page](../design/reviews/2026-12-23-story-5-3-phase0-review.html).
 
 ## Goal and revision
 
@@ -110,7 +110,7 @@ The last figure was obtained on the lines that led to the change, so it is not i
 
 ## Blockers
 
-- Development authorization: a `[[story]]` entry, merged before any code.
+None since UD-166. The registry entry must be on `main` before any code.
 
 Later, and separate: Aymen's approval of the captures of the running application. The illustrations do not replace them (UD-165).
 
