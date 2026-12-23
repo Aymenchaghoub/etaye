@@ -84,10 +84,13 @@ class ReaderTests(unittest.TestCase):
         cases.write_text(json.dumps(self.cases), encoding="utf-8")
         expected.write_text(json.dumps(read("tuning-expected.json")[:2]), encoding="utf-8")
         wrong = {"R01": {"verdict": "MISLEADING", "reason": ""}, "R02": {"verdict": "SUPPORTS", "reason": ""}}
-        printed = io.StringIO()
-        with mock.patch.object(bench, "ask", lambda batch, *_: {case["id"]: wrong[case["id"]] for case in batch}), contextlib.redirect_stdout(printed):
-            bench.main(["run", str(cases), str(out), "--model", "m", "--repeat", "2"])
-            bench.main(["score", str(expected), str(out)])
+        printed, answers = io.StringIO(), io.StringIO()
+        with mock.patch.object(bench, "ask", lambda batch, *_: {case["id"]: wrong[case["id"]] for case in batch}), contextlib.redirect_stderr(io.StringIO()):
+            with contextlib.redirect_stdout(answers):
+                bench.main(["run", str(cases), "--model", "m", "--repeat", "2"])
+            out.write_text(answers.getvalue(), encoding="utf-8")
+            with contextlib.redirect_stdout(printed):
+                bench.main(["score", str(expected), str(out)])
         self.assertIn("traps caught 0/2, correct citations accepted 0/2", printed.getvalue())
         self.assertIn("missed: R02 (missing as absent) x2", printed.getvalue())
         self.assertIn("alarms: R01 (value) x2", printed.getvalue())

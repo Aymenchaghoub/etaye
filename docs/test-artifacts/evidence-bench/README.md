@@ -3,7 +3,7 @@
 Synthetic cases that measure whether a reader catches citations that exist but mislead. The expected answers were written and committed before each run. `tuning-*` (12 cases) served to adjust a trial skill. `test-*` (30 cases, 15 correct and 15 misleading) was written by an independent author who saw neither the skill nor the tuning cases, and was used only after the skill was frozen.
 
 ```bash
-python3 tools/evidence_bench.py run docs/test-artifacts/evidence-bench/test-cases.json reports/run.json --model claude-opus-5-6 --task excerpt --repeat 3
+python3 tools/evidence_bench.py run docs/test-artifacts/evidence-bench/test-cases.json --model claude-opus-5-6 --task excerpt --repeat 3 > reports/run.json
 python3 tools/evidence_bench.py score docs/test-artifacts/evidence-bench/test-expected.json reports/run.json
 ```
 

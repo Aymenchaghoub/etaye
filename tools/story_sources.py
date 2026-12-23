@@ -158,8 +158,8 @@ def operation_lines(dossier, path, operations):
 def index_rest(dossier, root, index, story, families):
     """List in one line each what exists but is not extracted, so that a gap is visible instead of silent."""
     deferred = P + "deferred-work.md"
-    rows = [(number, re.match(r"\| (D-\d+) \| *(.*?) *\|", line)) for number, line in enumerate(dossier.source(deferred), 1)]
-    dossier.index.append((f"Other deferred items ({deferred})", [f"{match[1]} line {number}: {re.sub(r'[*`]', '', match[2])[:100]}"
+    rows = [(number, re.match(r"\| (D-\d+) \|([^|]*)\|", line)) for number, line in enumerate(dossier.source(deferred), 1)]
+    dossier.index.append((f"Other deferred items ({deferred})", [f"{match[1]} line {number}: {re.sub(r'[*`]', '', match[2].strip())[:100]}"
                           for number, match in rows if match and number not in dossier.taken.get(deferred, ())]))
     openapi = "docs/contracts/openapi.yaml"
     names = [(number, match[1]) for number, line in enumerate(dossier.source(openapi), 1)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Measure how many misleading citations a reader catches, with or without a skill.
 
-  python3 tools/evidence_bench.py run CASES OUT --model M [--skill DIR] [--repeat N]   asks Claude Code
-  python3 tools/evidence_bench.py score EXPECTED OUT...                                compares the answers with the expected ones
+  python3 tools/evidence_bench.py run CASES --model M [--skill DIR] [--repeat N] > OUT   asks Claude Code
+  python3 tools/evidence_bench.py score EXPECTED OUT...                                  compares the answers with the expected ones
 
 The expected answers never reach the reader. `run` works in a temporary folder that holds the cases only. It is a
 manual measurement that spends model calls: it is not a CI check and says nothing about clinical truth.
@@ -89,9 +89,9 @@ def run(args):
     with ThreadPoolExecutor(WORKERS) as pool:
         results = list(pool.map(lambda job: ask(job[1], args.model, args.skill, args.task), jobs))
     answers = [{"repeat": repeat, "id": ident, **answer} for (repeat, _), result in zip(jobs, results) for ident, answer in result.items()]
-    args.out.write_text(json.dumps({"model": args.model, "skill": bool(args.skill), "task": args.task, "batch": args.batch, "repeat": args.repeat, "answers": answers},
-                                   ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{len(answers)} answers in {args.out}")
+    print(json.dumps({"model": args.model, "skill": bool(args.skill), "task": args.task, "batch": args.batch, "repeat": args.repeat, "answers": answers},
+                     ensure_ascii=False, indent=1))
+    print(f"{len(answers)} answers", file=sys.stderr)
 
 
 def score(expected, result):
@@ -116,7 +116,6 @@ def main(argv=None):
     modes = parser.add_subparsers(dest="mode", required=True)
     runner = modes.add_parser("run")
     runner.add_argument("cases", type=Path)
-    runner.add_argument("out", type=Path)
     runner.add_argument("--model", required=True)
     runner.add_argument("--skill", type=Path)
     runner.add_argument("--repeat", type=int, default=2)
@@ -128,7 +127,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.mode == "run":
         run(args)
-        return 0
+        return
     expected = json.loads(args.expected.read_text(encoding="utf-8"))
     for path in args.results:
         result = json.loads(path.read_text(encoding="utf-8"))
@@ -139,8 +138,7 @@ def main(argv=None):
         for label in ("missed", "alarms"):
             for name in sorted(set(counts[label])):
                 print(f"  {label}: {name} x{counts[label].count(name)}")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
