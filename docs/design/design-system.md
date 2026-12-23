@@ -260,7 +260,7 @@ Compare a rebuilt screen and your implementation at the same viewport and theme,
 - **Not drawn:** the functional motion states of the [motion study](motion-study/README.md) (save button, drop target, sign trace, overflow fade) exist only as a playable HTML prototype and still need Figma variants and review.
 - **Not verified:** Figma effect style `2:73` values, the full variable collections (REST variables need Enterprise), Safari and Android WebView rendering, real devices, measured WCAG conformance, forced-colors and print rendering of the background layer.
 - **Open decisions:** Aymen's design approval of the received screens, responsive frames for the corrected states, the clear-space rule for the logo, and any application of the background layer.
-- **Development is authorized story by story** (`authorized_stories` in `docs/planning-artifacts/development-gate.toml`; UD-28, UD-41); every other story stays in backlog; this file does not change that.
+- **Development is authorized story by story** (`[[story]]` entries of `docs/planning-artifacts/development-gate.toml`; UD-28, UD-41, UD-160); every other story stays in backlog; this file does not change that.
 
 ## 13. Maintenance
 

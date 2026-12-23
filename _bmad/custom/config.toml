@@ -2,6 +2,6 @@
 project_name = "Étaye"
 output_folder = "{project-root}/docs/implementation-artifacts"
 
-# The Étaye development gate ([etaye]: development_authorized and authorized_stories) lives in
+# The Étaye development gate (development_authorized and the story registry) lives in
 # docs/planning-artifacts/development-gate.toml. BMAD 7 rejects unknown top-level tables in this file
 # (resolve_config.py --check), and a test keeps it that way.

@@ -1,4 +1,5 @@
 """Exercise the documentary authorization boundary and application workflow policy."""
+import json
 import os
 import subprocess
 import tempfile
@@ -15,6 +16,8 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_DIRECTORIES = ("node_modules", "target", "test-results", "playwright-report", "dist")
+DECISIONS = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56", "1.4": "UD-61",
+             "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80"}
 DOC_WORKFLOWS = ("documentation.yml", "codeql.yml", "architecture-pages.yml")
 
 
@@ -42,11 +45,14 @@ class ApplicationScopeTests(unittest.TestCase):
         path.write_text(contents, encoding="utf-8")
 
     def configure(self, settings="", gate="false"):
+        self.write("docs/planning-artifacts/epics/story-index.json", json.dumps([{"id": story} for story in DECISIONS]))
         self.write("docs/planning-artifacts/development-gate.toml", f"[etaye]\ndevelopment_authorized = {gate}\n{settings}\n")
 
+    def configure_stories(self, stories):
+        self.configure("".join(f'[[story]]\nid = "{story}"\ndecision = "{DECISIONS[story]}"\n' for story in stories))
+
     def authorize(self, *, story_10_2=False):
-        stories = '["10.1", "10.2"]' if story_10_2 else '["10.1"]'
-        self.configure(f"authorized_stories = {stories}")
+        self.configure_stories(["10.1", "10.2"] if story_10_2 else ["10.1"])
         decisions = "| UD-41 | Authorized for story 10.1 only |\n"
         if story_10_2:
             decisions += "| UD-45 | AUTHORIZED FOR **STORY 10.2 ONLY** |\n"
@@ -64,8 +70,8 @@ class ApplicationScopeTests(unittest.TestCase):
         scope = check_application_scope(self.root, errors)
         return scope, errors
 
-    def test_strict_scope_accepts_docs_with_empty_or_absent_story_list(self):
-        for config in ("", "authorized_stories = []"):
+    def test_strict_scope_accepts_docs_without_story_or_with_a_mandate_alone(self):
+        for config in ("", '[[mandate]]\nid = "M2"\ndecision = "UD-99"\nstories = ["3.4"]'):
             with self.subTest(config=config):
                 self.configure(config)
                 scope, errors = self.check_scope()
@@ -88,9 +94,9 @@ class ApplicationScopeTests(unittest.TestCase):
                             break
                         parent.rmdir()
 
-    def test_strict_scope_rejects_local_infra_with_empty_or_absent_story_list(self):
+    def test_strict_scope_rejects_local_infra_without_story_or_with_a_mandate_alone(self):
         self.write("infra/local/docker-compose.yml")
-        for config in ("", "authorized_stories = []"):
+        for config in ("", '[[mandate]]\nid = "M2"\ndecision = "UD-99"\nstories = ["3.4"]'):
             with self.subTest(config=config):
                 self.configure(config)
                 _, errors = self.check_scope()
@@ -134,7 +140,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_1_2_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2"]')
+        self.configure_stories(["10.1", "10.2", "1.2"])
         scope, errors = self.check_scope()
         self.assertEqual(scope["mode"], "stories-10.1-10.2-1.2")
         self.assertEqual(scope["authorizedStories"], ["10.1", "10.2", "1.2"])
@@ -149,7 +155,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_1_1_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             stream.write("| UD-48 | Authorized for **story 1.2 only**. |\n")
@@ -166,7 +172,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_1_3_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             stream.write("| UD-48 | Authorized for **story 1.2 only**. |\n")
@@ -185,7 +191,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_9_1_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             stream.write("| UD-48 | Authorized for **story 1.2 only**. |\n")
@@ -205,7 +211,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_1_4_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             stream.write("| UD-48 | Authorized for **story 1.2 only**. |\n")
@@ -228,7 +234,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_1_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             stream.write("| UD-48 | Authorized for **story 1.2 only**. |\n")
@@ -254,7 +260,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_1_scope_accepts_its_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in (("1.2", "UD-48"), ("1.1", "UD-50"), ("1.3", "UD-53"), ("9.1", "UD-56"),
@@ -265,7 +271,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_2_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in (("1.2", "UD-48"), ("1.1", "UD-50"), ("1.3", "UD-53"), ("9.1", "UD-56"),
@@ -289,7 +295,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_2_scope_accepts_its_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in (("1.2", "UD-48"), ("1.1", "UD-50"), ("1.3", "UD-53"), ("9.1", "UD-56"),
@@ -300,7 +306,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_3_scope_requires_its_own_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in (("1.2", "UD-48"), ("1.1", "UD-50"), ("1.3", "UD-53"), ("9.1", "UD-56"),
@@ -325,7 +331,7 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_story_3_3_scope_accepts_its_decision(self):
         self.authorize(story_10_2=True)
-        self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"]')
+        self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"])
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in (("1.2", "UD-48"), ("1.1", "UD-50"), ("1.3", "UD-53"), ("9.1", "UD-56"),
@@ -337,7 +343,7 @@ class ApplicationScopeTests(unittest.TestCase):
     def test_story_3_4_scope_requires_ud_80(self):
         stories = ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4")
         self.authorize(story_10_2=True)
-        self.configure(f"authorized_stories = {list(stories)}")
+        self.configure_stories(stories)
         decisions = self.root / "docs/planning-artifacts/decisions-assumptions.md"
         with decisions.open("a", encoding="utf-8") as stream:
             for story, decision in zip(stories[2:-1], (48, 50, 53, 56, 61, 65, 69, 73), strict=True):
@@ -369,11 +375,11 @@ class ApplicationScopeTests(unittest.TestCase):
         entries = "".join(f"100644 {'0' * 40} 0\t{name}\0" for name in (*allowed, denied))
         index = subprocess.CompletedProcess([], 0, entries.encode())
         with patch("validate_docs.subprocess.run", return_value=index):
-            self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3"]')
+            self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3"])
             _, errors = self.check_scope()
             self.assertEqual(len(errors), len(allowed) + 2)
             self.assertIn("only allows infra/local under infra/", errors[0])
-            self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"]')
+            self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"])
             _, errors = self.check_scope()
             self.assertEqual(errors, [
                 "Unexpected tracked path for stories 10.1, 10.2, 1.2, 1.1, 1.3 and 9.1: infra/demo/.env"
@@ -393,12 +399,12 @@ class ApplicationScopeTests(unittest.TestCase):
         self.write(replay)
         index = subprocess.CompletedProcess([], 0, f"100644 {'0' * 40} 0\t{replay}\0".encode())
         with patch("validate_docs.subprocess.run", return_value=index):
-            self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"]')
+            self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1"])
             _, errors = self.check_scope()
             self.assertEqual(errors, [
                 "Unexpected tracked path for stories 10.1, 10.2, 1.2, 1.1, 1.3 and 9.1: " + replay
             ])
-            self.configure('authorized_stories = ["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"]')
+            self.configure_stories(["10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"])
             _, errors = self.check_scope()
             self.assertEqual(errors, [])
 
@@ -451,24 +457,31 @@ class ApplicationScopeTests(unittest.TestCase):
 
     def test_invalid_config_fails_closed(self):
         self.write("apps/web/package.json")
-        invalid_list = '[etaye] authorized_stories must be'
+        def entry(story, decision, extra=""):
+            return f'[[story]]\nid = "{story}"\ndecision = "{decision}"\n{extra}\n'
+
+        first, second = entry("10.1", "UD-41"), entry("10.2", "UD-45")
         for settings, gate, expected in [
-            ('authorized_stories = ["10.1", "10.3"]', "false", "unknown authorized story"),
-            ('authorized_stories = ["10.1", "10.2 "]', "false", "unknown authorized story"),
-            ('authorized_stories = ["10.1", "10.02"]', "false", "unknown authorized story"),
-            ('authorized_stories = ["10.1", "10.1"]', "false", "duplicate story IDs"),
-            ('authorized_stories = ["10.1", "10.2", "10.2"]', "false", "duplicate story IDs"),
-            ('authorized_stories = ["10.2"]', "false", invalid_list),
-            ('authorized_stories = ["10.2", "10.1"]', "false", invalid_list),
-            ('authorized_stories = ["10.1", "1.2"]', "false", invalid_list),
-            ('authorized_stories = ["10.1"]', "true", "development_authorized must be false"),
-            ('authorized_stories = ["10.1"]', "0", "development_authorized must be false"),
-            ('authorized_stories = "10.1"', "false", "must be a list"),
-            ('authorized_stories = [10.1]', "false", "must be a list"),
-            ('authorized_storiess = ["10.1"]', "false", "Unknown keys"),
-            ('phase = true', "false", "must be strings"),
-            ('authorized_stories = [', "false", "Invalid authorization"),
-            ('authorized_stories = []\nauthorized_stories = []', "false", "Invalid authorization"),
+            (first + entry("10.3", "UD-45"), "false", "unknown authorized story"),
+            (first + entry("10.2 ", "UD-45"), "false", "unknown authorized story"),
+            (first + entry("10.02", "UD-45"), "false", "unknown authorized story"),
+            (first + first, "false", "duplicate story ID"),
+            (first + second + second, "false", "duplicate story ID"),
+            (second + first, "false", "breaks the order of the decisions"),
+            (first + entry("10.2", "UD-41"), "false", "breaks the order of the decisions"),
+            (first + entry("10.2", "soon"), "false", "requires a decision"),
+            ('[[story]]\nid = "10.1"\n', "false", "requires a decision"),
+            (first, "true", "development_authorized must be false"),
+            (first, "0", "development_authorized must be false"),
+            ('story = "10.1"', "false", "Unknown keys in [etaye]"),
+            ('[story]\nid = "10.1"', "false", "must be written as [[story]]"),
+            ("[[story]]\nid = 10.1", "false", "requires an id"),
+            (entry("10.1", "UD-41", "authorised = true"), "false", "Unknown keys in [[story]]"),
+            ('authorized_stories = ["10.1"]', "false", "Unknown keys in [etaye]"),
+            ('[[stories]]\nid = "10.1"', "false", "Unknown keys in the story registry"),
+            ("phase = true", "false", "must be strings"),
+            ("[[story]", "false", "Invalid authorization"),
+            ('phase = "a"\nphase = "b"', "false", "Invalid authorization"),
         ]:
             with self.subTest(settings=settings, gate=gate):
                 self.configure(settings, gate=gate)

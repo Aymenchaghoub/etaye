@@ -17,7 +17,7 @@
 - **Visit preparation.** A linked patient can save a private draft and explicitly share a version for the exact appointment. An authorized practitioner can record a reading of that version. [Story 4.5 implementation](docs/implementation-artifacts/story-4-5-implementation-record.md)
 - **Staging.** GitHub Actions verifies and signs OCI digests, runs additive Flyway migrations against Neon PostgreSQL, and promotes an Azure Container Apps revision after candidate smoke passes. The smoke account enables authenticated and cross-practice isolation checks, both of which passed for D-34. [Restricted staging](https://staging.etaye.app) · [CD milestone and open reserves](docs/implementation-artifacts/milestone-cd-report.md)
 
-Next in the delivery order is **story 5.2, the clinician brief**. Its design review and individual development authorization are pending. [Delivery order](docs/planning-artifacts/story-delivery-order.md)
+`python3 tools/project_state.py` prints the delivered stories, the next one and what blocks it, from the [story registry](docs/planning-artifacts/development-gate.toml). [Delivery order](docs/planning-artifacts/story-delivery-order.md)
 
 ## Run the local demonstration
 
@@ -45,7 +45,7 @@ The API suite uses PostgreSQL through Testcontainers. Browser smoke tests exerci
 
 ## Project references
 
-- [Documentation index](docs/README.md) and [session continuation](docs/continuation.md)
+- [Documentation index](docs/README.md) and [session handoff](docs/continuation.md)
 - [Product requirements](docs/planning-artifacts/prd/prd.md), [business rules](docs/planning-artifacts/business-rules.md) and [API contract](docs/contracts/README.md)
 - [Figma identity](https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL/Etaye?node-id=0-1) and [offline design reference](design/offline-reference/README.md)
 - [Agent policy](AGENTS.md), [verified tooling](docs/agent-setup.md) and [third-party notices](THIRD_PARTY_NOTICES.md)

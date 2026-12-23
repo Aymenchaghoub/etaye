@@ -16,7 +16,7 @@ The review uses the repository's [design system](../design-system.md), [tokens](
 
 ## Opened Chromium comparisons
 
-The design review ran against the repository references at the M3 entry baseline in [continuation](../../continuation.md). The reviewer opened these captures and checked shell continuity, state, focus indication and horizontal fit.
+The design review ran against the repository references at the M3 entry baseline in [continuation](../../continuation-archive.md). The reviewer opened these captures and checked shell continuity, state, focus indication and horizontal fit.
 
 | Surface and state | Viewport and theme | Capture |
 | --- | --- | --- |

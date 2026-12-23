@@ -65,7 +65,7 @@ class BmadDesignContextTests(unittest.TestCase):
                     self.assertTrue(target.is_file(), "%s loads a missing file %s" % (path.name, target))
         config = tomllib.loads((ROOT / GATE_FILE).read_text(encoding="utf-8"))
         self.assertIn("development_authorized", config["etaye"])
-        self.assertIsInstance(config["etaye"]["authorized_stories"], list)
+        self.assertIsInstance(config["story"], list)
 
     def test_the_bmad_team_config_holds_only_tables_bmad_reads(self):
         # BMAD 7 rejects unknown top-level tables (resolve_config.py --check); the development gate lives in GATE_FILE.

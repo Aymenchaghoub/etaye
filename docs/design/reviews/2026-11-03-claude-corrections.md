@@ -1,6 +1,6 @@
 # Bounded corrections for Claude
 
-Historical brief retained for provenance. Aymen subsequently assigned the corrections to Codex in this chat. Use the [current correction report](2026-11-03-corrections.md) and [continuation](../../continuation.md); do not request another Claude handoff.
+Historical brief retained for provenance. Aymen subsequently assigned the corrections to Codex in this chat. Use the [current correction report](2026-11-03-corrections.md) and [continuation](../../continuation-archive.md); do not request another Claude handoff.
 
 Read the [independent reception report](2026-11-03-reception.md), [decision reconciliation](2026-11-03-decisions.md), current repository AGENTS.md and canonical handoff. Preserve the received ZIP and current source snapshot. Work on a new corrected copy in small serial batches; keep one shared-style writer. Do not restart product framing or the logo.
 

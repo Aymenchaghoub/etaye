@@ -4,13 +4,14 @@ The planning, design and implementation records cover different stages of Étaye
 
 | Authority / purpose | Artifact |
 |---|---|
-| Project orientation | [README](../README.md), [continuation](continuation.md) |
+| Project orientation | [README](../README.md), [session handoff](continuation.md), [session archive](continuation-archive.md) |
 | Evidence and legacy | [Sources](references/source-register.md), [existing-system audit](references/existing-system-audit.md) |
 | Product intent | [Brief](planning-artifacts/product-brief/brief.md), [PRD](planning-artifacts/prd/prd.md) |
 | Functional journeys | [Functional specification](planning-artifacts/functional-specification.md) |
 | Domain invariants and state machines | [Business rules](planning-artifacts/business-rules.md) |
 | Actors and permissions | [Access matrix](planning-artifacts/access-matrix.md) |
 | Terminology and French–English translation | [Glossary](planning-artifacts/glossary.md) |
+| Story authorization, merges and working order | [Story registry](planning-artifacts/development-gate.toml), printed by `tools/project_state.py` |
 | Decisions, assumptions and work outside increment | [Decision register](planning-artifacts/decisions-assumptions.md), [deferred work](planning-artifacts/deferred-work.md) |
 | Cross-module decisions | [Architecture spine](planning-artifacts/architecture/ARCHITECTURE-SPINE.md), [runtime/module design](planning-artifacts/architecture/runtime-architecture.md), [ADRs](decisions/README.md) |
 | Architecture diagrams, built and planned | [Interactive views and source files](architecture-views/README.md) |
@@ -23,7 +24,7 @@ The planning, design and implementation records cover different stages of Étaye
 | Future delivery and recovery | [CI/CD/deployment](operations/cicd-deployment-strategy.md), [deployment readiness](operations/deployment-readiness.md), [cloud demo runbook](operations/cloud-demo-runbook.md), [GitHub delivery rules](operations/delivery-rules.md) |
 | Dated compatibility/cost evidence | [Hosting assessment](operations/hosting-cost-assessment.md), [official source evidence](operations/technology-and-hosting-sources.md) |
 | Verification design | [Test strategy](test-artifacts/test-strategy.md), [acceptance scenarios](test-artifacts/acceptance-scenarios.md) |
-| Planning backlog and roadmap | [Story delivery order](planning-artifacts/story-delivery-order.md), [10 epics / 45 stories](planning-artifacts/epics/README.md), [roadmap by increment](planning-artifacts/roadmap.md), [implementation stopping point](implementation-artifacts/README.md) |
+| Planning backlog and roadmap | [Story delivery order](planning-artifacts/story-delivery-order.md), [11 epics / 54 stories](planning-artifacts/epics/README.md), [roadmap by increment](planning-artifacts/roadmap.md), [implementation stopping point](implementation-artifacts/README.md) |
 | UX spines | [DESIGN](planning-artifacts/ux/DESIGN.md), [EXPERIENCE](planning-artifacts/ux/EXPERIENCE.md) |
 | Existing visual source and assets | [Figma inventory](design/figma-inventory.md), [tokens/assets](design/token-reference.md), [snapshot/export manifest](design/figma/manifest.json), [offline design-system reference](design/design-system.md) |
 | Design surfaces | [Screens](design/screen-catalog.md), [interactions/modals](design/interaction-catalog.md), [PDFs/emails](design/pdf-email-specifications.md) |
@@ -40,4 +41,4 @@ The planning, design and implementation records cover different stages of Étaye
 | End-to-end mapping | [Traceability](traceability.md), [review](review-report.md), [documentary validation](test-artifacts/document-validation.json) |
 | Agent installation and policy | [Setup/troubleshooting](agent-setup.md), [workflow execution record](workflow-record.md), [AGENTS](../AGENTS.md), [CLAUDE](../CLAUDE.md) |
 
-Each authority owns its definition. Other documents link to it; generated catalogs/indexes and exported chat bundles are distribution/lookup aids. Design status belongs in coverage.csv; implementation status belongs in future compatible BMAD tracking supported by story/code/history/evidence. Neither is copied into root instruction files.
+Each authority owns its definition. Other documents link to it; generated catalogs/indexes and exported chat bundles are distribution/lookup aids. Design status belongs in coverage.csv; implementation status belongs in the story registry. Neither is copied into root instruction files.

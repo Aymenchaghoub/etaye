@@ -97,4 +97,4 @@ Of 15 findings, 13 were confirmed and fixed, 2 were not defects (4 and 9). After
 
 ## 7. Delivery state
 
-The documentation of the phase 0 (UD-67 to UD-69, packet, 26 specimens) is the first commit of this branch because the documentation branch had not been merged; it can be split into its own pull request without touching the later commits. The pull request, the manual CodeRabbit request and the required checks are tracked in [docs/continuation.md](../continuation.md). Running-UI approval and the merge authorization were given on 2026-11-25 (UD-70).
+The documentation of the phase 0 (UD-67 to UD-69, packet, 26 specimens) is the first commit of this branch because the documentation branch had not been merged; it can be split into its own pull request without touching the later commits. The pull request, the manual CodeRabbit request and the required checks are tracked in [docs/continuation.md](../continuation-archive.md). Running-UI approval and the merge authorization were given on 2026-11-25 (UD-70).

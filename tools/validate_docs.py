@@ -8,10 +8,11 @@ import os
 import re
 import subprocess
 import sys
-import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
+
+import story_registry
 
 
 STORY_10_1_TRACKED_PATH = re.compile(
@@ -99,74 +100,13 @@ def is_story_resource(path):
 
 
 def check_application_scope(root, errors):
-    modes = {
-        (): "planning-only",
-        ("10.1",): "story-10.1",
-        ("10.1", "10.2"): "stories-10.1-10.2",
-        ("10.1", "10.2", "1.2"): "stories-10.1-10.2-1.2",
-        ("10.1", "10.2", "1.2", "1.1"): "stories-10.1-10.2-1.2-1.1",
-        ("10.1", "10.2", "1.2", "1.1", "1.3"): "stories-10.1-10.2-1.2-1.1-1.3",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1"): "stories-10.1-10.2-1.2-1.1-1.3-9.1",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4"): "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1"): "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2"): "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8", "D-34"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8-D-34",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8", "D-34", "4.5"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8-D-34-4.5",
-        ("10.1", "10.2", "1.2", "1.1", "1.3", "9.1", "1.4", "3.1", "3.2", "3.3", "3.4", "4.2", "4.3", "4.4", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.9", "11.8", "D-34", "4.5", "5.2"):
-            "stories-10.1-10.2-1.2-1.1-1.3-9.1-1.4-3.1-3.2-3.3-3.4-4.2-4.3-4.4-11.1-11.2-11.3-11.4-11.5-11.6-11.7-11.9-11.8-D-34-4.5-5.2",
-    }
-    decision_ids = {"10.1": "UD-41", "10.2": "UD-45", "1.2": "UD-48", "1.1": "UD-50", "1.3": "UD-53", "9.1": "UD-56",
-                    "1.4": "UD-61", "3.1": "UD-65", "3.2": "UD-69", "3.3": "UD-73", "3.4": "UD-80", "4.2": "UD-88", "4.3": "UD-95",
-                    "4.4": "UD-101", "11.1": "UD-112", "11.2": "UD-114", "11.3": "UD-116", "11.4": "UD-118", "11.5": "UD-120", "11.6": "UD-124", "11.7": "UD-126", "11.9": "UD-129", "11.8": "UD-132", "D-34": "UD-146", "4.5": "UD-148", "5.2": "UD-153"}
     scope = {"mode": "planning-only", "authorizedStories": []}
     try:
-        config = tomllib.loads((root / "docs/planning-artifacts/development-gate.toml").read_text(encoding="utf-8"))
-        etaye = config.get("etaye")
-        if not isinstance(etaye, dict) or etaye.get("development_authorized") is not False:
-            raise ValueError("[etaye] development_authorized must be false")
-        if etaye.keys() - {"development_authorized", "authorized_stories", "phase", "test_artifacts"}:
-            raise ValueError("Unknown keys in [etaye] authorization config")
-        if any(not isinstance(etaye.get(key, ""), str) for key in ("phase", "test_artifacts")):
-            raise ValueError("[etaye] phase and test_artifacts must be strings")
-        stories = etaye.get("authorized_stories", [])
-        if not isinstance(stories, list) or any(not isinstance(story, str) for story in stories):
-            raise ValueError("[etaye] authorized_stories must be a list of story IDs")
-        story_ids = set(stories)
-        if story_ids - decision_ids.keys():
-            raise ValueError("unknown authorized story in [etaye] authorized_stories")
-        if len(story_ids) != len(stories):
-            raise ValueError("[etaye] authorized_stories contains duplicate story IDs")
-        mode = modes.get(tuple(stories))
-        if mode is None:
-            raise ValueError("[etaye] authorized_stories must be one of the recorded ordered authorization sequences")
-        scope = {"mode": mode, "authorizedStories": stories}
-    except (OSError, ValueError) as exc:
+        registry = story_registry.load(root)
+        stories = [story["id"] for story in registry["stories"]]
+        if stories:
+            scope = {"mode": ("story-" if len(stories) == 1 else "stories-") + "-".join(stories), "authorizedStories": stories}
+    except ValueError as exc:
         errors.append(f"Invalid authorization in docs/planning-artifacts/development-gate.toml: {exc}")
         scope["mode"] = "invalid-authorization"
 
@@ -177,19 +117,7 @@ def check_application_scope(root, errors):
         scope_label = f"stories {', '.join(authorized_stories[:-1])} and {authorized_stories[-1]}"
     decisions = ""
     if authorized:
-        register = "docs/planning-artifacts/decisions-assumptions.md"
-        try:
-            decisions = (root / register).read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
-            decisions = ""
-        # Keep line boundaries while ignoring fenced examples and hidden comments.
-        decisions = re.sub(
-            r"^ {0,3}(?P<fence>`{3,})[^`\n]*(?:\n|\Z).*?(?:^ {0,3}(?P=fence)`*[ \t]*$|\Z)"
-            r"|<!--.*?(?:-->|\Z)",
-            lambda hidden: "\n" * hidden[0].count("\n"),
-            decisions,
-            flags=re.MULTILINE | re.DOTALL,
-        )
+        decisions = story_registry.read_register(root)
     cloud_delivery_authorized = bool(re.search(
         r"^\| UD-77 \| Aymen authorized the full cloud demonstration deployment\b", decisions, re.MULTILINE
     ))
@@ -233,15 +161,7 @@ def check_application_scope(root, errors):
     if not authorized:
         return scope
 
-    for story in authorized_stories:
-        decision_id = decision_ids[story]
-        rows = re.findall(rf"^[ \t]*\|[ \t]*{decision_id}[ \t]*\|(?:([^|\n]*)\|)?", decisions, re.MULTILINE)
-        decision = rows[0].casefold() if len(rows) == 1 else ""
-        story_pattern = r"\b(?:\d{1,2}\.\d{1,2}|d-\d+)\b" if story.startswith("D-") else r"\b\d{1,2}\.\d{1,2}\b"
-        if (not re.search(rf"\bauthorized for \*{{0,2}}story {re.escape(story.casefold())} only\b\*{{0,2}}", decision)
-                or set(re.findall(story_pattern, decision)) != {story.casefold()}
-                or re.search(r"\b(?:not|never|no\s+longer)(?:\s+\w+){0,3}\s+authorized\b|refus", decision)):
-            errors.append(f"Story {story} authorization requires {decision_id} in {register} to authorize only story {story}")
+    errors.extend(story_registry.register_errors(registry, decisions))
 
     apps = root / "apps"
     if apps.is_symlink() or not apps.is_dir() or {path.name for path in apps.iterdir()} != {"api", "web"}:
@@ -475,7 +395,7 @@ def main():
     require(covered == required, "Missing/orphan requirement in stories: " + str(required ^ covered))
     require(len({s["id"] for s in stories}) == len(stories), "Duplicate story IDs")
     for s in stories:
-        require(s["status"] == "backlog", "Premature implementation status: " + s["id"])
+        require("status" not in s, "Story status belongs to the registry only: " + s["id"])
         require((ROOT / s["path"]).exists(), "Story source missing: " + s["id"])
         require(s["test"] in (ROOT / s["path"]).read_text(encoding="utf-8"), "Unlinked AT design: " + s["id"])
     checks["planningStories"] = len(stories)
@@ -638,6 +558,8 @@ def main():
     checks["offlineMockupFiles"] = len(offline_files)
     require((ROOT / ".agents/skills").resolve() == (ROOT / ".claude/skills").resolve(), "Shared skills discovery link broken")
     require((ROOT / "CLAUDE.md").read_text(encoding="utf-8").startswith("@AGENTS.md"), "Claude shared-policy import missing")
+    handoff = (ROOT / "docs/continuation.md").stat().st_size
+    require(handoff <= 6000, f"docs/continuation.md is a short handoff: {handoff} bytes exceed 6000; rewrite it")
     require(not (ROOT / "docs/design/claude-chat-kit").exists(), "Redundant chat export should remain outside repository")
     checks["applicationScope"] = check_application_scope(ROOT, errors)
 

@@ -8,13 +8,13 @@ Status: Corrected HTML design awaiting Aymen's review and Figma synchronization.
 
 Complete and review every required Figma screen, state, interaction, modal/drawer, PDF and transactional email from this repository. Do not develop the application, scaffold Spring/React, create migrations, activate application CI/CD or deploy. Sequence: documentation → complete design/review → Aymen's explicit development authorization → implementation. Completing design does not itself authorize development.
 
-Aymen authorized offline HTML/CSS design and prototype navigation, then asked Codex to correct the independently reviewed delivery. Use the latest verified correction export in docs/continuation.md; the [session recovery note](session-recovery.md) preserves backup/partial-work safeguards. HTML is a design artifact, not application implementation or proof of Figma synchronization. Track it separately under the [coverage guide](coverage-guide.md). For the later requested editable-layer import, preserve existing foundations and use new clearly named pages/batches; inspect real layers/components and navigation after import. An image frame is not an editable design system. No paid upgrade or wholesale replacement is authorized.
+Aymen authorized offline HTML/CSS design and prototype navigation, then asked Codex to correct the independently reviewed delivery. Use the latest verified correction export recorded in docs/continuation-archive.md; the [session recovery note](session-recovery.md) preserves backup/partial-work safeguards. HTML is a design artifact, not application implementation or proof of Figma synchronization. Track it separately under the [coverage guide](coverage-guide.md). For the later requested editable-layer import, preserve existing foundations and use new clearly named pages/batches; inspect real layers/components and navigation after import. An image frame is not an editable design system. No paid upgrade or wholesale replacement is authorized.
 
 For a chat without local repository access, use the generated attachment kit: it bundles the named product/design documents, not every reference below. The exporter lists unbundled policies, technical contracts, stories and review context explicitly. Read required public repository files or request them from Aymen when a design decision depends on them; never assume a filesystem path gives chat access.
 
 ## Reading order
 
-1. Root AGENTS.md and CLAUDE.md; docs/continuation.md, docs/README.md and the session recovery note.
+1. Root AGENTS.md and CLAUDE.md; the output of `python3 tools/project_state.py`, docs/continuation.md, docs/README.md and the session recovery note.
 2. Product brief, PRD, functional-specification.md, business-rules.md, access-matrix.md and decisions-assumptions.md under docs/planning-artifacts/.
 3. UX DESIGN.md and EXPERIENCE.md, then this directory's figma-inventory.md and token-reference.md. Inspect the real Figma file before edits.
 4. screen-catalog.md, interaction-catalog.md, pdf-email-specifications.md, synthetic-data.md/json and coverage-guide.md/csv.

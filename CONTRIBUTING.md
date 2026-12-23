@@ -1,6 +1,6 @@
 # Contributing
 
-Read AGENTS.md and docs/continuation.md first. The next phase is complete design review; application implementation requires Aymen's explicit authorization.
+Read AGENTS.md, then run `python3 tools/project_state.py`. Application implementation requires Aymen's explicit authorization.
 
 Use a short-lived branch and pull request to main. Follow English Conventional Commits without emoji or attribution trailers, preserve French product copy and use synthetic data only. Read the current relevant requirements/rules/UX/architecture/data/API/test documents before changing a story. Record assumptions and source versions.
 
