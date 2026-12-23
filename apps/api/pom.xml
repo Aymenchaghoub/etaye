@@ -162,10 +162,10 @@
                         <goals><goal>enforce</goal></goals>
                         <configuration>
                             <rules>
-                                <!-- The wrapper pins Maven 3.9.11; a build on an older Maven or JDK fails here, with a
+                                <!-- The wrapper pins Maven 3.10.3; a build on an older Maven or JDK fails here, with a
                                      readable message, instead of deep inside the compiler. -->
                                 <requireMavenVersion>
-                                    <version>[3.9.11,)</version>
+                                    <version>[3.10.3,)</version>
                                 </requireMavenVersion>
                                 <requireJavaVersion>
                                     <version>[${java.version},)</version>

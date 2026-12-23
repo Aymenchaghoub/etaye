@@ -18,7 +18,7 @@ import story_registry
 STORY_10_1_TRACKED_PATH = re.compile(
     r"""
     apps/api/(?:
-        pom\.xml | mvnw(?:\.cmd)? | \.mvn/wrapper/maven-wrapper\.properties
+        pom\.xml | mvnw(?:\.cmd)? | \.mvn/(?:maven\.config|wrapper/maven-wrapper\.properties)
         | src/(?:main|test)/java/dev/aymen/etaye/(?:[^/]+/)*[^/]+\.java
         | (?P<resource>src/(?:main|test)/resources/(?:[^/]+/)*[^/]+)
     )
