@@ -34,6 +34,8 @@ The three other images build once. The API image starts against Maven Central, w
 
 Operational dependencies worth knowing when a required check turns red without a repository change: `Planning package checks` downloads the pinned Gitleaks and actionlint releases and runs `zizmor` against GitHub (a new advisory on a pinned action fails the step until Dependabot or a manual bump updates the action); `actionlint` uses the ShellCheck of the runner image; `API verify` resolves the latest Temurin 25 patch, compiles production code with `-Werror` and downloads the checksum-verified Maven distribution from Maven Central, which answered HTTP 429 to the package image build in three of seven completed runs on 2026-11-25 (rerun the job; only the package build retries and uses a mirror for its Maven downloads). A pull request that adds a tracked file no rule of `tools/ci_scope.py` names fails the hygiene test until the file is classified: add it to the scopes it affects, or to the ignored set if no verification reads it.
 
+Local prerequisites: Node 26 no longer bundles Corepack; `bash tools/install_corepack.sh` installs it once, verifies its release digest and provides pnpm 12.21.0. The real outage spec `ETAYE_E2E_DB_CONTAINER=<compose container> corepack pnpm test:e2e-real` needs the real stack and stops and pauses its database. The local database, `infra/local/docker-compose.yml`, needs the four generated passwords documented in the implementation record; `infra/local/verify-init-roles.sh` exercises the provisioning script in throwaway containers.
+
 Run before opening a pull request (Java 25, Node 26 with Corepack, Docker):
 
 ```bash
