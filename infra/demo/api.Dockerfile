@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3 AS build
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 RUN sed -i 's@^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/@URIs: https://azure.archive.ubuntu.com/ubuntu/@' \
       /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=1 -o APT::Update::Error-Mode=any update \
@@ -22,7 +22,7 @@ RUN case "$MAVEN_CENTRAL_SOURCE" in \
     fi \
     && MVNW_VERBOSE=true MVNW_REPOURL="$mirror" ./mvnw -B -ntp -C -Dmaven.test.skip=true package
 
-FROM eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 # Apply USN-9730-1 while the pinned Temurin base still ships the affected glibc.
 RUN sed -i 's@^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/@URIs: https://azure.archive.ubuntu.com/ubuntu/@' \
       /etc/apt/sources.list.d/ubuntu.sources \

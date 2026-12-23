@@ -9,7 +9,7 @@ Updated 2026-11-26 after the [CI/CD quality audit](ci-cd-quality-audit.md#14-tar
 | Gate | Enforced by | Fails when |
 |---|---|---|
 | Which jobs a change needs | `tools/ci_scope.py` (rules and hygiene test in `tools/test_ci_scope.py`) | never skips on a failed diff, a missing parent, a manual or scheduled run, or a path no rule names; the Documentation job fails when a tracked file has no rule |
-| Build environment | Maven Enforcer in `apps/api/pom.xml` | Maven below 3.9.11, a JDK below 25, duplicate dependency versions, divergent transitive versions |
+| Build environment | Maven Enforcer in `apps/api/pom.xml` | Maven below 3.10.3, a JDK below 25, duplicate dependency versions, divergent transitive versions |
 | API warnings | `-Xlint:all,-serial,-deprecation -Werror` on production compilation, plus a clean diagnostic compile of main and test sources under `-Pcompiler-debt` | a production warning outside the two tracked categories, any new or stale serial/deprecation diagnostic, or an incomplete diagnostic build |
 | API coverage floors | JaCoCo `check` in `mvnw verify`: 90 % lines and 85 % branches overall, 90 % lines and 80 % branches in five critical packages (security, transaction, identity service, record service, record domain) | a floor is missed |
 | Web lint | `corepack pnpm --filter etaye-web lint`: correctness, Hooks, accessibility and promise rules. CI checks the exact suppressed diagnostics | a new or stale diagnostic, an inline suppression, or a bulk-suppression entry which ESLint can prune |

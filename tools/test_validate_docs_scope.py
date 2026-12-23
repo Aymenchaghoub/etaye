@@ -521,7 +521,7 @@ class ApplicationScopeTests(unittest.TestCase):
     def test_authorized_scope_rejects_unlisted_tracked_entries(self):
         self.authorize()
         self.write(".git")
-        allowed = ("apps/api/.mvn/wrapper/maven-wrapper.properties",
+        allowed = ("apps/api/.mvn/wrapper/maven-wrapper.properties", "apps/api/.mvn/maven.config",
                    "apps/api/src/main/java/dev/aymen/etaye/EtayeApiApplication.java",
                    "apps/api/src/main/resources/db/migration/V1__initial_schema.sql",
                    "apps/api/src/test/java/dev/aymen/etaye/security/SecurityIntegrationTest.java",
