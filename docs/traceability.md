@@ -49,7 +49,7 @@ Status: Reviewed planning coverage, not implementation or design completion.2026
 | [4.5](planning-artifacts/epics/epic-4.md) | FR-010, FR-016 | BR-008 | J-06 | S-17, S-27 | I-05 | AT-018-A/B/C |
 | [5.1](planning-artifacts/epics/epic-5.md) | FR-009, FR-011 | BR-006, BR-011 | J-02 | S-06, S-18 | I-09 | AT-019-A/B/C |
 | [5.2](planning-artifacts/epics/epic-5.md) | FR-011, FR-013 | BR-011 | J-02 | S-18, S-40 | I-14 | AT-020-A/B/C |
-| [5.3](planning-artifacts/epics/epic-5.md) | FR-008, FR-011, FR-013 | BR-008, BR-010–011 | J-02 | S-13, S-18, S-21 | I-09 | AT-021-A/B/C |
+| [5.3](planning-artifacts/epics/epic-5.md) | FR-008, FR-011, FR-013 | BR-008, BR-010–012 | J-02 | S-18 | I-09 | AT-021-A/B/C |
 | [5.4](planning-artifacts/epics/epic-5.md) | FR-013, FR-014 | BR-011, BR-014 | J-04 | S-24, S-37, S-40 | I-23 | AT-022-A/B/C |
 | [6.1](planning-artifacts/epics/epic-6.md) | FR-012 | BR-007 | J-04 | S-19 | I-05 | AT-023-A/B/C |
 | [6.2](planning-artifacts/epics/epic-6.md) | FR-012, FR-013 | BR-007, BR-011 | J-04 | S-20, S-21 | I-14, I-15 | AT-024-A/B/C |

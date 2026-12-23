@@ -54,7 +54,7 @@ replacing the order of UD-37). Increment 3 needs a stable HTTPS origin, hence th
 2. Nora opens Claire Martin's visit of 3 November (S-14, S-16), reads her record (S-09, S-10, S-11, S-12 read-only)
    and sees the conflicting allergy sources and the missing treatments (I-27).
 3. Nora reads Claire's preparation (S-17) and acknowledges that exact submission.
-4. Nora opens the clinician brief (S-18), follows a citation to the exact dated source (I-09, S-13 read) and
+4. Nora opens the clinician brief (S-18), follows a citation to the exact dated source (I-09; the S-13 file view is open in D-92) and
    acknowledges the brief version. The brief has no validation or publication path (UD-22).
 5. Nora conducts the encounter (S-19), requests a report draft (I-14, S-40), corrects an unsupported generated
    sentence (I-15, S-21), compares versions (S-22) and validates the exact version (I-16, S-23).
@@ -271,7 +271,7 @@ CORE families need the full evidence of the named design exception (UD-16); ever
 | S-10 | screen | History, allergies and reported treatments | 1 | CORE | Assertion entry and correction states (I-05) → Inc 2 (D-60) |
 | S-11 | screen | Vital signs, measurements and trends | 1 | SAMPLED | Entry and correction drawer I-06 → Inc 2 (D-24) |
 | S-12 | screen | Laboratory results and reference intervals | 1 | SAMPLED | Entry and correction drawer I-07 → Inc 2 (D-24) |
-| S-13 | screen | Record documents and clinician source viewer | 1 | SAMPLED | Upload drawer I-08 and inspection states → Inc 2 (D-25) |
+| S-13 | screen | Record documents and clinician source viewer | 1 | SAMPLED | Upload drawer I-08 and inspection states → Inc 2 (D-25); owner of the read-only part open (D-92) |
 | S-14 | screen | Practice schedule | 1 | SAMPLED | Availability-aware schedule with exceptions → Inc 2 (D-20) |
 | S-15 | screen | Availability and scheduling settings | 2 | SAMPLED | — |
 | S-16 | screen | Appointment details | 1 | SAMPLED | Reschedule and no-show variants → Inc 2 (D-22) |

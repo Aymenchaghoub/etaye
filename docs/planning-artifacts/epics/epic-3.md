@@ -87,7 +87,7 @@ As a practitioner, I want to upload and inspect record documents so that files a
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [access](../access-matrix.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [data](../data-model.md), [contracts](../../contracts/openapi.yaml), [screen catalog](../../design/screen-catalog.md), [test strategy](../../test-artifacts/test-strategy.md).
 - Assumptions: apply relevant A-01–A-12 from the decision register; never treat them as verified facts. Record any changed source/version and resulting AC change in the future story.
 
-**AT-013-A:** Given valid current permission and the documented prerequisite state, when the actor completes this action, then a permitted file moves through inspection to an authorized exact-version preview. Increment 1 only shows the seeded document read-only through story 5.3; upload and inspection states belong to this story in increment 2 (D-25).
+**AT-013-A:** Given valid current permission and the documented prerequisite state, when the actor completes this action, then a permitted file moves through inspection to an authorized exact-version preview. No file is shown by story 5.3: where the seeded document is shown read-only in increment 1 is open in [D-92](../deferred-work.md); upload and inspection states belong to this story in increment 2 (D-25).
 
 **AT-013-B:** Given an invalid, missing, stale or unauthorized condition, when the same action is attempted, then invalid/quarantined files never become facts; guessed download IDs cannot bypass record access.
 

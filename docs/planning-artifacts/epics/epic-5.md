@@ -44,8 +44,9 @@ As a practitioner, I want a bounded clinician brief of changes, gaps and contrad
 
 As a practitioner, I want to open the exact dated source behind any statement so that I can judge whether it really supports the claim.
 
-- Requirements: FR-008, FR-011, FR-013. Rules: BR-008, BR-010–011. Journey: J-02.
-- Design: S-13, S-18, S-21; interactions I-09. Acceptance test design: AT-021.
+- Requirements: FR-008, FR-011, FR-013. Rules: BR-008, BR-010–012. Journey: J-02.
+- Design: S-18; interactions I-09. Acceptance test design: AT-021.
+- Scope: [UD-163](../decisions-assumptions.md#story-53-scope-arbitration--2026-12-23). S-13 and the seeded file are out ([D-92](../deferred-work.md)); S-21 is covered by stories 6.3 and 6.4; a different later source that contradicts the cited one is deferred ([D-93](../deferred-work.md)).
 - Dependencies: Story 5.2 (see [roadmap](../roadmap.md)). Gates: Aymen's development authorization and the core design families (UD-16).
 - Delivery: Increment 1, Red-thread slice (web).
 - Read before refinement: [PRD](../prd/prd.md), [rules](../business-rules.md), [access](../access-matrix.md), [architecture](../architecture/ARCHITECTURE-SPINE.md), [data](../data-model.md), [contracts](../../contracts/openapi.yaml), [screen catalog](../../design/screen-catalog.md), [test strategy](../../test-artifacts/test-strategy.md).
@@ -53,9 +54,9 @@ As a practitioner, I want to open the exact dated source behind any statement so
 
 **AT-021-A:** Given valid current permission and the documented prerequisite state, when the actor completes this action, then selecting a marker opens exact supporting version/locator and returns focus to that marker. Each citation shows its mechanical check result (UD-31); the check is never labeled verified.
 
-**AT-021-B:** Given an invalid, missing, stale or unauthorized condition, when the same action is attempted, then unavailable or non-supporting evidence is explicit and cannot pass review merely because a citation exists.
+**AT-021-B:** Given an invalid, missing, stale or unauthorized condition, when the same action is attempted, then unavailable, replaced, non-matching or unchecked evidence is explicit on the brief and in the source drawer; the brief counts the citations compared, to reread and not checked; and the absence of a flag is never presented as a validation. A denied or expired access removes the protected content. The part that prevents a report from passing review merely because a citation exists belongs to AT-025-B (story 6.3) and AT-026-A (story 6.4).
 
-**AT-021-C:** Given long content, keyboard-only navigation and a failed or loading state on S-13, S-18, S-21, when the surface is reviewed under the evidence level below, then no essential source, date, unit or action is clipped and focus, error and recovery behavior match the catalog. Evidence level CORE for S-18, S-21: open captures at desktop 1440×1024, tablet 1024×768 and mobile 390×844, with 320 CSS px reflow, long French content, keyboard focus and the failed, loading and restricted states of the family, compared with the approved design reference and preserved as separate visual evidence. Evidence level SAMPLED for S-13: functional assertions and automated axe-core checks for every state, plus opened desktop and mobile captures for the subset sampled by risk (8–10 screens across all sampled families, at 2 widths; confirmed UD-37), preserved as separate visual evidence.
+**AT-021-C:** Given long content, keyboard-only navigation and a failed or loading state on S-18 and its I-09 source drawer, when the surface is reviewed under the evidence level below, then no essential source, date, unit or action is clipped and focus, error and recovery behavior match the catalog. Evidence level CORE for S-18 and I-09: open captures at desktop 1440×1024, tablet 1024×768 and mobile 390×844, with 320 CSS px reflow, long French content, keyboard focus and the failed, loading and restricted states of the family, compared with the approved design reference and preserved as separate visual evidence. The same evidence for S-21 belongs to AT-025-C (story 6.3). The S-13 evidence follows [D-92](../deferred-work.md).
 
 ## Story 5.4: Handle changed sources and failed tasks
 

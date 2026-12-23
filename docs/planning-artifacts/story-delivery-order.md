@@ -61,7 +61,7 @@ The [continuous-delivery milestone](continuous-delivery-milestone.md) of [ADR-01
 | `D-34` (closed; [delivery evidence](../implementation-artifacts/d34-phase0-packet.md#11-live-delivery-and-closure--2026-12-05)) | Operational CD closure (UD-145); before first M3 idempotent write ([ADR-015](../decisions/ADR-015-idempotency-receipt-lifecycle.md)) |
 | [4.5 · Prepare a visit and inspect patient reports](epics/epic-4.md#story-45-prepare-a-visit-and-inspect-patient-reports) | 4.2, D-34; [Phase 0](../implementation-artifacts/story-4-5-phase-0.md) and [approved design scope](../design/reviews/2026-12-04-story-4-5-phase0-review.html) under [UD-147](decisions-assumptions.md#story-45-design-approval--2026-12-05) (`S-17`, `S-27`, `I-05`) |
 | [5.2 · Generate a bounded clinician brief](epics/epic-5.md#story-52-generate-a-bounded-clinician-brief) | 3.2, 3.3, 10.1, D-34; delivered after 4.5 to use its preparation projection; design review required (`S-40`, `I-14`; `S-18` CORE approved) |
-| [5.3 · Inspect dated statement support](epics/epic-5.md#story-53-inspect-dated-statement-support) | 5.2; design review required (`S-13`; `S-18`, `S-21`, `I-09` approved) |
+| [5.3 · Inspect dated statement support](epics/epic-5.md#story-53-inspect-dated-statement-support) | 5.2; design review of the `S-18` and `I-09` changes required ([UD-163](decisions-assumptions.md#story-53-scope-arbitration--2026-12-23); `S-13` left the story, D-92) |
 | [5.4 · Handle changed sources and failed tasks](epics/epic-5.md#story-54-handle-changed-sources-and-failed-tasks) | 5.2; design review required (`S-24`, `S-37`, `S-40`, `I-23`) |
 | [5.1 · Read a daily preparation workspace](epics/epic-5.md#story-51-read-a-daily-preparation-workspace) | 4.2, 5.2 (`S-06`, `S-18`, `I-09` CORE approved under UD-46) |
 
@@ -87,6 +87,8 @@ The [continuous-delivery milestone](continuous-delivery-milestone.md) of [ADR-01
 | [8.3 · Deliver minimal transactional notifications](epics/epic-8.md#story-83-deliver-minimal-transactional-notifications) | 1.2, 4.2, 7.2 |
 
 ### M6 — Proof and release evidence
+
+Before the demonstration of M6, Aymen decides [D-92](deferred-work.md): a separate story or story 3.5 for S-13 and the seeded file.
 
 | Story | Depends on |
 |---|---|
