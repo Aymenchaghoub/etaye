@@ -1,0 +1,6 @@
+#!/bin/sh
+# Check the staged files with the guard of this worktree (tools/guard.py). One clone shares its hooks between worktrees, so a
+# branch older than the guard has none and stays free here; the pull request check still judges it. A crash refuses the commit.
+guard="$(git rev-parse --show-toplevel)/tools/guard.py" || exit 1
+[ -f "$guard" ] || exit 0
+exec python3 "$guard" pre-commit

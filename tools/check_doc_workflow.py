@@ -39,6 +39,7 @@ def check_doc_workflows(root: Path | None = None) -> dict:
         "unittest discover -s tools -p 'test_*.py'",
         # Story 11.6 guard rails: removing one of them from the workflow must fail this check.
         "tools/check_secret_manifest.py", "tools/check_infra_guard_rails.py", "tools/check_log_hygiene.py", "tools/run_secret_scan.sh",
+        "tools/guard.py ci --base HEAD^1",
     ]
     missing = [command for command in required if command not in active_runs]
     assert not missing, f"Required commands are not in an active, unconditional run step: {missing}"

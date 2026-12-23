@@ -16,4 +16,4 @@ The working method of agents is being rebuilt under [UD-160](planning-artifacts/
 
 ## Next
 
-Finish the guard rails, then stop for Aymen's review of the measurements. Story 5.3 stays unauthorized.
+The [guard rails](agent-setup.md#guard-rails) are written and tested; Git hooks need their one-line activation in each clone. Next, after Aymen's review of the measurements: the evidence skill, the set of trapped citations and the story dossier, tried on story 5.3 in a throwaway copy. Story 5.3 stays unauthorized.
