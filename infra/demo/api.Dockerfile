@@ -22,12 +22,13 @@ RUN case "$MAVEN_CENTRAL_SOURCE" in \
     fi \
     && MVNW_VERBOSE=true MVNW_REPOURL="$mirror" ./mvnw -B -ntp -C -Dmaven.test.skip=true package
 
-FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
-# Apply USN-9730-1 while the pinned Temurin base still ships the affected glibc.
+# The noble variant carries no pebble binary, which the default Ubuntu 26.04 variant still ships with a vulnerable Go library.
+FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
+# Apply the Ubuntu fixes for glibc (USN-9730-1) and shadow (CVE-2026-150246) while the pinned base may still ship the affected packages.
 RUN sed -i 's@^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/@URIs: https://azure.archive.ubuntu.com/ubuntu/@' \
       /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=1 -o APT::Update::Error-Mode=any update \
-    && apt-get install -y --only-upgrade --no-install-recommends libc-bin libc6 libc-gconv-modules-extra locales \
+    && apt-get install -y --only-upgrade --no-install-recommends libc-bin libc6 locales login passwd \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /src/target/etaye-api-0.0.1-SNAPSHOT.jar etaye.jar
