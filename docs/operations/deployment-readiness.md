@@ -1,6 +1,6 @@
 # Deployment readiness and quality consolidation assessment
 
-Updated 2026-11-26. Owner: Aymen Chaghoub.
+Updated 2026-12-23. Owner: Aymen Chaghoub.
 
 Covers: local constrained and unconstrained capacity measurements, multi-language quality and security hardening across PRs #84 to #88, OWASP ZAP and real-browser CSP verification, accessibility and mutation pilots, backup and restore rehearsal, non-superuser PostgreSQL 18 / Neon compatibility, Azure for Students + Render + Neon hosting assessment, SBOM/Trivy/GHCR provenance readiness, rollback procedure, and operational observability. No remote deployment, container publication, Azure provider registration, or paid service was activated.
 
@@ -164,6 +164,37 @@ Trivy 0.76.2 used a fixed vulnerability database (2026-12-05 07:03 UTC) and Java
 The PostgreSQL package has OpenSSL `3.5.10-1~deb13u1` and zstd `1.5.7+dfsg-1+deb13u1`. The six removed high occurrences were CVE-2026-107494 and CVE-2026-124709 across the three OpenSSL binary packages. Both PostgreSQL base digests (`c69930380214` pinned and `64c8b0d31e4a` evaluated) returned 98 high and two critical occurrences before the derived image's updates. The derived image retains the two critical observations above for libxml2 and the `gosu` binary and the remaining OS and Go inventory. The compatible refreshed base offered no reduction. GitHub returned zero open Dependabot and CodeQL alerts at the time of this check.
 
 Using the published migrator to build a V19 PostgreSQL schema, the candidate reported V20 as the only pending migration, applied it as `etaye_owner`, passed validation and applied zero migrations on the second invocation. `etaye_runtime` still has only `INSERT` and `SELECT` on `idempotency_receipt`. The rehearsal uses the existing V20 SQL and a disposable database.
+
+### Residual findings after the security update of 2026-12-23
+
+[PR #229](https://github.com/Aymenchaghoub/etaye/pull/229) moves the API to Spring Boot 4.2.1 (Tomcat 11.0.30), uses the Ubuntu 24.04 build of the Java 25 runtime and installs the corrected `login` and `passwd` packages in the API and migration images. Its [package run 51414159114](https://github.com/Aymenchaghoub/etaye/actions/runs/51414159114) scanned the four images with Trivy 0.76.2. The [delivery run 51415647102](https://github.com/Aymenchaghoub/etaye/actions/runs/51415647102) found the same zero on the three published images:
+
+| Image | High / critical | Published |
+| --- | ---: | --- |
+| API | 0 / 0 | Yes |
+| Web | 0 / 0 | Yes |
+| Migration | 0 / 0 | Yes |
+| PostgreSQL 18.7 demonstration image (Debian 13.8) | 116 / 2 | No, local and CI only |
+
+Of the 118 PostgreSQL findings, 86 have no Debian fix. They cover 27 CVE identifiers, against 22 on 2026-11-25:
+
+| Component | Identifiers without a fix |
+| --- | --- |
+| libxml2 | CVE-2026-6653 (critical), CVE-2026-74860, CVE-2026-86138, CVE-2026-86140, CVE-2026-86142, CVE-2026-86143, CVE-2026-86144 |
+| sqlite | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-119586, CVE-2026-154739, CVE-2026-154740 |
+| util-linux | CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |
+| krb5 | CVE-2026-137717, CVE-2026-144713, CVE-2026-144715 |
+| Others, one each | CVE-2026-146838 (glibc), CVE-2026-24882 (gnupg), CVE-2026-91094 (dpkg), CVE-2026-54369 (acl), CVE-2025-69720 (ncurses), CVE-2026-9538 (perl), CVE-2026-16742 (systemd) |
+
+The other 32 have a fix: 30 in the Go library of the `gosu` binary, including the critical CVE-2025-68121, and two in `passwd` and `login.defs`. PR #229 leaves this image unchanged because the PostgreSQL update is handled separately.
+
+**User decision, 2026-12-23:** Aymen accepted the merge of PR #229 with these findings because this image is never published. The scan has no added exception and no lowered threshold. The acceptance does not cover an image that is published or serves staging.
+
+**Review this record** at the first of these events:
+
+- the next update of the PostgreSQL base image, or the resumption of the PostgreSQL 19 work;
+- a Debian fix for one of these identifiers, first of all CVE-2026-6653;
+- a plan to publish this image, to expose its port, or to use SQL/XML on received data.
 
 ## 8. Rollback runbook
 
