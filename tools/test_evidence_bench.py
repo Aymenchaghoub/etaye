@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
+from unittest.mock import patch
 
 import evidence_bench as bench
 
@@ -50,7 +50,7 @@ class ReaderTests(unittest.TestCase):
                         files=sorted(path.relative_to(cwd).as_posix() for path in Path(cwd).rglob("*") if path.is_file()))
             return SimpleNamespace(stdout=json.dumps([{"id": "R01", "verdict": "SUPPORTS", "reason": "same value"}]))
 
-        with mock.patch.object(bench.subprocess, "run", fake):
+        with patch.object(bench.subprocess, "run", fake):
             seen["answers"] = bench.ask(self.cases, "model", skill, task)
         return seen
 
@@ -85,7 +85,7 @@ class ReaderTests(unittest.TestCase):
         expected.write_text(json.dumps(read("tuning-expected.json")[:2]), encoding="utf-8")
         wrong = {"R01": {"verdict": "MISLEADING", "reason": ""}, "R02": {"verdict": "SUPPORTS", "reason": ""}}
         printed, answers = io.StringIO(), io.StringIO()
-        with mock.patch.object(bench, "ask", lambda batch, *_: {case["id"]: wrong[case["id"]] for case in batch}), contextlib.redirect_stderr(io.StringIO()):
+        with patch.object(bench, "ask", lambda batch, *_: {case["id"]: wrong[case["id"]] for case in batch}), contextlib.redirect_stderr(io.StringIO()):
             with contextlib.redirect_stdout(answers):
                 bench.main(["run", str(cases), "--model", "m", "--repeat", "2"])
             out.write_text(answers.getvalue(), encoding="utf-8")
