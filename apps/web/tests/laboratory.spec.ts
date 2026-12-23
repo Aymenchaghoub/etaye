@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './support/browser-coverage';
-import { accessible, base, claire, heading, ids, louis, noOverflow, problem, reply, tilleuls, type Reply } from './support/patients';
+import { accessible, base, claire, heading, ids, louis, noOverflow, problem, reply, snapshot, tilleuls, type Reply } from './support/patients';
 import { claireRows, stubRecord } from './support/record';
 import type { LabResult, LabResultPage } from '../src/api/generated/types.gen';
 
@@ -30,8 +30,10 @@ const resultRows = (page: Page) => page.locator('.etaye-biologie tbody tr');
 async function stubLabs(page: Page, options: {
   list?: (url: URL) => Reply | undefined; analytes?: (url: URL) => Reply | undefined;
   revisions?: (url: URL) => Reply | undefined; source?: () => Reply | undefined;
+  expiresAt?: string;
 } = {}) {
-  const { evidence } = await stubRecord(page, { source: options.source });
+  const { evidence } = await stubRecord(page, { source: options.source },
+    options.expiresAt ? { session: () => ({ ...snapshot([tilleuls]), expiresAt: options.expiresAt! }) } : {});
   const requests: URL[] = [];
   await page.route(url => /\/records\/[^/]+\/lab-results(?:\/.*)?$/.test(url.pathname), async route => {
     const url = new URL(route.request().url());
@@ -125,7 +127,7 @@ test('exact analyte and period filter can yield no results and can be reset', as
 
 test('returning from history recalculates a bounded filter against the current time', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-28T09:00:00Z'));
-  const { requests } = await stubLabs(page);
+  const { requests } = await stubLabs(page, { expiresAt: '2026-11-29T12:00:00Z' });
   const latestList = () => requests.filter(url => url.pathname.endsWith('/lab-results')).at(-1)?.searchParams;
   await page.goto(LABS);
   await expect(resultRows(page)).toHaveCount(2);
