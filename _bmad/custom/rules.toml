@@ -1,0 +1,50 @@
+# Étaye team rules (committed): the generic engineering standards for the BMAD skills that change or review code.
+# Rationale, coverage and limits: docs/agent-setup.md, "Engineering standards in BMAD".
+
+[[rules]]
+id = "engineering-standards-code"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-qa-generate-e2e-tests"]
+surface = "workflow"
+
+[rules.workflow]
+persistent_facts = ["file:{project-root}/.claude/skills/engineering-standards/SKILL.md"]
+
+[[rules]]
+id = "engineering-standards-plan-context"
+match = ["bmad-build", "bmad-build-auto"]
+surface = "workflow"
+
+[rules.workflow]
+persistent_facts = [
+  "When the plan changes code or tests, add .claude/skills/engineering-standards/SKILL.md to its frontmatter `context:` list: the implementation and quick-review subagents do not receive these facts and read the files that list names.",
+]
+
+[[rules]]
+id = "engineering-standards-dev-agent"
+match = "bmad-agent-dev"
+surface = "agent"
+
+[rules.agent]
+persistent_facts = [
+  "Only when you change, test or review code yourself, read .claude/skills/engineering-standards/SKILL.md first. The development skills you invoke load it on their own: do not read it again for them.",
+]
+
+[[rules]]
+id = "engineering-standards-architect"
+match = "bmad-agent-architect"
+surface = "agent"
+
+[rules.agent]
+persistent_facts = [
+  "Only when a technical decision about code structure, boundaries, data access, dependencies or tests is at stake, read .claude/skills/engineering-standards/SKILL.md and its references/design.md. Leave them out of product framing and of document edits that change no technical decision.",
+]
+
+[[rules]]
+id = "engineering-standards-review"
+match = "bmad-review"
+surface = "workflow"
+
+[rules.workflow]
+review_guidance = [
+  "Only when the content is source code or a code diff, read .claude/skills/engineering-standards/SKILL.md and its references/review.md from the project root, and use them to decide what is a defect. Each lens keeps its own method and output shape. For documents, ignore this entry.",
+]
