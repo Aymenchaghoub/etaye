@@ -1,4 +1,4 @@
-"""Proposal 4: AGENTS.md settles the two points where karpathy-guidelines and engineering-standards disagree."""
+"""AGENTS.md settles the two points where karpathy-guidelines and engineering-standards disagree."""
 import unittest
 from pathlib import Path
 
@@ -20,6 +20,8 @@ class PriorityTests(unittest.TestCase):
         self.assertIn("If something is unclear, stop.", karpathy)
         self.assertIn("No abstractions for single-use code.", karpathy)
         self.assertIn("suspend only", (SKILLS / "engineering-standards/SKILL.md").read_text(encoding="utf-8"))
+        design = (SKILLS / "engineering-standards/references/design.md").read_text(encoding="utf-8")
+        self.assertIn("extract a function when it carries a concept, protects an invariant", design)
 
 
 if __name__ == "__main__":
