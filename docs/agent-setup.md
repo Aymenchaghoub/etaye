@@ -33,6 +33,26 @@ Aymen works with BMAD and Figma is often unreadable (Starter quota), so the work
 
 Other BMAD skills carry no design facts; read the reference when their work touches visuals. The gate sentence points to `[etaye] development_authorized` in `docs/planning-artifacts/development-gate.toml`, currently `false`; changing it is Aymen's decision. The table moved there on 2026-12-07 out of `_bmad/custom/config.toml`, because BMAD 7 rejects unknown top-level tables in that file (`resolve_config.py --check`). The same file is the story registry: each authorized story has a `[[story]]` entry that names its row in the decision register, and the gate sentence says such a story is the only exception. `tools/story_registry.py` checks the entries, the mandates and the wording of the rows. Verified on 2026-11-18 with `resolve_customization.py` for the eleven skills of the v6 install and on 2026-12-07 with `resolve_customization.py --check` for the nine overrides of the v7 install; `tools/test_bmad_design_context.py` checks the files. To cover another skill, use `bmad-customize` and copy the same entries; the test discovers every `_bmad/custom/bmad-*.toml`.
 
+## Engineering standards in BMAD
+
+[engineering-standards](../.claude/skills/engineering-standards/SKILL.md) is Étaye's own skill (added 2026-12-27) for design, test and review decisions on code. The folder is portable: it names nothing from this repository, so it can be copied alone into `.claude/skills/` (Claude Code) or `.agents/skills/` (Codex) of another project. Paths, commands, thresholds, domain rules and BMAD instructions stay here. AGENTS.md points to it in one line, which covers work done without a BMAD skill.
+
+`_bmad/custom/rules.toml` connects it, following the `bmad-customize` procedure:
+
+| Skill | What it receives | Reaches its subagents |
+| --- | --- | --- |
+| `bmad-build`, `bmad-build-auto` | the whole `SKILL.md`, and the instruction to list it in the plan's `context:` | the implementer and the quick reviewer, which read `context:`, if the plan lists it |
+| `bmad-code-review` | the whole `SKILL.md`, used by the session that triages the findings | the quick reviewer, through AGENTS.md and the plan's `context:` |
+| `bmad-qa-generate-e2e-tests` | the whole `SKILL.md` | starts none |
+| `bmad-agent-dev`, `bmad-agent-architect` | a sentence that starts with "Only when", so a skill they invoke does not load the file twice | through the skill they invoke |
+| `bmad-review` | a `review_guidance` entry limited to code; that field, unlike `persistent_facts`, is given to every lens | every lens, which must ignore it for documents |
+
+Limits: the four `thorough` lenses of `bmad-build` and `bmad-code-review` receive a fixed prompt without these standards; the session applies them when it triages. Their `blind-hunter` lens, and the adversarial lens of `bmad-review`, demand a minimum number of findings, while the standards accept "no problem found". Review each finding on its evidence. Reject unsupported claims. Keep suggestions only when they identify a concrete improvement. If the evidence supports fewer findings than requested, report the shortfall. This table comes from reading the installed steps and rendering them; no delivery workflow was run to confirm it. `karpathy-guidelines` stays unchanged and asks to stop when something is unclear, while the standards suspend only the decision concerned and continue the rest. AGENTS.md settles this point, and the one on single-use abstractions, in favor of the standards; `tools/test_agents_skill_priority.py` checks the sentence and that the two texts still disagree.
+
+Measured on 2026-12-27 on the first version of the skill, before an external review corrected its wording, with `claude-opus-5-6`, read-only, two isolated sessions per case with and without the skill, 28 in all: no gain in detection. Both sides found the seeded boundary defect, refused to merge `canCancel` with `isUpcoming`, raised no false objection on the correct diff and found the existing rollback test. The skill loaded for a code review and not for a text rewrite. Two trials per case cannot show a small effect in either direction. The grading was not fully blind: five answers named the skill, and the grader had written it.
+
+`tools/test_bmad_engineering_standards.py` checks the folder and the merged configuration, including skills that must receive nothing.
+
 ## Deep-recon runs
 
 `bmad-deep-recon` reads a repository through Git at one commit (`git ls-tree` and `git grep` at that commit), never the working tree, so untracked files such as `.neon`, `infra/demo/.env`, `reports/` and `.venv-docs/` are invisible to it; only committed content can be read. Its exclusions are paths written into each run's `brief.md`, and the defaults are the output folder, `_bmad/`, the research folder and the folders of plans. The `bmad-deep-recon` override adds the paths below to every run, and the plan gate shows the brief before any research starts, so check it there:

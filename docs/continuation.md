@@ -1,6 +1,6 @@
 # Session handoff
 
-Updated 2026-12-23. Run `python3 tools/project_state.py` first: it computes delivered stories, the next one, its blockers and the state of Git. This note only holds what a script cannot know. Rewrite it at the end of a session, do not add to it. Older sessions are in the [archive](continuation-archive.md).
+Updated 2026-12-27. Run `python3 tools/project_state.py` first: it computes delivered stories, the next one, its blockers and the state of Git. This note only holds what a script cannot know. Rewrite it at the end of a session, do not add to it. Older sessions are in the [archive](continuation-archive.md).
 
 ## Now
 
@@ -12,8 +12,17 @@ Staging serves `24d082f` (PR #229) at 100 % of the traffic, delivered by the [au
 
 The PostgreSQL demonstration image keeps 118 high or critical findings, 86 of them without a Debian fix. It is never published. The [dated record](operations/deployment-readiness.md#residual-findings-after-the-security-update-of-2026-12-23) holds the list, Aymen's decision and the events that reopen it.
 
+## Engineering standards
+
+The portable `engineering-standards` skill and its BMAD rules come from `chore/engineering-standards-skill` ([description and limits](agent-setup.md#engineering-standards-in-bmad)). Aymen approved the rules, the AGENTS.md line and its priority over `karpathy-guidelines`, then the pull request and its merge on 2026-12-27, to try the skill on story 5.3. Its effect on delivered code is not measured.
+
+Two changes to the BMAD reviewers wait for a measure: removing the minimum number of findings of Blind Hunter (lot Q), then giving it the skill (lot R). The benchmark is outside the repository, in `~/Projets/etaye-local-artifacts/engineering-standards-benchmark-5/`. Aymen authorized the first session of lot Q only, once the weekly quota is under the 60 % limit of its protocol. Its launcher does not set the effort level of the model yet.
+
+The rest of this note is the state of `main`. The newer handoff of story 5.3 is committed on `feat/5.3-inspect-statement-support`. Keep that one when the two meet, and add this section to it.
+
 ## Open choices
 
+- Reviewer changes of the engineering standards: decided after lots Q and R, each with its own authorization.
 - Final reviewer of story 5.3: not assigned.
 - [D-92](planning-artifacts/deferred-work.md): S-13 and the seeded file, a separate story or story 3.5, before the M6 demonstration.
 - [D-93](planning-artifacts/deferred-work.md): a different later source that contradicts the cited one, in phase 0 of story 6.3.
