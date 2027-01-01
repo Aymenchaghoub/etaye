@@ -1,0 +1,22 @@
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-style:normal;font-display:swap;src:url(../fonts/SpaceGrotesk.ttf) format("truetype")}
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-style:normal;font-display:swap;src:url(../fonts/DMSans.ttf) format("truetype")}
+@font-face{font-family:"DM Mono";font-weight:400;font-style:normal;src:url(../fonts/DMMono-Regular.ttf) format("truetype");}
+@font-face{font-family:"DM Mono";font-weight:500;font-style:normal;font-display:swap;src:url(../fonts/DMMono-Medium.ttf) format("truetype")}
+:root{--ink:#1b1b18;
+  --blue:#2b4c7e;
+  --sky:#8faadb;
+  --navy:#1d2738;
+  --ice:#e8edf5;
+  --paper:#f6f4ee;
+  --bg:#f7f6f3;
+  --faint:#efeeea;
+  --line:#dedad0;
+  --grey:#57534a;
+  --muted:#6b655a;
+  --amber:#a6470a;
+  --apricot:#fdf1e3;
+  --white:#fff;
+  --sans:"DM Sans",sans-serif;
+  --display:"Space Grotesk",sans-serif;
+  --mono:"DM Mono",monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);font:16px/1.5 var(--sans);color:var(--ink);background:#fff;font-synthesis:none}

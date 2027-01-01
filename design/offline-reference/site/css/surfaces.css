@@ -1,0 +1,131 @@
+/* Étaye B. Shared role-specific surfaces. */
+:root{--edge:clamp(20px,5vw,86px);--mast:76px;--rail:min(100%,1520px)}
+body{margin:0;background:var(--surface);color:var(--encre)}
+[data-theme=clair]{--accent:var(--blue);--encre:var(--ink);--accent-fond:var(--ice);--fond:var(--bg);--papier:var(--paper)}
+:where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.etaye-root :is(h1,h2,h3,.etaye-entete h1,.etaye-dialogue__tete h2,.etaye-tiroir__tete h2){
+  font-family:var(--display);letter-spacing:-.036em;font-weight:600;line-height:1.16;text-wrap:balance;overflow-wrap:anywhere}
+body.etaye-root :is(main,.etaye-auth,.etaye-pmain,.etaye-entete) h1{font-size:clamp(30px,3vw,48px);letter-spacing:-.054em}
+.etaye-root :is(.etaye-panneau__tete h2,.etaye-panneau__tete h3,.etaye-pmain h2){font:600 clamp(20px,1.55vw,26px)/1.22 var(--display);letter-spacing:-.04em}
+.etaye-root .etaye-app{display:flex;flex-direction:column;background:var(--surface)}
+.etaye-app .etaye-top,.etaye-ptop{display:flex;position:sticky;inset:0 0 auto;z-index:40;background:var(--blue);border:none;color:white;align-items:center;gap:16px;flex-wrap:nowrap;min-height:var(--mast);padding:0 max(var(--edge),calc((100vw - 1360px)/2))}
+.etaye-top .etaye-top__logo{width:auto;order:-3}
+.etaye-top .etaye-top__logo img,.etaye-ptop img{height:33px;filter:brightness(0) invert(1)}
+.etaye-top .etaye-contexte,.etaye-top .etaye-compte,.etaye-ptop :is(a,button,.etaye-ptop__cabinet){color:white;border:0;background:transparent}
+.etaye-top .etaye-contexte{order:-2;min-height:36px;border-radius:0;border-left:1px solid #ffffff50;padding:0 0 0 18px;width:auto}
+.etaye-top .etaye-contexte__role,.etaye-top .etaye-demo,.etaye-top .etaye-compte__nom{color:var(--ice);background:none;border:none}
+.etaye-top .etaye-contexte__cabinet{color:white;font-weight:600}
+.etaye-top .etaye-top__droite{margin-left:0;gap:6px;order:3}
+.etaye-top .etaye-top__menu{display:flex;align-items:center;justify-content:center;order:4;color:white;border:1px solid #ffffff50;border-radius:50%;width:40px;height:40px;flex:none}
+.etaye-top .etaye-top__menu:is(:hover,[aria-expanded=true]){color:var(--blue);background:white}
+.etaye-top .etaye-nav{display:none}
+.etaye-top .etaye-nav[data-open=true]{display:block;position:absolute;inset:calc(100% + 6px) var(--edge) auto auto;z-index:50;width:min(322px,94vw);max-height:calc(100dvh - var(--mast) - 24px);overflow:auto;background:var(--surface);border:1px solid var(--filet);border-radius:16px;box-shadow:0 12px 38px #1d27381a;padding:20px}
+.quick{display:flex;align-self:stretch;align-items:flex-end;justify-content:center;margin-inline:auto;gap:4px}
+.quick .etaye-nav__rangee{display:flex;align-items:center;justify-content:center;gap:9px;min-width:110px;padding:0 18px;height:calc(var(--mast) - 16px);border-radius:16px 16px 0 0;color:white;font:550 15px var(--sans);white-space:nowrap;transition:background .18s}
+.quick .etaye-nav__compte{display:none}
+.quick .etaye-nav__rangee:hover{background:#ffffff17}
+.quick .etaye-nav__rangee[aria-current=page]{background:var(--surface);color:var(--accent);font-weight:680;box-shadow:none}
+.etaye-top :focus-visible{outline-color:var(--sky);outline-offset:-3px}
+.etaye-main{margin:auto;width:var(--rail);flex:1;padding:0 var(--edge) 60px}
+.etaye-main .etaye-page{padding:clamp(24px,3vw,50px) 0;gap:30px}
+.etaye-main .etaye-banniere{background:var(--surface);padding:22px 0;border-bottom:1px solid var(--filet)}
+.etaye-main .etaye-onglets a{min-height:46px;font-weight:550}
+.etaye-main .etaye-onglets a[aria-current=page],.etaye-ptabs a[aria-current=page]{color:var(--accent);border-color:var(--accent)}
+.etaye-app .etaye-panneau,.etaye-patient .etaye-panneau{border:0;border-top:1px solid var(--filet);border-radius:0;background:transparent;overflow:visible}
+.etaye-panneau>.etaye-panneau__tete,.etaye-panneau>.etaye-panneau__corps{padding:20px 0;flex-wrap:wrap}
+.etaye-panneau>.etaye-panneau__tete{border:0;background:none}
+.etaye-root .etaye-cols{gap:clamp(22px,4vw,70px)}
+.etaye-root .etaye-cols>aside:not(:empty),.etaye-root .etaye-tiroir{padding:clamp(18px,2.1vw,36px);background:linear-gradient(134deg,var(--accent-fond),var(--surface-2));border:none;border-radius:20px;align-self:start}
+.etaye-cols>aside .etaye-panneau:first-child{border:0}
+.etaye-root .etaye-lignes__heure{font:500 15px/1.6 var(--mono);letter-spacing:-.04em;color:var(--accent)}
+.etaye-root .etaye-lignes__titre{font-weight:620;font-size:17px}
+.etaye-root .etaye-lignes>li{padding-block:17px}
+.etaye-root .etaye-bouton{min-height:44px;border-radius:28px;padding:10px 20px;font-weight:600;transition:background .18s}
+.etaye-root .etaye-bouton--principal{background:var(--accent);color:var(--sur-accent)}
+.etaye-root .etaye-bouton--principal:enabled:hover{background:var(--navy);color:#fff}
+.etaye-root .etaye-bouton--discret{padding:5px 2px}
+.etaye-root .etaye-bouton--patient{min-height:48px}
+.etaye-root :is(.etaye-champ__saisie,select,textarea){border-radius:9px;background:var(--surface);padding:12px 14px;min-height:46px;font:400 16px/1.5 var(--sans);max-width:100%}
+.etaye-root .etaye-champ__libelle{font-size:15px;font-weight:600}
+.etaye-root .etaye-bandeau{border-radius:10px}
+.etaye-root .etaye-source-texte{font:450 19px/1.55 var(--sans);background:var(--surface);padding:22px;border-radius:12px}
+.etaye-root .etaye-dialogue{border:0;border-radius:20px;box-shadow:0 22px 80px #1d273833}
+.etaye-root :is(.etaye-dialogue__tete,.etaye-tiroir__tete) h2{font-size:28px;color:var(--encre)}
+.etaye-root .etaye-tiroir{width:min(580px,100%);border-radius:24px 0 0 24px;padding:10px}
+.etaye-root .etaye-scene{background:var(--surface-2)}
+.etaye-root :is(.etaye-dialogue__pied,.etaye-tiroir__pied){padding-block:20px}
+.etaye-root .etaye-auth{background:var(--surface)!important;padding:48px var(--edge);grid-template-rows:auto 1fr auto;position:relative;isolation:isolate}
+.etaye-auth .etaye-auth__corps{align-self:center;justify-self:start;margin:60px 0;max-width:480px}
+.etaye-auth .etaye-auth__corps--large{max-width:620px}
+.etaye-auth .etaye-auth__carte{background:transparent;border:none;padding:0}
+.etaye-auth .etaye-auth__pied{max-width:520px}
+.etaye-auth .etaye-form{gap:23px}
+.etaye-auth .etaye-auth__carte .etaye-bouton--principal{min-height:52px;justify-content:center}
+.etaye-auth .etaye-auth__corps h1{margin-bottom:16px}
+.etaye-auth>div:first-child img{height:40px!important}
+.etaye-papp{background:var(--surface)}
+.etaye-ptabs{gap:clamp(6px,3vw,48px);justify-content:safe center}
+.etaye-pmain{max-width:860px;padding:48px var(--edge);gap:30px}
+.etaye-root .mail{font-family:var(--sans);border-radius:16px;overflow:hidden}
+.etaye-root .mail h1{font:600 32px/1.18 var(--display);letter-spacing:-.04em}
+.etaye-root .mail__action{border-radius:32px;background:var(--blue);color:white}
+.etaye-root .doc-a4 :is(h1,h2,h3){font-family:var(--display)}
+.etaye-root .doc-a4 .doc-entete{border-top:3pt solid var(--blue);padding-top:12pt}
+.etaye-root .doc-a4 .doc-ref{font-family:var(--mono)}
+.print-preview{width:100%;height:78vh;border:0}
+.guided-design{background:var(--accent-fond);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:16px var(--edge)}
+.guided-design a{color:var(--accent);font-weight:650}
+@media(min-width:1040px){
+  .etaye-auth:has(.etaye-auth__corps):after{content:"";position:absolute;inset:0 0 0 56%;z-index:-1;background:url(../logos/etaye-signe.svg) 54% 47% / 44% auto no-repeat,linear-gradient(144deg,var(--paper),var(--ice) 67%,var(--sky));border-radius:0 0 0 72px}
+  .etaye-auth .etaye-auth__corps,.etaye-auth .etaye-auth__pied{width:min(46vw,530px)}
+}
+@media(max-width:1260px){
+ .etaye-top :is(.etaye-compte__nom,.etaye-demo){display:none}
+ .quick .etaye-nav__rangee{min-width:0;padding:0 13px}
+}
+@media(max-width:1040px){
+ :root{--edge:3.5vw;--mast:68px}
+ .etaye-top .etaye-contexte .etaye-icone,.etaye-top .etaye-compte{display:none}
+ .quick .etaye-nav__rangee{font-size:14px;padding:0 9px;gap:6px}
+}
+@media(max-width:860px){
+ :root{--edge:5vw;--mast:60px}
+ .etaye-app .etaye-top{gap:10px}
+ .etaye-top .etaye-top__logo img{height:25px}
+ .etaye-top .etaye-top__droite{margin-left:auto}
+ .etaye-top .etaye-contexte{padding-left:10px;flex:1;min-width:0;overflow-wrap:anywhere}
+ .etaye-top .etaye-contexte__cabinet{font-size:12px}
+ .etaye-top .etaye-contexte__role{font-size:11px}
+ .quick{position:fixed;inset:auto 0 0;background:var(--surface);z-index:39;border-top:1px solid var(--filet);padding-bottom:env(safe-area-inset-bottom);gap:0}
+ .quick .etaye-nav__rangee{width:33.333%;font:550 12px/1.1 var(--sans);flex-direction:column;white-space:normal;height:64px;color:var(--encre-2);border-radius:0;padding:3px;text-align:center}
+ .quick .etaye-nav__rangee[aria-current=page]{box-shadow:inset 0 3px var(--accent)}
+ .etaye-main{padding-bottom:92px}
+ .etaye-root .etaye-cols{grid-template-columns:minmax(0,1fr)}
+ .etaye-root .etaye-auth{padding-block:28px}
+ .etaye-auth .etaye-auth__corps{margin:42px auto}
+ .etaye-root .etaye-dialogue,.etaye-root .etaye-tiroir{border-radius:0}
+ .etaye-pmain{padding-block:26px}
+ .etaye-root .etaye-page>*{min-width:0}
+ .etaye-root :is(.etaye-bouton,.etaye-lignes__titre,.etaye-def dd,.etaye-bandeau,.etaye-assertion){white-space:normal;overflow-wrap:anywhere;max-width:100%}
+ .etaye-root .etaye-dialogue__pied{gap:8px}
+ .etaye-root .etaye-dialogue__pied>*{flex:1 1 auto}
+}
+@media(max-width:550px){
+ .etaye-root .etaye-tiroir{padding:0}
+ .etaye-root .etaye-page .etaye-onglets{overflow-x:auto}
+ .etaye-root .etaye-lignes>li{padding:12px 0}
+ .etaye-root .doc-a4{padding:22px 16px}
+ .etaye-root .mail-cadre{padding:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .etaye-page,.etaye-auth__corps,.etaye-pmain{animation:appear .32s var(--ease)}
+ @keyframes appear{from{opacity:.3;transform:translateY(6px)}}
+}
+.etaye-root :is(.etaye-pmain,.etaye-visionneuse,.etaye-visionneuse__page){min-width:0;grid-template-columns:minmax(0,1fr)}
+.etaye-visionneuse__page{height:auto;max-width:100%;aspect-ratio:auto}
+.print-preview{min-width:0;display:block}
+.etaye-top .etaye-demo::before{background:var(--sky);border-radius:50%}
+.etaye-root .etaye-top .etaye-demo{color:var(--ice)}
+.etaye-root .etaye-top .etaye-compte__nom{color:white}
+.etaye-root .etaye-auth .etaye-page h1{font-size:clamp(35px,3.8vw,60px)}
+.etaye-root .etaye-page>.etaye-bouton{justify-self:start}

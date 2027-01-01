@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-26 · Choisir ou réinitialiser le scénario de démonstration · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="ouvert">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps etaye-auth__corps--large" id="contenu"><div><div class="ui-libelle etaye-2">Démonstration avec données fictives</div><h1 style="margin-top:var(--espace-1)">Scénario praticienne</h1></div><div class="etaye-auth__carte"><dl class="etaye-def" style="grid-template-columns:150px minmax(0,1fr)"><dt>Vous jouez</dt><dd>Dr Nora Lefebvre · praticienne</dd><dt>Cabinet</dt><dd>Cabinet des Tilleuls (fictif)</dd><dt>Autres personnes</dt><dd>Claire Martin, Louis Bernard (patients) · Dr Sami Rahmani · Mila Dubois</dd><dt>Données</dt><dd>Jeu etaye-design-v1 · référence lundi 2 novembre 2026 16:00</dd><dt>Limites</dt><dd>Données fictives uniquement ; ne saisissez aucune donnée réelle. Les modifications disparaissent à la réinitialisation.</dd></dl><p style="margin:0">Préparer la consultation de Claire Martin du 03/11/2026, relire un brouillon généré et ses sources, valider puis publier une explication.</p><div class="etaye-ligne"><a class="etaye-bouton etaye-bouton--principal" href="S-02.html?state=connexion">Ouvrir la démonstration</a><a class="etaye-bouton etaye-bouton--discret" href="S-01.html?state=accueil">Retour</a></div></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="reinitialiser">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps etaye-auth__corps--large" id="contenu"><div><h1>Réinitialiser la démonstration</h1></div><div class="etaye-auth__carte"><p style="margin:0">La réinitialisation efface toutes les modifications faites dans la démonstration, recharge le jeu etaye-design-v1 et ferme les sessions ouvertes.</p><p class="etaye-2" style="margin:0;font-size:14px">Réservé à l'opérateur de la démonstration. Aucune donnée réelle n'existe à effacer.</p><div class="etaye-ligne"><a class="etaye-bouton etaye-bouton--secondaire" href="S-01.html?state=accueil">Retour</a><button class="etaye-bouton etaye-bouton--discret" type="button"><span aria-hidden="true" class="etaye-icone etaye-icone--supprimer"></span>Réinitialiser la démonstration</button></div></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

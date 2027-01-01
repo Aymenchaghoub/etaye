@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-04 · Rendez-vous (e-mail) · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="html">
+<div class="mail-cadre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre rendez-vous Étaye</b></span><span>Aperçu : Votre rendez-vous a été confirmé.</span></div><div aria-label="Votre rendez-vous Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo.svg"/></div><div class="mail__corps"><h1>Votre rendez-vous a été confirmé</h1><p>Votre rendez-vous du mardi 3 novembre 2026 à 10 h 30 (heure de Paris) au Cabinet des Tilleuls a été confirmé.</p><p>Le détail est disponible dans votre espace patient.</p><a class="mail__action" href="#">Consulter le rendez-vous</a><p class="mail__lien">https://etaye.example.test/espace/rendez-vous</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div><p class="mail-entete" style="margin-top:8px">Annotation de maquette (hors e-mail) : APT-A-001.</p></div>
+</template>
+
+<template id="texte">
+<div class="mail-cadre"><div class="mail-entete"><span>Version texte brut</span></div><pre class="mail-texte">Objet : Votre rendez-vous Étaye
+À : claire.martin@example.test
+De : Étaye &lt;ne-pas-repondre@example.test&gt;
+
+Votre rendez-vous a été confirmé
+
+Votre rendez-vous du mardi 3 novembre 2026 à 10 h 30 (heure de Paris) au Cabinet des Tilleuls a été confirmé.
+
+Le détail est disponible dans votre espace patient.
+
+Consulter le rendez-vous :
+https://etaye.example.test/espace/rendez-vous
+
+Pour toute question, contactez le secrétariat du Cabinet des Tilleuls.
+
+—
+Étaye · Cas fictif
+Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</pre><p class="mail-entete" style="margin-top:8px">Annotation de maquette (hors e-mail) : APT-A-001.</p></div>
+</template>
+
+<template id="sombre">
+<div class="mail-cadre mail-cadre--sombre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre rendez-vous Étaye</b></span><span>Aperçu : Votre rendez-vous a été confirmé.</span></div><div aria-label="Votre rendez-vous Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo-sombre.svg"/></div><div class="mail__corps"><h1>Votre rendez-vous a été confirmé</h1><p>Votre rendez-vous du mardi 3 novembre 2026 à 10 h 30 (heure de Paris) au Cabinet des Tilleuls a été confirmé.</p><p>Le détail est disponible dans votre espace patient.</p><a class="mail__action" href="#">Consulter le rendez-vous</a><p class="mail__lien">https://etaye.example.test/espace/rendez-vous</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div><p class="mail-entete" style="margin-top:8px">Annotation de maquette (hors e-mail) : APT-A-001.</p></div>
+</template>
+
+<template id="modifie">
+<div class="mail-cadre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre rendez-vous Étaye</b></span><span>Aperçu : Votre rendez-vous a été modifié.</span></div><div aria-label="Votre rendez-vous Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo.svg"/></div><div class="mail__corps"><h1>Votre rendez-vous a été modifié</h1><p>Votre rendez-vous a été déplacé au mardi 3 novembre 2026 à 11 h 00 (heure de Paris), au Cabinet des Tilleuls.</p><p>Le détail est disponible dans votre espace patient.</p><a class="mail__action" href="#">Consulter le rendez-vous</a><p class="mail__lien">https://etaye.example.test/espace/rendez-vous</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div><p class="mail-entete" style="margin-top:8px">Annotation de maquette (hors e-mail) : variante (déplacement vers 11:00, comme S-27 rdv-change).</p></div>
+</template>
+
+<template id="annule">
+<div class="mail-cadre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre rendez-vous Étaye</b></span><span>Aperçu : Votre rendez-vous a été annulé.</span></div><div aria-label="Votre rendez-vous Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo.svg"/></div><div class="mail__corps"><h1>Votre rendez-vous a été annulé</h1><p>Votre rendez-vous du mardi 3 novembre 2026 à 10 h 30 (heure de Paris) au Cabinet des Tilleuls a été annulé.</p><p>Le détail est disponible dans votre espace patient.</p><a class="mail__action" href="#">Consulter le rendez-vous</a><p class="mail__lien">https://etaye.example.test/espace/rendez-vous</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div><p class="mail-entete" style="margin-top:8px">Annotation de maquette (hors e-mail) : variante (annulation).</p></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

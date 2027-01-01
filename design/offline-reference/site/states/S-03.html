@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-03 · Invitation et activation du compte · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="equipe">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><div class="ui-libelle etaye-2">Invitation à rejoindre une équipe</div><h1 style="margin-top:var(--espace-1)">Rejoindre le Cabinet des Tilleuls</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Cette invitation donne accès à l'espace des professionnels du cabinet. Elle ne donne accès à aucun dossier avant l'activation et la vérification de vos droits.</p></div><div class="etaye-auth__carte"><dl class="etaye-def" style="grid-template-columns:140px minmax(0,1fr)"><dt>Destinataire</dt><dd>Alex Rivière · al…@example.test</dd><dt>Expire le</dt><dd class="etaye-num">05/11/2026 12:00</dd><dt>Droits</dt><dd>Fixés par l'administration du cabinet · <span class="etaye-3">non précisés dans le jeu de démonstration</span></dd></dl></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-champ"><label class="etaye-champ__libelle" for="a-nom">Nom affiché <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="a-nom" type="text" value="Alex Rivière"/></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="a-pw">Mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-describedby="a-pw-a" aria-required="true" class="etaye-champ__saisie etaye-champ__saisie--focus" id="a-pw" type="password" value=""/><span class="etaye-champ__aide" id="a-pw-a">12 caractères au moins. Une phrase facile à retenir convient.</span></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="a-pw2">Confirmer le mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="a-pw2" type="password" value=""/></div><a class="etaye-bouton etaye-bouton--principal" href="S-31.html?state=equipe" style="width:100%">Activer mon compte</a></form></div><p class="etaye-3" style="font-size:13px;line-height:20px;margin:0">Ce n'est pas vous ? Ne créez pas de compte et prévenez le cabinet.</p></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="erreur">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><div class="ui-libelle etaye-2">Invitation à rejoindre une équipe</div><h1 style="margin-top:var(--espace-1)">Rejoindre le Cabinet des Tilleuls</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Cette invitation donne accès à l'espace des professionnels du cabinet. Elle ne donne accès à aucun dossier avant l'activation et la vérification de vos droits.</p></div><div class="etaye-auth__carte"><dl class="etaye-def" style="grid-template-columns:140px minmax(0,1fr)"><dt>Destinataire</dt><dd>Alex Rivière · al…@example.test</dd><dt>Expire le</dt><dd class="etaye-num">05/11/2026 12:00</dd><dt>Droits</dt><dd>Fixés par l'administration du cabinet · <span class="etaye-3">non précisés dans le jeu de démonstration</span></dd></dl></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-resume-erreurs" role="alert"><h2>1 champ à corriger</h2><ul style="margin:0;padding-left:20px"><li><a href="#a-pw2">Confirmation : les deux mots de passe sont différents</a></li></ul></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="a-nom">Nom affiché <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="a-nom" type="text" value="Alex Rivière"/></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="a-pw">Mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-describedby="a-pw-a" aria-required="true" class="etaye-champ__saisie" id="a-pw" type="password" value=""/><span class="etaye-champ__aide" id="a-pw-a">12 caractères au moins. Une phrase facile à retenir convient.</span></div><div class="etaye-champ etaye-champ--erreur"><label class="etaye-champ__libelle" for="a-pw2">Confirmer le mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-describedby="a-pw2-a" aria-invalid="true" aria-required="true" class="etaye-champ__saisie" id="a-pw2" type="password" value=""/><span class="etaye-champ__aide" id="a-pw2-a">Erreur : les deux mots de passe sont différents. Saisissez-les à nouveau.</span></div><a class="etaye-bouton etaye-bouton--principal" href="S-05.html?state=choix" style="width:100%">Activer mon compte</a></form></div><p class="etaye-3" style="font-size:13px;line-height:20px;margin:0">Ce n'est pas vous ? Ne créez pas de compte et prévenez le cabinet.</p></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="expiree">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Cette invitation a expiré</h1></div><div class="etaye-auth__carte"><p style="margin:0">Les invitations ont une durée de validité limitée. Demandez à l'administration du cabinet de vous en envoyer une nouvelle.</p><a class="etaye-bouton etaye-bouton--secondaire" href="S-02.html?state=connexion" style="width:100%">Revenir à la connexion</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="revoquee">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Cette invitation n'est plus valable</h1></div><div class="etaye-auth__carte"><p style="margin:0">Elle a été annulée par le cabinet. Aucun compte n'a été activé.</p><a class="etaye-bouton etaye-bouton--secondaire" href="S-02.html?state=connexion" style="width:100%">Revenir à la connexion</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="invalide">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Lien d'invitation invalide</h1></div><div class="etaye-auth__carte"><p style="margin:0">Le lien est incomplet ou ne correspond à aucune invitation en cours. Vérifiez que vous avez ouvert le lien complet de l'e-mail.</p><a class="etaye-bouton etaye-bouton--secondaire" href="S-02.html?state=connexion" style="width:100%">Revenir à la connexion</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="deja-utilisee">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Cette invitation vient d'être utilisée</h1></div><div class="etaye-auth__carte"><p style="margin:0">Elle a déjà servi à activer un compte, peut-être dans un autre onglet. Connectez-vous pour continuer.</p><a class="etaye-bouton etaye-bouton--principal" href="S-02.html?state=connexion" style="width:100%">Se connecter</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

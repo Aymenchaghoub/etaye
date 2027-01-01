@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-02 · Activation de l&#x27;espace patient (e-mail) · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="html">
+<div class="mail-cadre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre invitation à l'espace patient Étaye</b></span><span>Aperçu : Votre cabinet vous propose d'activer votre espace.</span></div><div aria-label="Votre invitation à l'espace patient Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo.svg"/></div><div class="mail__corps"><h1>Activez votre espace patient</h1><p>Le Cabinet des Tilleuls vous propose d'activer votre espace patient sur Étaye.</p><p>Ce lien est personnel, ne sert qu'une fois et expire à la date indiquée sur la page d’activation.</p><a class="mail__action" href="#">Activer mon espace patient</a><p class="mail__lien">https://etaye.example.test/activation/… (lien personnel, jeton masqué)</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls. Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div></div>
+</template>
+
+<template id="texte">
+<div class="mail-cadre"><div class="mail-entete"><span>Version texte brut</span></div><pre class="mail-texte">Objet : Votre invitation à l'espace patient Étaye
+À : claire.martin@example.test
+De : Étaye &lt;ne-pas-repondre@example.test&gt;
+
+Activez votre espace patient
+
+Le Cabinet des Tilleuls vous propose d'activer votre espace patient sur Étaye.
+
+Ce lien est personnel, ne sert qu'une fois et expire à la date indiquée sur la page d’activation.
+
+Activer mon espace patient :
+https://etaye.example.test/activation/… (lien personnel, jeton masqué)
+
+Pour toute question, contactez le secrétariat du Cabinet des Tilleuls. Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message.
+
+—
+Étaye · Cas fictif
+Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</pre></div>
+</template>
+
+<template id="sombre">
+<div class="mail-cadre mail-cadre--sombre"><div class="mail-entete"><span>De : <b>Étaye</b> &lt;ne-pas-repondre@example.test&gt;</span><span>À : <b>claire.martin@example.test</b></span><span>Objet : <b>Votre invitation à l'espace patient Étaye</b></span><span>Aperçu : Votre cabinet vous propose d'activer votre espace.</span></div><div aria-label="Votre invitation à l'espace patient Étaye" class="mail" role="article"><div class="mail__logo"><img alt="Étaye" src="../logos/etaye-logo-sombre.svg"/></div><div class="mail__corps"><h1>Activez votre espace patient</h1><p>Le Cabinet des Tilleuls vous propose d'activer votre espace patient sur Étaye.</p><p>Ce lien est personnel, ne sert qu'une fois et expire à la date indiquée sur la page d’activation.</p><a class="mail__action" href="#">Activer mon espace patient</a><p class="mail__lien">https://etaye.example.test/activation/… (lien personnel, jeton masqué)</p><p class="mail__aide">Pour toute question, contactez le secrétariat du Cabinet des Tilleuls. Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message.</p></div><div class="mail__pied">Étaye · Cas fictif<br/>Message automatique envoyé à claire.martin@example.test. Ne répondez pas à ce message.</div></div></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

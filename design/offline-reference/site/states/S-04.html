@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-04 · Récupération d&#x27;accès · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="demande">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Récupérer votre accès</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Indiquez l'adresse de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</p></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-mail">Adresse e-mail <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie etaye-champ__saisie--focus" id="r-mail" type="email" value=""/></div><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=envoye" style="width:100%">Recevoir un lien</a></form></div><a href="S-02.html?state=connexion">Revenir à la connexion</a></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="envoye">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Vérifiez votre messagerie</h1></div><div class="etaye-auth__carte"><p style="margin:0">Si un compte correspond à <strong>nora.lefebvre@example.test</strong>, un e-mail vient d'être envoyé avec un lien pour choisir un nouveau mot de passe.</p><p class="etaye-2" style="margin:0;font-size:14px">Le lien est valable pour une durée limitée et ne sert qu'une fois. Rien reçu ? Vérifiez les indésirables, puis refaites la demande.</p><a class="etaye-bouton etaye-bouton--secondaire" href="S-02.html?state=connexion" style="width:100%">Revenir à la connexion</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="nouveau">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Choisir un nouveau mot de passe</h1></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-pw">Nouveau mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-describedby="r-pw-a" aria-required="true" class="etaye-champ__saisie etaye-champ__saisie--focus" id="r-pw" type="password" value=""/><span class="etaye-champ__aide" id="r-pw-a">12 caractères au moins.</span></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-pw2">Confirmer le nouveau mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="r-pw2" type="password" value=""/></div><p class="etaye-2" style="margin:0;font-size:14px">Après le changement, vos autres sessions ouvertes seront fermées.</p><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=reussi" style="width:100%">Enregistrer le mot de passe</a></form></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="nouveau-erreur">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Choisir un nouveau mot de passe</h1></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-resume-erreurs" role="alert"><h2>1 champ à corriger</h2><ul style="margin:0;padding-left:20px"><li><a href="#r-pw">Nouveau mot de passe : 12 caractères au moins</a></li></ul></div><div class="etaye-champ etaye-champ--erreur"><label class="etaye-champ__libelle" for="r-pw">Nouveau mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-describedby="r-pw-a" aria-invalid="true" aria-required="true" class="etaye-champ__saisie" id="r-pw" type="password" value=""/><span class="etaye-champ__aide" id="r-pw-a">Erreur : 12 caractères au moins. Le champ a été effacé.</span></div><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-pw2">Confirmer le nouveau mot de passe <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="r-pw2" type="password" value=""/></div><p class="etaye-2" style="margin:0;font-size:14px">Après le changement, vos autres sessions ouvertes seront fermées.</p><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=reussi" style="width:100%">Enregistrer le mot de passe</a></form></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="lien-expire">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Ce lien n'est plus valable</h1></div><div class="etaye-auth__carte"><p style="margin:0">Il a expiré ou a déjà été utilisé. Votre mot de passe n'a pas changé.</p><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=demande" style="width:100%">Faire une nouvelle demande</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="reussi">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Mot de passe modifié</h1></div><div class="etaye-auth__carte"><p style="margin:0">Vos autres sessions ont été fermées. Connectez-vous avec votre nouveau mot de passe.</p><a class="etaye-bouton etaye-bouton--principal" href="S-02.html?state=connexion" style="width:100%">Se connecter</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="limite">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Récupérer votre accès</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Indiquez l'adresse de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</p></div><div class="etaye-bandeau etaye-bandeau--attention" role="alert"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--alerte"></span><div><div class="etaye-bandeau__titre">Trop de demandes</div><div>Les demandes sont temporairement limitées. Réessayez dans quelques minutes.</div></div><span></span></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-mail">Adresse e-mail <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="r-mail" type="email" value="nora.lefebvre@example.test"/></div><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=envoye" style="width:100%">Recevoir un lien</a></form></div><a href="S-02.html?state=connexion">Revenir à la connexion</a></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="reseau">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Récupérer votre accès</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Indiquez l'adresse de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</p></div><div class="etaye-bandeau etaye-bandeau--attention" role="alert"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--alerte"></span><div><div class="etaye-bandeau__titre">La demande n'a pas pu être envoyée</div><div>Problème de connexion. Votre adresse est conservée ; vous pouvez réessayer.</div></div><div class="etaye-bandeau__actions"><button class="etaye-bouton etaye-bouton--secondaire" type="button"><span aria-hidden="true" class="etaye-icone etaye-icone--relancer"></span>Réessayer</button></div></div><div class="etaye-auth__carte">
+<form class="etaye-form" novalidate=""><div class="etaye-champ"><label class="etaye-champ__libelle" for="r-mail">Adresse e-mail <span aria-hidden="true" class="etaye-req">*</span></label><input aria-required="true" class="etaye-champ__saisie" id="r-mail" type="email" value="nora.lefebvre@example.test"/></div><a class="etaye-bouton etaye-bouton--principal" href="S-04.html?state=envoye" style="width:100%">Recevoir un lien</a></form></div><a href="S-02.html?state=connexion">Revenir à la connexion</a></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

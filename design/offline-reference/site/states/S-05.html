@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-05 · Choix du cabinet et du contexte d&#x27;accès · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="choix">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps etaye-auth__corps--large" id="contenu"><div><h1>Choisir un contexte de travail</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Dr Sami Rahmani · sami.rahmani@example.test. Chaque cabinet a ses propres dossiers ; rien n'est partagé entre eux.</p></div><ul class="etaye-pliste"><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet des Tilleuls</strong><small style="font-size:14px;line-height:20px">Praticien · dossiers, agenda, validation et publication patient</small></div><a class="etaye-bouton etaye-bouton--secondaire" href="S-06.html?state=sami-a">Ouvrir</a></li><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet du Canal</strong><small style="font-size:14px;line-height:20px">Praticien · dossiers, agenda et validation · publication patient non autorisée dans ce cabinet</small></div><a class="etaye-bouton etaye-bouton--secondaire" href="S-06.html?state=jour-vide">Ouvrir</a></li></ul><p class="etaye-3" style="font-size:13px;line-height:20px;margin:0">Vous pourrez changer de contexte depuis l'en-tête. Les recherches et brouillons ouverts ne passent pas d'un cabinet à l'autre.</p></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="un-seul">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Ouverture du Cabinet des Tilleuls</h1></div><div class="etaye-auth__carte"><p style="margin:0">Vous n'avez qu'un contexte de travail : Dr Nora Lefebvre, praticienne au Cabinet des Tilleuls. La page Aujourd'hui s'ouvre directement.</p><a class="etaye-bouton etaye-bouton--principal" href="S-06.html?state=nora" style="width:100%">Ouvrir Aujourd'hui</a></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="desactive">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps etaye-auth__corps--large" id="contenu"><div><h1>Choisir un contexte de travail</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Dr Sami Rahmani · sami.rahmani@example.test. Chaque cabinet a ses propres dossiers ; rien n'est partagé entre eux.</p></div><ul class="etaye-pliste"><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet des Tilleuls</strong><small style="font-size:14px;line-height:20px">Praticien · dossiers, agenda, validation et publication patient</small></div><a class="etaye-bouton etaye-bouton--secondaire" href="S-06.html?state=nora">Ouvrir</a></li><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet du Canal</strong><small style="font-size:14px;line-height:20px">Praticien · accès suspendu par l'administration du cabinet</small></div><span class="etaye-3" style="font-size:13px">Suspendu</span></li></ul><p class="etaye-3" style="font-size:13px;line-height:20px;margin:0">Vous pourrez changer de contexte depuis l'en-tête. Les recherches et brouillons ouverts ne passent pas d'un cabinet à l'autre.</p></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="retire">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps etaye-auth__corps--large" id="contenu"><div><h1>Choisir un contexte de travail</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Dr Sami Rahmani · sami.rahmani@example.test. Chaque cabinet a ses propres dossiers ; rien n'est partagé entre eux.</p></div><div class="etaye-bandeau etaye-bandeau--attention" role="alert"><span aria-hidden="true" class="etaye-icone etaye-icone--18 etaye-icone--alerte"></span><div><div class="etaye-bandeau__titre">Ce contexte n'est plus disponible</div><div>Votre accès au Cabinet du Canal a changé pendant votre choix. Aucune donnée de ce cabinet n'a été ouverte.</div></div><span></span></div><ul class="etaye-pliste"><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet des Tilleuls</strong><small style="font-size:14px;line-height:20px">Praticien · dossiers, agenda, validation et publication patient</small></div><a class="etaye-bouton etaye-bouton--secondaire" href="S-06.html?state=nora">Ouvrir</a></li><li><span aria-hidden="true" class="etaye-icone etaye-icone--24 etaye-icone--cabinet etaye-2"></span><div class="etaye-pliste__txt"><strong>Cabinet du Canal</strong><small style="font-size:14px;line-height:20px">Praticien · accès retiré à 16:01</small></div><span class="etaye-3" style="font-size:13px">N'est plus disponible</span></li></ul><p class="etaye-3" style="font-size:13px;line-height:20px;margin:0">Vous pourrez changer de contexte depuis l'en-tête. Les recherches et brouillons ouverts ne passent pas d'un cabinet à l'autre.</p></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>

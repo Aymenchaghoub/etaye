@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-22 · Expiration de session · Étaye</title>
+<link rel="stylesheet" href="../css/identity.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/surfaces.css">
+</head>
+<body class="etaye-root">
+<template id="ouvert">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Votre session a expiré</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Pour protéger les dossiers, la session se ferme après une période d'inactivité.</p></div><div class="etaye-auth__carte"><p style="margin:0">Vos notes en cours sont gardées en mémoire pour ce compte et ce cabinet. Elles ne seront pas envoyées automatiquement : vous les retrouverez après reconnexion et choisirez de les enregistrer.</p><div class="etaye-ligne"><a class="etaye-bouton etaye-bouton--principal" href="S-02.html?state=retour">Se reconnecter</a><button class="etaye-bouton etaye-bouton--discret" type="button">Quitter la session</button></div></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+
+<template id="publication">
+<div class="etaye-root etaye-auth"><div><img alt="Étaye" class="etaye-logo-c" src="../logos/etaye-logo.svg" style="height:28px"/><img alt="Étaye" class="etaye-logo-s" src="../logos/etaye-logo-sombre.svg" style="height:28px"/></div>
+<main class="etaye-auth__corps" id="contenu"><div><h1>Votre session a expiré</h1><p class="etaye-2" style="margin:var(--espace-2) 0 0">Pour protéger les dossiers, la session se ferme après une période d'inactivité.</p></div><div class="etaye-auth__carte"><p style="margin:0">La publication n'a pas été envoyée. Après reconnexion, vous reverrez la vérification avant de publier ; rien ne part automatiquement.</p><div class="etaye-ligne"><a class="etaye-bouton etaye-bouton--principal" href="S-02.html?state=retour">Se reconnecter</a><button class="etaye-bouton etaye-bouton--discret" type="button">Quitter la session</button></div></div></main>
+<footer class="etaye-auth__pied"><span class="etaye-demo">Cas fictif</span><span class="etaye-3" style="font-size:12px">Projet de démonstration — aucun usage clinique</span></footer></div>
+</template>
+<script src="../journeys.js"></script>
+<script src="../states.js"></script>
+</body></html>
