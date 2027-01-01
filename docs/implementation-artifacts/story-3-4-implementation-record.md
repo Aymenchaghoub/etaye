@@ -30,7 +30,7 @@
 
 ## Opened running comparisons
 
-The local [review page](../design/reviews/2026-11-27-story-3-4-runtime.html) presents the matched specimen and running capture for each state. The evidence directory is the local sibling `../etaye-design-receipts/2026-11-27-story-3-4-runtime/`. Each pair is named `<state>-<width>-<theme>-{specimen,application}.png`. The state list maps to the approved specimen IDs. Real data are synthetic. Three rows of this sample use a single browser interception to reproduce a transport or display state reliably.
+The local [review page](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-27-story-3-4-runtime.html) presents the matched specimen and running capture for each state. The evidence directory is the local sibling `../etaye-design-receipts/2026-11-27-story-3-4-runtime/`. Each pair is named `<state>-<width>-<theme>-{specimen,application}.png`. The state list maps to the approved specimen IDs. Real data are synthetic. Three rows of this sample use a single browser interception to reproduce a transport or display state reliably.
 
 | Opened state | Widths in CSS px | Notes |
 | --- | --- | --- |

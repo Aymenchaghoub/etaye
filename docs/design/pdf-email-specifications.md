@@ -1,6 +1,6 @@
 # PDF, print and transactional email specifications
 
-Status: Ready for design. 2026-11-02. Specifications and fictional content only; final document mockups and visual review are the next phase. [BR-016](../planning-artifacts/business-rules.md) and [access matrix](../planning-artifacts/access-matrix.md) govern exports. No prescription template. P-04 follow-up overview is deferred under D-07 until a distinct use case is accepted.
+V2 working inventory. Use these functional requirements with [the visual contract](design-system.md) and [the review queue](README.md). Historical approvals refer to earlier revisions. See [coverage](coverage.csv) for the current review scope.
 
 Actual short, long and incomplete fictional text blocks and a source appendix are provided in [document content samples](document-content-samples.md). They preserve the shared dataset; pagination stress copies must be labeled as repeated layout material, never extra clinical events.
 

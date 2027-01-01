@@ -34,4 +34,4 @@ The installed BMAD readiness criteria pass for the authorized story. FR-002 and 
 - Given a stale, hidden or revoked route, when the browser requests or re-enters it, then the gate checks fresh authority and returns a generic recovery without protected data. Given a failed save, when the user retries or stays, then the input remains scoped to the authorized source (AT-003-B).
 - Given the required states in French, when reviewed at the approved widths and both themes, then labels and actions reflow, focus visibly reaches keyboard controls, Escape is safe, and loading and failure states match the reviewed designs (AT-003-C).
 
-[Context packet and source versions](story-1-3-context-packet.md) · [Design approval and evidence](../design/reviews/2026-11-21-story-1-3-variants.md)
+[Context packet and source versions](story-1-3-context-packet.md) · [Design approval and evidence](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-21-story-1-3-variants.md)

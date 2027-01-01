@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and verify the token tables of docs/design/design-system.md.
+"""Generate and verify the token tables of docs/design/runtime-tokens.md.
 
 The tables come from the received CSS tokens and are cross-checked against the values
 resolved from Figma (docs/design/figma/resolved-tokens.json). A disagreement stops the
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOKENS_CSS = ROOT / "design/received/2026-11-03/export/etaye-design-system/tokens/tokens.css"
 ICONS_CSS = ROOT / "design/received/2026-11-03/icons.css"
 RESOLVED = ROOT / "docs/design/figma/resolved-tokens.json"
-DOC = ROOT / "docs/design/design-system.md"
+DOC = ROOT / "docs/design/runtime-tokens.md"
 
 # (Figma role, CSS variable, use). The use column restates the token reference and the received CSS.
 ROLES = [
@@ -190,7 +190,7 @@ def main():
         print("generated blocks written")
         return 0
     problems = check()
-    print("\n".join(problems) if problems else "design-system.md matches the CSS tokens and the Figma-resolved values")
+    print("\n".join(problems) if problems else "runtime-tokens.md matches the CSS tokens and the Figma-resolved values")
     return 1 if problems else 0
 
 

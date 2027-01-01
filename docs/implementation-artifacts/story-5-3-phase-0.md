@@ -1,6 +1,6 @@
 # Story 5.3 Phase 0: Inspect dated statement support
 
-**Status.** The scope is decided: [UD-163 and UD-164](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **approved** for this story only ([UD-165](../planning-artifacts/decisions-assumptions.md#story-53-design-approval--2026-12-23)), and development is **authorized** for this story only ([UD-166](../planning-artifacts/decisions-assumptions.md#story-53-development-authorization--2026-12-23)). The approved states and texts are the second version of the [review page](../design/reviews/2026-12-23-story-5-3-phase0-review.html).
+**Status.** The scope is decided: [UD-163 and UD-164](../planning-artifacts/decisions-assumptions.md#story-53-scope-arbitration--2026-12-23), 2026-12-23. The design is **approved** for this story only ([UD-165](../planning-artifacts/decisions-assumptions.md#story-53-design-approval--2026-12-23)), and development is **authorized** for this story only ([UD-166](../planning-artifacts/decisions-assumptions.md#story-53-development-authorization--2026-12-23)). The approved states and texts are the second version of the [review page](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-12-23-story-5-3-phase0-review.html).
 
 ## Goal and revision
 
@@ -13,7 +13,7 @@ Code revision read: `b02c981`. Read whole: the generated source file of the stor
 - BR-012 ([rules](../planning-artifacts/business-rules.md)), with the scope of the mechanical checks added by UD-163 and UD-164. The story index forgot BR-012; it now lists it.
 - UD-22 and UD-30: the brief is computed, stays DRAFT, is acknowledged by exact version, and is never validated or published. A flag does not block the acknowledgement.
 - UD-31: a result is never a score and never labeled verified.
-- UD-60: same shell and background in every state of S-18. Reference: the 5.2 specimen [`s-18-brouillon.html`](../design/reviews/2026-12-07-story-5-2-specimens/s-18-brouillon.html) (UD-152), content on `--surface`, brief text in the running layout of `apps/web/src/brief/brief.css`, both themes. Drawer reference: `design/offline-reference/site/ecrans/I-09/ouvert.html`.
+- UD-60: same shell and background in every state of S-18. Reference: the 5.2 specimen [`s-18-brouillon.html`](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-12-07-story-5-2-specimens/s-18-brouillon.html) (UD-152), content on `--surface`, brief text in the running layout of `apps/web/src/brief/brief.css`, both themes. Drawer reference: `design/offline-reference/site/ecrans/I-09/ouvert.html`.
 
 ## State of the code (verified observations)
 

@@ -19,13 +19,6 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: chore
-  - package-ecosystem: pip
-    directory: /design/corrections
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
-    commit-message:
-      prefix: chore
   # Application dependencies. Grouping limits the number of pull requests (each runs the full checks); security
   # updates are separate from version updates, are not grouped and are not delayed by the cooldown.
   - package-ecosystem: npm

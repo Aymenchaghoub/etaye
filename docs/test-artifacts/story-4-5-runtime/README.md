@@ -1,6 +1,6 @@
 # Story 4.5 running UI captures
 
-The [interactive review](../../design/reviews/2026-12-05-story-4-5-running-review.html) selects 80 Chromium captures from the packaged API, Web and PostgreSQL. All accounts and visits are synthetic. The original captures use application revision `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`, with later states and replacements identified below. The reference links and sizes are inventoried in the [Phase 0 evidence](../../design/reviews/2026-12-04-story-4-5-visual-evidence.md).
+The [interactive review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-12-05-story-4-5-running-review.html) selects 80 Chromium captures from the packaged API, Web and PostgreSQL. All accounts and visits are synthetic. The original captures use application revision `14e34f30f2a525a44af1bfc9b838c6e2c83dd41a`, with later states and replacements identified below. The reference links and sizes are inventoried in the [Phase 0 evidence](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-12-04-story-4-5-visual-evidence.md).
 
 | Opened state | Light | Dark |
 | --- | --- | --- |

@@ -63,7 +63,7 @@ Java 25 verification passed 150 tests, Chromium smoke passed 19 tests, and the i
 
 ## Design Notes
 
-Baseline inspected on 2026-11-20 at `da7ff5ae3f0f39840e279d94d633b78ce8dedd30`. FR-001, BR-003/005/015–018, J-01, ADR-003/004/008, the API contract and AT-002 govern the slice. Use ADR-004's 30-minute idle and 8-hour absolute values as initial demo defaults and UD-26's 15-minute recovery limit. Verify the visual source through the [approved HTML review](../design/reviews/2026-11-20-story-1-2-review.md). Figma reconciliation remains open.
+Baseline inspected on 2026-11-20 at `da7ff5ae3f0f39840e279d94d633b78ce8dedd30`. FR-001, BR-003/005/015–018, J-01, ADR-003/004/008, the API contract and AT-002 govern the slice. Use ADR-004's 30-minute idle and 8-hour absolute values as initial demo defaults and UD-26's 15-minute recovery limit. Verify the visual source through the [approved HTML review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-20-story-1-2-review.md). Figma reconciliation remains open.
 
 ## Verification
 

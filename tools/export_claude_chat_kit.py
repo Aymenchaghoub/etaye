@@ -26,6 +26,7 @@ GROUPS = {
     "02-design-system-and-existing-figma.md": [
         "docs/planning-artifacts/ux/DESIGN.md",
         "docs/planning-artifacts/ux/EXPERIENCE.md",
+        "docs/design/design-system.md",
         "docs/design/figma-inventory.md",
         "docs/design/token-reference.md",
         "docs/design/figma/color-table.md",
@@ -97,22 +98,16 @@ def build_payload():
     for target, source in copies.items():
         payload[target] = read_source(source)
         source_map[target] = [source]
-    intro = """# Étaye — resume the existing Claude design session
-
-Read attachment 08 and this handoff first. Recover current sources before generating more;
-keep any newer tracker and use attachment 06 as a scope snapshot, never a reset command.
-Aymen authorized continuing HTML design/prototypes while Figma is unavailable. Track HTML
-progress separately and record real Figma nodes only after actual synchronization.
-
-**This kit does not contain the latest corrected mockup source bundle.** Recover it from
-the existing Claude chat/artifact or request its latest export. Do not restore an old ZIP
-over newer work. No token, recent working mockup, screenshot or approval is implied here.
+    intro = """# Étaye V2
+Read the design handoff and the current repository first. Use the consultation prototype
+as the visual reference. The archive contains specifications, not the live prototype.
+Use docs/design/README.md to identify work that still needs review. Keep the story gate.
 
 ## Scope and missing context
 
 Files 01–04 bundle the named product/rules/access/assumptions/glossary/deferred, UX/token,
 screen/interaction and PDF/email specifications. Files 05/06 are the synthetic dataset and
-Figma scope tracker; 07 is the historical bundle review; 08 is the canonical recovery note.
+Figma scope tracker; 07 explains the V2 migration; 08 is the canonical recovery note.
 PROMPT-TO-PASTE.txt is the short continuation prompt. manifest.json records the actual
 source commit, dirty-tree flag, source hashes and exact payload hashes.
 

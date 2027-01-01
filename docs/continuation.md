@@ -1,12 +1,16 @@
 # Session handoff
 
-Updated 2026-12-27. Run `python3 tools/project_state.py` first: it computes delivered stories, the next one, its blockers and the state of Git. This note only holds what a script cannot know. Rewrite it at the end of a session, do not add to it. Older sessions are in the [archive](continuation-archive.md).
+Updated 2027-01-01. Run `python3 tools/project_state.py` first: it computes delivered stories, the next one, its blockers and the state of Git. This note only holds what a script cannot know. Rewrite it at the end of a session, do not add to it. Older sessions are in the [archive](continuation-archive.md).
+
+## Design branch
+
+Aymen requested a V2 design handoff on docs/design-v2. Start at [the new plan](design/README.md). The team Figma file contains the consultation path. Story approval history below belongs to the previous design. The V2 variants need review before replacing any approved implementation. No production code, deployment or story gate changed here.
 
 ## Now
 
 M3 is in progress. Story 5.3 has its scope (UD-163, UD-164), its approved design (UD-165) and its development authorization (UD-166), for this story only. No application code, test or migration is written yet.
 
-All of it comes from [pull request 233](https://github.com/Aymenchaghoub/etaye/pull/233), with BR-012, the criteria of 5.3, 6.3 and 6.4, D-92 and D-93. Start from the [phase 0 file](implementation-artifacts/story-5-3-phase-0.md) and the [approved page](design/reviews/2026-12-23-story-5-3-phase0-review.html), which stays unchanged.
+All of it comes from [pull request 233](https://github.com/Aymenchaghoub/etaye/pull/233), with BR-012, the criteria of 5.3, 6.3 and 6.4, D-92 and D-93. Start from the [phase 0 file](implementation-artifacts/story-5-3-phase-0.md) and the [approved page](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-12-23-story-5-3-phase0-review.html), which stays unchanged.
 
 Staging serves `24d082f` (PR #229) at 100 % of the traffic, delivered by the [automatic run 51415647102](https://github.com/Aymenchaghoub/etaye/actions/runs/51415647102) with no migration. The fallback is revision `ca-etaye-demo--git-1aa015be4592-48415249028-1`, kept at 0 % of the traffic. It still carries the vulnerabilities that PR #229 fixes.
 
@@ -35,4 +39,4 @@ The rest of this note is the state of `main`. The newer handoff of story 5.3 is 
 
 ## Next
 
-Once pull request 233 is on `main`, implement story 5.3 on `feat/5.3-inspect-statement-support` with the tests listed in the phase 0 file. First point to prove: a source must be read under the clinical scope, or the chosen answers of a preparation come back empty without an error. Aymen approves the captures of the running application, then the merge, separately.
+Review the V2 source states for 5.3 with Aymen. Compare against the active feature branch before any client work. Review the design branch separately. Preserve the feature branch handoff at integration.

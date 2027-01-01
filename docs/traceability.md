@@ -95,7 +95,7 @@ Detailed I-01–28 mappings are in the interaction catalog and coverage rows. FR
 
 ## HTML reception evidence, 3 November 2026
 
-[Independent review](design/reviews/2026-11-03-reception.md) and [76-row HTML reception tracker](design/html-reception.csv) extend this mapping with actual design evidence. Delivery, automatic inspection, targeted visual review, Aymen approval and Figma synchronization are separate axes. Existing Figma coverage and all37 backlog stories remain unchanged. These are design corrections, not implementation stories or passing application tests.
+[Independent review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-03-reception.md) and [76-row HTML reception tracker](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/html-reception.csv) extend this mapping with actual design evidence. Delivery, automatic inspection, targeted visual review, Aymen approval and Figma synchronization are separate axes. Existing Figma coverage and all37 backlog stories remain unchanged. These are design corrections, not implementation stories or passing application tests.
 
 | Findings | Requirement / rule / journey | Surfaces | Existing data/API boundary | Existing story / acceptance design |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ Detailed I-01–28 mappings are in the interaction catalog and coverage rows. FR
 | DHR-013 | FR-018; BR-017; J-07 | S-34,I-25 | AuditEvent/listScopedAudit permission projection | 2.4 / AT-008 |
 | DHR-017–019,022–024 | FR-017/019/020; BR-016/018; design/review gate | All HTML families; P-01–03, S-30,S-39,I-19,I-28 | ExportArtifact, frozen source/assets/evidence manifest; Figma pending | 8.1–8.3,9.1–9.3 / AT-032–037 |
 
-The REPORT's twelve decision subquestions and acknowledgement-contract gap are recorded in [decision reconciliation](design/reviews/2026-11-03-decisions.md). Existing canonical behavior is not rewritten to match mockups; new proposals remain pending Aymen.
+The REPORT's twelve decision subquestions and acknowledgement-contract gap are recorded in [decision reconciliation](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-03-decisions.md). Existing canonical behavior is not rewritten to match mockups; new proposals remain pending Aymen.
 
 
 ## Story 1.4 isolation verification
@@ -169,17 +169,17 @@ UD-71 confirms that story 3.3 is read-only and records what the build deliberate
 | AT-012-B | Read seeded correction lineage, preserve explicit interval absence and the as-of and authorization boundaries. Document extraction resumes under D-01. | Validate manual input, source selection, correction reason, version and retry guards. |
 | AT-012-C | S-12 specimen approval and a separate SAMPLED running-UI matrix. Whole-record refusal and expiry reuse the approved destinations. | I-07 form, recovery and responsive design review. |
 
-[Scope decision UD-78](planning-artifacts/decisions-assumptions.md#story-34-scope-arbitration--2026-11-27) · [Exact acceptance text](planning-artifacts/epics/epic-3.md#story-34-enter-and-correct-laboratory-results) · [S-12 design review](design/reviews/2026-11-27-story-3-4-design-review.md)
+[Scope decision UD-78](planning-artifacts/decisions-assumptions.md#story-34-scope-arbitration--2026-11-27) · [Exact acceptance text](planning-artifacts/epics/epic-3.md#story-34-enter-and-correct-laboratory-results) · [S-12 design review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-27-story-3-4-design-review.md)
 
 ## Story 3.2 record evidence verification
 
-Executed evidence for the delivered read side. [Implementation record](implementation-artifacts/story-3-2-implementation-record.md) · [Running-UI review](design/reviews/2026-11-24-story-3-2-runtime.md) (visual approval pending Aymen's decision).
+Executed evidence for the delivered read side. [Implementation record](implementation-artifacts/story-3-2-implementation-record.md) · [Running-UI review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-24-story-3-2-runtime.md) (visual approval pending Aymen's decision).
 
 | Criterion | Executed evidence | Where |
 |---|---|---|
 | AT-010-A dated history, allergies, reported treatments, source types, `asOf` without later revisions | Real HTTP on PostgreSQL over the seeded fixture; real-stack browser spec | `RecordEvidenceFixtureHttpTest`, `RecordEvidenceHttpTest`, `apps/web/e2e/record.spec.ts` |
 | AT-010-B unknown or not asked, never absence; conflicting reports visible | The BR-008 section state as one pure rule, exhaustive test against an independent oracle; fixture and browser cases | `SectionStateRuleTest`, `RecordEvidenceFixtureHttpTest`, `apps/web/tests/record.spec.ts` |
-| AT-010-C long content, keyboard, loading and failure | Smoke on every state with axe-core, overflow and clipping measured on rendered boxes; opened side-by-side captures | `apps/web/tests/record.spec.ts`, [running-UI review](design/reviews/2026-11-24-story-3-2-runtime.md) |
+| AT-010-C long content, keyboard, loading and failure | Smoke on every state with axe-core, overflow and clipping measured on rendered boxes; opened side-by-side captures | `apps/web/tests/record.spec.ts`, [running-UI review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-24-story-3-2-runtime.md) |
 | D-55 source cases in the isolation matrix | Eight measured cases and the `hidden-source` parity group | `ResourceIsolationMatrixHttpTest`, `apps/api/src/test/resources/isolation/matrix-cases.json` |
 | D-54 reset restores the evidence | An added revision does not survive a reset; seeded rows and counts are restored; V8 to V10 upgrade of an existing demonstration database | `DemoHttpTest`, `RecordEvidenceMigrationTest` |
 | Read-only runtime role, immutability, row-level security | Catalog verification of privileges and RLS flags; owner updates and deletes rejected | `PracticeIsolationTest`, `RecordEvidenceHttpTest` |

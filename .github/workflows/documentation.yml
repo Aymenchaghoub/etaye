@@ -48,7 +48,7 @@ jobs:
             .venv-docs/bin/python tools/guard.py ci --base HEAD^1 --branch "$BRANCH" --title "$TITLE"
           fi
       - name: Lint first-party Python tooling
-        run: .venv-docs/bin/ruff check --select E9,F tools design/corrections design/figma-background-study docs/design/background-study
+        run: .venv-docs/bin/ruff check --select E9,F tools design/offline-reference/snapshot.py
       - name: Verify resume kit preservation, archive integrity and Python coverage floors
         run: |
           mkdir -p reports
@@ -61,23 +61,12 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      - name: Verify local design importer preservation
+      - name: Check V2 mockups, navigation and local identity
         run: |
-          node --check design/figma-local-import/code.js
-          node --check design/figma-local-import/capture.js
-          node --test design/figma-local-import/test-plugin.cjs
-          node --check design/figma-windows-import/code.js
-          node design/figma-windows-import/test-plugin.cjs
-          node --check design/figma-native-closure/runtime.js
-          node --test design/figma-native-closure/test-runtime.cjs
-      - name: Verify the background-study Figma plugin
-        run: |
-          node --check design/figma-background-study/code.js
-          node --test design/figma-background-study/test-plugin.cjs
-      - name: Verify the entry-background Figma plugin
-        run: |
-          node --check design/entry-background/figma/runtime.js
-          node --test design/entry-background/figma/test-runtime.cjs
+          cd design/offline-reference/site
+          node --check consultation.js
+          node --check states.js
+          node --test ../catalogue.test.cjs
       - name: Validate planning documents and synthetic fixtures
         run: .venv-docs/bin/python tools/validate_docs.py --report reports/document-validation.json
       - name: Check the secret manifest, the infrastructure guard rails and the log hygiene

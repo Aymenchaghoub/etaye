@@ -1,6 +1,6 @@
 # Story 1.1 implementation record
 
-On 2026-11-21, UD-50 authorized team and patient invitation activation. Aymen approved the six S-03 and four I-03 HTML references under the recorded Figma exception. Issuance, listing, revocation, resending, I-01 and invitation email delivery belong to increment 2 under D-23. [Story and AT-001](../planning-artifacts/epics/epic-1.md#story-11-activate-an-intended-invitation) · [Scope and C1–C10](story-1-1-context-packet.md) · [Design approval](../design/reviews/2026-11-21-story-1-1-review.md)
+On 2026-11-21, UD-50 authorized team and patient invitation activation. Aymen approved the six S-03 and four I-03 HTML references under the recorded Figma exception. Issuance, listing, revocation, resending, I-01 and invitation email delivery belong to increment 2 under D-23. [Story and AT-001](../planning-artifacts/epics/epic-1.md#story-11-activate-an-intended-invitation) · [Scope and C1–C10](story-1-1-context-packet.md) · [Design approval](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-21-story-1-1-review.md)
 
 ## Runtime behavior
 
@@ -18,7 +18,7 @@ On 2026-11-21, UD-50 authorized team and patient invitation activation. Aymen ap
 | Mutation checks | C6 failed when the accepted-token guard was removed and its expected replay became a refusal. C7 failed when the digest predicate was removed and the preview selected the wrong practice. Each check produced one assertion failure in a disposable checkout. |
 | Web, Node 26 | `tsc -b`, the production build and SDK drift checks passed. The Chromium smoke gate passed all 33 tests, including 14 invitation tests. The ten approved states have functional assertions and axe scans. Keyboard focus, generic refusal, an existing recipient’s direct sign-in, expired-session recovery and the pending, retry and throttled states were exercised. |
 | Real Spring/React/PostgreSQL | All three invitation browser tests passed. A team member activated and signed back in, a patient corrected a rejected birth date and activated the exact portal link, and expired, revoked and unknown tokens reached their recovery states. |
-| Visual evidence | The real stack and matching HTML reference produced 200 captures for ten states, five widths and two themes. The run asserted no horizontal overflow at those widths. The opened comparisons document the sampled results. [Visual review](../design/reviews/2026-11-21-story-1-1-rendered.md) |
+| Visual evidence | The real stack and matching HTML reference produced 200 captures for ten states, five widths and two themes. The run asserted no horizontal overflow at those widths. The opened comparisons document the sampled results. [Visual review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-21-story-1-1-rendered.md) |
 
 ## Delivery review
 

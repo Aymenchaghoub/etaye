@@ -1,6 +1,6 @@
 # Screen and surface catalog
 
-Status: Draft / Ready for design. Updated 2026-11-02. **40 required surface families**. These are functional design specifications, not completed Figma screens. The 15 CORE screens were approved by Aymen as a design reference on 2026-11-20 (UD-46); no other screen is approved. Minor variants live inside the relevant family. Existing source file: [Étaye Figma](https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL/Etaye?node-id=0-1).
+V2 working inventory. Use these functional requirements with [the visual contract](design-system.md) and [the review queue](README.md). Historical approvals refer to earlier revisions. See [coverage](coverage.csv) for the current review scope.
 
 Authoritative links: [PRD](../planning-artifacts/prd/prd.md), [business rules](../planning-artifacts/business-rules.md), [access matrix](../planning-artifacts/access-matrix.md), [UX behavior](../planning-artifacts/ux/EXPERIENCE.md), [synthetic dataset](synthetic-data.md), [interactions](interaction-catalog.md), [PDF/email surfaces](pdf-email-specifications.md), [design coverage](coverage.csv).
 
@@ -9,11 +9,11 @@ Authoritative links: [PRD](../planning-artifacts/prd/prd.md), [business rules](.
 Every row inherits these checks; the local acceptance criterion adds the product-specific test. Keep annotations in English and product copy in French. Resolve conflicting business behavior against business-rules.md, and visual values against [verified token/asset reference](token-reference.md), not generic component-library defaults.
 
 - **SP-STATE:** Specify cold loading, empty, no-results, error, success, read-only and permission-denied where data/actions exist. Render existing data with a failed-section notice on partial failures; do not substitute empty success. Include long content and at least one non-happy-path frame per family.
-- **SP-SAVE:** Show dirty/saving/saved/failed independently. Keep entered information after validation/network failure. Reject stale versions through I-21; prevent duplicate submission; never show success before durable server acknowledgement. Save states appear in place without changing the button width ([motion study](motion-study/README.md) pattern A). I-20 guards navigation, practice switching and closing dirty forms.
+- **SP-SAVE:** Show dirty/saving/saved/failed independently. Keep entered information after validation/network failure. Reject stale versions through I-21; prevent duplicate submission; never show success before durable server acknowledgement. Save states appear in place without changing the button width ([motion study](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/motion-study/README.md) pattern A). I-20 guards navigation, practice switching and closing dirty forms.
 - **SP-SECURITY:** Every list/item/source/download checks server membership, capability, active practice and resource ownership or patient publication grant. UI hiding is presentation, not security. Expired sessions use S-38; revoked permissions clear protected context.
 - **SP-RESPONSIVE:** Review desktop 1440×1024, tablet 1024×768, mobile 390×844 and minimum reflow at 320 CSS px. Professional multi-pane layouts become sequential full-width panels; patient flows are mobile-first. Do not shrink whole workspaces to fit. Test long French labels and 200% zoom. Datatables may use a labeled horizontal scroll region only where row-to-column comparison genuinely needs it.
 - **SP-A11Y:** Visible keyboard focus, logical heading/order, labeled form fields, error summary and field association; focus restoration after panels; status announcements without excessive interruption; no color-only meaning. Touch targets at least 44×44 CSS px as design target. Use a chart table alternative. Accessibility targets are proposed and require implementation verification.
-- **SP-FIGMA:** No complete application screen was established by the source snapshot. Each S-ID requires a new named frame in the next design phase. Reuse existing logo nodes 4:13/4:19/4:20/4:33, colors 3:2/3:87, typography 3:172, buttons 5:22, statuses 5:46, reference marker 5:47 and annotation example 6:2 after checking current revisions. Never overwrite existing foundations to make a generic theme fit.
+- **SP-FIGMA:** Use the [current nodes](figma-inventory.md) for the consultation. Add named frames for remaining families as they are reviewed.
 
 ## Inventory
 
@@ -71,7 +71,7 @@ Every row inherits these checks; the local acceptance criterion adds the product
 | Content / example | Étaye purpose; dated-source product preview; synthetic-data notice; planning/design status until implementation exists |
 | Actions / validation | Choose scenario; explain current capability honestly; no invented adoption claims or live application link |
 | Permission / visibility | Public synthetic examples only; no account list or private data |
-| Necessary states | Demo preparing (the sign is traced once, only after 400 ms, [motion study](motion-study/README.md) pattern C), ready, resetting, unavailable; reduced motion (static sign); long explanatory copy; shared SP-STATE/SP-SAVE where applicable |
+| Necessary states | Demo preparing (the sign is traced once, only after 400 ms, [motion study](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/motion-study/README.md) pattern C), ready, resetting, unavailable; reduced motion (static sign); long explanatory copy; shared SP-STATE/SP-SAVE where applicable |
 | Responsive | SP-RESPONSIVE; preserve identity, dates, source readability and action order |
 | Reused components | Showcase; scenario selector; demo notice; visual/behavioral specification in the UX spines |
 | Figma | Required: new S-01 journey frame and relevant state variants; foundations/component source refs per SP-FIGMA |
@@ -277,7 +277,7 @@ Every row inherits these checks; the local acceptance criterion adds the product
 | Figma | Required: new S-12 journey frame and relevant state variants; foundations/component source refs per SP-FIGMA |
 | Functional acceptance | **AC-S12-F:** Interval comes from the associated lab source or reads “Intervalle non fourni”; no generic normal interval is invented. Also satisfy SP-SECURITY and the applicable business-rule guards |
 | Visual acceptance | **AC-S12-V:** Numeric columns align; units and interval never depend on hover or color alone. Also satisfy SP-A11Y and matching-viewport visual review |
-| Increment 1 scope (UD-78) | Read-only Biologie tab in the S-09/10/11 frame. Filters for exact analyte and period, fixed descending order and explicit date precision. Exact dated source opens in place (D-45); bounded correction history and the UD-32 past-instant view respect recorded time and current permission. Show comparable numeric points with usable dates and matching supplied unit, interval and context, with the table as reference. Missing and incompatible data stay explicit. In increment 2, I-07 adds entry and correction (D-24). File viewing keeps its 5.3/3.5 ownership. [Specimen review](reviews/2026-11-27-story-3-4-design-review.md) |
+| Increment 1 scope (UD-78) | Read-only Biologie tab in the S-09/10/11 frame. Filters for exact analyte and period, fixed descending order and explicit date precision. Exact dated source opens in place (D-45); bounded correction history and the UD-32 past-instant view respect recorded time and current permission. Show comparable numeric points with usable dates and matching supplied unit, interval and context, with the table as reference. Missing and incompatible data stay explicit. In increment 2, I-07 adds entry and correction (D-24). File viewing keeps its 5.3/3.5 ownership. [Specimen review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-27-story-3-4-design-review.md) |
 
 <a id="s-13"></a>
 ## S-13 — Record documents and clinician source viewer
@@ -290,7 +290,7 @@ Every row inherits these checks; the local acceptance criterion adds the product
 | Content / example | Bilan fictif du 12 octobre 2026, upload metadata, source date, page location, title and version |
 | Actions / validation | Upload via I-08; preview authorized file; open cited page; download; metadata correction with history |
 | Permission / visibility | Each document and citation checked against active practice and record; no public storage URLs |
-| Necessary states | Upload pending, scanning, ready, rejected, unsupported preview, missing page, expired access, long filename; drag over the drop target ([motion study](motion-study/README.md) pattern B); shared SP-STATE/SP-SAVE where applicable |
+| Necessary states | Upload pending, scanning, ready, rejected, unsupported preview, missing page, expired access, long filename; drag over the drop target ([motion study](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/motion-study/README.md) pattern B); shared SP-STATE/SP-SAVE where applicable |
 | Responsive | SP-RESPONSIVE; preserve identity, dates, source readability and action order |
 | Reused components | File row; secure preview; source panel; upload queue; visual/behavioral specification in the UX spines |
 | Figma | Required: new S-13 journey frame and relevant state variants; foundations/component source refs per SP-FIGMA |

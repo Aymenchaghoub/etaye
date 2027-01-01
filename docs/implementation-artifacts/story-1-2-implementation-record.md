@@ -1,6 +1,6 @@
 # Story 1.2 implementation record
 
-Authorization UD-48. The Web implements both sign-in entries, access recovery, session expiry and safe return under one account authority. It uses the approved French forms and amber reset error summary. The neutral expiry screen removes the protected view and offers explicit reconnection or exit. A paused operation never runs automatically. Practice selection belongs to 1.3 and branded mail to 8.3. [Scope and acceptance](spec-1-2-sign-in-recovery-expiry.md) · [Approved design](../design/reviews/2026-11-20-story-1-2-review.md)
+Authorization UD-48. The Web implements both sign-in entries, access recovery, session expiry and safe return under one account authority. It uses the approved French forms and amber reset error summary. The neutral expiry screen removes the protected view and offers explicit reconnection or exit. A paused operation never runs automatically. Practice selection belongs to 1.3 and branded mail to 8.3. [Scope and acceptance](spec-1-2-sign-in-recovery-expiry.md) · [Approved design](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-20-story-1-2-review.md)
 
 ## Runtime behavior
 

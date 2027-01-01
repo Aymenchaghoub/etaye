@@ -72,7 +72,7 @@ def check_doc_workflows(root: Path | None = None) -> dict:
     assert steps[0]["with"]["persist-credentials"] == "false"
     assert steps[2]["with"] == {"path": "docs/architecture-views/site"}
     config = yaml.load((root / ".github/codeql-config.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    assert config["paths"] == ["tools", "design/corrections"], "CodeQL covers first-party planning/design tooling"
+    assert config["paths"] == ["tools"], "CodeQL covers first-party planning/design tooling"
     api_config = yaml.load((root / ".github/codeql-api-config.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert api_config["paths"] == ["apps/api"], "CodeQL API config covers apps/api"
     web_config = yaml.load((root / ".github/codeql-web-config.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)

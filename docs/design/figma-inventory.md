@@ -1,37 +1,23 @@
-# Existing Figma inventory
+# Consultation B · Figma
 
-Status: Reviewed source inventory, **not design approval**. Consulted 2026-11-02 through read-only REST. File [vfh4BSnbRAbaDE1q0CyssL](https://www.figma.com/design/vfh4BSnbRAbaDE1q0CyssL/Etaye?node-id=0-1), version `2417265104370398313`, last modified `2026-11-02T13:47:25Z`. No file mutations occurred.
+[Etaye team folder](https://www.figma.com/files/team/1657039625422600637/folder/723774756) · [File](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB)
 
-| Node | Actual name / type | Assessment and use |
+The file contains editable layers and two prototype starting points on page 01. Use the HTML for the exact interaction logic, automatic tour, focus, motion and fluid layout. The remaining catalogue states are local candidates. The original logo provenance is recorded in [the asset manifest](figma/manifest.json).
+
+| View | Desktop | Mobile |
 |---|---|---|
-| 0:1 | Couverture / page | Existing cover; preserve French text and identity. |
-| 2:74 | Fondations / page | Existing light/dark palette, typography, spacing, radii and logos. |
-| 2:75 | Composants / page | Existing basic buttons, status variants, source marker and annotation example; no complete application journey. |
-| 3:2 | Couleurs · Clair / frame | 17 actual light swatch fills verified against labels. |
-| 3:87 | Couleurs · Sombre / frame | 17 dark fills verified. |
-| 3:172 | Typographie / frame | 14 named text samples with actual applied style properties exported. |
-| 3:216 | Espacements et rayons / frame | Additional foundation absent from initial prompt list; 4px-based spacing and 0/4/8/12 radii observed. |
-| 4:13 | Logo/Clair / component | Original SVG exported. |
-| 4:19 | Logo/Monochrome / component | Original SVG exported; original description mentions prescriptions, which are outside product scope. Do not infer a prescription feature. |
-| 4:20 | Logo/Espace patient / component | Original SVG exported, including patient-space label. |
-| 4:33 | Logo/Sombre / component | Original SVG exported. |
-| 4:37, 4:41 | Signe/Clair, Signe/Monochrome | Original standalone signs exported. |
-| 4:42, 4:47 | Icône app/Clair, Icône app/Sombre | Original app icons exported. |
-| 5:22 | Bouton / component set | Principal, Valider, Secondaire, Discret, Désactivé. Interaction states and responsive variants still required. |
-| 5:46 | Statut / component set | Critique, Attention, Validé, Neutre. All visible sample labels currently say “À valider”; complete correct lifecycle labels in design phase. No automatic medical classification follows from variant names. |
-| 5:47 | Repère / component | Reference/annotation signature: insertion sign plus number. Must link a statement to a dated supporting source. |
-| 6:2 | Exemple · Annotation / frame | Useful source/validation composition reference; illustrative clinical content is not a clinical rule or the shared dataset. |
+| Entry in November | [8:2](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-2) | [8:3092](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-3092) |
+| Entry in September | [8:100](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-100) | — |
+| Day | [8:198](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-198) | [8:3191](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-3191) |
+| Patient record | [8:364](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-364) | [8:3351](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-3351) |
+| Brief and declarations | [8:622](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-622) | [8:3816](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-3816) |
+| September note | [8:940](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-940) | — |
+| Cited weight | [8:1258](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-1258) | [8:4128](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-4128) |
+| Correction | [8:1567](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-1567) | [8:4431](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-4431) |
+| Systolic | [8:1872](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-1872) | [8:4731](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-4731) |
+| Diastolic | [8:2182](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-2182) | [8:5034](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-5034) |
+| Laboratory | [8:2492](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-2492) | [8:5337](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-5337) |
+| Preferences | [8:2794](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-2794) | — |
+| Closed brief | — | [8:3593](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB?node-id=8-3593) |
 
-## Evidence and visual inspection
-
-[Manifest](figma/manifest.json) identifies every exported node/file/hash. [Screenshots](figma/screenshots/) were actually opened on 2026-11-02: light colors, dark colors, typography, logos, buttons, statuses and annotated example. Color/typographic hierarchy and original logo geometry are preserved. Transparent isolated component screenshots require a suitable backing surface to evaluate contrast; black transparency in a viewer is not an actual component fill.
-
-All eight exported SVG variants were rasterized into a contact sheet that was opened to verify their appearance. These exports are source assets, not approximations.
-
-## Access and revision limitations
-
-MCP authentication succeeded but its read quota was exhausted on the Starter/View seat. Aymen supplied a local token; file, comments, versions and SVG/PNG export reads succeeded. The comments endpoint returned an empty array. The versions endpoint returned one current version with pagination metadata; complete historical revision coverage is not claimed. Full variable-collection metadata is unavailable through the Starter REST capability; observed alias IDs and resolved values are retained in [resolved-tokens.json](figma/resolved-tokens.json). Claude can inspect collections in the Figma editor or use a future authorized connector with available quota. No paid upgrade is required merely to use these node-property exports.
-
-## Coverage rule
-
-Existing foundations/components are source evidence only. The [coverage tracker](coverage.csv) owns design progress for all required S/I/P/M identifiers. A new screen requires a real node link, states, responsive frames, opened visual exports and recorded review. Never mark a whole journey complete merely because the foundation page exists.
+After the initial Figma import the HTML gained a morning label, the mobile appointment-first order and clearer weight-version labels. Reconcile these text and layout changes at the next Figma pass.

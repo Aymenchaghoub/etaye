@@ -1,6 +1,6 @@
 # Story 4.2 — Book a real appointment
 
-Story 4.2 is done and merged. Aymen approved the initial running interface under UD-90 and the final revision and merge under UD-91. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](../design/reviews/2026-11-28-story-4-2-specimens/index.html)
+Story 4.2 is done and merged. Aymen approved the initial running interface under UD-90 and the final revision and merge under UD-91. The application and evidence use synthetic data. [Context packet](story-4-2-context-packet.md) · [BMAD spec](spec-4-2-book-real-appointment.md) · [Approved specimens](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-28-story-4-2-specimens/index.html)
 
 ## Implementation
 
@@ -21,7 +21,7 @@ Story 4.2 is done and merged. Aymen approved the initial running interface under
 
 ## Running UI
 
-The initial comparison exposed a portal confirmation screen that kept the slot controls in the summary and moved confirmation below the first mobile viewport. Revision `71dd7d1` separates the offer picker from the confirmation summary. Conflict recovery returns to the offer picker with the previous interval indicated and the reason preserved. The capture set also checks the approved staff canvas and portal paper backgrounds, logos and both themes. [Approved design record](../design/reviews/2026-11-28-story-4-2-design-review.md)
+The initial comparison exposed a portal confirmation screen that kept the slot controls in the summary and moved confirmation below the first mobile viewport. Revision `71dd7d1` separates the offer picker from the confirmation summary. Conflict recovery returns to the offer picker with the previous interval indicated and the reason preserved. The capture set also checks the approved staff canvas and portal paper backgrounds, logos and both themes. [Approved design record](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-28-story-4-2-design-review.md)
 
 Chromium 159.0.8154.6 captured ten matched states at 1440×1024 and 390×844 in both themes and the open combobox at 768×1024 dark. The final 41 captures use the exact approved offline v1 specimens and application code `bfc3777`. The application scans found zero axe-core violations. Seventeen scans had incomplete automated checks for contrast, hidden focus, navigation bypass or visible labels. The failure captures use browser-injected responses and the race itself is separately verified against real PostgreSQL.
 
@@ -70,4 +70,4 @@ Aymen approved the final revision `3a039da90f447ce62e5b5cd06ada1fa3a1f7cb1f` und
 | Real stack | 16 browser journeys, both reverse-proxy modes and the four-image scan step passed. The two booking journeys cover one winner and retained input, the registration handoff and replay. The separate database-outage test was verified locally. [Package verify](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775827/job/141323980254) |
 | SonarQube | The API, Web and Tooling gates passed with zero open PR findings. [SonarQube Cloud](https://github.com/Aymenchaghoub/etaye/actions/runs/46255775800) |
 
-The two archived specimen interaction limitations remain documented. D-34 stays open with the receipt-policy review now triggered and awaiting Aymen's decision. D-49 stays open for the screen-reader release pass and the remaining drawer checks. The merge did not request a deployment. [Design review](../design/reviews/2026-11-28-story-4-2-design-review.md) · [Deferred work](../planning-artifacts/deferred-work.md)
+The two archived specimen interaction limitations remain documented. D-34 stays open with the receipt-policy review now triggered and awaiting Aymen's decision. D-49 stays open for the screen-reader release pass and the remaining drawer checks. The merge did not request a deployment. [Design review](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-28-story-4-2-design-review.md) · [Deferred work](../planning-artifacts/deferred-work.md)

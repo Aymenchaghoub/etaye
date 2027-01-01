@@ -1,6 +1,6 @@
 # Story 4.3 — Cancel an appointment
 
-Story 4.3 increment 1 is done and merged. The end-of-story review under UD-96 was triaged and its fixes verified, the running interface was approved under UD-97, and the final revision and merge under UD-98. Aymen authorized development under UD-95. The application and evidence use synthetic data. Rescheduling and patient move (I-11, `rescheduleAppointment`, `moveOwnAppointment`) stay with D-22 and staff cancellation after check-in stays with D-71. [Context packet](story-4-3-context-packet.md) · [BMAD spec](spec-4-3-cancel-appointment.md) · [Approved specimens](../design/reviews/2026-11-29-story-4-3-specimens/index.html)
+Story 4.3 increment 1 is done and merged. The end-of-story review under UD-96 was triaged and its fixes verified, the running interface was approved under UD-97, and the final revision and merge under UD-98. Aymen authorized development under UD-95. The application and evidence use synthetic data. Rescheduling and patient move (I-11, `rescheduleAppointment`, `moveOwnAppointment`) stay with D-22 and staff cancellation after check-in stays with D-71. [Context packet](story-4-3-context-packet.md) · [BMAD spec](spec-4-3-cancel-appointment.md) · [Approved specimens](https://github.com/Aymenchaghoub/etaye/blob/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63/docs/design/reviews/2026-11-29-story-4-3-specimens/index.html)
 
 ## Implementation
 
