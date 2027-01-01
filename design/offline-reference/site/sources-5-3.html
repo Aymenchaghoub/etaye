@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Design review only. Synthetic consultation B, handoff f0f972d. S-18 / I-09 and adjacent S-21 / S-22 studies. -->
+<title>Étaye · Relire les sources</title>
+<link rel="stylesheet" href="css/identity.css">
+<style>
+*{box-sizing:border-box}
+body,h1,h2,p,blockquote{margin:0}
+body{--surface:white;--brand:var(--blue);--wash:var(--ice);--warn:var(--amber);--shade:var(--apricot);background:var(--surface);color:var(--navy);min-height:100vh}
+body.dark{--surface:#141d2a;--brand:#accbff;--wash:#23334a;--navy:#f5f6fa;--grey:#c1cdde;--line:#455267;--shade:#412e23;--warn:#ffc592;--bg:#1c293c;color-scheme:dark}
+button,select,textarea,a{font:inherit;color:inherit}
+button,select,a{cursor:pointer;min-height:44px}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;background:none;font-weight:600;padding:0 10px;border-radius:9px}
+a{color:var(--brand)}
+button:hover,a:hover,summary:hover{background:#809cc627}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+header :focus-visible{outline-color:white}
+.skip{position:fixed;top:-80px;background:var(--surface);z-index:10}
+.skip:focus{top:0}
+.icon,.glyph{width:20px;height:20px;flex:none;stroke-width:1.75;vertical-align:middle}
+.glyph{fill:currentColor}
+.wrap{width:min(90%,1380px);margin:auto}
+header{background:#2b4c7e;color:white}
+header .wrap,nav,.person,.tools,section>div,.bar,.by,.line,footer,.row,.logo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header .wrap{height:76px}
+.logo{font:600 26px var(--display);gap:6px}
+.logo .glyph{width:26px;height:26px}
+.logo small{border-left:1px solid #ffffff50;margin-left:12px;padding-left:17px;font:500 14px var(--sans)}
+nav{align-self:end;gap:0}
+nav button{padding:0 22px;height:58px;border-radius:14px 14px 0 0}
+nav [aria-current]{background:var(--surface);color:var(--brand)}
+.tools{font-size:14px}
+.tools b{background:#e8edf5;color:#2b4c7e;padding:9px;border-radius:50%}
+.person{padding:17px 0;border-bottom:1px solid var(--line);justify-content:flex-start}
+.person img{width:50px;height:50px;border-radius:50%;object-fit:cover;object-position:50% 30%}
+.person b{font:600 20px var(--display)}
+small,.meta,.by,.note,footer{display:block;color:var(--grey);font-size:14px}
+time,code,.num,.value,.bar{font-family:var(--mono)}
+time{margin-left:auto;color:var(--brand);font-size:14px}
+main{position:relative;display:grid;grid-template-columns:1.06fr 1fr;gap:7%;margin:32px 0 28px;align-items:start}
+section,aside{min-width:0}
+h1,h2,h3{font:600 clamp(32px,3vw,46px)/1.1 var(--display);letter-spacing:-.045em}
+h2{font-size:clamp(26px,2.2vw,36px);margin:22px 0}
+h3{font-size:20px;letter-spacing:-.025em;margin:0}
+.meta{margin:8px 0 19px}
+.instruction{font-size:15px;max-width:62ch}
+.count{justify-content:flex-start;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:9px 0;color:var(--grey)}
+.count b{color:var(--brand)}
+.warn,.count .warn{color:var(--warn)}
+.label{border-bottom:1px solid var(--line);padding:21px 0 9px;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:600}
+.row{width:calc(100% + 24px);margin-left:-12px;text-align:left;border-bottom:1px solid var(--line);border-radius:0;padding:10px 12px;min-height:64px;gap:8px}
+.row small{font-weight:400;margin-top:2px}
+.row[aria-pressed=true]{background:var(--wash);box-shadow:inset 3px 0 var(--brand);border-radius:8px;border-color:transparent}
+.value{white-space:nowrap;margin-left:auto;font-weight:500;letter-spacing:-.04em}
+.value small{display:inline;font:400 14px var(--sans)}
+.pin{display:grid;place-items:center;flex:none;border-radius:50%;width:32px;height:32px;color:var(--brand);margin-left:8px}
+[aria-pressed=true] .pin,.solid{background:var(--blue);color:white}
+.solid:hover{background:#203b65}
+.missing{justify-content:flex-start;font-size:15px;flex-wrap:wrap;margin-top:16px;gap:4px 12px}
+aside{background:linear-gradient(145deg,var(--wash),color-mix(in srgb,var(--wash) 62%,var(--surface)));border-radius:20px;padding:0 clamp(20px,2.4vw,40px) 25px;scroll-margin:16px}
+.bar{color:var(--brand);font-size:14px;border-bottom:1px solid color-mix(in srgb,var(--brand) 23%,transparent);padding:12px 0;gap:4px}
+.bar span{display:flex;align-items:center;gap:10px;margin-right:auto;text-transform:uppercase;letter-spacing:.05em}
+.bar button{width:44px;padding:0}
+.bar .glyph{width:23px}
+.quote{display:block;text-align:left;position:relative;width:100%;padding:10px 0 15px 24px;font-weight:400;color:var(--grey)}
+.quote:before{content:"";position:absolute;left:4px;top:20px;bottom:-20px;width:1px;background:var(--sky)}
+.quote:last-of-type:before{display:none}
+.quote:after{content:"";position:absolute;left:0;top:16px;background:var(--surface);border:1px solid var(--brand);width:8px;height:8px;border-radius:50%}
+.quote[aria-pressed=true]{color:var(--brand)}
+.quote[aria-pressed=true]:after{background:var(--brand);box-shadow:0 0 0 5px #8faadb40}
+blockquote,.quote em{display:block;font:500 19px/1.48 var(--sans);margin-top:7px;letter-spacing:-.018em}
+mark{color:inherit;background:transparent;box-shadow:inset 0 -3px var(--sky)}
+.by{border-top:1px solid var(--line);padding-top:16px;margin:21px 0;display:flex;flex-wrap:wrap}
+.by b{color:var(--navy)}
+code{color:var(--brand)}
+.result{background:var(--surface);padding:16px 18px;border-radius:12px;line-height:1.5}
+.result strong{color:var(--brand)}
+.result.warn{background:var(--shade);color:inherit}
+.result.warn strong{color:var(--warn)}
+.result p{margin-top:5px;font-size:15px}
+.result button,.link{color:var(--brand);margin:6px 0 0 -8px}
+.note{margin-top:14px}
+.big{color:var(--brand);font:500 clamp(42px,5vw,76px)/1.3 var(--mono);letter-spacing:-.07em;margin:14px 0}
+.big small{display:inline;font-size:20px;letter-spacing:0}
+.big span{color:var(--grey)}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;color:var(--brand);padding:10px 0}
+#curve{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;color:var(--brand);overflow:visible}
+footer{display:flex;padding:16px 0 32px;border-top:1px solid var(--line);flex-wrap:wrap;gap:8px}
+select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
+textarea{width:100%;resize:vertical;min-height:160px;padding:15px}
+label{font-weight:600}
+.edit{margin:20px 0 10px;display:block}
+.preview{display:block;width:100%;height:calc(100dvh - 60px);border:none}
+[hidden]{display:none!important}
+@media(min-width:861px){.enter{animation:appear .32s var(--ease)}}
+@keyframes appear{from{opacity:.4;transform:translateY(5px)}}
+@media(max-width:1120px){.logo small,.tools span{display:none}header .wrap{height:70px}nav button{padding:0 14px}.wrap{width:92%}.bar{font-size:13px}.row{font-size:15px}}
+@media(max-width:860px){
+body{padding-bottom:76px}.wrap{width:89%}header .wrap{height:60px}.logo{font-size:22px}.logo small{display:block;font-size:12px;margin-left:4px;padding-left:9px}
+nav{position:fixed;bottom:0;left:0;width:100%;background:var(--blue);z-index:3;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+nav button{flex:1;flex-direction:column;gap:3px;font-size:14px;border-radius:10px;padding:0 3px}
+.person{padding:12px 0}.person img{width:40px;height:40px}.person b{font-size:18px}time,#curve{display:none}
+main{display:block;margin:22px 0}.meta{margin-bottom:14px}.row{min-height:70px}.row small{line-height:1.4}.pin{margin:0}
+aside{position:fixed;inset:auto 0 0;z-index:6;max-height:91dvh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;background:var(--wash);padding:0 5vw 25px;scroll-padding-top:65px}
+.bar{position:sticky;top:0;background:var(--wash);z-index:1;padding:6px 0;gap:0}
+.bar span{letter-spacing:0;gap:5px}
+body.open{overflow:hidden}
+body.open:before{content:"";position:fixed;inset:0;background:#101d3566;z-index:5}
+.quote em{font-size:17px}h2{margin:14px 0}.tools{gap:4px}.tools button{padding:0 6px}
+footer{display:grid;grid-template-columns:1fr 1fr}footer label,footer select{grid-column:1/-1;width:100%}
+}
+@media(max-width:370px){.logo small{max-width:76px}.person small{font-size:13px}.row{font-size:14px}.value small{display:block}.bar span{font-size:12px}.bar .glyph{width:17px}.bar button{width:39px}.bar{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.quiet *{animation:none!important}
+
+.logo small{color:white}
+@media(min-width:861px) and (max-width:1120px){
+ .logo small{display:block;max-width:105px;margin-left:4px;padding-left:9px}
+ .count{display:grid;grid-template-columns:auto 1fr}
+}
+@media(max-width:860px){.count{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}.row,footer,textarea{scroll-margin-bottom:90px}}
+@media(max-width:370px){.count{font-size:13px;gap:4px 8px}h1{font-size:28px}.label h3{font-size:18px}}
+#copy{white-space:pre-wrap;overflow-wrap:anywhere}
+#history{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+#history p{margin:8px 0 16px}
+#theme[aria-pressed=true],#motion[aria-pressed=true]{background:var(--wash);color:var(--brand)}
+button:focus-visible{outline-offset:-2px}
+.bar button:focus-visible{outline-offset:-3px}
+nav button[aria-current]:focus-visible{outline-color:var(--brand)}
+aside h2:focus{outline:none}
+@media(min-width:861px){main:has(aside[hidden]) section{grid-column:1/-1;max-width:740px;width:100%;margin:auto}}
+@media(min-width:861px){aside{position:sticky;top:16px}}
+@media(max-width:860px){.logo small{line-height:1.2}.bar button{width:44px}}
+@media(max-width:340px){.bar span{font-size:11px}}
+</style>
+<a class="skip" href="#work">Aller au contenu</a>
+<header><div class="wrap">
+<div class="logo"><svg class="glyph" aria-hidden="true" viewBox="0 11 58 51"><path class="support left" d="M25.628 21.572H32.3786L17.7523 57.5752H11.0017L25.628 21.572Z"/><path class="support right" d="M25.628 21.572H32.3786L47.0049 57.5752H40.2543L25.628 21.572Z"/><path class="beam" d="M2.00085 14.8214H56.0057V21.572H2.00085V14.8214Z"/></svg> Étaye <small>Cabinet des Tilleuls</small></div>
+<nav aria-label="Parcours professionnel">
+<button data-tab="0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/></svg> Brief</button>
+<button data-tab="1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> Relecture</button>
+<button data-tab="2"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg> Versions</button>
+</nav>
+<div class="tools"><button id="options" aria-label="Scénarios et préférences"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></button><span>Dr Nora Lefebvre</span><b title="Dr Nora Lefebvre">NL</b></div></div></header>
+<div class="wrap">
+<div class="person"><img src="portrait.webp" alt=""><div><b>Claire Martin</b><small>48 ans · Née le 18/04/1978 · R-A-001</small></div><time>3 nov. 2026 · 10:30</time></div>
+<main id="work" tabindex="-1">
+<section></section>
+<aside aria-label="Source datée" tabindex="-1" hidden></aside>
+<svg id="curve" aria-hidden="true"></svg>
+</main>
+<footer>
+<label for="case">Cas fictif · US 5.3</label>
+<select id="case">
+<option value="base">Consultation de Claire</option>
+<option value="later">Correction indisponible puis réessai</option>
+<option value="value">Simulation · Valeur absente et correction</option>
+<option value="negative">Simulation · Négation différente</option>
+<option value="choices">Simulation · Questionnaire lié</option>
+<option value="legacy">Ancien questionnaire</option>
+<option value="failed">Réponses inaccessibles</option>
+<option value="empty">Source sans texte</option>
+<option value="cut">Texte tronqué</option>
+<option value="unknown">Résultat absent</option>
+<option value="denied">Accès refusé</option>
+<option value="expired">Session expirée</option>
+</select>
+<button id="theme" aria-pressed="false">Thème sombre</button>
+<button id="motion" aria-pressed="false">Réduire les animations</button>
+<button id="before">Voir la référence <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button>
+</footer></div>
+<div id="original" hidden><button id="after"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Retour à la proposition</button><iframe title="Consultation de référence" class="preview"></iframe></div>
+<script>
+const icons={"MessageSquareText":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/><path d=\"M7 11h10\"/><path d=\"M7 15h6\"/><path d=\"M7 7h8\"/></svg>","NotebookText":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/><path d=\"M9.5 8h5\"/><path d=\"M9.5 12H16\"/><path d=\"M9.5 16H14\"/></svg>","History":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/></svg>","Activity":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/></svg>","FlaskConical":"<svg class=\"icon\" aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\"/><path d=\"M6.453 15h11.094\"/><path d=\"M8.5 2h7\"/></svg>"}
+// Synthetic fixtures only. No persistence, clinical action or network request.
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
+const pane=$('aside'), sheet=matchMedia('(max-width:860px)'), scenario=$('#case')
+const data=[
+ ['Réaction rapportée à la pénicilline','Questionnaire de Claire','2 nov.','09:10','09:10','005','MessageSquareText'],
+ ['Aucune allergie déclarée','Note de consultation','14 sept.','09:30','09:45','001','NotebookText'],
+ ['Poids','Mesure','20 oct.','10:12','10:13','007-v1','History','86,4','kg'],
+ ['Pression systolique','Mesure commune','20 oct.','10:10','10:12','004','Activity','134','mmHg'],
+ ['Pression diastolique','Mesure commune','20 oct.','10:10','10:12','004','Activity','82','mmHg'],
+ ['Créatinine','Bilan biologique','12 oct.','08:00','13 oct. à 10:01','003-v2','FlaskConical','104','µmol/L'],
+ ['Traitements non renseignés','Note de consultation','20 oct.','10:30','10:35','006','NotebookText']
+]
+const patient='Vous avez signalé un souvenir de réaction à la pénicilline. Cette information sera précisée lors de votre prochaine consultation. La liste actuelle de vos traitements reste à compléter.'
+const generated='Vous n’avez pas d’allergie connue.'
+let tab=0, selected=0, order, mode='base', draft=patient, newer=false, retry=false, origin, timer
+const denied=()=>['denied','expired'].includes(mode)
+function result(i){
+ if(tab)return ''
+ if(i===2)return mode==='value'?'Élément non retrouvé':'Source corrigée'
+ if(i===1&&mode==='negative')return 'Négation différente'
+ if(i===5||i===0&&mode==='unknown')return 'Non contrôlée'
+ return ''
+}
+function row(i){
+ const [name,type,date,,,,symbol,value,unit]=data[i]
+ const label=i===1&&mode==='negative'?'Allergie déclarée':name
+ const flag=result(i)
+ return `<button class="row" data-id="${i}" aria-controls="source" aria-pressed="false">
+ <span>${label}<small>${date} · ${type}${flag?' · <b class="warn">'+flag+'</b>':''}</small></span>
+ ${unit?'<span class="value">'+(i===2&&mode==='value'?'68,4':value)+' <small>'+unit+'</small></span>':''}
+ <span class="pin">${icons[symbol]}</span></button>`
+}
+function brief(){
+ const gaps=order.filter(i=>result(i)&&result(i)!=='Non contrôlée').length
+ const none=order.filter(i=>result(i)==='Non contrôlée').length
+ return `<h1>Brief de préparation</h1><p class="meta">Brouillon du 2 nov. à 14:05 · Version 1 · Réservé aux professionnels</p>
+ <p class="instruction">Relisez chaque source. La comparaison automatique ne valide pas le brief. Les phrases sans source ne sont pas comptées.</p>
+ <div class="count"><b>6 citations</b><span>${6-gaps-none} avec éléments retrouvés</span><strong class="warn">${gaps} écart${gaps>1?'s':''} signalé${gaps>1?'s':''}</strong><span>${none} non contrôlée${none>1?'s':''}</span></div>
+ <div class="label"><h3>Allergies</h3><span class="warn">À clarifier avec Claire</span></div>${row(0)}${row(1)}
+ <div class="label"><h3>Mesures et biologie</h3><small>Valeurs citées</small></div>${order.slice(2).map(row).join('')}
+ <div class="missing"><b>Traitements</b><small>Non renseignés dans le brief · Sans citation</small></div>`
+}
+function historyPanel(){
+ return `<details id="history"><summary>Historique des versions publiées</summary>
+ <b>Version 1 · Remplacée</b><small>20 oct. 2026 · Validation à 10:45 · Dr Nora Lefebvre</small>
+ <p>Les informations partagées après votre consultation du 20 octobre sont disponibles. La rubrique allergies reprend la déclaration recueillie le 14 septembre.</p>
+ <b>Version 2 · Publiée</b><small>2 nov. 2026 · Validation à 14:20 · Publication à 14:25</small>
+ <p>${patient}</p></details>`
+}
+function review(){
+ return `<h1>${tab===1?'Relire l’explication':'Comparer les textes'}</h1>
+ <p class="meta">Explication destinée à Claire · Simulation de relecture · 2 nov. 2026</p>
+ <div class="label"><h3>Texte généré</h3><span class="warn">Affirmation non étayée</span></div>
+ <blockquote>${generated.replace("n’avez pas d’allergie connue","<mark>n’avez pas d’allergie connue</mark>")}</blockquote>
+ <p class="note">La note de septembre décrit une déclaration à cette date. Claire a signalé un souvenir de réaction en novembre.</p>
+ ${tab===1?'<label class="edit" for="edit">Votre proposition</label><textarea id="edit"></textarea><small>Modifications locales à cet onglet · Aucun enregistrement</small>':'<div class="label"><h3>Votre proposition</h3><small>Non enregistrée</small></div><blockquote id="copy"></blockquote>'}
+ <button class="link" data-tab="${tab===1?2:1}">${tab===1?'Comparer les textes':'Reprendre la relecture'} <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+ ${tab===2?historyPanel():''}
+ <div class="label"><h3>Sources du document</h3><small>Ordre des citations</small></div>${order.map(row).join('')}
+ <p class="note">La validation et la publication sont deux étapes distinctes. Cette maquette ne déclenche aucune des deux.</p>`
+}
+function render(i=0,open=false){
+ clearTimeout(timer)
+ order=tab?[1,0,6]:[0,1,2,3,4,5]
+ $('.person').hidden=denied()
+ $('#before').hidden=denied()
+ if(denied()){draft=patient;origin=null}
+ $('nav').hidden=denied()
+ all('nav button').forEach((b,n)=>n===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+ $('section').innerHTML=denied()?'<h1>'+(mode==='expired'?'Session expirée':'Accès refusé')+'</h1><p class="meta">Le contenu du dossier est masqué.</p>':tab?review():brief()
+ if($('#edit')){
+   $('#edit').value=draft
+   $('#edit').oninput=e=>draft=e.target.value
+ }
+ if($('#copy'))$('#copy').textContent=draft||'Aucun texte saisi.'
+ if(denied()){pane.replaceChildren();closeSource();return}
+ origin=$('[data-id="'+i+'"]')
+ show(i,false,open)
+}
+function line(){
+ const svg=$('#curve')
+ svg.replaceChildren()
+ if(sheet.matches||pane.hidden||newer||$('.failure')||$('#original').hidden===false)return
+ const a=$('.row[aria-pressed=true] .pin').getBoundingClientRect()
+ const b=$('.bar .glyph').getBoundingClientRect(), c=svg.getBoundingClientRect()
+ const x=a.right-c.left,y=a.top+16-c.top,u=b.left-c.left-6,v=b.top+11-c.top
+ const mid=(x+u)/2
+ svg.innerHTML=`<path d="M${x} ${y} C${mid} ${y} ${mid} ${v} ${u} ${v}" fill="none" stroke="currentColor" stroke-width="1.6"/>`
+}
+function declarations(){
+ const texts=['Je me souviens d’une <mark>réaction à la pénicilline</mark> dans ma jeunesse. Je ne sais plus laquelle.','<mark>Aucune allergie connue</mark>, selon la déclaration recueillie ce jour.']
+ const choices=mode==='choices'?'<details open><summary>Réponses choisies dans le formulaire</summary>Allergies · Présence déclarée<br>Traitements · Non renseigné</details>':mode==='legacy'?'<p class="note">Les réponses choisies ne sont pas disponibles pour cette ancienne source.</p>':''
+ return (tab?[1,0]:[0,1]).filter(j=>j!==0||mode!=='failed'||retry).map(j=>`<button class="quote" data-quote="${j}" aria-pressed="${selected===j}"><b>${data[j][2]} 2026 · ${data[j][3]}</b><small>${data[j][1]}</small><em>« ${texts[j]} »</em></button>`).join('')+(selected===0?choices:'')
+}
+function excerpt(i){
+ if(i<2)return declarations()
+ const date='<b>'+data[i][2]+' 2026 · '+data[i][3]+'</b>'
+ if(i===2)return date+'<div class="big">'+(newer?'68,4':'86,4')+' <small>kg</small></div>'+(newer?'Version 2 · Correction de saisie':'Version 1 · Saisie initiale')
+ if(i===3||i===4)return date+'<div class="big">'+(i===3?'134<span>/82</span>':'<span>134/</span>82')+' <small>mmHg</small></div>Mesure au cabinet · '+data[i][0]+' citée'
+ if(i===6)return date+'<blockquote>Consultation de suivi. Résultats disponibles relus avec la patiente. Traitements actuels non renseignés dans ce jeu de données.</blockquote>'
+ return date+(mode==='empty'?'':'<blockquote>Créatinine 104 µmol/L, intervalle fourni 60–110 µmol/L. '+(mode==='cut'?'Glucose […]':'Glucose 5,2 mmol/L, intervalle fourni 4,1–6,1 mmol/L.')+'</blockquote>')+'<p class="note">Document d’origine non disponible</p>'
+}
+function check(i){
+ if(tab)return ''
+ let title='Éléments retrouvés dans la source', explanation=i<2?'Le contrôle ne dit pas quelle déclaration est exacte.':'Une inversion entre pression systolique et diastolique passerait inaperçue.'
+ if(i===2){title='Source corrigée';explanation='Le brief cite la saisie initiale de 86,4 kg.'}
+ if(result(i)==='Élément non retrouvé'){title='Élément non retrouvé dans la source';explanation='68,4 kg ne figure pas dans le texte de la version citée. Une correction existe aussi.'}
+ if(result(i)==='Négation différente'){title='Négation différente';explanation='La note indique « Aucune allergie connue ». La phrase du brief omet la négation.'}
+ if(result(i)==='Non contrôlée'){
+  title='Citation non contrôlée'
+  explanation=i===0?'Résultat automatique indisponible.':mode==='cut'?'Le texte de la source est coupé. Consultez la partie disponible.':mode==='empty'?'La source ne contient pas de texte.':'Le texte ne permet pas une comparaison automatique. Relisez la source.'
+ }
+ return `<div class="result ${result(i)?'warn':''}"><strong>${title}</strong><p>${explanation}</p>
+ ${i===2?'<button id="later">Lire la version 2 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>':''}</div>
+ <p class="note">Contrôle automatique · Relecture humaine requise</p>
+ <details><summary>Limites de la comparaison</summary>${result(i)==='Non contrôlée'?'Aucune comparaison disponible.':'Éléments comparés · '+(i<2?'négation et date':'valeur, unité et date')+'. Le sens de la phrase et les autres sources ne sont pas évalués.'}</details>`
+}
+function overlay(open){
+ document.body.classList.toggle('open',open)
+ all('header,.person,section,footer,.skip').forEach(e=>e.inert=open)
+ pane.setAttribute('role',open?'dialog':'complementary')
+ if(open)pane.setAttribute('aria-modal','true')
+ else pane.removeAttribute('aria-modal')
+}
+function closeSource(){
+ clearTimeout(timer)
+ overlay(false)
+ pane.hidden=true
+ all('.row').forEach(b=>b.setAttribute('aria-pressed','false'))
+ $('#curve').replaceChildren()
+ origin?.focus()
+}
+function show(i,later=false,open=true,focus='',loading=false){
+ clearTimeout(timer)
+ selected=i
+ newer=later
+ const [name,type,date,h,stamp,id]=data[i]
+ const error=!retry&&(later&&mode==='later'||i===0&&mode==='failed')
+ const title=later?'Version plus récente, non citée par le brief':i<2?mode==='failed'&&!retry?'Note de consultation':'Deux déclarations':i===2?'Poids':i===5?'Bilan biologique':i===6?'Note de consultation':'Pression artérielle'
+ const back='<button class="link" id="return"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Revenir à la version citée</button>'
+ const heading=`<h2 tabindex="-1">${title}</h2>`
+ const body=loading?'<h2 tabindex="-1">Chargement de la source…</h2>':error?`<h2 class="failure" tabindex="-1">La source n’a pas pu être chargée</h2><p>La phrase reste affichée. Aucun résultat n’est montré sans sa source.</p><button class="solid" id="retry" style="margin:22px 0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Réessayer</button><br>`:
+ `${heading}${excerpt(i)}
+ <div class="by"><div><b>${i===0?'Claire Martin':i===5?'Dr Sami Rahmani':'Dr Nora Lefebvre'}</b><small>Enregistré le ${i===5?stamp:date+' à '+(later?'10:15':stamp)}</small></div><code>SRC-A-${later?'007-v2':id.includes('-v')?id:id+' · v1'}</code></div>
+ ${later?'<p>Le brief conserve la valeur citée de '+(mode==='value'?'68,4':'86,4')+' kg.</p>':check(i)}`
+ pane.innerHTML=`<div class="bar"><span><svg class="glyph" aria-hidden="true" viewBox="0 11 58 51"><path class="support left" d="M25.628 21.572H32.3786L17.7523 57.5752H11.0017L25.628 21.572Z"/><path class="support right" d="M25.628 21.572H32.3786L47.0049 57.5752H40.2543L25.628 21.572Z"/><path class="beam" d="M2.00085 14.8214H56.0057V21.572H2.00085V14.8214Z"/></svg> ${later?'Correction':'Source citée'}</span>
+ <button aria-label="Citation précédente" data-dir="-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>${order.indexOf(i)+1}/${order.length}<button aria-label="Citation suivante" data-dir="1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+ <button aria-label="Fermer" id="close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+ <div class="enter" aria-live="polite">${sheet.matches||error?'<p class="note">Claire Martin · '+(mode==='negative'&&i===1?'Allergie déclarée':name)+(data[i][7]?' · '+(mode==='value'&&i===2?'68,4':data[i][7])+' '+data[i][8]:'')+'</p>':''}${body}${later?back:''}</div>`
+ all('.row').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.id===i))
+ pane.id='source'
+ pane.setAttribute('aria-label',later?'Version plus récente, non citée':'Source datée')
+ pane.hidden=sheet.matches&&!open
+ overlay(sheet.matches&&open)
+ pane.scrollTop=0
+ if(open){
+  const target=focus&&$(focus)||$('aside h2')
+  target.focus({preventScroll:true})
+  if(sheet.matches||focus||later)target.scrollIntoView({block:'nearest'})
+  else if(pane.getBoundingClientRect().top<0)pane.scrollIntoView({block:'start'})
+ }
+ line()
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b){if(document.body.classList.contains('open')&&!pane.contains(e.target))closeSource();return}
+ const d=b.dataset
+ if(d.tab!==undefined){
+  tab=+d.tab;scenario.value=mode='base';retry=false;render(tab?1:0);$('#work').focus({preventScroll:true});scrollTo(0,0)
+ }
+ if(d.id!==undefined){origin=b;show(+d.id)}
+ if(d.quote!==undefined)show(+d.quote,false,true,'[data-quote="'+d.quote+'"]')
+ if(d.dir)show(order[(order.indexOf(selected)+Number(d.dir)+order.length)%order.length],false,true,'[data-dir="'+d.dir+'"]')
+ if(b.id==='close')closeSource()
+ if(b.id==='later')show(2,true)
+ if(b.id==='return')show(2,false,true,'#later')
+ if(b.id==='retry'){
+  show(selected,newer,true,'',true)
+  timer=setTimeout(()=>{retry=true;show(selected,newer)},450)
+ }
+ if(b.id==='options'){scenario.focus();scenario.scrollIntoView({block:'center'});try{scenario.showPicker()}catch{scenario.focus()}}
+ if(['motion','theme'].includes(b.id))b.setAttribute('aria-pressed',document.body.classList.toggle(b.id==='motion'?'quiet':'dark'))
+ if(b.id==='before'||b.id==='after'){
+  const before=b.id==='before'
+  $('.skip').hidden=before
+  if(before)$('iframe').src='consultation.html?view=brief'
+  $('#original').hidden=!before
+  $('header').hidden=$('body>.wrap').hidden=before
+  $(before?'#after':'#before').focus()
+  line()
+ }
+})
+scenario.onchange=()=>{
+ mode=scenario.value;tab=0;retry=false
+ const i=['later','value'].includes(mode)?2:mode==='negative'?1:['empty','cut'].includes(mode)?5:0
+ scrollTo(0,0);render(i,!denied()&&mode!=='base')
+ if(mode==='later')show(2,true)
+ if(denied()||mode==='base')$('#work').focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+ if(pane.hidden)return
+ if(e.key==='Escape'){e.preventDefault();closeSource()}
+ if(e.key==='Tab'&&sheet.matches){
+  const buttons=all('aside button,aside summary')
+  const first=buttons[0],last=buttons.at(-1)
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  if(!e.shiftKey&&(document.activeElement===last||document.activeElement.matches('aside h2')&&last.id==='close')){e.preventDefault();first.focus()}
+ }
+})
+sheet.onchange=()=>{if(!denied()){const visible=!pane.hidden&&pane.contains(document.activeElement);show(selected,newer,visible);if(!visible&&sheet.matches)origin?.focus({preventScroll:true})}}
+new ResizeObserver(line).observe($('#work'))
+window.addEventListener('resize',line)
+window.addEventListener('scroll',()=>{if(!sheet.matches)requestAnimationFrame(line)},{passive:true})
+document.fonts.ready.then(line)
+render()
+</script>
