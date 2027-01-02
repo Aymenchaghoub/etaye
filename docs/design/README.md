@@ -2,6 +2,10 @@
 
 Aymen approved the consultation direction on 2027-01-01. This branch is for design and documentation. No application changes, deployment or new development authorization. Keep any existing work on the 5.3 branch intact.
 
+## Current review · 2027-01-02
+
+Open [page 11](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB/Etaye?node-id=19-12) and the [coverage snapshot and prototype links](figma-inventory.md). Aymen has confirmed the visual direction and the main journeys through administration and system screens. Review the documents, export and email batch next. Keep per-state checks open until verified.
+
 ## Start here
 
 1. Read [AGENTS.md](../../AGENTS.md) and run `python3 tools/project_state.py`. Check the current branches and story registry before proceeding.
@@ -9,7 +13,7 @@ Aymen approved the consultation direction on 2027-01-01. This branch is for desi
 3. Read the [visual contract](design-system.md), [roadmap](v2-roadmap.md), [Figma mapping](figma-inventory.md) and target row in [coverage.csv](coverage.csv). The [catalogue](../../design/offline-reference/site/index.html) contains 456 working states, ten journeys and nine A4 variants. Its templates retain the synthetic scenarios, conditional content and existing form semantics with shared V2 typography, navigation, surfaces and responsive rules.
 4. Use the consultation for visual direction and the story for mandatory data, controls and permissions. Review complete journeys with Aymen before marking any family approved. Keep dated decisions accessible through [the baseline revision](https://github.com/Aymenchaghoub/etaye/tree/ac74f7bf1b3c72b27c4a9bf7ce7120c850360a63).
 
-## Ordered work still to do
+## Verification by journey
 
 | Priority | Families | Deliverable |
 |---|---|---|
@@ -22,7 +26,7 @@ Aymen approved the consultation direction on 2027-01-01. This branch is for desi
 
 ## Evidence and limits
 
-A local Chromium sweep opened all 456 light variants at 1440, 1024, 390 and 320 CSS pixels and checked nonempty text and document width. It did not certify internal scrolling, dark contrast, focus order, role correctness, complete visual fidelity or print pagination. The separate consultation check exercised the weight version round trip, both pressure readings, the morning appointment on mobile and the first guided transition. Widths were 1440, 1366, 1024, 390, 360 and 320 px. Desktop and mobile consultation imports have sampled visual checks. The remaining catalogue states have no Figma approval. Add reviewed frames to the same file and record actual node IDs.
+A local Chromium sweep opened all 456 light variants at 1440, 1024, 390 and 320 CSS pixels and checked nonempty text and document width. It did not certify internal scrolling, dark contrast, focus order, role correctness, complete visual fidelity or print pagination. The separate consultation check exercised the weight version round trip, both pressure readings, the morning appointment on mobile and the first guided transition. Widths were 1440, 1366, 1024, 390, 360 and 320 px. Desktop and mobile consultation imports have sampled visual checks. See the [current Figma inventory](figma-inventory.md) for subsequent design work. Keep review status separate from implementation evidence.
 
 ## External feedback
 
@@ -31,6 +35,6 @@ A local Chromium sweep opened all 456 light variants at 1440, 1024, 390 and 320 
 - Prototype next. Emphasize the exact divergent words, distinguish the patient questionnaire from the professional brief, expose source types without hover, test a slower guided tour with one sentence per step, and inspect 12–13 px metadata. Keep keyboard access to replay and the skip link. Check accents, variable weights and licenses before switching to WOFF2.
 - Aymen confirmed the examples are fictional and authorized publication on this public branch. Reuse only [the synthetic dataset](synthetic-data.md). Never substitute real records.
 
-## Next session prompt
+## Next session
 
-Continue on docs/design-v2. Read this document and design-system.md, inspect the current Git state and open Claire’s consultation. Start with the 5.3 source-review journey. Compare it to the phase 0 requirements, list uncovered cases and create the missing desktop and mobile HTML variants using the shared identity. Verify keyboard, reduced motion and unavailable sources. Show the review to Aymen. Update coverage and the handoff with real evidence. Keep application changes and story authorization separate.
+Continue on docs/design-v2. Record Aymen’s feedback on the output prototypes. Map S-18 and I-09 to concrete nodes including tablet and both themes, then verify the other families against the story permissions and offline fixtures. Report missing behavior independently of frame counts. Keep all design work in the existing Figma file. No application edits, main merge or independent final critique.
