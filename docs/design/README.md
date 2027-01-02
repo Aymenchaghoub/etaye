@@ -4,7 +4,7 @@ Aymen approved the consultation direction on 2027-01-01. This branch is for desi
 
 ## Current review · 2027-01-02
 
-Open [page 11](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB/Etaye?node-id=19-12) and the [coverage snapshot and prototype links](figma-inventory.md). Aymen has confirmed the visual direction and the main journeys through administration and system screens. Aymen approved the PDF, export and email batch on 2027-01-02. Aymen also approved the brief and source matrix (lot 7) on 2027-01-02. Review S-21 and S-22 next. Keep per-state checks open until verified.
+Open [page 11](https://www.figma.com/design/O4GwUkfsyGbprCJAuVu1CB/Etaye?node-id=19-12) and the [coverage snapshot and prototype links](figma-inventory.md). Aymen has confirmed the visual direction and the main journeys through administration and system screens. Aymen approved the PDF, export and email batch on 2027-01-02. Aymen also approved the brief and source matrix (lot 7) on 2027-01-02. Aymen approved review and history (lot 8) on 2027-01-02. Review clinical recovery and the restored mobile links next. Keep per-state checks open until verified.
 
 ## Start here
 
@@ -37,4 +37,4 @@ A local Chromium sweep opened all 456 light variants at 1440, 1024, 390 and 320 
 
 ## Next session
 
-Continue on docs/design-v2. Keep the approved brief and source flows intact. Check return to the exact citation, source revision and keyboard focus. Then verify S-21 and S-22, followed by the other families against the story permissions and offline fixtures. Report missing behavior independently of frame counts. Keep all design work in the existing Figma file. No application edits, main merge or independent final critique.
+Continue on docs/design-v2. Keep the approved brief and source flows intact. Check return to the exact citation, source revision and keyboard focus. Continue from the cross-journey audit in figma-inventory.md. Match the remaining historical variants to the interactive scenarios by behavior, including the conditional paths. Report missing behavior independently of frame counts. Keep all design work in the existing Figma file. No application edits, main merge or independent final critique.
